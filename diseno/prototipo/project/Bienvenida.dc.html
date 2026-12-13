@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Rumba — bienvenida e importación desde Arc</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+button,select{font:inherit;color:inherit}
+button{border:0;background:none;padding:0;margin:0;cursor:pointer}
+button:disabled{cursor:default;opacity:.4}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #2563EB;outline-offset:2px}
+.rb-opt:hover{border-color:#CDBFB6!important}
+.rb-ghost:hover{background:#F3EFEC!important}
+.rb-pri:hover:not(:disabled){background:#000000!important}
+.rb-chip:hover{border-color:#CDBFB6!important}
+@media (max-width:760px){.rb-steps{display:none!important}.rb-two{grid-template-columns:minmax(0,1fr)!important}.rb-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+</style>
+</helmet>
+<div style="position:relative;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px 20px;font-family:Inter,system-ui,sans-serif;color:#211C19;background:linear-gradient(140deg,#F6B39C 0%,#F3D7A6 100%)">
+<div aria-hidden="true" style="position:absolute;inset:0;background:rgba(255,255,255,.24);pointer-events:none"></div>
+<section aria-label="Bienvenida a Rumba" style="position:relative;width:100%;max-width:900px;min-height:600px;display:flex;flex-direction:column;background:#FFFFFF;border-radius:18px;box-shadow:0 0 0 1px rgba(0,0,0,.05),0 30px 80px rgba(80,40,20,.22);padding:32px 44px 28px">
+
+<div style="display:flex;align-items:center;gap:12px;min-height:36px">
+<svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#211C19"></rect><rect x="8" y="9" width="16" height="3.2" rx="1.6" fill="#F6B39C"></rect><rect x="8" y="14.4" width="11" height="3.2" rx="1.6" fill="#FFFFFF"></rect><rect x="8" y="19.8" width="14" height="3.2" rx="1.6" fill="#FFFFFF" opacity=".55"></rect></svg>
+<span style="font-family:'Space Grotesk',Inter,sans-serif;font-size:22px;font-weight:700;letter-spacing:-.02em">rumba</span>
+<span style="flex:1"></span>
+<sc-if value="{{showSteps}}" hint-placeholder-val="{{false}}">
+<ol class="rb-steps" aria-label="Pasos" style="display:flex;gap:6px;margin:0;padding:0;list-style:none">
+<sc-for list="{{steps}}" as="st" hint-placeholder-count="4">
+<li aria-current="{{st.current}}" style="display:flex;align-items:center;gap:7px;height:30px;padding:0 12px;border-radius:15px;font-size:12.5px;font-weight:600;background:{{st.bg}};color:{{st.fg}}"><span style="width:18px;height:18px;border-radius:9px;display:grid;place-items:center;font-size:11px;background:{{st.dotBg}};color:{{st.dotFg}}">{{st.num}}</span>{{st.label}}</li>
+</sc-for>
+</ol>
+</sc-if>
+<sc-if value="{{s0}}" hint-placeholder-val="{{true}}">
+<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#5E5550">Idioma
+<select value="{{lang}}" onChange="{{setLang}}" style="height:32px;padding:0 8px;border-radius:8px;border:1px solid #E2DCD8;background:#FFFFFF;font-size:13px">
+<option value="es">Español</option><option value="en">English</option><option value="pt">Português</option><option value="fr">Français</option><option value="ca">Català</option><option value="de">Deutsch</option>
+</select></label>
+</sc-if>
+</div>
+
+<div style="flex:1;display:flex;flex-direction:column;justify-content:center;padding:28px 0 20px">
+
+<sc-if value="{{s0}}" hint-placeholder-val="{{true}}">
+<div style="display:flex;flex-direction:column;gap:22px;max-width:640px">
+<div style="display:inline-flex;align-self:flex-start;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;background:#FDF0E8;color:#9A3412;font-size:13px;font-weight:600"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Arc deja de funcionar el 22 de diciembre de 2026</div>
+<h1 style="margin:0;font-size:46px;line-height:1.08;font-weight:700;letter-spacing:-.03em">Tus espacios tienen un nuevo hogar.</h1>
+<p style="margin:0;font-size:18px;line-height:1.55;color:#4A433F">Rumba recoge el legado de Arc: barra lateral, espacios, pestañas fijadas y barra de comandos. Con bloqueador de anuncios integrado, sin telemetría y sin cuenta obligatoria.</p>
+<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:6px">
+<button class="rb-pri" onClick="{{startImport}}" style="height:48px;padding:0 22px;border-radius:12px;background:#211C19;color:#FFFFFF;font-size:15px;font-weight:600">Importar desde otro navegador</button>
+<button class="rb-ghost" onClick="{{startScratch}}" style="height:48px;padding:0 18px;border-radius:12px;border:1px solid #E2DCD8;font-size:15px;font-weight:500">Empezar de cero</button>
+</div>
+<p style="margin:0;font-size:13px;color:#5E5550">Arc, Chrome, Edge, Brave, Firefox, Opera, Vivaldi{{safariText}}. Elegirás en el siguiente paso.</p>
+</div>
+</sc-if>
+
+<sc-if value="{{s1}}" hint-placeholder-val="{{false}}">
+<div style="display:flex;flex-direction:column;gap:18px">
+<div><h2 style="margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em">¿Desde qué navegador vienes?</h2><p style="margin:6px 0 0;font-size:14.5px;color:#5E5550">Elige uno. Podrás importar desde otros más tarde, en Ajustes.</p></div>
+<div role="radiogroup" aria-label="Navegador de origen" class="rb-grid" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">
+<sc-for list="{{sources}}" as="o" hint-placeholder-count="8">
+<label class="rb-opt" style="display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:12px;cursor:pointer;border:1.5px solid {{o.border}};background:{{o.bg}};opacity:{{o.opacity}}">
+<span style="display:flex;align-items:center;justify-content:space-between">
+<span style="width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:{{o.color}};color:#FFFFFF;font-size:15px;font-weight:700">
+<sc-if value="{{o.isFileCard}}" hint-placeholder-val="{{false}}"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"></path><path d="M14 3v5h5M12 18v-6M9 15l3 3 3-3"></path></svg></sc-if>
+<sc-if value="{{o.isBrowser}}" hint-placeholder-val="{{true}}">{{o.mono}}</sc-if>
+</span>
+<input type="radio" name="origen" checked="{{o.on}}" disabled="{{o.disabled}}" onChange="{{o.pick}}" aria-label="{{o.label}}" style="margin:0;width:17px;height:17px;accent-color:#211C19">
+</span>
+<span><span style="display:block;font-size:14.5px;font-weight:600">{{o.label}}</span><span style="display:block;font-size:12.5px;line-height:1.4;margin-top:2px;color:{{o.statusFg}}">{{o.status}}</span></span>
+</label>
+</sc-for>
+</div>
+<sc-if value="{{isFile}}" hint-placeholder-val="{{false}}">
+<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+<button class="rb-ghost" onClick="{{chooseFile}}" style="height:40px;padding:0 16px;border-radius:10px;border:1px solid #E2DCD8;font-size:14px;font-weight:500">Seleccionar archivo…</button>
+<span style="font-size:13px;color:#5E5550">{{fileText}}</span>
+</div>
+</sc-if>
+<sc-if value="{{showArcTip}}" hint-placeholder-val="{{false}}">
+<div style="padding:12px 14px;border-radius:12px;background:#FDF0E8;color:#7C2D12;font-size:13.5px;line-height:1.45">¿Vienes de Arc? Traemos tus espacios, pestañas fijadas, favoritos y reglas de enlaces tal y como los tenías. Si Arc ya no abre, elige «Archivo de Arc».</div>
+</sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{s2}}" hint-placeholder-val="{{false}}">
+<div style="display:flex;flex-direction:column;gap:16px">
+<div><h2 style="margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em">Elige qué importar</h2><p style="margin:6px 0 0;font-size:14.5px;color:#5E5550">{{sourceLine}}</p></div>
+<div class="rb-two" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<sc-for list="{{items}}" as="i" hint-placeholder-count="8">
+<label style="display:flex;align-items:flex-start;gap:12px;padding:13px 14px;border-radius:12px;border:1px solid #EAE4E0;cursor:pointer;opacity:{{i.opacity}}">
+<input type="checkbox" checked="{{i.on}}" disabled="{{i.disabled}}" onChange="{{i.toggle}}" style="margin:2px 0 0;width:17px;height:17px;accent-color:#C2410C">
+<span style="flex:1;min-width:0"><span style="display:flex;justify-content:space-between;gap:8px;font-size:14px;font-weight:600"><span>{{i.label}}</span><span style="color:#5E5550;font-weight:500">{{i.count}}</span></span><span style="display:block;font-size:12.5px;line-height:1.4;color:#5E5550;margin-top:2px">{{i.sub}}</span></span>
+</label>
+</sc-for>
+</div>
+<p style="margin:0;font-size:12.5px;color:#5E5550">Todo se procesa en este equipo. Rumba no envía tus datos a ningún servidor.</p>
+</div>
+</sc-if>
+
+<sc-if value="{{s3}}" hint-placeholder-val="{{false}}">
+<div style="display:flex;flex-direction:column;gap:16px">
+<div><h2 style="margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em">Tu privacidad, a tu manera</h2><p style="margin:6px 0 0;font-size:14.5px;color:#5E5550">Puedes cambiarlo en cualquier momento, también sitio a sitio desde el escudo.</p></div>
+<div role="radiogroup" aria-label="Nivel de los escudos" class="rb-two" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+<sc-for list="{{levels}}" as="l" hint-placeholder-count="3">
+<label class="rb-opt" style="display:flex;flex-direction:column;gap:6px;padding:16px;border-radius:12px;cursor:pointer;border:1.5px solid {{l.border}};background:{{l.bg}}">
+<span style="display:flex;align-items:center;gap:8px"><input type="radio" name="nivel" checked="{{l.on}}" onChange="{{l.pick}}" style="margin:0;width:16px;height:16px;accent-color:#211C19"><span style="font-size:15px;font-weight:600">{{l.label}}</span></span>
+<span style="font-size:12.5px;line-height:1.45;color:#5E5550">{{l.sub}}</span>
+</label>
+</sc-for>
+</div>
+<div style="display:flex;flex-direction:column;border:1px solid #EAE4E0;border-radius:12px">
+<sc-for list="{{prefs}}" as="p" hint-placeholder-count="2">
+<div style="display:flex;align-items:center;gap:14px;padding:13px 16px;border-top:{{p.line}}">
+<div style="flex:1;min-width:0"><div style="font-size:14px;font-weight:600">{{p.label}}</div><div style="font-size:12.5px;color:#5E5550">{{p.sub}}</div></div>
+<button role="switch" aria-checked="{{p.on}}" aria-label="{{p.label}}" onClick="{{p.toggle}}" style="position:relative;width:38px;height:22px;flex:none;border-radius:11px;background:{{p.track}}"><span style="position:absolute;top:3px;left:{{p.knob}}px;width:16px;height:16px;border-radius:8px;background:#FFFFFF;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .15s"></span></button>
+</div>
+</sc-for>
+<div style="display:flex;align-items:center;gap:14px;padding:13px 16px;border-top:1px solid #EAE4E0">
+<label for="rb-buscador" style="flex:1;font-size:14px;font-weight:600">Buscador predeterminado</label>
+<select id="rb-buscador" value="{{engine}}" onChange="{{setEngine}}" style="height:34px;padding:0 10px;border-radius:8px;border:1px solid #E2DCD8;background:#FFFFFF;font-size:13.5px">
+<option>DuckDuckGo</option><option>Startpage</option><option>Brave Search</option><option>Ecosia</option><option>Qwant</option><option>Google</option>
+</select>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{s4}}" hint-placeholder-val="{{false}}">
+<div style="display:flex;flex-direction:column;gap:18px;max-width:560px;width:100%;align-self:center">
+<h2 style="margin:0;font-size:30px;font-weight:700;letter-spacing:-.02em">Importando…</h2>
+<div role="progressbar" aria-label="Progreso de la importación" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{prog}}" style="height:8px;border-radius:4px;background:#F1ECE8;overflow:hidden"><div style="height:100%;width:{{prog}}%;border-radius:4px;background:#C2410C;transition:width .1s linear"></div></div>
+<ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px">
+<sc-for list="{{running}}" as="r" hint-placeholder-count="5">
+<li style="display:flex;align-items:center;gap:10px;font-size:14.5px;color:{{r.fg}}">
+<sc-if value="{{r.done}}" hint-placeholder-val="{{false}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></sc-if>
+<sc-if value="{{r.pending}}" hint-placeholder-val="{{true}}"><span aria-hidden="true" style="width:18px;height:18px;display:grid;place-items:center"><span style="width:8px;height:8px;border-radius:4px;background:#D6CDC7"></span></span></sc-if>
+{{r.label}}</li>
+</sc-for>
+</ul>
+</div>
+</sc-if>
+
+<sc-if value="{{s5}}" hint-placeholder-val="{{false}}">
+<div style="display:flex;flex-direction:column;gap:20px">
+<h2 style="margin:0;font-size:38px;line-height:1.1;font-weight:700;letter-spacing:-.03em">Todo listo.</h2>
+<p style="margin:0;font-size:16px;line-height:1.55;color:#4A433F;max-width:620px">{{doneLine}}</p>
+<div style="display:flex;flex-wrap:wrap;gap:12px">
+<sc-for list="{{spacesOut}}" as="x" hint-placeholder-count="3">
+<div style="width:180px;padding:14px;border-radius:14px;background:{{x.bg}}"><div style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600"><span style="width:10px;height:10px;border-radius:5px;background:{{x.dot}}"></span>{{x.name}}</div><div style="display:flex;flex-direction:column;gap:6px;margin-top:12px" aria-hidden="true"><span style="height:8px;border-radius:4px;background:rgba(255,255,255,.75)"></span><span style="height:8px;width:72%;border-radius:4px;background:rgba(255,255,255,.75)"></span><span style="height:8px;width:86%;border-radius:4px;background:rgba(255,255,255,.75)"></span></div></div>
+</sc-for>
+</div>
+<ul style="margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:8px 20px">
+<sc-for list="{{doneItems}}" as="d" hint-placeholder-count="4"><li style="display:flex;align-items:center;gap:6px;font-size:14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>{{d.label}}</li></sc-for>
+</ul>
+<div style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:12px;background:#F7F4F2;font-size:13.5px;color:#4A433F;align-self:flex-start">Consejo: pulsa <span style="padding:2px 7px;border-radius:6px;border:1px solid #DDD5CF;background:#FFFFFF;font-weight:600;font-size:12.5px">{{shortcut}}</span> para abrir la barra de comandos desde cualquier sitio.</div>
+</div>
+</sc-if>
+</div>
+
+<div style="display:flex;align-items:center;gap:10px;min-height:48px">
+<sc-if value="{{canBack}}" hint-placeholder-val="{{false}}"><button class="rb-ghost" onClick="{{back}}" style="height:44px;padding:0 16px;border-radius:10px;font-size:14.5px;font-weight:500;color:#5E5550">Atrás</button></sc-if>
+<span style="flex:1"></span>
+<sc-if value="{{showNext}}" hint-placeholder-val="{{false}}"><button class="rb-pri" onClick="{{next}}" disabled="{{nextDisabled}}" style="height:46px;padding:0 24px;border-radius:12px;background:#211C19;color:#FFFFFF;font-size:15px;font-weight:600">{{nextLabel}}</button></sc-if>
+<sc-if value="{{s5}}" hint-placeholder-val="{{false}}"><a href="Main.dc.html" class="rb-pri" style="display:inline-flex;align-items:center;height:46px;padding:0 24px;border-radius:12px;background:#211C19;color:#FFFFFF;font-size:15px;font-weight:600;text-decoration:none">Abrir Rumba</a></sc-if>
+</div>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"arcDetectado":{"editor":"boolean","default":true,"section":"Escenario"},"plataforma":{"editor":"enum","options":["windows","mac"],"default":"windows","section":"Escenario"},"$preview":{"width":1440,"height":900}}'>
+const ITEMS = [
+  { key: 'spaces', label: 'Espacios', count: '3', sub: 'Con sus colores, iconos y perfiles' },
+  { key: 'pinned', label: 'Pestañas fijadas y carpetas', count: '41', sub: 'Con sus nombres personalizados y carpetas anidadas' },
+  { key: 'favs', label: 'Favoritos', count: '8', sub: 'La cuadrícula de la parte superior' },
+  { key: 'rules', label: 'Reglas de enlaces', count: '5', sub: 'Qué enlaces se abren en qué espacio' },
+  { key: 'passwords', label: 'Contraseñas', count: '126', sub: 'Se guardan cifradas solo en este equipo' },
+  { key: 'history', label: 'Historial', count: '90 días', sub: 'Para que la barra de comandos te entienda desde el primer día' },
+  { key: 'extensions', label: 'Extensiones', count: '6', sub: 'Se reinstalan desde la Chrome Web Store' },
+  { key: 'cookies', label: 'Sesiones iniciadas', count: '', sub: 'Copia las cookies para no volver a iniciar sesión' }
+];
+const DONE = { spaces: '3 espacios', pinned: '41 pestañas fijadas', favs: '8 favoritos', rules: '5 reglas de enlaces', passwords: '126 contraseñas',
+  history: 'Historial de 90 días', extensions: '6 extensiones', cookies: 'Sesiones iniciadas' };
+const BROWSERS = [
+  { id: 'arc', label: 'Arc', mono: 'A', color: '#BE185D' },
+  { id: 'arcfile', label: 'Archivo de Arc', mono: '', color: '#7C3AED' },
+  { id: 'chrome', label: 'Chrome', mono: 'C', color: '#2563EB' },
+  { id: 'edge', label: 'Edge', mono: 'E', color: '#0E7490' },
+  { id: 'brave', label: 'Brave', mono: 'B', color: '#C2410C' },
+  { id: 'firefox', label: 'Firefox', mono: 'F', color: '#A16207' },
+  { id: 'opera', label: 'Opera', mono: 'O', color: '#DC2626' },
+  { id: 'vivaldi', label: 'Vivaldi', mono: 'V', color: '#BE123C' },
+  { id: 'safari', label: 'Safari', mono: 'S', color: '#0369A1', macOnly: true }
+];
+const INSTALLED = { windows: { arc: 1, chrome: 1, edge: 1, firefox: 1 }, mac: { arc: 1, chrome: 1, safari: 1 } };
+const SPACES = [
+  { name: 'Personal', dot: '#E2673C', bg: 'linear-gradient(140deg,#F6B39C,#F3D7A6)' },
+  { name: 'Trabajo', dot: '#5466E0', bg: 'linear-gradient(140deg,#A9C1F5,#C6B5F0)' },
+  { name: 'Estudio', dot: '#2F9E62', bg: 'linear-gradient(140deg,#A6DDBF,#D2EBB0)' }
+];
+
+function availability(src) {
+  if (src === 'arc') return () => '';
+  if (src === 'arcfile') {
+    const ok = { spaces: 1, pinned: 1, favs: 1 };
+    return k => ok[k] ? '' : 'No incluido en el archivo exportado';
+  }
+  return k => {
+    if (k === 'favs' || k === 'rules') return 'Solo disponible al importar desde Arc';
+    if (k === 'extensions' && src === 'firefox') return 'Las extensiones de Firefox no son compatibles';
+    if (k === 'extensions' && src === 'safari') return 'Las extensiones de Safari no son compatibles';
+    return '';
+  };
+}
+
+class Component extends DCLogic {
+  st() {
+    return Object.assign({ step: 0, src: null, file: false, off: { cookies: true }, level: 'std',
+      banners: true, crash: false, engine: 'DuckDuckGo', lang: 'es', prog: 0, scratch: false }, this.state || {});
+  }
+  componentWillUnmount() { clearInterval(this._iv); }
+  run() {
+    clearInterval(this._iv);
+    this.setState({ step: 4, prog: 0 });
+    this._iv = setInterval(() => {
+      const p = Math.min(100, this.st().prog + 4);
+      if (p >= 100) { clearInterval(this._iv); this.setState({ prog: 100 }); setTimeout(() => this.setState({ step: 5 }), 450); }
+      else this.setState({ prog: p });
+    }, 90);
+  }
+
+  renderVals() {
+    const s = this.st();
+    const P = this.props || {};
+    const detected = P.arcDetectado ?? true;
+    const isMac = (P.plataforma ?? 'windows') === 'mac';
+    const plat = isMac ? 'mac' : 'windows';
+    const installed = id => id === 'arcfile' || (id === 'arc' ? detected : !!INSTALLED[plat][id]);
+    const src = s.src || (detected ? 'arc' : 'arcfile');
+    const isArcLike = src === 'arc' || src === 'arcfile';
+    const why = availability(src);
+
+    const sources = BROWSERS.filter(b => !b.macOnly || isMac).map(b => {
+      const on = b.id === src; const ok = installed(b.id);
+      const status = b.id === 'arcfile' ? 'Lo que guardaste con Export Data'
+        : !ok ? 'No encontrado en este equipo'
+        : b.id === 'arc' ? 'Detectado · 3 espacios' : 'Detectado';
+      return { label: b.label, mono: b.mono, color: b.color, isFileCard: b.id === 'arcfile', isBrowser: b.id !== 'arcfile',
+        on: on, disabled: !ok, opacity: ok ? 1 : 0.5, status: status, statusFg: ok && b.id !== 'arcfile' ? '#166534' : '#5E5550',
+        border: on ? '#211C19' : '#EAE4E0', bg: on ? '#FBF8F6' : '#FFFFFF', pick: () => this.setState({ src: b.id }) };
+    });
+    const srcLabel = (BROWSERS.find(b => b.id === src) || BROWSERS[0]).label;
+
+    const items = ITEMS.map(it => {
+      const reason = why(it.key);
+      const on = !reason && !s.off[it.key];
+      let label = it.label;
+      if (!isArcLike && it.key === 'spaces') label = 'Perfiles como espacios';
+      if (!isArcLike && it.key === 'pinned') label = 'Marcadores como fijadas';
+      return { key: it.key, label: label, count: src === 'arc' ? it.count : '', sub: reason || it.sub, on: on, disabled: !!reason,
+        opacity: reason ? 0.5 : 1, toggle: () => this.setState({ off: Object.assign({}, s.off, { [it.key]: !s.off[it.key] }) }) };
+    });
+    const chosen = items.filter(i => i.on);
+
+    const sw = on => ({ track: on ? '#C2410C' : '#BDB4AE', knob: on ? 19 : 3 });
+    const levels = [
+      { id: 'min', label: 'Básico', sub: 'Bloquea rastreadores conocidos. Los anuncios se muestran.' },
+      { id: 'std', label: 'Estándar', sub: 'Recomendado. Bloquea anuncios, rastreadores y cookies de terceros.' },
+      { id: 'max', label: 'Estricto', sub: 'Además bloquea scripts de terceros. Algunas webs pueden fallar.' }
+    ].map(l => { const on = l.id === s.level; return Object.assign(l, { on: on, border: on ? '#211C19' : '#EAE4E0', bg: on ? '#FBF8F6' : '#FFFFFF', pick: () => this.setState({ level: l.id }) }); });
+    const prefs = [
+      Object.assign({ label: 'Rechazar banners de cookies', sub: 'Responde «rechazar todo» por ti cuando sea posible', on: s.banners, line: 'none', toggle: () => this.setState({ banners: !s.banners }) }, sw(s.banners)),
+      Object.assign({ label: 'Enviar informes de fallos anónimos', sub: 'Desactivado por defecto. Nos ayuda a corregir errores.', on: s.crash, line: '1px solid #EAE4E0', toggle: () => this.setState({ crash: !s.crash }) }, sw(s.crash))
+    ];
+
+    const order = ['Origen', 'Datos', 'Privacidad', 'Listo'];
+    const cur = s.step <= 1 ? 0 : s.step === 2 ? 1 : s.step === 3 ? 2 : 3;
+    const steps = order.filter((x, i) => !(s.scratch && (i === 0 || i === 1))).map((label, i, arr) => {
+      const idx = order.indexOf(label);
+      const done = idx < cur; const now = idx === cur;
+      return { label: label, num: done ? '✓' : String(i + 1), current: now ? 'step' : 'false',
+        bg: now ? '#211C19' : 'transparent', fg: now ? '#FFFFFF' : (done ? '#211C19' : '#5E5550'),
+        dotBg: now ? '#FFFFFF' : (done ? '#E7F5EC' : '#F1ECE8'), dotFg: now ? '#211C19' : (done ? '#166534' : '#5E5550') };
+    });
+
+    const n = chosen.length || 1;
+    const running = chosen.map((c, i) => { const done = s.prog >= ((i + 1) / n) * 100 - 0.01; return { label: c.label, done: done, pending: !done, fg: done ? '#211C19' : '#5E5550' }; });
+
+    const fromArc = !s.scratch && isArcLike && chosen.some(c => c.key === 'spaces');
+    const srcName = src === 'arcfile' ? 'tu archivo de Arc' : srcLabel;
+    const nextDisabled = s.step === 1 && (!installed(src) || (src === 'arcfile' && !s.file))
+      || (s.step === 2 && chosen.length === 0);
+    const next = () => {
+      if (s.step === 1) this.setState({ step: 2 });
+      else if (s.step === 2) this.setState({ step: 3 });
+      else if (s.step === 3) { if (s.scratch) this.setState({ step: 5 }); else this.run(); }
+    };
+    const back = () => {
+      clearInterval(this._iv);
+      if (s.step === 3 && s.scratch) this.setState({ step: 0, scratch: false });
+      else if (s.step === 5) this.setState({ step: 3 });
+      else this.setState({ step: Math.max(0, s.step - 1) });
+    };
+
+    return {
+      s0: s.step === 0, s1: s.step === 1, s2: s.step === 2, s3: s.step === 3, s4: s.step === 4, s5: s.step === 5,
+      showSteps: s.step > 0, steps: steps, lang: s.lang, setLang: e => this.setState({ lang: e.target.value }),
+      startImport: () => this.setState({ step: 1, scratch: false }),
+      startScratch: () => this.setState({ step: 3, scratch: true }),
+      safariText: isMac ? ', Safari' : '',
+      sources: sources, isFile: src === 'arcfile', showArcTip: src === 'arc',
+      fileText: s.file ? 'Archivo listo: 3 espacios y 52 pestañas' : 'Ningún archivo seleccionado',
+      chooseFile: () => this.setState({ file: true }),
+      sourceLine: 'Desde ' + srcName + '. Marca lo que quieras traer; lo demás se queda donde está.',
+      items: items, levels: levels, prefs: prefs, engine: s.engine, setEngine: e => this.setState({ engine: e.target.value }),
+      prog: s.prog, running: running,
+      doneLine: s.scratch
+        ? 'Hemos creado el espacio Personal para empezar. Los escudos están activados y Rumba no recoge ningún dato tuyo.'
+        : (src === 'arcfile' ? 'Lo que exportaste de Arc' : 'Tu configuración de ' + srcName) + ' ya está en Rumba, con los escudos activados desde el primer momento.',
+      spacesOut: fromArc ? SPACES : SPACES.slice(0, 1),
+      doneItems: s.scratch ? [{ label: 'Escudos ' + levels.find(l => l.on).label.toLowerCase() }, { label: 'Buscador: ' + s.engine }]
+        : chosen.map(c => ({ label: src === 'arc' ? DONE[c.key] : c.label })),
+      shortcut: isMac ? '⌘ T' : 'Ctrl + T',
+      canBack: s.step > 0 && s.step < 4, back: back,
+      showNext: s.step >= 1 && s.step <= 3, next: next, nextDisabled: !!nextDisabled,
+      nextLabel: s.step === 3 ? (s.scratch ? 'Terminar' : 'Importar ahora') : 'Continuar'
+    };
+  }
+}
+</script>
+</body>
+</html>

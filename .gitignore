@@ -1,0 +1,3 @@
+# Codigo y herramientas de Google: se descargan con los scripts, no se versionan
+/chromium/
+/depot_tools/

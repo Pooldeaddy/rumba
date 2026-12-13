@@ -1,0 +1,3 @@
+# Para buscadores de codigo (ripgrep y Claude Code): no recorrer Chromium ni depot_tools
+/chromium/
+/depot_tools/

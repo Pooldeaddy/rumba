@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Rumba — ventana principal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer}
+button:disabled{cursor:default;opacity:.38}
+button:focus-visible,input:focus-visible{outline:2px solid #2563EB;outline-offset:2px}
+input:focus{outline:none}
+.rb-row:hover:not(.is-on),.rb-ico:hover:not(:disabled),.rb-tab:hover:not(.is-on){background:rgba(255,255,255,.45)!important}
+.rb-tab .rb-x{opacity:0}.rb-tab:hover .rb-x,.rb-tab.is-on .rb-x,.rb-x:focus-visible{opacity:1}
+.rb-x:hover{background:rgba(0,0,0,.08)!important}
+.rb-res:hover{background:#F6F3F1!important}
+.rb-link:hover{border-color:rgba(128,120,115,.5)!important;background:rgba(128,120,115,.07)!important}
+.rb-btn:hover{background:rgba(128,120,115,.16)!important}
+.rb-sw span{transition:left .15s}
+@media (max-width:820px){.rb-side{width:212px!important}.rb-nav{display:none!important}}
+</style>
+</helmet>
+<div style="position:relative;display:flex;height:100vh;min-height:640px;overflow:hidden;font-family:Inter,system-ui,sans-serif;color:#211C19;background:{{frameBg}}">
+<div aria-hidden="true" style="position:absolute;inset:0;background:rgba(255,255,255,{{wash}});pointer-events:none"></div>
+
+<sc-if value="{{side}}" hint-placeholder-val="{{true}}">
+<nav class="rb-side" aria-label="Barra lateral" style="position:relative;width:256px;flex:none;display:flex;flex-direction:column;gap:10px;padding:10px 8px 10px 10px">
+<div style="display:flex;align-items:center;gap:2px;height:30px">
+<sc-if value="{{isMac}}" hint-placeholder-val="{{false}}">
+<div aria-hidden="true" style="display:flex;gap:8px;padding:0 10px 0 6px"><span style="width:12px;height:12px;border-radius:6px;background:#FF5F57"></span><span style="width:12px;height:12px;border-radius:6px;background:#FEBC2E"></span><span style="width:12px;height:12px;border-radius:6px;background:#28C840"></span></div>
+</sc-if>
+<button class="rb-ico" onClick="{{toggleSide}}" aria-label="Ocultar barra lateral" title="Ocultar barra lateral (Ctrl+S)" style="width:30px;height:30px;border-radius:7px;display:grid;place-items:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="M9 4v16"></path></svg></button>
+<div style="flex:1"></div>
+<button class="rb-ico" disabled="{{true}}" aria-label="Atrás" style="width:30px;height:30px;border-radius:7px;display:grid;place-items:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></button>
+<button class="rb-ico" disabled="{{true}}" aria-label="Adelante" style="width:30px;height:30px;border-radius:7px;display:grid;place-items:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"></path></svg></button>
+<button class="rb-ico" onClick="{{reload}}" aria-label="Recargar" style="width:30px;height:30px;border-radius:7px;display:grid;place-items:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"></path><path d="M20 4v7h-7"></path></svg></button>
+</div>
+
+<div style="display:flex;align-items:center;gap:4px;height:40px;padding:0 4px 0 10px;border-radius:10px;background:rgba(255,255,255,.55)">
+<button onClick="{{openCmd}}" aria-label="Abrir barra de comandos" style="flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:40px;text-align:left;font-size:13.5px">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;opacity:.7"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{domain}}</span>
+</button>
+<button class="rb-ico" onClick="{{toggleLook}}" aria-label="Modo oscuro para webs" aria-expanded="{{lookOpen}}" title="Modo oscuro para webs" style="width:30px;height:30px;flex:none;border-radius:7px;display:grid;place-items:center;color:{{moonColor}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="{{moonFill}}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg></button>
+<button class="rb-ico" onClick="{{toggleShields}}" aria-label="Escudos del sitio" aria-expanded="{{shieldsOpen}}" title="Escudos de Rumba" style="display:flex;align-items:center;gap:5px;height:30px;padding:0 8px;border-radius:7px;color:{{shieldColor}}">
+<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"></path></svg>
+<span style="font-size:12px;font-weight:700">{{blockedTotal}}</span>
+</button>
+</div>
+
+<div class="rb-fav" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">
+<sc-for list="{{favs}}" as="f" hint-placeholder-count="8">
+<button onClick="{{f.pick}}" aria-label="{{f.title}}" title="{{f.title}}" style="height:46px;border-radius:10px;display:grid;place-items:center;background:{{f.bg}};box-shadow:{{f.shadow}}"><span style="width:22px;height:22px;border-radius:6px;display:grid;place-items:center;background:{{f.color}};color:#FFFFFF;font-size:12px;font-weight:700">{{f.mono}}</span></button>
+</sc-for>
+</div>
+
+<div style="flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:2px">
+<div style="display:flex;align-items:center;gap:8px;height:30px;padding:0 8px;font-size:13px;font-weight:600"><span style="width:10px;height:10px;border-radius:5px;background:{{spaceDot}}"></span>{{spaceName}}</div>
+<sc-for list="{{pinnedRows}}" as="r" hint-placeholder-count="4">
+<sc-if value="{{r.isFolder}}" hint-placeholder-val="{{false}}">
+<button class="rb-row" onClick="{{r.toggle}}" aria-expanded="{{r.open}}" style="display:flex;align-items:center;gap:8px;width:100%;height:34px;padding:0 8px;border-radius:8px;text-align:left;font-size:13.5px">
+<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;opacity:.6;transform:rotate({{r.rot}}deg)"><path d="M9 6l6 6-6 6"></path></svg>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{r.title}}</span>
+</button>
+</sc-if>
+<sc-if value="{{r.isTab}}" hint-placeholder-val="{{true}}">
+<button class="{{r.cls}}" onClick="{{r.pick}}" style="display:flex;align-items:center;gap:9px;width:100%;height:34px;padding:0 8px 0 {{r.pad}}px;border-radius:8px;text-align:left;font-size:13.5px;background:{{r.bg}};box-shadow:{{r.shadow}}">
+<span style="width:18px;height:18px;flex:none;border-radius:5px;display:grid;place-items:center;background:{{r.color}};color:#FFFFFF;font-size:10.5px;font-weight:700">{{r.mono}}</span>
+<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{r.title}}</span>
+</button>
+</sc-if>
+</sc-for>
+
+<div style="display:flex;align-items:center;gap:8px;height:30px;padding:0 2px 0 8px;margin-top:4px">
+<span style="flex:1;height:1px;background:rgba(0,0,0,.13)"></span>
+<button class="rb-ico" onClick="{{archive}}" title="Archivar las pestañas de hoy" style="display:flex;align-items:center;gap:5px;height:24px;padding:0 8px;border-radius:6px;font-size:12px;color:rgba(33,28,25,.75)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"></rect><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"></path></svg>Limpiar</button>
+</div>
+<button class="rb-row" onClick="{{openCmd}}" style="display:flex;align-items:center;gap:9px;width:100%;height:34px;padding:0 8px;border-radius:8px;text-align:left;font-size:13.5px;color:rgba(33,28,25,.75)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:none"><path d="M12 5v14M5 12h14"></path></svg>Nueva pestaña</button>
+<sc-for list="{{todayRows}}" as="t" hint-placeholder-count="3">
+<div class="rb-tab {{t.on}}" style="display:flex;align-items:center;border-radius:8px;background:{{t.bg}};box-shadow:{{t.shadow}}">
+<button onClick="{{t.pick}}" style="flex:1;min-width:0;display:flex;align-items:center;gap:9px;height:34px;padding:0 4px 0 8px;text-align:left;font-size:13.5px">
+<span style="width:18px;height:18px;flex:none;border-radius:5px;display:grid;place-items:center;background:{{t.color}};color:#FFFFFF;font-size:10.5px;font-weight:700">{{t.mono}}</span>
+<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{t.title}}</span>
+</button>
+<button class="rb-x" onClick="{{t.close}}" aria-label="{{t.closeLabel}}" style="width:24px;height:24px;margin-right:5px;flex:none;border-radius:6px;display:grid;place-items:center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</div>
+</sc-for>
+</div>
+
+<div style="display:flex;align-items:center;justify-content:space-between;height:36px">
+<button class="rb-ico" onClick="{{library}}" aria-label="Biblioteca" title="Biblioteca" style="width:32px;height:32px;border-radius:8px;display:grid;place-items:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M4 20h16"></path></svg></button>
+<div style="display:flex;gap:2px">
+<sc-for list="{{spaceDots}}" as="d" hint-placeholder-count="3">
+<button class="rb-ico" onClick="{{d.pick}}" aria-label="{{d.label}}" aria-pressed="{{d.on}}" title="{{d.name}}" style="width:30px;height:30px;border-radius:8px;display:grid;place-items:center"><span style="width:{{d.size}}px;height:{{d.size}}px;border-radius:50%;background:{{d.dot}};box-shadow:{{d.ring}}"></span></button>
+</sc-for>
+</div>
+<button class="rb-ico" onClick="{{newSpace}}" aria-label="Nuevo espacio" title="Nuevo espacio" style="width:32px;height:32px;border-radius:8px;display:grid;place-items:center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+</div>
+</nav>
+</sc-if>
+
+<main style="position:relative;flex:1;min-width:0;display:flex;flex-direction:column;padding:{{mainPad}}">
+<sc-if value="{{isWin}}" hint-placeholder-val="{{true}}">
+<div aria-hidden="true" style="display:flex;justify-content:flex-end;height:30px;margin:-8px -8px 0 0;flex:none">
+<span style="width:46px;display:grid;place-items:center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 12h14"></path></svg></span>
+<span style="width:46px;display:grid;place-items:center"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="5" y="5" width="14" height="14" rx="1"></rect></svg></span>
+<span style="width:46px;display:grid;place-items:center"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 6l12 12M18 6L6 18"></path></svg></span>
+</div>
+</sc-if>
+<sc-if value="{{noSide}}" hint-placeholder-val="{{false}}">
+<button onClick="{{toggleSide}}" aria-label="Mostrar barra lateral" style="position:absolute;z-index:3;top:{{restoreTop}}px;left:16px;width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:rgba(255,255,255,.92);box-shadow:0 1px 4px rgba(40,20,10,.18)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="M9 4v16"></path></svg></button>
+</sc-if>
+
+<div style="flex:1;min-height:0;display:flex;gap:8px">
+<sc-for list="{{panes}}" as="p" hint-placeholder-count="1">
+<section aria-label="{{p.title}}" style="flex:1 1 0;min-width:0;display:flex;flex-direction:column;background:{{p.bg}};color:{{p.fg}};border-radius:10px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 6px 24px rgba(40,20,10,.10);outline:{{p.outline}}">
+<div style="display:flex;align-items:center;gap:10px;height:46px;padding:0 10px 0 {{p.headPad}}px;border-bottom:1px solid {{p.line}};flex:none">
+<span style="width:22px;height:22px;flex:none;border-radius:6px;display:grid;place-items:center;background:{{p.color}};color:#FFFFFF;font-size:12px;font-weight:700">{{p.mono}}</span>
+<span style="font-size:13px;font-weight:600;white-space:nowrap">{{p.domain}}</span>
+<span class="rb-nav" style="display:flex;gap:18px;margin-left:14px;font-size:13px;color:{{p.sub}}"><span>Inicio</span><span>Explorar</span><span>Guardados</span></span>
+<span style="flex:1"></span>
+<button class="rb-btn" onClick="{{p.splitAct}}" aria-label="{{p.splitLabel}}" title="{{p.splitLabel}}" style="width:30px;height:30px;border-radius:7px;display:grid;place-items:center;color:{{p.sub}}">
+<sc-if value="{{p.isFirst}}" hint-placeholder-val="{{true}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="M12 4v16"></path></svg></sc-if>
+<sc-if value="{{p.isSecond}}" hint-placeholder-val="{{false}}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></sc-if>
+</button>
+</div>
+<div style="flex:1;min-height:0;overflow:auto">
+<article style="max-width:720px;margin:0 auto;padding:40px 40px 56px;display:flex;flex-direction:column;gap:18px">
+<span style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:{{p.kicker}}">{{p.domain}}</span>
+<h1 style="margin:0;font-size:34px;line-height:1.15;font-weight:700;letter-spacing:-.02em">{{p.title}}</h1>
+<p style="margin:0;font-size:17px;line-height:1.55;color:{{p.muted}}">{{p.lead}}</p>
+<div aria-hidden="true" style="height:200px;border-radius:12px;background:{{p.hero}}"></div>
+<div aria-hidden="true" style="display:flex;flex-direction:column;gap:10px"><span style="height:10px;border-radius:5px;background:{{p.bar}}"></span><span style="height:10px;width:94%;border-radius:5px;background:{{p.bar}}"></span><span style="height:10px;width:97%;border-radius:5px;background:{{p.bar}}"></span><span style="height:10px;width:68%;border-radius:5px;background:{{p.bar}}"></span></div>
+<sc-if value="{{p.showAd}}" hint-placeholder-val="{{false}}">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 20px;border-radius:10px;background:#FFE14D;color:#1A1A1A;border:2px solid #E11D48">
+<div><div style="font-size:11px;font-weight:700;letter-spacing:.08em">PUBLICIDAD</div><div style="font-size:18px;font-weight:800;margin-top:2px">¡Has ganado un premio! Reclámalo ahora</div></div>
+<span style="padding:10px 14px;background:#BE123C;color:#FFFFFF;border-radius:8px;font-weight:700;font-size:13px;white-space:nowrap">Haz clic aquí</span>
+</div>
+</sc-if>
+<sc-if value="{{p.adBlocked}}" hint-placeholder-val="{{true}}">
+<div style="display:flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:10px;border:1px dashed {{p.line2}};color:{{p.sub}};font-size:12.5px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"></path></svg>Anuncio bloqueado por los escudos de Rumba</div>
+</sc-if>
+<div aria-hidden="true" style="display:flex;flex-direction:column;gap:10px"><span style="height:10px;width:98%;border-radius:5px;background:{{p.bar}}"></span><span style="height:10px;width:91%;border-radius:5px;background:{{p.bar}}"></span><span style="height:10px;width:56%;border-radius:5px;background:{{p.bar}}"></span></div>
+<button class="rb-link" onClick="{{p.openPeek}}" style="display:flex;align-items:center;gap:14px;width:100%;padding:16px;border-radius:12px;border:1px solid {{p.line2}};text-align:left">
+<span style="width:40px;height:40px;flex:none;border-radius:10px;display:grid;place-items:center;background:{{p.hero}};color:{{p.kicker}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"></path><circle cx="12" cy="12" r="3"></circle></svg></span>
+<span style="flex:1;min-width:0"><span style="display:block;font-size:12px;color:{{p.sub}}">Seguir leyendo · se abre en vista previa</span><span style="display:block;font-size:15px;font-weight:600;margin-top:2px">{{p.peek}}</span></span>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{p.sub}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+</button>
+<div aria-hidden="true" style="display:flex;flex-direction:column;gap:10px"><span style="height:10px;border-radius:5px;background:{{p.bar}}"></span><span style="height:10px;width:88%;border-radius:5px;background:{{p.bar}}"></span><span style="height:10px;width:74%;border-radius:5px;background:{{p.bar}}"></span></div>
+</article>
+</div>
+</section>
+</sc-for>
+</div>
+
+<sc-if value="{{peekOpen}}" hint-placeholder-val="{{false}}">
+<div style="position:absolute;inset:0;z-index:4">
+<button onClick="{{closePeek}}" aria-label="Cerrar vista previa" style="position:absolute;inset:0;background:rgba(30,22,18,.28);cursor:default"></button>
+<section aria-label="Vista previa" style="position:absolute;top:40px;left:7%;right:7%;bottom:28px;background:{{pv.bg}};color:{{pv.fg}};border-radius:12px;box-shadow:0 24px 60px rgba(30,20,10,.35);display:flex;flex-direction:column;overflow:hidden">
+<div style="display:flex;align-items:center;gap:10px;height:48px;padding:0 10px 0 18px;border-bottom:1px solid {{pv.line}};flex:none">
+<span style="padding:3px 8px;border-radius:6px;background:{{pv.chip}};font-size:11.5px;font-weight:600;color:{{pv.muted}}">Vista previa</span>
+<span style="font-size:13px;color:{{pv.sub}}">{{peekDomain}}</span>
+<span style="flex:1"></span>
+<button class="rb-btn" onClick="{{openPeekTab}}" style="display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:8px;background:{{pv.chip}};font-size:13px;font-weight:500"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg>Abrir como pestaña</button>
+<button class="rb-btn" onClick="{{closePeek}}" aria-label="Cerrar vista previa" style="width:32px;height:32px;border-radius:8px;display:grid;place-items:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</div>
+<div style="flex:1;min-height:0;overflow:auto">
+<article style="max-width:640px;margin:0 auto;padding:36px 36px 48px;display:flex;flex-direction:column;gap:16px">
+<span style="font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:{{pv.kicker}}">{{peekDomain}}</span>
+<h2 style="margin:0;font-size:28px;line-height:1.2;font-weight:700;letter-spacing:-.02em">{{peekTitle}}</h2>
+<p style="margin:0;font-size:16px;line-height:1.55;color:{{pv.muted}}">Estás viendo el enlace sin salir de la página. Ciérralo para volver a donde estabas o ábrelo como pestaña para conservarlo.</p>
+<div aria-hidden="true" style="height:160px;border-radius:12px;background:{{pv.hero}}"></div>
+<div aria-hidden="true" style="display:flex;flex-direction:column;gap:10px"><span style="height:10px;border-radius:5px;background:{{pv.bar}}"></span><span style="height:10px;width:92%;border-radius:5px;background:{{pv.bar}}"></span><span style="height:10px;width:64%;border-radius:5px;background:{{pv.bar}}"></span></div>
+</article>
+</div>
+</section>
+</div>
+</sc-if>
+</main>
+
+<sc-if value="{{shieldsOpen}}" hint-placeholder-val="{{false}}">
+<button onClick="{{toggleShields}}" aria-label="Cerrar escudos" style="position:absolute;inset:0;z-index:5;cursor:default"></button>
+<section aria-label="Escudos de Rumba" style="position:absolute;z-index:6;top:{{shTop}}px;left:{{shLeft}}px;width:330px;max-width:calc(100% - 20px);background:#FFFFFF;border-radius:14px;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 18px 48px rgba(30,20,10,.25);padding:16px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;align-items:center;gap:12px">
+<span style="width:36px;height:36px;flex:none;border-radius:10px;display:grid;place-items:center;background:{{accentSoft}};color:{{accent}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"></path></svg></span>
+<div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:700">Escudos de Rumba</div><div style="font-size:12.5px;color:#6B635E;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{domain}}</div></div>
+<button class="rb-sw" role="switch" aria-checked="{{master.on}}" aria-label="Escudos activados para este sitio" onClick="{{master.toggle}}" style="position:relative;width:40px;height:24px;flex:none;border-radius:12px;background:{{master.track}}"><span style="position:absolute;top:3px;left:{{master.knob}}px;width:18px;height:18px;border-radius:9px;background:#FFFFFF;box-shadow:0 1px 2px rgba(0,0,0,.25)"></span></button>
+</div>
+<div style="padding:14px;border-radius:10px;background:{{accentSoft}}">
+<div style="font-size:30px;font-weight:700;line-height:1;color:{{accent}}">{{blockedTotal}}</div>
+<div style="font-size:13px;color:#4A433F;margin-top:6px">{{blockedText}}</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;opacity:{{rowsOpacity}}">
+<sc-for list="{{shieldRows}}" as="s" hint-placeholder-count="5">
+<div style="display:flex;align-items:center;gap:12px">
+<div style="flex:1;min-width:0"><div style="font-size:13.5px;font-weight:600">{{s.label}}</div><div style="font-size:12px;line-height:1.4;color:#6B635E">{{s.sub}}</div></div>
+<button class="rb-sw" role="switch" aria-checked="{{s.on}}" aria-label="{{s.label}}" disabled="{{s.disabled}}" onClick="{{s.toggle}}" style="position:relative;width:36px;height:22px;flex:none;border-radius:11px;background:{{s.track}}"><span style="position:absolute;top:3px;left:{{s.knob}}px;width:16px;height:16px;border-radius:8px;background:#FFFFFF;box-shadow:0 1px 2px rgba(0,0,0,.25)"></span></button>
+</div>
+</sc-for>
+</div>
+<div style="font-size:12px;line-height:1.45;color:#6B635E;border-top:1px solid #EFEBE8;padding-top:12px">Sin telemetría. Tus ajustes de escudos se guardan solo en este equipo.</div>
+</section>
+</sc-if>
+
+<sc-if value="{{lookOpen}}" hint-placeholder-val="{{false}}">
+<button onClick="{{toggleLook}}" aria-label="Cerrar modo oscuro" style="position:absolute;inset:0;z-index:5;cursor:default"></button>
+<section aria-label="Modo oscuro para webs" style="position:absolute;z-index:6;top:{{shTop}}px;left:{{shLeft}}px;width:330px;max-width:calc(100% - 20px);background:#FFFFFF;border-radius:14px;box-shadow:0 0 0 1px rgba(0,0,0,.06),0 18px 48px rgba(30,20,10,.25);padding:16px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;align-items:center;gap:12px">
+<span style="width:36px;height:36px;flex:none;border-radius:10px;display:grid;place-items:center;background:{{accentSoft}};color:{{accent}}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg></span>
+<div style="flex:1;min-width:0"><div style="font-size:15px;font-weight:700">Modo oscuro para webs</div><div style="font-size:12.5px;color:#6B635E">Oscurece las páginas que no tienen tema oscuro</div></div>
+</div>
+<div style="display:flex;align-items:center;gap:12px">
+<div style="flex:1;min-width:0"><div style="font-size:13.5px;font-weight:600">Todas las webs</div><div style="font-size:12px;color:#6B635E">Ajuste general del navegador</div></div>
+<button class="rb-sw" role="switch" aria-checked="{{lookAll.on}}" aria-label="Modo oscuro en todas las webs" onClick="{{lookAll.toggle}}" style="position:relative;width:36px;height:22px;flex:none;border-radius:11px;background:{{lookAll.track}}"><span style="position:absolute;top:3px;left:{{lookAll.knob}}px;width:16px;height:16px;border-radius:8px;background:#FFFFFF;box-shadow:0 1px 2px rgba(0,0,0,.25)"></span></button>
+</div>
+<div style="display:flex;align-items:center;gap:12px">
+<div style="flex:1;min-width:0"><div style="font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">En {{domain}}</div><div style="font-size:12px;color:#6B635E">{{lookSiteSub}}<sc-if value="{{lookHasOverride}}" hint-placeholder-val="{{false}}"> · <button onClick="{{lookReset}}" style="font-size:12px;color:{{accent}};text-decoration:underline">Restablecer</button></sc-if></div></div>
+<button class="rb-sw" role="switch" aria-checked="{{lookSite.on}}" aria-label="Modo oscuro en este sitio" onClick="{{lookSite.toggle}}" style="position:relative;width:36px;height:22px;flex:none;border-radius:11px;background:{{lookSite.track}}"><span style="position:absolute;top:3px;left:{{lookSite.knob}}px;width:16px;height:16px;border-radius:8px;background:#FFFFFF;box-shadow:0 1px 2px rgba(0,0,0,.25)"></span></button>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<div style="font-size:13.5px;font-weight:600">Fondo</div>
+<div role="group" aria-label="Tono del fondo oscuro" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;border-radius:10px;background:#F3EFEC">
+<sc-for list="{{tones}}" as="t" hint-placeholder-count="2">
+<button onClick="{{t.pick}}" aria-pressed="{{t.on}}" style="height:32px;border-radius:7px;font-size:13px;font-weight:600;background:{{t.bg}};color:{{t.fg}};box-shadow:{{t.shadow}}">{{t.label}}</button>
+</sc-for>
+</div>
+</div>
+<div style="font-size:12px;line-height:1.45;color:#6B635E;border-top:1px solid #EFEBE8;padding-top:12px">Integrado en Rumba: sin extensiones que lean tus páginas. Las webs que ya tienen modo oscuro se respetan.</div>
+</section>
+</sc-if>
+
+<sc-if value="{{cmdOpen}}" hint-placeholder-val="{{false}}">
+<div style="position:absolute;inset:0;z-index:7;display:flex;justify-content:center;align-items:flex-start;padding-top:12vh">
+<button onClick="{{closeCmd}}" aria-label="Cerrar barra de comandos" style="position:absolute;inset:0;background:rgba(30,22,18,.30);cursor:default"></button>
+<section aria-label="Barra de comandos" style="position:relative;width:640px;max-width:92%;background:#FFFFFF;border-radius:14px;box-shadow:0 30px 80px rgba(30,20,10,.35);overflow:hidden">
+<div style="display:flex;align-items:center;gap:12px;height:58px;padding:0 18px;border-bottom:1px solid #EFEBE8">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#6B635E" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:none"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+<input autoFocus="{{true}}" value="{{q}}" onChange="{{onQuery}}" onKeyDown="{{onKey}}" aria-label="Buscar, escribir una dirección o un comando" placeholder="Busca, escribe una dirección o un comando…" style="flex:1;min-width:0;border:0;font:inherit;font-size:17px;color:#211C19;background:transparent">
+<span style="padding:3px 7px;border-radius:6px;border:1px solid #E2DCD8;font-size:11.5px;color:#6B635E">Esc</span>
+</div>
+<div style="max-height:420px;overflow:auto;padding:6px 8px 8px">
+<sc-for list="{{cmdRows}}" as="r" hint-placeholder-count="6">
+<sc-if value="{{r.hasHeader}}" hint-placeholder-val="{{false}}"><div style="padding:10px 10px 6px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#6B635E">{{r.header}}</div></sc-if>
+<button class="rb-res" onClick="{{r.run}}" style="display:flex;align-items:center;gap:12px;width:100%;height:46px;padding:0 10px;border-radius:9px;text-align:left;background:{{r.bg}}">
+<span style="width:28px;height:28px;flex:none;border-radius:7px;display:grid;place-items:center;background:#F3EFEC;color:#4A433F">
+<sc-if value="{{r.isTab}}" hint-placeholder-val="{{true}}"><span style="width:20px;height:20px;border-radius:5px;display:grid;place-items:center;background:{{r.color}};color:#FFFFFF;font-size:11px;font-weight:700">{{r.mono}}</span></sc-if>
+<sc-if value="{{r.icSearch}}" hint-placeholder-val="{{false}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg></sc-if>
+<sc-if value="{{r.icGlobe}}" hint-placeholder-val="{{false}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"></path></svg></sc-if>
+<sc-if value="{{r.icSplit}}" hint-placeholder-val="{{false}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="M12 4v16"></path></svg></sc-if>
+<sc-if value="{{r.icSide}}" hint-placeholder-val="{{false}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"></rect><path d="M9 4v16"></path></svg></sc-if>
+<sc-if value="{{r.icShield}}" hint-placeholder-val="{{false}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"></path></svg></sc-if>
+<sc-if value="{{r.icArchive}}" hint-placeholder-val="{{false}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"></rect><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4"></path></svg></sc-if>
+<sc-if value="{{r.icMoon}}" hint-placeholder-val="{{false}}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"></path></svg></sc-if>
+<sc-if value="{{r.icSpace}}" hint-placeholder-val="{{false}}"><span style="width:12px;height:12px;border-radius:6px;background:{{r.dot}}"></span></sc-if>
+</span>
+<span style="flex:1;min-width:0"><span style="display:block;font-size:14px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{r.label}}</span><span style="display:block;font-size:12px;color:#6B635E;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{r.sub}}</span></span>
+<sc-if value="{{r.isSel}}" hint-placeholder-val="{{false}}"><span style="font-size:12px;color:#6B635E;white-space:nowrap">{{r.hint}} ↵</span></sc-if>
+</button>
+</sc-for>
+<sc-if value="{{noResults}}" hint-placeholder-val="{{false}}"><div style="padding:18px 10px;font-size:13.5px;color:#6B635E">Sin resultados.</div></sc-if>
+</div>
+<div style="display:flex;gap:16px;padding:10px 18px;border-top:1px solid #EFEBE8;font-size:12px;color:#6B635E"><span>↑ ↓ moverse</span><span>Enter abrir</span><span>Esc cerrar</span><span style="flex:1"></span><span style="font-weight:700;color:#211C19">Rumba</span></div>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{hasToast}}" hint-placeholder-val="{{false}}">
+<div role="status" style="position:absolute;z-index:8;left:50%;bottom:22px;transform:translateX(-50%);display:flex;align-items:center;gap:14px;padding:9px 10px 9px 16px;border-radius:12px;background:#1F1B18;color:#FFFFFF;font-size:13.5px;white-space:nowrap;box-shadow:0 10px 30px rgba(0,0,0,.25)">{{toastText}}
+<sc-if value="{{toastUndo}}" hint-placeholder-val="{{false}}"><button onClick="{{undo}}" style="padding:6px 10px;border-radius:7px;background:rgba(255,255,255,.16);font-weight:600;color:#FFFFFF">Deshacer</button></sc-if>
+</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"plataforma":{"editor":"enum","options":["windows","mac"],"default":"windows","section":"Ventana"},"intensidad":{"editor":"range","min":0,"max":100,"step":5,"unit":"%","default":70,"section":"Tema"},"$preview":{"width":1440,"height":900}}'>
+const SPACES = [
+  { id: 'personal', name: 'Personal', c1: '#F6B39C', c2: '#F3D7A6', accent: '#C2410C', dot: '#E2673C',
+    pinned: [{ id: 'f-viaje', title: 'Viaje a Asturias', children: ['t-ruta', 't-casa'] }, 't-lectura', 't-recetas'],
+    today: ['t-rumba', 't-tiempo', 't-jazz'] },
+  { id: 'trabajo', name: 'Trabajo', c1: '#A9C1F5', c2: '#C6B5F0', accent: '#3846C9', dot: '#5466E0',
+    pinned: [{ id: 'f-diseno', title: 'Diseño', children: ['t-componentes', 't-guia'] }, 't-tablero', 't-reuniones'],
+    today: ['t-pr', 't-informe'] },
+  { id: 'estudio', name: 'Estudio', c1: '#A6DDBF', c2: '#D2EBB0', accent: '#15803D', dot: '#2F9E62',
+    pinned: ['t-rust', 't-apuntes'],
+    today: ['t-chromium', 't-filtros'] }
+];
+const TABS = {
+  'fav-correo': ['Correo', 'correo.ejemplo.com', '#2563EB', 'Bandeja de entrada: 4 mensajes sin leer.', 'Confirmación de la reserva en Llanes'],
+  'fav-cal': ['Calendario', 'calendario.ejemplo.com', '#DC2626', 'Hoy: revisión de diseño a las 10:00.', 'Invitación: demo del viernes'],
+  'fav-musica': ['Música', 'musica.ejemplo.com', '#15803D', 'Sigue escuchando: lista «Domingo tranquilo».', 'Novedades de la semana'],
+  'fav-mapas': ['Mapas', 'mapas.ejemplo.com', '#0E7490', 'Ruta guardada: Madrid → Llanes, 4 h 50 min.', 'Gasolineras en la ruta'],
+  'fav-notas': ['Notas', 'notas.ejemplo.com', '#A16207', '12 notas, 3 fijadas.', 'Ideas para Rumba'],
+  'fav-fotos': ['Fotos', 'fotos.ejemplo.com', '#BE185D', 'Recuerdos de hace un año.', 'Álbum: Asturias 2025'],
+  'fav-chat': ['Chat', 'chat.ejemplo.com', '#7C3AED', '2 conversaciones nuevas.', 'Grupo: equipo Rumba'],
+  'fav-video': ['Vídeos', 'video.ejemplo.com', '#C2410C', 'Continúa viendo: «Cómo funciona un navegador».', 'Capítulo 2: la red'],
+  't-ruta': ['Ruta por los Picos de Europa', 'rutas.ejemplo.es', '#15803D', 'Cinco días entre Cangas de Onís y Covadonga, con etapas cortas y miradores.', 'Dónde aparcar en los Lagos de Covadonga'],
+  't-casa': ['Casa rural en Llanes', 'alojamientos.ejemplo.es', '#BE185D', 'Casa de piedra para cuatro personas, a diez minutos de la playa.', 'Opiniones de otros viajeros'],
+  't-lectura': ['Lista de lectura', 'notas.ejemplo.com', '#A16207', 'Artículos guardados para el fin de semana.', 'Por qué volvemos a las pestañas verticales'],
+  't-recetas': ['Recetas de temporada', 'cocina.ejemplo.es', '#C2410C', 'Platos de cuchara para el invierno: fabada, potaje y crema de calabaza.', 'Fabada asturiana paso a paso'],
+  't-rumba': ['Rumba — Planteamiento inicial', 'notas.ejemplo.com', '#3846C9', 'Un navegador que continúa el legado de Arc: espacios, barra lateral y privacidad por defecto.', 'Escudos: qué bloqueamos y por qué'],
+  't-tiempo': ['El tiempo en Madrid', 'tiempo.ejemplo.es', '#0E7490', 'Cielos despejados y mínimas de 2 °C durante el fin de semana.', 'Previsión a 14 días'],
+  't-jazz': ['Los mejores discos de jazz', 'musica.ejemplo.com', '#7C3AED', 'Una selección de grabaciones esenciales, de los años cincuenta a hoy.', 'Cómo escuchar jazz por primera vez'],
+  't-componentes': ['Biblioteca de componentes', 'diseno.ejemplo.com', '#7C3AED', 'Botones, campos y menús del sistema de diseño de Rumba.', 'Guía de accesibilidad'],
+  't-guia': ['Guía de estilo', 'diseno.ejemplo.com', '#BE185D', 'Tono de voz, tipografía y uso del color en la interfaz.', 'Paleta de colores de los espacios'],
+  't-tablero': ['Tablero del proyecto', 'tareas.ejemplo.com', '#2563EB', 'Sprint 3: barra lateral, espacios y barra de comandos.', 'Tarea: archivado automático de pestañas'],
+  't-reuniones': ['Reuniones de la semana', 'calendario.ejemplo.com', '#DC2626', 'Revisión de diseño el martes a las 10:00 y demo el viernes.', 'Notas de la revisión de diseño'],
+  't-pr': ['Solicitud de cambios #128', 'codigo.ejemplo.dev', '#475569', 'Añade la vista dividida con hasta cuatro paneles.', 'Comentarios de la revisión'],
+  't-informe': ['Informe trimestral', 'docs.ejemplo.com', '#0F766E', 'Avance del cuarto trimestre y objetivos para el siguiente.', 'Anexo: métricas de rendimiento'],
+  't-rust': ['Curso de Rust', 'aprende.ejemplo.dev', '#C2410C', 'Lección 7: propiedad, préstamos y tiempos de vida.', 'Ejercicios de la lección 7'],
+  't-apuntes': ['Apuntes de arquitectura', 'notas.ejemplo.com', '#A16207', 'Cómo funciona un navegador: procesos, renderizado y red.', 'El modelo de procesos de Chromium'],
+  't-chromium': ['Compilar Chromium en Windows', 'docs.ejemplo.dev', '#2563EB', 'Requisitos: Visual Studio, más de 100 GB libres y paciencia para la primera compilación.', 'Compilaciones incrementales'],
+  't-filtros': ['Sintaxis de listas de filtros', 'docs.ejemplo.dev', '#475569', 'Reglas de red, reglas cosméticas y excepciones, explicadas con ejemplos.', 'Reglas cosméticas']
+};
+const FAVS = ['fav-correo', 'fav-cal', 'fav-musica', 'fav-mapas', 'fav-notas', 'fav-fotos', 'fav-chat', 'fav-video'];
+const DEF_SH = { on: true, ads: true, cookies: true, fp: true, https: true, params: true };
+
+function mk(id, extra) {
+  const t = TABS[id] || extra[id] || ['Pestaña', 'ejemplo.org', '#475569', '', ''];
+  return { id: id, title: t[0], domain: t[1], color: t[2], lead: t[3], peek: t[4], mono: t[0].charAt(0).toUpperCase() };
+}
+function rgba(hex, a) {
+  const n = parseInt(hex.slice(1), 16);
+  return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+}
+function count(id) {
+  let h = 7;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 1009;
+  return 6 + (h % 34);
+}
+function lighten(hex, t) {
+  const n = parseInt(hex.slice(1), 16);
+  const m = c => Math.round(c + (255 - c) * t);
+  return 'rgb(' + m(n >> 16) + ',' + m((n >> 8) & 255) + ',' + m(n & 255) + ')';
+}
+function norm(x) { return x.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+
+class Component extends DCLogic {
+  st() {
+    return Object.assign({ space: 'personal', active: {}, open: { 'f-viaje': true, 'f-diseno': true }, closed: {}, added: {}, extra: {},
+      cmd: false, q: '', sel: 0, shields: false, sh: {}, split: false, peek: null, side: true, toast: null, n: 0,
+      look: false, darkAll: false, darkSite: {}, tone: 'gris' }, this.state || {});
+  }
+  note(text, undo) {
+    clearTimeout(this._t);
+    this.setState({ toast: { text: text, undo: undo || null } });
+    this._t = setTimeout(() => this.setState({ toast: null }), 4500);
+  }
+  componentWillUnmount() { clearTimeout(this._t); }
+
+  renderVals() {
+    const s = this.st();
+    const P = this.props || {};
+    const isMac = (P.plataforma ?? 'windows') === 'mac';
+    const inten = P.intensidad ?? 70;
+    const sp = SPACES.find(x => x.id === s.space) || SPACES[0];
+    const get = id => mk(id, s.extra);
+
+    const pinnedIds = [];
+    sp.pinned.forEach(p => { if (typeof p === 'string') pinnedIds.push(p); else p.children.forEach(c => pinnedIds.push(c)); });
+    const todayIds = sp.today.concat(s.added[sp.id] || []).filter(id => !s.closed[id]);
+    const live = id => FAVS.indexOf(id) >= 0 || pinnedIds.indexOf(id) >= 0 || todayIds.indexOf(id) >= 0;
+    let activeId = s.active[sp.id];
+    if (!activeId || !live(activeId)) activeId = todayIds[0] || pinnedIds[0];
+    const act = get(activeId);
+    const pool = todayIds.concat(pinnedIds);
+    const secondId = s.split ? (pool.find(id => id !== activeId) || null) : null;
+
+    const go = id => this.setState({ active: Object.assign({}, s.active, { [sp.id]: id }), peek: null, cmd: false, shields: false });
+    const look = id => id === activeId
+      ? { bg: 'rgba(255,255,255,.85)', shadow: '0 1px 3px rgba(60,30,10,.12)', cls: 'rb-row is-on', on: 'is-on' }
+      : (id === secondId ? { bg: 'rgba(255,255,255,.5)', shadow: 'none', cls: 'rb-row is-on', on: 'is-on' }
+        : { bg: 'transparent', shadow: 'none', cls: 'rb-row', on: '' });
+    const addTab = (title, domain, color, lead, peek) => {
+      const st = this.st();
+      const nid = 'x-' + (st.n + 1);
+      this.setState({
+        extra: Object.assign({}, st.extra, { [nid]: [title, domain, color, lead, peek] }),
+        added: Object.assign({}, st.added, { [sp.id]: (st.added[sp.id] || []).concat(nid) }),
+        n: st.n + 1, cmd: false, peek: null, active: Object.assign({}, st.active, { [sp.id]: nid })
+      });
+    };
+
+    const pinnedRows = [];
+    const tabRow = (id, pad) => { const t = get(id); return Object.assign({ isFolder: false, isTab: true, title: t.title, mono: t.mono, color: t.color, pad: pad, pick: () => go(id) }, look(id)); };
+    sp.pinned.forEach(p => {
+      if (typeof p === 'string') { pinnedRows.push(tabRow(p, 8)); return; }
+      const open = !!s.open[p.id];
+      pinnedRows.push({ isFolder: true, isTab: false, title: p.title, open: open, rot: open ? 90 : 0,
+        toggle: () => this.setState({ open: Object.assign({}, s.open, { [p.id]: !open }) }) });
+      if (open) p.children.forEach(c => pinnedRows.push(tabRow(c, 30)));
+    });
+
+    const todayRows = todayIds.map(id => {
+      const t = get(id); const l = look(id);
+      return { title: t.title, mono: t.mono, color: t.color, bg: l.bg, shadow: l.shadow, on: l.on, closeLabel: 'Cerrar ' + t.title,
+        pick: () => go(id),
+        close: () => {
+          this.setState({ closed: Object.assign({}, s.closed, { [id]: true }) });
+          this.note('Pestaña cerrada', () => this.setState({ closed: Object.assign({}, this.st().closed, { [id]: false }) }));
+        } };
+    });
+
+    const favs = FAVS.map(id => {
+      const t = get(id); const on = id === activeId;
+      return { title: t.title, mono: t.mono, color: t.color, bg: on ? 'rgba(255,255,255,.9)' : 'rgba(255,255,255,.42)',
+        shadow: on ? '0 1px 3px rgba(60,30,10,.14)' : 'none', pick: () => go(id) };
+    });
+
+    const cfgFor = d => Object.assign({}, DEF_SH, s.sh[d] || {});
+    const cfg = cfgFor(act.domain);
+    const n = count(activeId);
+    const nAds = cfg.on && cfg.ads ? n : 0;
+    const nCk = cfg.on && cfg.cookies ? Math.ceil(n / 4) : 0;
+    const total = nAds + nCk;
+    const setK = k => () => this.setState({ sh: Object.assign({}, s.sh, { [act.domain]: Object.assign({}, cfg, { [k]: !cfg[k] }) }) });
+    const sw = (on, big) => ({ track: on ? sp.accent : '#BDB4AE', knob: on ? (big ? 19 : 17) : 3 });
+    const shieldRows = [
+      ['ads', 'Anuncios y rastreadores', cfg.ads ? nAds + ' bloqueados en esta página' : 'Permitidos en este sitio'],
+      ['cookies', 'Cookies de terceros', cfg.cookies ? nCk + ' bloqueadas' : 'Permitidas en este sitio'],
+      ['fp', 'Protección de huella digital', 'Altera los datos que usan los rastreadores para reconocerte'],
+      ['https', 'Solo HTTPS', 'Mejora las conexiones inseguras o avisa antes de cargarlas'],
+      ['params', 'Limpiar enlaces', 'Quita utm_, fbclid y otros parámetros de rastreo']
+    ].map(r => Object.assign({ label: r[1], sub: r[2], on: cfg[r[0]], disabled: !cfg.on, toggle: setK(r[0]) }, sw(cfg[r[0]], false)));
+    const master = Object.assign({ on: cfg.on, toggle: setK('on') }, sw(cfg.on, true));
+
+    const isDark = d => (s.darkSite[d] !== undefined ? s.darkSite[d] : s.darkAll);
+    const theme = (d, color) => {
+      if (!isDark(d)) return { bg: '#FFFFFF', fg: '#211C19', muted: '#4A433F', sub: '#6B635E', bar: '#EEEAE7', line: '#EFEBE8', line2: '#E7E2DE', chip: '#F3EFEC', kicker: color, hero: rgba(color, 0.12) };
+      const k = s.tone === 'negro';
+      return { bg: k ? '#000000' : '#1E1D21', fg: '#ECE8E4', muted: '#C4BEB9', sub: '#A8A19C', bar: k ? '#232227' : '#34323A',
+        line: k ? '#1C1B1F' : '#2E2C33', line2: k ? '#2A2930' : '#3A3840', chip: k ? '#1C1B20' : '#2E2C33', kicker: lighten(color, 0.5), hero: rgba(color, 0.3) };
+    };
+    const mkPane = (id, i) => {
+      const t = get(id); const c = cfgFor(t.domain); const blocked = c.on && c.ads;
+      return Object.assign({ title: t.title, domain: t.domain, mono: t.mono, color: t.color, lead: t.lead, peek: t.peek,
+        hero: rgba(t.color, 0.12), showAd: !blocked, adBlocked: blocked, isFirst: i === 0, isSecond: i === 1,
+        splitAct: i === 0 ? () => this.setState({ split: !s.split }) : () => this.setState({ split: false }),
+        splitLabel: i === 0 ? (s.split ? 'Cerrar vista dividida' : 'Vista dividida') : 'Cerrar este panel',
+        headPad: (!s.side && i === 0) ? 62 : 20,
+        outline: (s.split && i === 0) ? '2px solid ' + rgba(sp.accent, 0.5) : 'none',
+        openPeek: () => this.setState({ peek: { title: t.peek, domain: t.domain, color: t.color } }) }, theme(t.domain, t.color));
+    };
+    const panes = [activeId].concat(secondId ? [secondId] : []).map(mkPane);
+
+    const archive = () => {
+      if (!todayIds.length) { this.note('No hay pestañas de hoy que archivar'); return; }
+      const ids = todayIds.slice();
+      const closed = Object.assign({}, s.closed);
+      ids.forEach(i => { closed[i] = true; });
+      this.setState({ closed: closed, cmd: false });
+      this.note(ids.length + (ids.length === 1 ? ' pestaña archivada' : ' pestañas archivadas'), () => {
+        const c = Object.assign({}, this.st().closed);
+        ids.forEach(i => { c[i] = false; });
+        this.setState({ closed: c });
+      });
+    };
+
+    const q = s.q.trim();
+    const nq = norm(q);
+    const items = [];
+    if (q) {
+      if (/^[^\s]+\.[a-z]{2,}(\/\S*)?$/i.test(q)) {
+        const host = q.replace(/^https?:\/\//i, '').split('/')[0];
+        items.push({ kind: 'globe', header: 'Web', label: 'Ir a ' + host, sub: 'Se abrirá con los escudos activados', hint: 'Abrir',
+          run: () => addTab(host, host, '#475569', 'Página cargada con los escudos de Rumba activados.', 'Más en ' + host) });
+      }
+      items.push({ kind: 'search', header: items.length ? '' : 'Web', label: 'Buscar «' + q + '»', sub: 'Búsqueda privada · sin perfiles ni historial', hint: 'Buscar',
+        run: () => addTab(q, 'buscar.ejemplo.org', '#475569', 'Resultados para «' + q + '». Rumba no guarda tus búsquedas ni crea un perfil con ellas.', 'Más resultados para «' + q + '»') });
+    }
+    const tabPool = (q ? FAVS.concat(pinnedIds, todayIds) : todayIds.concat(pinnedIds)).filter((v, i, a) => a.indexOf(v) === i);
+    tabPool.filter(id => { if (!q) return true; const t = get(id); return norm(t.title + ' ' + t.domain).indexOf(nq) >= 0; })
+      .slice(0, q ? 5 : 4)
+      .forEach((id, i) => { const t = get(id); items.push({ kind: 'tab', header: i === 0 ? 'Pestañas' : '', label: t.title, sub: t.domain, mono: t.mono, color: t.color, hint: 'Cambiar a pestaña', run: () => go(id) }); });
+    const acts = [
+      { kind: 'split', label: s.split ? 'Cerrar vista dividida' : 'Abrir vista dividida', sub: 'Dos pestañas, una al lado de la otra', run: () => this.setState({ split: !s.split, cmd: false }) },
+      { kind: 'side', label: s.side ? 'Ocultar barra lateral' : 'Mostrar barra lateral', sub: 'Más espacio para la web', run: () => this.setState({ side: !s.side, cmd: false }) },
+      { kind: 'shield', label: 'Escudos de este sitio', sub: act.domain + ' · ' + total + ' bloqueados', run: () => this.setState({ shields: true, cmd: false }) },
+      { kind: 'archive', label: 'Archivar pestañas de hoy', sub: 'Las pestañas fijadas no se tocan', run: archive },
+      { kind: 'moon', label: s.darkAll ? 'Desactivar el modo oscuro en las webs' : 'Activar el modo oscuro en las webs', sub: 'Oscurece las páginas que no tienen tema oscuro', run: () => this.setState({ darkAll: !s.darkAll, cmd: false }) }
+    ].concat(SPACES.filter(x => x.id !== sp.id).map(x => ({ kind: 'space', dot: x.dot, label: 'Ir al espacio ' + x.name, sub: 'Cambiar de espacio',
+      run: () => this.setState({ space: x.id, cmd: false, split: false, peek: null }) })));
+    acts.filter(a => !q || norm(a.label + ' ' + a.sub).indexOf(nq) >= 0)
+      .forEach((a, i) => items.push(Object.assign({ header: i === 0 ? 'Acciones' : '', hint: 'Ejecutar' }, a)));
+    const sel = Math.min(s.sel, Math.max(items.length - 1, 0));
+    const cmdRows = items.map((it, i) => Object.assign({}, it, {
+      hasHeader: !!it.header, header: it.header || '', isTab: it.kind === 'tab', icSearch: it.kind === 'search', icGlobe: it.kind === 'globe',
+      icSplit: it.kind === 'split', icSide: it.kind === 'side', icShield: it.kind === 'shield', icArchive: it.kind === 'archive', icMoon: it.kind === 'moon', icSpace: it.kind === 'space',
+      dot: it.dot || '', mono: it.mono || '', color: it.color || '', isSel: i === sel, bg: i === sel ? '#F3EFEC' : 'transparent' }));
+
+    const spaceDots = SPACES.map(x => {
+      const on = x.id === sp.id;
+      return { name: x.name, label: 'Espacio ' + x.name, on: on, dot: x.dot, size: on ? 12 : 8, ring: on ? '0 0 0 3px rgba(255,255,255,.85)' : 'none',
+        pick: () => this.setState({ space: x.id, split: false, peek: null, shields: false }) };
+    });
+    const openCmd = () => this.setState({ cmd: true, q: '', sel: 0, shields: false, look: false });
+    const pk = s.peek;
+    const dom = act.domain;
+    const siteDark = isDark(dom);
+    const hasOverride = s.darkSite[dom] !== undefined;
+    const dropSite = () => { const d = Object.assign({}, s.darkSite); delete d[dom]; return d; };
+
+    return {
+      frameBg: 'linear-gradient(140deg, ' + sp.c1 + ' 0%, ' + sp.c2 + ' 100%)',
+      wash: ((100 - inten) / 100 * 0.8).toFixed(2),
+      isMac: isMac, isWin: !isMac, side: s.side, noSide: !s.side,
+      mainPad: s.side ? '8px 8px 8px 0' : '8px', restoreTop: isMac ? 16 : 38,
+      toggleSide: () => this.setState({ side: !s.side }),
+      reload: () => this.note('Página recargada · ' + total + ' elementos bloqueados'),
+      library: () => this.note('La Biblioteca (descargas y capturas) llegará en una fase posterior'),
+      newSpace: () => this.note('Crear espacios llegará en la siguiente iteración del prototipo'),
+      domain: act.domain, spaceName: sp.name, spaceDot: sp.dot,
+      favs: favs, pinnedRows: pinnedRows, todayRows: todayRows, spaceDots: spaceDots, panes: panes,
+      archive: archive, openCmd: openCmd,
+      shieldsOpen: s.shields, toggleShields: () => this.setState({ shields: !s.shields, look: false }),
+      lookOpen: s.look, toggleLook: () => this.setState({ look: !s.look, shields: false }),
+      moonColor: siteDark ? sp.accent : 'currentColor', moonFill: siteDark ? 'currentColor' : 'none',
+      lookAll: Object.assign({ on: s.darkAll, toggle: () => this.setState({ darkAll: !s.darkAll }) }, sw(s.darkAll, false)),
+      lookSite: Object.assign({ on: siteDark, toggle: () => {
+        const d = Object.assign({}, s.darkSite, { [dom]: !siteDark });
+        if (d[dom] === s.darkAll) delete d[dom];
+        this.setState({ darkSite: d });
+      } }, sw(siteDark, false)),
+      lookSiteSub: hasOverride ? (siteDark ? 'Siempre oscuro en este sitio' : 'Nunca oscuro en este sitio') : 'Sigue el ajuste general',
+      lookHasOverride: hasOverride, lookReset: () => this.setState({ darkSite: dropSite() }),
+      tones: [['gris', 'Gris oscuro'], ['negro', 'Negro (OLED)']].map(t => {
+        const on = s.tone === t[0];
+        return { label: t[1], on: on, bg: on ? '#FFFFFF' : 'transparent', fg: on ? '#211C19' : '#5E5550', shadow: on ? '0 1px 2px rgba(0,0,0,.12)' : 'none', pick: () => this.setState({ tone: t[0] }) };
+      }),
+      pv: pk ? theme(pk.domain, pk.color) : theme('', '#475569'),
+      shieldColor: cfg.on ? sp.accent : '#6B635E', blockedTotal: total,
+      blockedText: cfg.on ? 'elementos bloqueados en esta página' : 'Escudos desactivados en este sitio',
+      shTop: s.side ? 96 : 60, shLeft: s.side ? 10 : 16,
+      accent: sp.accent, accentSoft: rgba(sp.accent, 0.1), master: master, shieldRows: shieldRows, rowsOpacity: cfg.on ? 1 : 0.45,
+      peekOpen: !!pk, peekTitle: pk ? pk.title : '', peekDomain: pk ? pk.domain : '', peekColor: pk ? pk.color : '#475569',
+      peekHero: pk ? rgba(pk.color, 0.12) : 'transparent',
+      closePeek: () => this.setState({ peek: null }),
+      openPeekTab: () => { if (pk) addTab(pk.title, pk.domain, pk.color, 'Abierta desde la vista previa. La página anterior sigue donde la dejaste.', 'Artículos relacionados'); },
+      cmdOpen: s.cmd, closeCmd: () => this.setState({ cmd: false }), q: s.q, cmdRows: cmdRows, noResults: items.length === 0,
+      onQuery: e => this.setState({ q: e.target.value, sel: 0 }),
+      onKey: e => {
+        if (e.key === 'Escape') this.setState({ cmd: false });
+        else if (e.key === 'ArrowDown') { e.preventDefault(); this.setState({ sel: Math.min(sel + 1, items.length - 1) }); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); this.setState({ sel: Math.max(sel - 1, 0) }); }
+        else if (e.key === 'Enter' && items[sel]) items[sel].run();
+      },
+      hasToast: !!s.toast, toastText: s.toast ? s.toast.text : '', toastUndo: !!(s.toast && s.toast.undo),
+      undo: () => { const t = this.st().toast; clearTimeout(this._t); if (t && t.undo) t.undo(); this.setState({ toast: null }); }
+    };
+  }
+}
+</script>
+</body>
+</html>
