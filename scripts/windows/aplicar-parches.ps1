@@ -106,12 +106,20 @@ if ($Revertir) {
     }
 
     # 3. Archivos sustituidos (iconos…)
+    # Solo se copian los que han cambiado, con la fecha de ahora: Copy-Item conserva la fecha
+    # del original y la compilación no vería el archivo nuevo si es más antiguo que lo ya compilado.
+    $copiados = 0
     foreach ($a in $archivos) {
+        $origen = Join-Path $dirArchivos $a
         $destino = Join-Path $src $a
+        if ((Test-Path -LiteralPath $destino) -and
+            (Get-FileHash -LiteralPath $origen).Hash -eq (Get-FileHash -LiteralPath $destino).Hash) { continue }
         New-Item -ItemType Directory -Force -Path (Split-Path $destino -Parent) | Out-Null
-        Copy-Item -LiteralPath (Join-Path $dirArchivos $a) -Destination $destino -Force
+        Copy-Item -LiteralPath $origen -Destination $destino -Force
+        (Get-Item -LiteralPath $destino).LastWriteTime = Get-Date
+        $copiados++
     }
-    if ($archivos.Count) { Write-Host "  >>  $($archivos.Count) archivo(s) copiados de parches\archivos" }
+    if ($archivos.Count) { Write-Host "  >>  parches\archivos: $copiados de $($archivos.Count) archivo(s) actualizados" }
 
     # 4. Textos: siempre desde los originales, para que se pueda repetir sin acumular cambios
     & git -C $src checkout -- @textosMarca

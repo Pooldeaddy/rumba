@@ -48,6 +48,19 @@ $codigo = 1
 Push-Location $src
 try {
     $argsGn = Join-Path $out 'args.gn'
+    $marcaVersion = Join-Path $out 'rumba-version.txt'   # versión de Chromium compilada la última vez
+    $sinBom = [Text.UTF8Encoding]::new($false)
+    $version = (Get-Content (Join-Path $src 'chrome\VERSION') | ForEach-Object { ($_ -split '=')[1] }) -join '.'
+
+    # Ajustes para compilar más rápido en desarrollo: quitan herramientas de depuración que no usamos.
+    # No valen para las versiones de distribución (esas usarán is_official_build).
+    $ajustes = [ordered]@{
+        'angle_enable_vulkan_validation_layers' = 'angle_enable_vulkan_validation_layers = false   # capas de validación de Vulkan: solo para depurar gráficos'
+        'dawn_enable_vulkan_validation_layers'  = 'dawn_enable_vulkan_validation_layers = false'
+        'optimize_webui'                        = 'optimize_webui = false   # no empaqueta ni minimiza las páginas internas: compila antes y se depuran mejor'
+        'enable_webui_generate_code_cache'      = 'enable_webui_generate_code_cache = false'
+    }
+
     if (-not (Test-Path $argsGn)) {
         New-Item -ItemType Directory -Force -Path $out | Out-Null
         $lineas = @(
@@ -57,11 +70,25 @@ try {
             'symbol_level = 0            # solo nombres de funciones; súbelo a 1 o 2 para depurar (recompila todo)'
             'blink_symbol_level = 0'
             'v8_symbol_level = 0'
-        )
-        [IO.File]::WriteAllLines($argsGn, [string[]]$lineas, [Text.UTF8Encoding]::new($false))   # UTF-8 sin BOM
+            ''
+            '# Para compilar más rápido'
+        ) + @($ajustes.Values)
+        [IO.File]::WriteAllLines($argsGn, [string[]]$lineas, $sinBom)   # UTF-8 sin BOM
         Write-Host "Configuración creada: $argsGn" -ForegroundColor Green
     } else {
         Write-Host "Usando la configuración existente: $argsGn" -ForegroundColor Gray
+        # Si ha cambiado la versión de Chromium se recompila casi todo de todas formas:
+        # es el momento de añadir los ajustes que falten sin coste extra.
+        $anterior = if (Test-Path $marcaVersion) { (Get-Content $marcaVersion -Raw).Trim() } else { $version }
+        if ($anterior -ne $version) {
+            $actual = Get-Content $argsGn
+            $faltan = @($ajustes.Keys | Where-Object { $n = $_; -not ($actual -match "^\s*$n\s*=") })
+            if ($faltan.Count -gt 0) {
+                $nuevas = @($actual) + @('', '# Para compilar más rápido (añadido al cambiar de versión)') + @($faltan | ForEach-Object { $ajustes[$_] })
+                [IO.File]::WriteAllLines($argsGn, [string[]]$nuevas, $sinBom)
+                Write-Host "Chromium $anterior -> $version`: añadidos $($faltan.Count) ajustes para compilar más rápido." -ForegroundColor Green
+            }
+        }
     }
 
     Write-Host ''
@@ -76,6 +103,7 @@ try {
     if ($Trabajos -gt 0) { & cmd.exe /c autoninja -j $Trabajos -C out\Default $Objetivo }
     else { & cmd.exe /c autoninja -C out\Default $Objetivo }
     $codigo = $LASTEXITCODE
+    if ($codigo -eq 0) { [IO.File]::WriteAllText($marcaVersion, $version, $sinBom) }
 } catch {
     Write-Host $_.Exception.Message -ForegroundColor Red
 } finally {

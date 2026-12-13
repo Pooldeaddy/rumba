@@ -208,9 +208,17 @@ is_component_build = true   # muchas DLL pequeñas: enlazado mucho más rápido 
 symbol_level = 0            # solo nombres de funciones: enlaza más rápido (súbelo a 1 o 2 para depurar)
 blink_symbol_level = 0
 v8_symbol_level = 0
+
+# Para compilar más rápido
+angle_enable_vulkan_validation_layers = false   # capas de validación de Vulkan: solo para depurar gráficos
+dawn_enable_vulkan_validation_layers = false
+optimize_webui = false   # no empaqueta ni minimiza las páginas internas: compila antes y se depuran mejor
+enable_webui_generate_code_cache = false
 ```
 
 - `is_component_build`, `symbol_level`, `blink_symbol_level` y `v8_symbol_level` vienen de las recomendaciones oficiales para compilar más rápido. `is_debug = false` es elección nuestra: un Chromium en modo debug es muy lento de usar.
+- Los cuatro últimos quitan herramientas de depuración que no usamos. Ahorran poco: lo que más se nota es la excepción del antivirus.
+- `compilar-chromium.ps1` crea este archivo si no existe. Si ya existe, añade los ajustes que falten solo cuando cambia la versión de Chromium, porque entonces se recompila casi todo de todas formas.
 - Cambiar `symbol_level` obliga a recompilar todo.
 - Más adelante haremos una configuración aparte (`out\Release`) para las versiones que se distribuyen. Será `is_official_build = true` y tarda bastante más.
 
