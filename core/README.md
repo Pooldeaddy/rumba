@@ -12,6 +12,7 @@ Regla de oro: todo el código posible va aquí. Lo que obliga a tocar archivos d
 
 | Carpeta | Qué hace |
 |---|---|
+| `barra_lateral/` | Barra lateral tipo Arc: botones y barra de direcciones en el lateral, web en un recuadro. Se engancha con el parche 0008. Ver [docs/barra-lateral.md](../docs/barra-lateral.md). |
 | `bienvenida/` | Bienvenida del primer arranque (`chrome://rumba-bienvenida`). Se engancha con el parche 0006. Ver [docs/bienvenida.md](../docs/bienvenida.md). |
 | `funciones/` | Funciones de Chromium activadas o desactivadas por defecto. Se engancha con el parche 0005. Ver [docs/privacidad.md](../docs/privacidad.md). |
 | `origen/` | Frase «Hecho en Málaga, Andalucía, con amor para el mundo» de «Acerca de Rumba» (parche 0007). |

@@ -47,6 +47,10 @@ void CambiarPreferenciasDePerfil(PrefRegistry* registry) {
   // Sin inicio de sesión con cuenta de Google: no funciona sin las claves de
   // Google y Rumba tendrá su propia sincronización.
   CambiarPorDefecto(registry, "signin.allowed", base::Value(false));
+
+  // Pestañas en la barra lateral, como en Arc. Se puede volver a las de
+  // arriba en Configuración > Aspecto > Posición de las pestañas.
+  CambiarPorDefecto(registry, "vertical_tabs.enabled", base::Value(true));
 }
 
 }  // namespace rumba

@@ -1,0 +1,15 @@
+# Barra lateral tipo Arc. Se engancha con el parche 0008.
+source_set("barra_lateral") {
+  sources = [
+    "barra_lateral.cc",
+    "barra_lateral.h",
+  ]
+  public_deps = [
+    "//ui/base",
+    "//ui/gfx/geometry",
+  ]
+  deps = [
+    "//base",
+    "//ui/views",
+  ]
+}
