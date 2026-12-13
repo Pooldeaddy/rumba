@@ -11,6 +11,34 @@ build_webui("build") {
   static_files = [
     "bienvenida.css",
     "bienvenida.html",
+
+    # Logotipos de los buscadores (ver docs/bienvenida.md).
+    "logos/bing.png",
+    "logos/brave.png",
+    "logos/coccoc.png",
+    "logos/duckduckgo.png",
+    "logos/ecosia.png",
+    "logos/freespoke.png",
+    "logos/google.png",
+    "logos/kagi.png",
+    "logos/karma.png",
+    "logos/lilo.png",
+    "logos/mailru.png",
+    "logos/mojeek.png",
+    "logos/nona.png",
+    "logos/oceanhero.png",
+    "logos/panda.png",
+    "logos/perplexity.png",
+    "logos/privacywall.png",
+    "logos/quendu.png",
+    "logos/qwant.png",
+    "logos/seznam.png",
+    "logos/startpage.png",
+    "logos/yahoo.png",
+    "logos/yahoo_jp.png",
+    "logos/yandex.png",
+    "logos/yep.png",
+    "logos/you.png",
   ]
 
   ts_files = [

@@ -42,11 +42,17 @@ Para diseñar la página sin compilar el navegador, se puede compilar el TypeScr
 
 ## Logotipos de los buscadores
 
-Chromium solo incluye los logotipos de los buscadores en las compilaciones oficiales de Google. Rumba los busca en `core/bienvenida/recursos/logos/<nombre>.png`, con los nombres de Chromium (`google`, `bing`, `duckduckgo`, `ecosia`, `brave`, `yahoo`, `perplexity`, `privacywall`…; la lista está en `LogoDe()` de `bienvenida_ui.cc`). Si falta un logotipo se muestra la inicial del buscador en un círculo de color. Cada archivo nuevo hay que añadirlo a `static_files` en `core/bienvenida/recursos/BUILD.gn`.
+Chromium solo incluye los logotipos de los buscadores en las compilaciones oficiales de Google, así que Rumba trae los suyos en `core/bienvenida/recursos/logos/<nombre>.png`. Van dentro del navegador: pedirlos a cada web al abrir la bienvenida avisaría a todos los buscadores de que alguien está instalando Rumba.
+
+- Los nombres son los de Chromium (`google`, `bing`, `duckduckgo`…). La lista está en `LogoDe()` de `bienvenida_ui.cc`.
+- Son PNG de 64 × 64 px, sacados del icono que cada buscador publica en su propia web (el mayor de su portada, su `apple-touch-icon` o su `favicon`), el 13 de diciembre de 2026. Se muestran a 24 px sobre un círculo blanco.
+- Se usan solo para identificar a cada buscador, como hace Chrome en la misma pantalla. Son marcas de sus dueños.
+- Hay 26 de los 27 buscadores de Chromium. Info.com no publica icono y sale con su inicial en un círculo de color, igual que cualquier buscador sin logotipo.
+- Yahoo Japón bloquea las conexiones desde Europa; su logotipo viene de su servidor de imágenes (`s.yimg.jp`).
+- Para añadir uno, pon el PNG en `logos/` y añádelo a `static_files` en `core/bienvenida/recursos/BUILD.gn`.
 
 ## Pendiente
 
-- Los logotipos de los buscadores (ver arriba).
 - Que «Usar Rumba» funcione de verdad: Windows solo ofrece navegadores instalados, y Rumba aún no tiene instalador.
 - Un paso «Importar desde otro navegador», con Arc primero.
 - Traducciones a más idiomas, cuando Rumba tenga su sistema de traducciones.
