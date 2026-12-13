@@ -116,7 +116,7 @@ Write-Host ''
 if ($codigo -eq 0) {
     Write-Host ("Compilación terminada en {0:hh\:mm\:ss}." -f $dur) -ForegroundColor Green
     Write-Host 'Para abrirlo con un perfil de pruebas:' -ForegroundColor Green
-    Write-Host "  & `"$out\chrome.exe`" --user-data-dir=`"$Ruta\chromium\perfil-pruebas`""
+    Write-Host "  & `"$out\chrome.exe`" --user-data-dir=`"$Ruta\chromium\perfil-rumba`""
 } else {
     Write-Host ("La compilación se detuvo (código {0}, {1:hh\:mm\:ss})." -f $codigo, $dur) -ForegroundColor Red
     Write-Host 'Si fue por falta de memoria, relanza con: -Trabajos 16' -ForegroundColor Red

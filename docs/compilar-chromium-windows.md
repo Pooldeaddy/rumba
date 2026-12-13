@@ -239,7 +239,7 @@ Con `set NINJA_SUMMARIZE_BUILD=1` antes de compilar, al final verás un resumen 
 Para ejecutar el resultado con un perfil de pruebas aparte:
 
 ```
-out\Default\chrome.exe --user-data-dir=E:\CLAUDE\RUMBA\chromium\perfil-pruebas
+out\Default\chrome.exe --user-data-dir=E:\CLAUDE\RUMBA\chromium\perfil-rumba
 ```
 
 **Compilación remota:** la compilación distribuida de Google (RBE) es solo para empleados de Google, y la versión para colaboradores externos no admite Windows. Todo se compila en local.
