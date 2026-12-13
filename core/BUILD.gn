@@ -1,0 +1,7 @@
+# Código propio de Rumba. Chromium lo ve como //rumba porque
+# scripts/windows/aplicar-parches.ps1 enlaza esta carpeta en chromium/src/rumba.
+
+# Punto de entrada: todo lo que Rumba añade al navegador cuelga de aquí.
+group("rumba") {
+  deps = []
+}

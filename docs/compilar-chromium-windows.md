@@ -238,12 +238,13 @@ out\Default\chrome.exe --user-data-dir=E:\CLAUDE\RUMBA\chromium\perfil-pruebas
 
 ## 9. Mantenerlo al día
 
-```
-git rebase-update
-gclient sync -D
+Rumba no sigue `main`: usa la versión estable que indica el archivo `CHROMIUM_VERSION`. Para actualizar, cambia ese número y ejecuta:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File E:\CLAUDE\RUMBA\scripts\windows\descargar-chromium.ps1
 ```
 
-El primer comando actualiza el código y recoloca tus ramas locales encima. El segundo sincroniza los subrepositorios, borra los que sobran y vuelve a ejecutar los pasos automáticos.
+El script retira los parches de Rumba, pone `src\` en la etiqueta nueva, sincroniza las dependencias (`gclient sync -D`) y vuelve a aplicar los parches. Los que salgan con `XX` no encajan con la versión nueva y hay que rehacerlos (ver `parches/README.md`).
 
 ## 10. Problemas frecuentes
 
@@ -254,16 +255,33 @@ El primer comando actualiza el código y recoloca tus ramas locales encima. El s
 | Errores extraños de archivos en el primer `fetch` | Desactiva la indexación en `E:\CLAUDE\RUMBA` y repite con `gclient sync` |
 | GN no encuentra Visual Studio | Define `vs2026_install` (sección 5.3) |
 | Compilación muy lenta | Revisa la exclusión de Defender (sección 2.1) y que el código esté en E: (SSD) |
+| `HTTP 429` o `expected flush after ref listing` al sincronizar | Límite de peticiones de Google: espera unos minutos y relanza con `-Trabajos 4` |
 | Falta de memoria al enlazar | `autoninja -j 16 …`; cierra otras aplicaciones pesadas |
 | Abrir el proyecto en Visual Studio | `gn gen --ide=vs --ninja-executable=autoninja out\Default` y luego `devenv out\Default\all.sln` (tarda en cargar) |
 
-## 11. Siguiente paso: del Chromium de prueba al fork de Rumba
+## 11. De Chromium a Rumba
 
-Con esta primera compilación comprobamos que el entorno funciona. Para Rumba haremos lo siguiente:
+Rumba es Chromium con tres capas encima, todas en el repositorio del proyecto:
 
-1. **Fijar una versión estable** de Chromium en lugar de seguir `main`. Las actualizaremos cada 4 semanas, con los parches de seguridad en cuanto salgan.
-2. **Un repositorio propio** (`rumba-core`) que se monta dentro de `src\rumba`. Ahí va nuestro código (barra lateral, espacios, escudos), con el menor número posible de cambios en archivos de Chromium.
-3. **Marca y ajustes de privacidad:** nombre, iconos, sin claves de API de Google, telemetría desactivada.
-4. **Configuración de distribución** (`out\Release`) y firma del ejecutable.
+| Capa | Dónde | Qué es |
+|---|---|---|
+| Código propio | `core/` | Se enlaza como `src\rumba` y Chromium lo compila como `//rumba` |
+| Parches | `parches/NNNN-*.patch` | Cambios mínimos a archivos de Chromium (nombre del producto, carpeta de perfil…) |
+| Archivos sustituidos | `parches/archivos/` | Iconos generados desde `core/marca/logo.svg` con `core/herramientas/generar_iconos.py` |
+| Textos | `core/herramientas/marca.py` | Cambia «Chromium» por «Rumba» en la interfaz y sus 81 traducciones, recalculando las huellas que las enlazan |
+
+Para aplicarlo todo y compilar:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File E:\CLAUDE\RUMBA\scripts\windows\aplicar-parches.ps1
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File E:\CLAUDE\RUMBA\scripts\windows\compilar-chromium.ps1
+```
+
+`aplicar-parches.ps1 -Revertir` deja `src\` como lo publicó Google.
+
+Pendiente: ajustes de privacidad (sin claves de API de Google, telemetría desactivada), configuración de distribución (`out\Release`) y firma del ejecutable.
 
 > **Pendiente de revisar antes de distribuir:** los códecs propietarios (H.264/AAC) y Widevine (DRM para Netflix y similares) tienen implicaciones de licencias. Lo decidiremos cuando lleguemos a la fase de distribución.
