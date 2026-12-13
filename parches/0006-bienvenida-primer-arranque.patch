@@ -1,0 +1,223 @@
+diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
+index b2a20a729e..2f1c7e6ccd 100644
+--- a/chrome/browser/BUILD.gn
++++ b/chrome/browser/BUILD.gn
+@@ -510,6 +510,7 @@ if (!is_android) {
+   source_set("chrome_browser_interface_binders_webui_parts_desktop") {
+     sources = [ "chrome_browser_interface_binders_webui_parts_desktop.cc" ]
+     deps = [
++      "//rumba/bienvenida",  # Rumba
+       ":chrome_browser_interface_binders_webui_parts",
+       "//base",
+       "//chrome/browser/actor/ui:actor_overlay",
+diff --git a/chrome/browser/chrome_browser_interface_binders_webui_parts_desktop.cc b/chrome/browser/chrome_browser_interface_binders_webui_parts_desktop.cc
+index 439abdc682..4c2cf4fa37 100644
+--- a/chrome/browser/chrome_browser_interface_binders_webui_parts_desktop.cc
++++ b/chrome/browser/chrome_browser_interface_binders_webui_parts_desktop.cc
+@@ -75,6 +75,8 @@
+ #include "chrome/browser/ui/webui/password_manager/password_manager_ui.h"
+ #include "chrome/browser/ui/webui/search_engine_choice/search_engine_choice.mojom.h"  // nogncheck crbug.com/40147906
+ #include "chrome/browser/ui/webui/search_engine_choice/search_engine_choice_ui.h"
++#include "rumba/bienvenida/bienvenida.mojom.h"  // Rumba
++#include "rumba/bienvenida/bienvenida_ui.h"  // Rumba
+ #include "chrome/browser/ui/webui/settings/search/mojom/settings_search.mojom.h"
+ #include "chrome/browser/ui/webui/settings/settings_ui.h"
+ #include "chrome/browser/ui/webui/side_panel/bookmarks/bookmarks_side_panel_ui.h"
+@@ -220,6 +222,10 @@ void PopulateChromeWebUIFrameBindersPartsDesktop(
+       search_engine_choice::mojom::PageHandlerFactory, SearchEngineChoiceUI>(
+       map);
+ 
++  // Rumba: bienvenida del primer arranque.
++  RegisterWebUIControllerInterfaceBinder<
++      rumba::bienvenida::mojom::PageHandlerFactory, rumba::BienvenidaUI>(map);
++
+   RegisterWebUIControllerInterfaceBinder<downloads::mojom::PageHandlerFactory,
+                                          DownloadsUI>(map);
+ 
+diff --git a/chrome/browser/ui/profiles/profile_picker.cc b/chrome/browser/ui/profiles/profile_picker.cc
+index 2b773f5b66..f4bd8bb615 100644
+--- a/chrome/browser/ui/profiles/profile_picker.cc
++++ b/chrome/browser/ui/profiles/profile_picker.cc
+@@ -58,8 +58,14 @@ bool IsFirstRunDisabledByPolicy(Profile& profile) {
+     return true;
+   }
+ 
+-  if (!profile.GetPrefs()->GetBoolean(prefs::kSigninAllowed) ||
+-      !profile.GetPrefs()->GetBoolean(prefs::kSigninAllowedOnNextStartup)) {
++  // Rumba: el inicio de sesión viene desactivado por defecto (no por una
++  // política), así que solo cuenta si lo fija una política.
++  const PrefService& prefs_perfil = *profile.GetPrefs();
++  if ((!prefs_perfil.GetBoolean(prefs::kSigninAllowed) &&
++       prefs_perfil.IsManagedPreference(prefs::kSigninAllowed)) ||
++      (!prefs_perfil.GetBoolean(prefs::kSigninAllowedOnNextStartup) &&
++       prefs_perfil.IsManagedPreference(
++           prefs::kSigninAllowedOnNextStartup))) {
+     // Corresponding policy: BrowserSignin=0
+     return true;
+   }
+diff --git a/chrome/browser/ui/views/profiles/BUILD.gn b/chrome/browser/ui/views/profiles/BUILD.gn
+index d438a8477d..7c4b96e077 100644
+--- a/chrome/browser/ui/views/profiles/BUILD.gn
++++ b/chrome/browser/ui/views/profiles/BUILD.gn
+@@ -1327,6 +1327,7 @@ if (enable_dice_support) {
+       "//components/signin/public/identity_manager",
+       "//content/public/browser",
+       "//google_apis",
++      "//rumba/bienvenida",  # Rumba
+       "//ui/base",
+       "//ui/gfx/animation",
+       "//ui/views",
+diff --git a/chrome/browser/ui/views/profiles/first_run_flow_controller.cc b/chrome/browser/ui/views/profiles/first_run_flow_controller.cc
+index 06b913e947..7ef859fb00 100644
+--- a/chrome/browser/ui/views/profiles/first_run_flow_controller.cc
++++ b/chrome/browser/ui/views/profiles/first_run_flow_controller.cc
+@@ -79,6 +79,7 @@
+ #include "content/public/browser/web_ui.h"
+ #include "media/base/audio_codecs.h"
+ #include "net/base/url_util.h"
++#include "rumba/bienvenida/bienvenida_ui.h"  // Rumba
+ #include "services/audio/public/cpp/sounds/sounds_manager.h"
+ #include "ui/gfx/animation/animation.h"
+ #include "url/gurl.h"
+@@ -668,6 +669,47 @@ class WelcomeStepController : public IntroBasedStepController {
+   base::WeakPtrFactory<WelcomeStepController> weak_ptr_factory_{this};
+ };
+ 
++// Rumba: muestra la bienvenida de Rumba (chrome://rumba-bienvenida), que
++// sustituye a todos los pasos del primer arranque de Chromium.
++class RumbaBienvenidaStepController : public ProfileManagementStepController {
++ public:
++  RumbaBienvenidaStepController(ProfilePickerWebContentsHost* host,
++                                base::OnceClosure al_terminar)
++      : ProfileManagementStepController(host),
++        al_terminar_(std::move(al_terminar)) {}
++
++  ~RumbaBienvenidaStepController() override = default;
++
++  void Show(StepSwitchFinishedCallback step_shown_callback,
++            bool reset_state) override {
++    CHECK(!step_shown_callback->is_null());
++    host().ShowScreenInPickerContents(
++        GURL(rumba::kBienvenidaUrl),
++        base::BindOnce(&RumbaBienvenidaStepController::OnLoadFinished,
++                       weak_ptr_factory_.GetWeakPtr(),
++                       std::move(step_shown_callback)));
++  }
++
++ private:
++  void OnLoadFinished(StepSwitchFinishedCallback step_shown_callback) {
++    std::move(step_shown_callback.value()).Run(/*success=*/true);
++    content::WebContents* contents = host().GetPickerContents();
++    if (!al_terminar_ || !contents || !contents->GetWebUI() ||
++        !contents->GetWebUI()->GetController()) {
++      return;
++    }
++    if (auto* bienvenida = contents->GetWebUI()
++                               ->GetController()
++                               ->GetAs<rumba::BienvenidaUI>()) {
++      bienvenida->AlTerminar(std::move(al_terminar_));
++    }
++  }
++
++  base::OnceClosure al_terminar_;
++
++  base::WeakPtrFactory<RumbaBienvenidaStepController> weak_ptr_factory_{this};
++};
++
+ }  // namespace
+ 
+ class FeatureShowcaseStepController : public ProfileManagementStepController {
+@@ -1017,6 +1059,24 @@ void FirstRunFlowController::StartBrowsing() {
+ }
+ 
+ void FirstRunFlowController::Init() {
++  // Rumba: nuestra bienvenida en lugar de los pasos de Chromium. Al terminar
++  // se abre el navegador, como cuando Chromium se salta el primer arranque.
++  if (rumba::UsarBienvenidaPropia()) {
++    RegisterStep(Step::kWelcome,
++                 std::make_unique<RumbaBienvenidaStepController>(
++                     host(), base::BindOnce(
++                                 [](base::WeakPtr<FirstRunFlowController> self) {
++                                   if (self) {
++                                     self->FinishFlowAndRunInBrowser(
++                                         self->profile_,
++                                         PostHostClearedCallback());
++                                   }
++                                 },
++                                 weak_ptr_factory_.GetWeakPtr())));
++    SwitchToStep(Step::kWelcome, /*reset_state=*/true);
++    return;
++  }
++
+   if (switches::IsFirstRunDesktopRevampEnabled(
+           IsProfileInSearchEngineChoiceRegion(profile_))) {
+     if (base::FeatureList::IsEnabled(switches::kFirstRunDesktopRevampSound)) {
+diff --git a/chrome/browser/ui/webui/BUILD.gn b/chrome/browser/ui/webui/BUILD.gn
+index 18acd1f5e5..5eedb6f80b 100644
+--- a/chrome/browser/ui/webui/BUILD.gn
++++ b/chrome/browser/ui/webui/BUILD.gn
+@@ -147,6 +147,7 @@ source_set("configs") {
+       "//chrome/browser/ui/webui/password_manager:password_manager_ui",
+       "//chrome/browser/ui/webui/profile_internals",
+       "//chrome/browser/ui/webui/search_engine_choice",
++      "//rumba/bienvenida",  # Rumba
+       "//chrome/browser/ui/webui/side_panel/bookmarks",
+       "//chrome/browser/ui/webui/side_panel/comments",
+       "//chrome/browser/ui/webui/side_panel/history",
+diff --git a/chrome/browser/ui/webui/chrome_web_ui_configs.cc b/chrome/browser/ui/webui/chrome_web_ui_configs.cc
+index 85d248f624..b6c270ef32 100644
+--- a/chrome/browser/ui/webui/chrome_web_ui_configs.cc
++++ b/chrome/browser/ui/webui/chrome_web_ui_configs.cc
+@@ -131,6 +131,7 @@
+ #include "chrome/browser/ui/webui/password_manager/password_manager_ui.h"
+ #include "chrome/browser/ui/webui/profile_internals/profile_internals_ui.h"
+ #include "chrome/browser/ui/webui/search_engine_choice/search_engine_choice_ui.h"
++#include "rumba/bienvenida/bienvenida_ui.h"  // Rumba
+ #include "chrome/browser/ui/webui/settings/settings_ui.h"
+ #include "chrome/browser/ui/webui/side_panel/bookmarks/bookmarks_side_panel_ui.h"
+ #include "chrome/browser/ui/webui/side_panel/comments/comments_side_panel_ui.h"
+@@ -404,6 +405,7 @@ void RegisterChromeWebUIConfigs() {
+   map.AddWebUIConfig(std::make_unique<ProfileInternalsUIConfig>());
+   map.AddWebUIConfig(std::make_unique<ReadingListUIConfig>());
+   map.AddWebUIConfig(std::make_unique<SearchEngineChoiceUIConfig>());
++  map.AddWebUIConfig(std::make_unique<rumba::BienvenidaUIConfig>());  // Rumba
+   map.AddWebUIConfig(std::make_unique<settings::SettingsUIConfig>());
+   map.AddWebUIConfig(std::make_unique<ShoppingInsightsSidePanelUIConfig>());
+   map.AddWebUIConfig(std::make_unique<SupportToolUIConfig>());
+diff --git a/chrome/chrome_paks.gni b/chrome/chrome_paks.gni
+index d3e76c19e5..c45caaf42e 100644
+--- a/chrome/chrome_paks.gni
++++ b/chrome/chrome_paks.gni
+@@ -296,6 +296,7 @@ template("chrome_extra_paks") {
+         "$root_gen_dir/components/headless/command_handler/headless_command_resources.pak",
+         "$root_gen_dir/content/browser/tracing/tracing_resources.pak",
+         "$root_gen_dir/content/traces_internals_resources.pak",
++        "$root_gen_dir/rumba/rumba_bienvenida_resources.pak",  # Rumba
+       ]
+ 
+       deps += [
+@@ -304,6 +305,7 @@ template("chrome_extra_paks") {
+         "//chrome/browser/resources/contextual_cueing/internals:resources",
+         "//components/headless/command_handler",
+         "//content/browser/tracing:resources",
++        "//rumba/bienvenida/recursos:resources",  # Rumba
+       ]
+       if (is_chrome_branded) {
+         sources += [
+diff --git a/tools/gritsettings/resource_ids.spec b/tools/gritsettings/resource_ids.spec
+index babc605a47..7e3d471a53 100644
+--- a/tools/gritsettings/resource_ids.spec
++++ b/tools/gritsettings/resource_ids.spec
+@@ -1818,6 +1818,12 @@
+     "includes": [10140],
+   },
+ 
++  # Rumba: bienvenida del primer arranque.
++  "<(SHARED_INTERMEDIATE_DIR)/rumba/bienvenida/recursos/resources.grd": {
++    "META": {"sizes": {"includes": [20]}},
++    "includes": [10240],
++  },
++
+   "<(SHARED_INTERMEDIATE_DIR)/THIS_IS_A_PLACEHOLDER.grd": {
+     "META": {"sizes": {"includes": [800]}},
+     "includes": [12000],

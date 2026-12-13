@@ -1,0 +1,111 @@
+<!doctype html>
+<html dir="ltr" lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="light dark">
+  <title>Rumba</title>
+  <link rel="stylesheet" href="bienvenida.css">
+  <script type="module" src="bienvenida.js"></script>
+</head>
+<body>
+  <div class="fondo" aria-hidden="true">
+    <div class="mancha coral"></div>
+    <div class="mancha violeta"></div>
+  </div>
+
+  <main>
+    <!-- 1 · Saludo -->
+    <section id="paso-hola" class="paso" data-paso="hola">
+      <svg class="logo" viewBox="-2 -2 104 104" aria-hidden="true">
+        <defs><clipPath id="circulo"><circle cx="50" cy="50" r="50"/></clipPath></defs>
+        <g clip-path="url(#circulo)">
+          <rect width="100" height="100" fill="#FF6B57"/>
+          <path class="ola" d="M-50 56 C-33 40 -17 40 0 56 S33 72 50 56 S83 40 100 56 S133 72 150 56 V100 H-50 Z" fill="#6E56F7"/>
+        </g>
+      </svg>
+      <svg class="nombre" viewBox="-4 12 290 74" role="img" aria-label="Rumba">
+        <g fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 80 V58 C6 46 15 40 28 40"/><path d="M48 40 V64 A16 16 0 0 0 80 64 M80 40 V80"/><path d="M100 40 V80 M100 54 A14 14 0 0 1 128 54 V80 M128 54 A14 14 0 0 1 156 54 V80"/><path d="M176 18 V80"/><circle cx="196" cy="60" r="20"/><circle cx="256" cy="60" r="20"/><path d="M276 40 V80"/></g>
+      </svg>
+      <h1 data-texto="holaTitulo"></h1>
+      <p class="entradilla" data-texto="holaTexto"></p>
+      <div class="acciones">
+        <button class="primario" data-accion="siguiente" data-texto="holaBoton"></button>
+      </div>
+      <p class="origen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>
+        <span data-texto="origen"></span>
+      </p>
+    </section>
+
+    <!-- 2 · Buscador -->
+    <section id="paso-buscador" class="paso" data-paso="buscador">
+      <h1 data-texto="buscadorTitulo"></h1>
+      <p class="entradilla" data-texto="buscadorTexto"></p>
+      <div id="buscadores" class="rejilla" role="radiogroup"></div>
+      <div class="acciones">
+        <button class="secundario" data-accion="atras" data-texto="atras"></button>
+        <button class="primario" id="elegir-buscador" data-texto="continuar" disabled></button>
+      </div>
+    </section>
+
+    <!-- 3 · Apariencia -->
+    <section id="paso-tema" class="paso" data-paso="tema">
+      <h1 data-texto="temaTitulo"></h1>
+      <p class="entradilla" data-texto="temaTexto"></p>
+      <div id="temas" class="temas" role="radiogroup">
+        <button class="tema" role="radio" data-tema="sistema">
+          <span class="muestra mitad" aria-hidden="true"><span class="ventana claro"><i></i><b></b></span><span class="ventana oscuro"><i></i><b></b></span></span>
+          <span data-texto="temaSistema"></span>
+        </button>
+        <button class="tema" role="radio" data-tema="claro">
+          <span class="muestra" aria-hidden="true"><span class="ventana claro"><i></i><b></b></span></span>
+          <span data-texto="temaClaro"></span>
+        </button>
+        <button class="tema" role="radio" data-tema="oscuro">
+          <span class="muestra" aria-hidden="true"><span class="ventana oscuro"><i></i><b></b></span></span>
+          <span data-texto="temaOscuro"></span>
+        </button>
+      </div>
+      <div class="acciones">
+        <button class="secundario" data-accion="atras" data-texto="atras"></button>
+        <button class="primario" data-accion="siguiente" data-texto="continuar"></button>
+      </div>
+    </section>
+
+    <!-- 4 · Navegador predeterminado -->
+    <section id="paso-predeterminado" class="paso" data-paso="predeterminado">
+      <div class="enlaces" aria-hidden="true">
+        <span class="app"></span><span class="flecha"></span>
+        <svg class="logo pequeno" viewBox="-2 -2 104 104">
+          <defs><clipPath id="circulo-pequeno"><circle cx="50" cy="50" r="50"/></clipPath></defs>
+          <g clip-path="url(#circulo-pequeno)"><rect width="100" height="100" fill="#FF6B57"/><path d="M0 56 C17 40 33 40 50 56 S83 72 100 56 V100 H0 Z" fill="#6E56F7"/></g>
+        </svg>
+      </div>
+      <h1 data-texto="predeterminadoTitulo"></h1>
+      <p class="entradilla" data-texto="predeterminadoTexto"></p>
+      <p class="nota" id="nota-windows" data-texto="predeterminadoNotaWindows" hidden></p>
+      <div class="acciones">
+        <button class="secundario" data-accion="siguiente" data-texto="ahoraNo"></button>
+        <button class="primario" id="hacer-predeterminado" data-texto="predeterminadoBoton"></button>
+      </div>
+    </section>
+
+    <!-- 5 · Todo listo -->
+    <section id="paso-listo" class="paso" data-paso="listo">
+      <h1 data-texto="listoTitulo"></h1>
+      <p class="entradilla" data-texto="listoTexto"></p>
+      <ul class="resumen">
+        <li data-texto="listoCookies"></li>
+        <li data-texto="listoRastreo"></li>
+        <li data-texto="listoCuenta"></li>
+        <li id="resumen-buscador"></li>
+      </ul>
+      <div class="acciones">
+        <button class="primario" id="terminar" data-texto="listoBoton"></button>
+      </div>
+    </section>
+  </main>
+
+  <ol class="progreso" aria-hidden="true"></ol>
+</body>
+</html>

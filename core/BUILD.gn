@@ -5,7 +5,9 @@
 # Punto de entrada: todo lo que Rumba añade al navegador cuelga de aquí.
 group("rumba") {
   deps = [
+    "//rumba/bienvenida",  # bienvenida del primer arranque (parche 0006)
     "//rumba/funciones",  # funciones activadas/desactivadas (parche 0005)
+    "//rumba/origen",  # frase «Hecho en Málaga» (parche 0007)
     "//rumba/preferencias",  # valores de privacidad por defecto (parche 0003)
   ]
 }

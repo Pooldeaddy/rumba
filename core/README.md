@@ -12,7 +12,9 @@ Regla de oro: todo el código posible va aquí. Lo que obliga a tocar archivos d
 
 | Carpeta | Qué hace |
 |---|---|
+| `bienvenida/` | Bienvenida del primer arranque (`chrome://rumba-bienvenida`). Se engancha con el parche 0006. Ver [docs/bienvenida.md](../docs/bienvenida.md). |
 | `funciones/` | Funciones de Chromium activadas o desactivadas por defecto. Se engancha con el parche 0005. Ver [docs/privacidad.md](../docs/privacidad.md). |
+| `origen/` | Frase «Hecho en Málaga, Andalucía, con amor para el mundo» de «Acerca de Rumba» (parche 0007). |
 | `preferencias/` | Valores de privacidad por defecto. Se engancha con el parche 0003. Ver [docs/privacidad.md](../docs/privacidad.md). |
 | `marca/` | Icono, logotipo y nombre. |
 | `herramientas/` | Scripts de apoyo: textos con la marca (`marca.py`) e iconos (`generar_iconos.py`). |

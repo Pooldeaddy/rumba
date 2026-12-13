@@ -5,10 +5,10 @@ Qué cambia Rumba respecto a Chromium para que la privacidad venga de serie. Tod
 ## Buscador
 
 - **Por defecto: DuckDuckGo.** En los pocos países donde no está en la lista (China, Corea, Vietnam…), el primero de la lista del país.
-- **Elección al primer arranque.** Al abrir Rumba por primera vez aparece la pantalla de Chromium para elegir buscador, en todos los países. Propone los habituales del país: en España, por ejemplo, Google, Brave, Perplexity, DuckDuckGo, Bing, Ecosia, Yahoo y PrivacyWall, en orden aleatorio, como exige la normativa europea. Fuera de la UE salen los cinco primeros de la lista del país.
+- **Elección al primer arranque.** Al abrir Rumba por primera vez, la bienvenida de Rumba pide elegir buscador, en todos los países. Propone los habituales del país: en España, por ejemplo, Google, Brave, Perplexity, DuckDuckGo, Bing, Ecosia, Yahoo y PrivacyWall, en orden aleatorio, como exige la normativa europea. Fuera de la UE salen los cinco primeros de la lista del país. Ver [bienvenida.md](bienvenida.md).
 - Parche: `0004-privacidad-buscador-duckduckgo-y-eleccion.patch`.
 - Para probarla hace falta un perfil nuevo y abrir Rumba **sin** `--no-first-run`, que la desactiva.
-- Ahora usa los textos y el diseño de Chromium: logo de Chromium e iconos genéricos de los buscadores (los de verdad solo vienen en Google Chrome). Más adelante la integraremos en nuestra propia bienvenida.
+- Chromium se saltaba el primer arranque si el inicio de sesión de Google estaba desactivado, como si lo hubiera fijado una empresa. En Rumba viene desactivado de serie, así que el parche 0006 hace que solo cuente si lo fija una política.
 
 ## Preferencias
 

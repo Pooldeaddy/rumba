@@ -1,0 +1,46 @@
+diff --git a/chrome/browser/resources/settings/about_page/about_page.html.ts b/chrome/browser/resources/settings/about_page/about_page.html.ts
+index f8ea05e788..14cfa0093e 100644
+--- a/chrome/browser/resources/settings/about_page/about_page.html.ts
++++ b/chrome/browser/resources/settings/about_page/about_page.html.ts
+@@ -102,6 +102,7 @@ ${this.settingsRefresh2026Enabled_ ? html`
+         $i18n{aboutProductTitle}
+       </div>
+       <div class="secondary">$i18n{aboutProductCopyright}</div>
++      <div class="secondary">$i18n{rumbaOrigen}</div>
+     </div>
+ 
+     <div class="info-section">
+diff --git a/chrome/browser/ui/webui/settings/BUILD.gn b/chrome/browser/ui/webui/settings/BUILD.gn
+index f0596c82d3..404e2f83de 100644
+--- a/chrome/browser/ui/webui/settings/BUILD.gn
++++ b/chrome/browser/ui/webui/settings/BUILD.gn
+@@ -202,6 +202,7 @@ source_set("impl") {
+   ]
+ 
+   deps = [
++    "//rumba/origen",  # Rumba
+     ":settings",
+     "//chrome/app:command_ids",
+     "//chrome/app:generated_resources",
+diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+index 417b0088bf..bfbd631aae 100644
+--- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
++++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
+@@ -168,6 +168,7 @@
+ 
+ #if BUILDFLAG(CHROME_ROOT_STORE_SUPPORTED)
+ #include "net/base/features.h"
++#include "rumba/origen/origen.h"  // Rumba
+ #endif
+ 
+ #if BUILDFLAG(GOOGLE_CHROME_BRANDING)
+@@ -364,6 +365,9 @@ void AddAboutStrings(content::WebUIDataSource* html_source, Profile* profile) {
+       chrome::kChromeUICreditsURL16,
+       l10n_util::GetStringUTF16(IDS_SETTINGS_OPENS_IN_NEW_TAB));
+   html_source->AddString("aboutProductLicense", license);
++  html_source->AddString(  // Rumba
++      "rumbaOrigen",
++      rumba::TextoOrigen(g_browser_process->GetApplicationLocale()));
+ 
+   html_source->AddBoolean("aboutObsoleteNowOrSoon",
+                           ObsoleteSystem::IsObsoleteNowOrSoon());

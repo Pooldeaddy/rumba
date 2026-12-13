@@ -1,0 +1,50 @@
+// Conversación entre la página de bienvenida (recursos/bienvenida.ts) y el
+// navegador (bienvenida_ui.cc).
+
+module rumba.bienvenida.mojom;
+
+struct Buscador {
+  // prepopulate_id del buscador en Chromium.
+  int32 id;
+  string nombre;
+  string dominio;
+  // Nombre del logotipo en recursos/logos/ (sin extensión); vacío si Rumba no
+  // tiene logotipo para este buscador.
+  string logo;
+};
+
+enum Tema {
+  kSistema,
+  kClaro,
+  kOscuro,
+};
+
+struct Estado {
+  // Vacío si este perfil no puede elegir buscador (una política, una
+  // extensión o una elección anterior lo impiden).
+  array<Buscador> buscadores;
+  Tema tema;
+  // Falso si Rumba ya es el navegador predeterminado o no puede serlo.
+  bool ofrecer_predeterminado;
+  bool es_windows;
+};
+
+// Vive en el navegador; la página lo usa para crear su PageHandler.
+interface PageHandlerFactory {
+  CreatePageHandler(pending_receiver<PageHandler> handler);
+};
+
+interface PageHandler {
+  ObtenerEstado() => (Estado estado);
+
+  // `id` debe ser uno de Estado.buscadores.
+  ElegirBuscador(int32 id) => (bool elegido);
+
+  ElegirTema(Tema tema);
+
+  // En Windows 10 y 11 abre la configuración del sistema para confirmarlo.
+  HacerPredeterminado() => (bool es_predeterminado);
+
+  // Cierra la bienvenida y abre el navegador.
+  Terminar();
+};

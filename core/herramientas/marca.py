@@ -23,8 +23,9 @@ GRDS = [
 ]
 
 # «Chromium» como nombre del navegador. No se toca cuando habla del proyecto o del sistema operativo:
-# «The Chromium Authors», «Chromium OS», «ChromiumOS», chromium.org…
-PATRON = re.compile(r'(?<![\w./-])Chromium(?!\s?OS\b|\s+Authors|\.org|[\w-])')
+# «The Chromium Authors», «Chromium OS», «ChromiumOS», chromium.org, ni el enlace al proyecto en
+# «Acerca de» («…gracias al proyecto de software libre <enlace>Chromium</enlace>…»).
+PATRON = re.compile(r'(?<![\w./-])Chromium(?!\s?OS\b|\s+Authors|\.org|[\w-]|<ph name="END_LINK_CHROMIUM")')
 
 
 def cambiar(texto):

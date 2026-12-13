@@ -1,0 +1,35 @@
+# Bienvenida de Rumba (chrome://rumba-bienvenida). La registra el parche 0006
+# en chrome_web_ui_configs.cc y la muestra el primer arranque.
+
+import("//mojo/public/tools/bindings/mojom.gni")
+
+mojom("mojo_bindings") {
+  sources = [ "bienvenida.mojom" ]
+  webui_module_path = "/"
+}
+
+source_set("bienvenida") {
+  sources = [
+    "bienvenida_ui.cc",
+    "bienvenida_ui.h",
+  ]
+  public_deps = [
+    ":mojo_bindings",
+    "//base",
+    "//content/public/browser",
+    "//content/public/common",
+    "//mojo/public/cpp/bindings",
+    "//ui/webui",
+  ]
+  deps = [
+    "//chrome/browser:shell_integration",
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/search_engine_choice",
+    "//chrome/browser/themes",
+    "//components/regional_capabilities",
+    "//components/search_engines",
+    "//rumba/bienvenida/recursos:resources",
+    "//ui/base",
+    "//url",
+  ]
+}

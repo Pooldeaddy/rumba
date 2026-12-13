@@ -1,0 +1,10 @@
+# «Hecho en Málaga»: la frase de origen de Rumba. La usa «Acerca de Rumba»
+# (parche 0007); la bienvenida tiene la misma frase en recursos/textos.ts.
+
+source_set("origen") {
+  sources = [
+    "origen.cc",
+    "origen.h",
+  ]
+  public_deps = [ "//base" ]
+}
