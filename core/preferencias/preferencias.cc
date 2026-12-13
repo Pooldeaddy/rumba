@@ -1,0 +1,52 @@
+#include "rumba/preferencias/preferencias.h"
+
+#include <string_view>
+#include <utility>
+
+#include "base/logging.h"
+#include "base/values.h"
+#include "components/prefs/pref_registry.h"
+#include "components/prefs/pref_store.h"
+
+namespace rumba {
+namespace {
+
+// Los nombres van como texto para no depender de chrome/browser (que depende
+// de nosotros). Si Chromium renombra o cambia de tipo una preferencia, no se
+// toca y queda un aviso en el registro en vez de un cierre inesperado.
+void CambiarPorDefecto(PrefRegistry* registry,
+                       std::string_view nombre,
+                       base::Value valor) {
+  const base::Value* actual = nullptr;
+  if (!registry->defaults()->GetValue(nombre, &actual) ||
+      actual->type() != valor.type()) {
+    LOG(ERROR) << "Rumba: la preferencia " << nombre
+               << " no existe o ha cambiado de tipo; se deja como esta.";
+    return;
+  }
+  registry->SetDefaultPrefValue(nombre, std::move(valor));
+}
+
+}  // namespace
+
+void CambiarPreferenciasDePerfil(PrefRegistry* registry) {
+  // Bloquear las cookies de terceros (CookieControlsMode::kBlockThirdParty).
+  CambiarPorDefecto(registry, "profile.cookie_controls_mode", base::Value(1));
+
+  // No precargar páginas ni conectar por adelantado con sitios que quizá no
+  // se visiten (NetworkPredictionOptions::kDisabled).
+  CambiarPorDefecto(registry, "net.network_prediction_options", base::Value(2));
+
+  // No avisar a terceros cuando se pulsa un enlace (<a ping>).
+  CambiarPorDefecto(registry, "enable_a_ping", base::Value(false));
+
+  // No pedir a Google sugerencias cuando una página no carga.
+  CambiarPorDefecto(registry, "alternate_error_pages.enabled",
+                    base::Value(false));
+
+  // Sin inicio de sesión con cuenta de Google: no funciona sin las claves de
+  // Google y Rumba tendrá su propia sincronización.
+  CambiarPorDefecto(registry, "signin.allowed", base::Value(false));
+}
+
+}  // namespace rumba

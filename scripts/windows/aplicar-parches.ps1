@@ -1,9 +1,9 @@
 ﻿<#
 .SYNOPSIS
-  Convierte el Chromium descargado en Rumba: enlaza core\ y aplica parches\.
+  Convierte el Chromium descargado en Rumba: copia core\ y aplica parches\.
 
 .DESCRIPTION
-  1. Enlaza core\ como chromium\src\rumba (unión de directorios: no hace falta ser administrador).
+  1. Copia core\ en chromium\src\rumba (sincronizar-core.ps1).
   2. Aplica en orden los parches\*.patch con git apply. Si un parche ya está aplicado, lo salta.
   3. Copia encima los archivos de parches\archivos\ (iconos y otros binarios), con la misma ruta que en src\.
   4. Cambia Chromium por Rumba en los textos de la interfaz y sus traducciones (core\herramientas\marca.py).
@@ -30,7 +30,6 @@ $src = Join-Path $Ruta 'chromium\src'
 $core = Join-Path $Ruta 'core'
 $dirParches = Join-Path $Ruta 'parches'
 $dirArchivos = Join-Path $dirParches 'archivos'
-$enlace = Join-Path $src 'rumba'
 $python = Join-Path $Ruta 'depot_tools\python3.bat'
 # Archivos de textos que reescribe marca.py (patrones de git: * también cruza carpetas).
 $textosMarca = @('chrome/app/*chromium_strings*', 'components/*chromium_strings*')
@@ -81,15 +80,10 @@ if ($Revertir) {
     }
     & git -C $src checkout -- @textosMarca
     Write-Host '  <<  textos con la marca'
-    # La unión src\rumba se deja: no es un archivo de Chromium (está excluida en .git\info\exclude).
+    # src\rumba se deja: no es un archivo de Chromium (está excluida en .git\info\exclude).
 } else {
-    # 1. Enlace core\ -> src\rumba
-    if (-not (Test-Path $enlace)) {
-        New-Item -ItemType Junction -Path $enlace -Target $core | Out-Null
-        Write-Host "  >>  src\rumba enlazado a $core"
-    } else { Write-Host '  --  src\rumba ya enlazado' -ForegroundColor Gray }
-    $exclude = Join-Path $src '.git\info\exclude'
-    if (-not (Select-String -Path $exclude -Pattern '^/rumba$' -Quiet -ErrorAction SilentlyContinue)) { Add-Content -Path $exclude -Value '/rumba' -Encoding ASCII }
+    # 1. Copia core\ -> src\rumba
+    & (Join-Path $PSScriptRoot 'sincronizar-core.ps1') -Ruta $Ruta
 
     # 2. Parches de texto
     foreach ($p in $parches) {

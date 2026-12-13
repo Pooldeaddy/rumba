@@ -2,6 +2,17 @@
 
 Código propio de Rumba: barra lateral, espacios, escudos y el resto de funciones.
 
-Chromium lo compila como `//rumba`, porque `scripts/windows/aplicar-parches.ps1` enlaza esta carpeta en `chromium/src/rumba`.
+Chromium lo compila como `//rumba`, porque `scripts/windows/sincronizar-core.ps1` copia esta carpeta en `chromium/src/rumba`. Lo ejecutan solos `aplicar-parches.ps1` y `compilar-chromium.ps1`.
+
+Edita siempre aquí, nunca en `chromium/src/rumba`: esa copia se sobrescribe. Es una copia y no un enlace porque Siso, el motor de compilación, no sigue las uniones de directorios de Windows.
 
 Regla de oro: todo el código posible va aquí. Lo que obliga a tocar archivos de Chromium va en `parches/`, y en la menor cantidad posible, porque cada parche hay que revisarlo en cada actualización mensual de Chromium.
+
+## Contenido
+
+| Carpeta | Qué hace |
+|---|---|
+| `funciones/` | Funciones de Chromium activadas o desactivadas por defecto. Se engancha con el parche 0005. Ver [docs/privacidad.md](../docs/privacidad.md). |
+| `preferencias/` | Valores de privacidad por defecto. Se engancha con el parche 0003. Ver [docs/privacidad.md](../docs/privacidad.md). |
+| `marca/` | Icono, logotipo y nombre. |
+| `herramientas/` | Scripts de apoyo: textos con la marca (`marca.py`) e iconos (`generar_iconos.py`). |

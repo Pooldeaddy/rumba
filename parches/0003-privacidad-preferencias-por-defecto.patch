@@ -1,0 +1,34 @@
+diff --git a/chrome/browser/profiles/BUILD.gn b/chrome/browser/profiles/BUILD.gn
+index 4b2bbf598d..c0c691501c 100644
+--- a/chrome/browser/profiles/BUILD.gn
++++ b/chrome/browser/profiles/BUILD.gn
+@@ -667,6 +667,7 @@ source_set("profile_util_impl") {
+     ":profile",
+     ":profile_manager",
+     ":profile_util",
++    "//rumba/preferencias",  # Rumba
+     "//base",
+     "//base:i18n",
+     "//build:chromeos_buildflags",
+diff --git a/chrome/browser/profiles/pref_service_builder_utils.cc b/chrome/browser/profiles/pref_service_builder_utils.cc
+index 8986f4d47c..e5920a8fd6 100644
+--- a/chrome/browser/profiles/pref_service_builder_utils.cc
++++ b/chrome/browser/profiles/pref_service_builder_utils.cc
+@@ -36,6 +36,7 @@
+ #include "components/sync_preferences/pref_service_syncable.h"
+ #include "components/variations/service/variations_service.h"
+ #include "content/public/browser/network_service_instance.h"
++#include "rumba/preferencias/preferencias.h"  // Rumba
+ #include "services/preferences/public/mojom/tracked_preference_validation_delegate.mojom.h"
+ #include "ui/base/l10n/l10n_util.h"
+ 
+@@ -77,6 +78,9 @@ void RegisterProfilePrefs(bool is_signin_profile,
+       pref_registry);
+   BrowserContextDependencyManager::GetInstance()
+       ->RegisterProfilePrefsForServices(pref_registry);
++
++  // Rumba: valores de privacidad por defecto, con todo ya registrado.
++  rumba::CambiarPreferenciasDePerfil(pref_registry);
+ }
+ 
+ std::unique_ptr<sync_preferences::PrefServiceSyncable> CreateProfilePrefService(

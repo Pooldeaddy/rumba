@@ -209,6 +209,9 @@ symbol_level = 0            # solo nombres de funciones: enlaza más rápido (s�
 blink_symbol_level = 0
 v8_symbol_level = 0
 
+# Comportamiento de Rumba
+disable_fieldtrial_testing_config = true   # sin experimentos de prueba de Google
+
 # Para compilar más rápido
 angle_enable_vulkan_validation_layers = false   # capas de validación de Vulkan: solo para depurar gráficos
 dawn_enable_vulkan_validation_layers = false
@@ -217,6 +220,7 @@ enable_webui_generate_code_cache = false
 ```
 
 - `is_component_build`, `symbol_level`, `blink_symbol_level` y `v8_symbol_level` vienen de las recomendaciones oficiales para compilar más rápido. `is_debug = false` es elección nuestra: un Chromium en modo debug es muy lento de usar.
+- `disable_fieldtrial_testing_config` es obligatorio: sin él, las compilaciones de desarrollo activan los experimentos de prueba de Google (`testing/variations`), que cambian el comportamiento. Por ejemplo, uno de ellos bloquea la pantalla de elección de buscador. El script lo añade siempre que falte.
 - Los cuatro últimos quitan herramientas de depuración que no usamos. Ahorran poco: lo que más se nota es la excepción del antivirus.
 - `compilar-chromium.ps1` crea este archivo si no existe. Si ya existe, añade los ajustes que falten solo cuando cambia la versión de Chromium, porque entonces se recompila casi todo de todas formas.
 - Cambiar `symbol_level` obliga a recompilar todo.
@@ -273,7 +277,7 @@ Rumba es Chromium con tres capas encima, todas en el repositorio del proyecto:
 
 | Capa | Dónde | Qué es |
 |---|---|---|
-| Código propio | `core/` | Se enlaza como `src\rumba` y Chromium lo compila como `//rumba` |
+| Código propio | `core/` | Se copia en `src\rumba` antes de cada compilación y Chromium lo compila como `//rumba` |
 | Parches | `parches/NNNN-*.patch` | Cambios mínimos a archivos de Chromium (nombre del producto, carpeta de perfil…) |
 | Archivos sustituidos | `parches/archivos/` | Iconos generados desde `core/marca/logo.svg` con `core/herramientas/generar_iconos.py` |
 | Textos | `core/herramientas/marca.py` | Cambia «Chromium» por «Rumba» en la interfaz y sus 81 traducciones, recalculando las huellas que las enlazan |

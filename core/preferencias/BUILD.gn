@@ -1,0 +1,11 @@
+# Valores por defecto de Rumba para las preferencias de Chromium.
+source_set("preferencias") {
+  sources = [
+    "preferencias.cc",
+    "preferencias.h",
+  ]
+  deps = [
+    "//base",
+    "//components/prefs",
+  ]
+}

@@ -61,6 +61,13 @@ try {
         'enable_webui_generate_code_cache'      = 'enable_webui_generate_code_cache = false'
     }
 
+    # Ajustes que cambian cómo se comporta Rumba: se añaden siempre que falten.
+    $obligatorios = [ordered]@{
+        # Sin esto, las compilaciones de desarrollo activan los experimentos de prueba de Google
+        # (testing/variations), que cambian funciones al azar respecto a una versión normal.
+        'disable_fieldtrial_testing_config' = 'disable_fieldtrial_testing_config = true   # sin experimentos de prueba de Google'
+    }
+
     if (-not (Test-Path $argsGn)) {
         New-Item -ItemType Directory -Force -Path $out | Out-Null
         $lineas = @(
@@ -71,12 +78,19 @@ try {
             'blink_symbol_level = 0'
             'v8_symbol_level = 0'
             ''
-            '# Para compilar más rápido'
-        ) + @($ajustes.Values)
+            '# Comportamiento de Rumba'
+        ) + @($obligatorios.Values) + @('', '# Para compilar más rápido') + @($ajustes.Values)
         [IO.File]::WriteAllLines($argsGn, [string[]]$lineas, $sinBom)   # UTF-8 sin BOM
         Write-Host "Configuración creada: $argsGn" -ForegroundColor Green
     } else {
         Write-Host "Usando la configuración existente: $argsGn" -ForegroundColor Gray
+        $actual = Get-Content $argsGn
+        $faltan = @($obligatorios.Keys | Where-Object { $n = $_; -not ($actual -match "^\s*$n\s*=") })
+        if ($faltan.Count -gt 0) {
+            $nuevas = @($actual) + @('', '# Comportamiento de Rumba') + @($faltan | ForEach-Object { $obligatorios[$_] })
+            [IO.File]::WriteAllLines($argsGn, [string[]]$nuevas, $sinBom)
+            Write-Host "Añadidos $($faltan.Count) ajustes de comportamiento de Rumba a args.gn." -ForegroundColor Green
+        }
         # Si ha cambiado la versión de Chromium se recompila casi todo de todas formas:
         # es el momento de añadir los ajustes que falten sin coste extra.
         $anterior = if (Test-Path $marcaVersion) { (Get-Content $marcaVersion -Raw).Trim() } else { $version }
@@ -90,6 +104,9 @@ try {
             }
         }
     }
+
+    # El código propio de core\ se copia en src\rumba antes de compilar.
+    & (Join-Path $PSScriptRoot 'sincronizar-core.ps1') -Ruta $Ruta
 
     Write-Host ''
     Write-Host '[1/2] gn gen out\Default' -ForegroundColor White

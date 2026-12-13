@@ -1,0 +1,40 @@
+diff --git a/chrome/BUILD.gn b/chrome/BUILD.gn
+index 6149578b26..03093cc737 100644
+--- a/chrome/BUILD.gn
++++ b/chrome/BUILD.gn
+@@ -469,6 +469,7 @@ if (is_win) {
+       "//chrome/common/profiler",
+       "//chrome/install_static:install_static_util",
+       "//chrome/install_static:secondary_module",
++      "//rumba/funciones",  # Rumba
+       "//components/crash/core/app",
+       "//components/memory_system",
+       "//components/policy:generated",
+diff --git a/chrome/app/chrome_main_delegate.cc b/chrome/app/chrome_main_delegate.cc
+index ca52815ca2..3f37ca66fb 100644
+--- a/chrome/app/chrome_main_delegate.cc
++++ b/chrome/app/chrome_main_delegate.cc
+@@ -254,6 +254,7 @@
+ #if BUILDFLAG(CHROME_FOR_TESTING)
+ #include "chrome/browser/chrome_for_testing/config.h"  // nogncheck
+ #endif  // BUILDFLAG(CHROME_FOR_TESTING)
++#include "rumba/funciones/funciones.h"  // Rumba  // nogncheck
+ #endif  // !defined(BUILDING_CHROME_RENDERER)
+ 
+ 
+@@ -1240,6 +1241,15 @@ void ChromeMainDelegate::SetupTracing() {
+ std::optional<int> ChromeMainDelegate::BasicStartupComplete() {
+   crash_reporter::InitializeCrashKeys();
+ 
++#if !defined(BUILDING_CHROME_RENDERER)
++  // Rumba: funciones activadas y desactivadas por defecto (core/funciones).
++  // Solo en el proceso principal: los demás reciben de él el estado final.
++  if (!base::CommandLine::ForCurrentProcess()->HasSwitch(
++          switches::kProcessType)) {
++    rumba::AjustarFunciones(*base::CommandLine::ForCurrentProcess());
++  }
++#endif  // !defined(BUILDING_CHROME_RENDERER)
++
+ #if BUILDFLAG(IS_CHROMEOS)
+   ash::BootTimesRecorder::Get()->SaveChromeMainStats();
+ #endif

@@ -1,0 +1,55 @@
+# Privacidad en Rumba
+
+Qué cambia Rumba respecto a Chromium para que la privacidad venga de serie. Todo son valores por defecto: el usuario puede cambiarlos en Configuración.
+
+## Buscador
+
+- **Por defecto: DuckDuckGo.** En los pocos países donde no está en la lista (China, Corea, Vietnam…), el primero de la lista del país.
+- **Elección al primer arranque.** Al abrir Rumba por primera vez aparece la pantalla de Chromium para elegir buscador, en todos los países. Propone los habituales del país: en España, por ejemplo, Google, Brave, Perplexity, DuckDuckGo, Bing, Ecosia, Yahoo y PrivacyWall, en orden aleatorio, como exige la normativa europea. Fuera de la UE salen los cinco primeros de la lista del país.
+- Parche: `0004-privacidad-buscador-duckduckgo-y-eleccion.patch`.
+- Para probarla hace falta un perfil nuevo y abrir Rumba **sin** `--no-first-run`, que la desactiva.
+- Ahora usa los textos y el diseño de Chromium: logo de Chromium e iconos genéricos de los buscadores (los de verdad solo vienen en Google Chrome). Más adelante la integraremos en nuestra propia bienvenida.
+
+## Preferencias
+
+En `core/preferencias/`, enganchado con `0003-privacidad-preferencias-por-defecto.patch`.
+
+| Preferencia | Chromium | Rumba | Por qué |
+|---|---|---|---|
+| Cookies de terceros | Permitidas (salvo en incógnito) | Bloqueadas | Son la base del rastreo entre sitios. |
+| Precargar páginas | Estándar | Desactivado | La precarga conecta con sitios que quizá no visites. |
+| Aviso de enlaces (`<a ping>`) | Activado | Desactivado | Avisa a terceros de cada clic. |
+| Sugerencias en errores de carga | Activado | Desactivado | Envía a Google la dirección que no cargó. |
+| Inicio de sesión con Google | Permitido | Desactivado | Sin claves de Google no funciona; Rumba tendrá su propia sincronización. |
+
+## Funciones de Chromium
+
+En `core/funciones/`, enganchado con `0005-privacidad-funciones-por-defecto.patch`. Se añaden a `--enable-features` y `--disable-features` al arrancar; si se pasan a mano en la línea de órdenes, manda lo que se pase.
+
+| Función | Rumba | Por qué |
+|---|---|---|
+| `AutofillServerCommunication` | Desactivada | Autocompletar enviaba a `content-autofill.googleapis.com` las huellas de los formularios de cada página. |
+| `SkipListAccountsWithoutGaiaCookies`, `AvoidAutoTriggerListAccountsOnStale` | Activadas | Chromium preguntaba a `accounts.google.com` por las cuentas de Google aunque no hubiera ninguna. |
+
+Además, `disable_fieldtrial_testing_config = true` en `args.gn`: sin él, las compilaciones de desarrollo activan los experimentos de prueba de Google. Uno de ellos bloqueaba la pantalla de elección de buscador.
+
+## Lo que ya venía desactivado en Chromium
+
+Al no ser Google Chrome, Chromium no envía estadísticas de uso ni informes de errores, y las funciones que necesitan claves de Google (sincronización, traducción en la nube, autocompletado en la nube, Safe Browsing) no hacen nada.
+
+## Conexiones que se mantienen
+
+Medidas con `--log-net-log` durante un minuto con un perfil nuevo. Antes de estos cambios, la mayor parte iba a Google por su página de nueva pestaña (`www.google.com`, `ogads-pa.clients6.google.com`, `play.google.com`, `gstatic.com`); con DuckDuckGo por defecto, casi todo va a `duckduckgo.com`.
+
+| Servidor | Para qué | Decisión |
+|---|---|---|
+| `update.googleapis.com`, `edgedl.me.gvt1.com` | Actualizador de componentes: Widevine (Netflix, Spotify…), listas de certificados revocados, etc. | Se mantiene. Más adelante, servidor propio. |
+| `clients2.google.com` | Actualizaciones de extensiones de la Chrome Web Store. | Se mantiene: necesaria para las extensiones. |
+| `dns.google` | DNS seguro: Chromium usa la versión cifrada del DNS que tenga configurado el equipo. | Del equipo, no de Rumba. |
+
+## Pendiente
+
+- Bloqueador de anuncios y rastreadores (adblock-rust) y escudos por sitio.
+- Safe Browsing sin depender de Google.
+- Servidor propio para el actualizador de componentes.
+- Textos de Configuración que aún hablan de servicios de Google.

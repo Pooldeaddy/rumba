@@ -6,7 +6,7 @@ Navegador de escritorio para Windows y macOS que continúa el legado de Arc: bar
 
 | Carpeta | Contenido | ¿En git? |
 |---|---|---|
-| `core/` | Código propio de Rumba. Se enlaza dentro de Chromium como `src/rumba` | Sí |
+| `core/` | Código propio de Rumba. Se copia dentro de Chromium como `src/rumba` | Sí |
 | `parches/` | Cambios mínimos a archivos de Chromium, en orden | Sí |
 | `CHROMIUM_VERSION` | Versión estable de Chromium sobre la que se construye Rumba | Sí |
 | `scripts/windows/` | Configurar el equipo, descargar, aplicar parches y compilar | Sí |
@@ -22,6 +22,6 @@ Guía completa: [docs/compilar-chromium-windows.md](docs/compilar-chromium-windo
 ```powershell
 .\scripts\windows\configurar-entorno.ps1    # una vez por equipo
 .\scripts\windows\descargar-chromium.ps1    # descarga la versión de CHROMIUM_VERSION
-.\scripts\windows\aplicar-parches.ps1       # enlaza core\ y aplica parches\
+.\scripts\windows\aplicar-parches.ps1       # copia core\ y aplica parches\
 .\scripts\windows\compilar-chromium.ps1     # compila
 ```

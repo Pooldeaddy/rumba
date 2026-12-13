@@ -1,7 +1,11 @@
 # Código propio de Rumba. Chromium lo ve como //rumba porque
-# scripts/windows/aplicar-parches.ps1 enlaza esta carpeta en chromium/src/rumba.
+# scripts/windows/sincronizar-core.ps1 copia esta carpeta en chromium/src/rumba
+# antes de compilar. Edita siempre aqui, no en la copia.
 
 # Punto de entrada: todo lo que Rumba añade al navegador cuelga de aquí.
 group("rumba") {
-  deps = []
+  deps = [
+    "//rumba/funciones",  # funciones activadas/desactivadas (parche 0005)
+    "//rumba/preferencias",  # valores de privacidad por defecto (parche 0003)
+  ]
 }
