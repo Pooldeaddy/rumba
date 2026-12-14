@@ -7,6 +7,7 @@
 #ifndef RUMBA_IMPORTAR_ARC_LECTOR_ARC_H_
 #define RUMBA_IMPORTAR_ARC_LECTOR_ARC_H_
 
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -51,6 +52,10 @@ struct Espacio {
   ~Espacio();
 
   std::string id;
+  // Perfil de Arc del espacio: vacío en el perfil por defecto; si no, la
+  // carpeta del perfil dentro de «User Data» (como «Profile 1») o, si Arc no
+  // la dice, una descripción del perfil.
+  std::string perfil;
   // Nunca vacío: si Arc no le puso nombre, «Personal» o «Espacio N».
   std::string titulo;
   // Emoji del espacio, si tiene.
@@ -76,11 +81,14 @@ struct Datos {
   int ContarPestanas() const;
 
   std::vector<Elemento> favoritos;
+  // Favoritos de los otros perfiles de Arc, por Espacio::perfil.
+  std::map<std::string, std::vector<Elemento>> favoritos_otros;
   // En el orden de Arc.
   std::vector<Espacio> espacios;
   // Id del espacio que estaba activo, si se sabe.
   std::string espacio_activo;
-  // Arc tenía espacios o favoritos de otros perfiles, que no se importan.
+  // Arc tenía espacios o favoritos de otros perfiles. Se importan en la misma
+  // ventana que los del perfil por defecto.
   bool otros_perfiles = false;
 };
 
@@ -91,6 +99,12 @@ struct Pagina {
   int visitas = 0;
   int tecleada = 0;
   base::Time ultima_visita;
+};
+
+// Una extensión instalada en Arc desde la Chrome Web Store.
+struct Extension {
+  std::string id;
+  std::string nombre;
 };
 
 // Carpeta de datos de Arc en este equipo, o vacía si no hay.
@@ -106,9 +120,32 @@ std::optional<Datos> Interpretar(std::string_view barra_lateral,
 // la copia con fecha más reciente.
 std::optional<Datos> Leer(const base::FilePath& carpeta);
 
-// Historial del perfil por defecto de Arc (User Data/Default/History), de
-// la visita más reciente a la más antigua, hasta `maximo` páginas. Bloquea.
-std::vector<Pagina> LeerHistorial(const base::FilePath& carpeta, int maximo);
+// Carpetas de los perfiles de Arc dentro de «User Data» que se importan:
+// «Default» y las de los otros perfiles que salen en `datos` y existen.
+std::vector<std::string> CarpetasDePerfiles(const base::FilePath& carpeta,
+                                            const Datos& datos);
+
+// Historial de un perfil de Arc (User Data/<perfil>/History), de la visita
+// más reciente a la más antigua, hasta `maximo` páginas. Bloquea.
+std::vector<Pagina> LeerHistorial(const base::FilePath& carpeta,
+                                  const std::string& perfil,
+                                  int maximo);
+
+// Extensiones de la Chrome Web Store instaladas en esos perfiles, sin
+// repetir. Solo lee sus manifest.json. Bloquea.
+std::vector<Extension> LeerExtensiones(const base::FilePath& carpeta,
+                                       const std::vector<std::string>& perfiles);
+
+// Lo mismo para cualquier navegador basado en Chromium (Chrome, Edge,
+// Brave…), que guardan el historial y las extensiones igual que Arc.
+//
+// Historial de un archivo History de Chromium; lee una copia, porque el
+// navegador puede tenerlo abierto. Bloquea.
+std::vector<Pagina> LeerHistorialDeArchivo(const base::FilePath& history,
+                                           int maximo);
+// Extensiones de la tienda de las carpetas de perfil dadas. Bloquea.
+std::vector<Extension> LeerExtensionesDePerfiles(
+    const std::vector<base::FilePath>& carpetas_de_perfil);
 
 }  // namespace rumba::arc
 

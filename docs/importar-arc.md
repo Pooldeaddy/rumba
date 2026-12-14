@@ -54,10 +54,10 @@ Lo escribe Swift, así que los diccionarios son **listas que alternan clave y va
 | Vista dividida | Vista dividida de Rumba con sus dos primeras pestañas. Chromium solo junta dos; si Arc tenía tres o cuatro, las demás quedan detrás, sueltas. |
 | Pestañas de «hoy» | Pestañas del espacio, después de las fijadas. |
 | Espacio activo (`StorableWindows.json`) | Espacio activo al terminar. |
-| Historial (`User Data/Default/History`, SQLite de Chromium) | Historial de Rumba, hasta 50 000 páginas http y https, con `HistoryService::AddPagesWithDetails`. Chromium no tiene un origen «importado» genérico; se usa el de Safari. |
+| Historial (`User Data/<perfil>/History`, SQLite de Chromium) | Historial de Rumba, hasta 50 000 páginas http y https entre todos los perfiles, las más recientes, con `HistoryService::AddPagesWithDetails`. Chromium no tiene un origen «importado» genérico; se usa el de Safari. |
 | Contraseñas | No se leen. La bienvenida explica cómo exportarlas desde Arc a CSV e importarlas en Configuración → Contraseñas. Así Rumba nunca toca el cifrado de otro programa. |
-| Extensiones | Pendiente: listar las de Arc y ofrecer instalarlas desde la Chrome Web Store. |
-| Perfiles de Arc con espacios propios | Solo el perfil por defecto, y la bienvenida avisa si había más. Pendiente: un perfil de Rumba por cada uno. |
+| Extensiones (`User Data/<perfil>/Extensions/<id>/<versión>/manifest.json`) | Solo las de la Chrome Web Store (su `update_url`). Van a Marcadores → «Arc» → «Extensiones», cada una con el enlace a su página de la tienda para reinstalarla con un clic. La bienvenida dice cuántas hay. Rumba no copia los archivos de las extensiones ni sus datos. |
+| Perfiles de Arc con espacios propios | Sus espacios vienen a la misma ventana, con su nombre. Sus favoritos, al principio de su primer espacio (los favoritos de Rumba son los del perfil por defecto). Su historial y sus extensiones, junto a los del perfil por defecto. La carpeta del perfil sale de `directoryBasename` dentro de la descripción del perfil. |
 
 Solo se traen direcciones http, https y file; las internas de Arc (`arc://`, notas y dibujos) no tienen equivalente.
 
@@ -90,8 +90,9 @@ Para probar las pruebas del lector:
 
 ## Pendiente
 
-- [ ] Extensiones de Arc.
-- [ ] Espacios de otros perfiles de Arc, cada uno en un perfil de Rumba.
 - [ ] Favoritos con carpeta (no comprobado).
 - [ ] Las mismas rutas y el mismo formato en Mac.
-- [ ] «Importar desde Arc» también en Configuración.
+- [ ] Otros perfiles de Arc: el formato de su descripción no se ha visto en un Arc real (en este equipo solo hay el perfil por defecto). Si Arc no guarda `directoryBasename`, sus espacios se importan igual, pero sin su historial ni sus extensiones.
+- [ ] Más adelante, quizá: un perfil de Rumba por cada perfil de Arc.
+
+«Importar desde Arc» también está en Configuración → «Importar marcadores y configuración» y en la barra de comandos (ver [importar-navegadores.md](importar-navegadores.md)).

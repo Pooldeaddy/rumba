@@ -202,9 +202,12 @@ class BienvenidaHandler : public mojom::PageHandler {
     if (!datos) {
       return nullptr;
     }
+    const int extensiones = static_cast<int>(
+        arc::LeerExtensiones(carpeta, arc::CarpetasDePerfiles(carpeta, *datos))
+            .size());
     return mojom::ResumenArc::New(static_cast<int32_t>(datos->espacios.size()),
                                   datos->ContarFavoritos(),
-                                  datos->ContarPestanas(),
+                                  datos->ContarPestanas(), extensiones,
                                   datos->otros_perfiles);
   }
 

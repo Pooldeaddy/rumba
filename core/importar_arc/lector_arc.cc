@@ -3,13 +3,16 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <set>
 #include <utility>
 
 #include "base/files/file_enumerator.h"
 #include "base/files/file_util.h"
 #include "base/json/json_reader.h"
+#include "base/json/json_writer.h"
 #include "base/path_service.h"
 #include "base/strings/string_number_conversions.h"
+#include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversion_utils.h"
 #include "base/values.h"
 #include "sql/database.h"
@@ -81,6 +84,53 @@ bool EsPerfilPorDefecto(const base::Value* perfil) {
   }
   const base::DictValue* dict = perfil->GetIfDict();
   return dict && dict->contains("default");
+}
+
+// Busca dentro de la descripción de un perfil la carpeta que usa en
+// «User Data»: el valor de «directoryBasename» o, si no está, una cadena
+// como «Profile 3».
+std::string BuscarCarpetaDePerfil(const base::Value& valor, int profundidad) {
+  if (profundidad > 8) {
+    return std::string();
+  }
+  if (const base::DictValue* dict = valor.GetIfDict()) {
+    if (const std::string* carpeta = dict->FindString("directoryBasename")) {
+      return *carpeta;
+    }
+    for (auto [clave, hijo] : *dict) {
+      std::string carpeta = BuscarCarpetaDePerfil(hijo, profundidad + 1);
+      if (!carpeta.empty()) {
+        return carpeta;
+      }
+    }
+  } else if (const base::ListValue* lista = valor.GetIfList()) {
+    for (const base::Value& hijo : *lista) {
+      std::string carpeta = BuscarCarpetaDePerfil(hijo, profundidad + 1);
+      if (!carpeta.empty()) {
+        return carpeta;
+      }
+    }
+  } else if (valor.is_string() &&
+             base::StartsWith(valor.GetString(), "Profile ")) {
+    return valor.GetString();
+  }
+  return std::string();
+}
+
+// Clave de un perfil que no es el por defecto: su carpeta o, si no se
+// encuentra, su descripción en JSON (siempre la misma para el mismo perfil).
+std::string ClavePerfil(const base::Value& perfil) {
+  std::string carpeta = BuscarCarpetaDePerfil(perfil, 0);
+  if (!carpeta.empty()) {
+    return carpeta;
+  }
+  return base::WriteJson(perfil).value_or("otro");
+}
+
+// Una carpeta de perfil válida: sin separadores ni «..».
+bool CarpetaSegura(const std::string& carpeta) {
+  return !carpeta.empty() && carpeta != "." && carpeta != ".." &&
+         carpeta.find_first_of("/\\:") == std::string::npos;
 }
 
 class Interprete {
@@ -306,8 +356,14 @@ std::optional<Datos> Interpretar(std::string_view barra_lateral,
       continue;
     }
     if (!EsPerfilPorDefecto(clave)) {
-      if (!interprete.Hijos(valor->GetString()).empty()) {
+      std::vector<Elemento> favoritos = interprete.Hijos(valor->GetString());
+      if (!favoritos.empty()) {
         datos.otros_perfiles = true;
+        std::vector<Elemento>& destino =
+            datos.favoritos_otros[ClavePerfil(*clave)];
+        for (Elemento& f : favoritos) {
+          destino.push_back(std::move(f));
+        }
       }
       continue;
     }
@@ -322,11 +378,12 @@ std::optional<Datos> Interpretar(std::string_view barra_lateral,
       continue;
     }
     const base::DictValue& dict = valor->GetDict();
-    if (!EsPerfilPorDefecto(dict.Find("profile"))) {
-      datos.otros_perfiles = true;
-      continue;
-    }
     Espacio espacio;
+    if (const base::Value* perfil = dict.Find("profile");
+        !EsPerfilPorDefecto(perfil)) {
+      datos.otros_perfiles = true;
+      espacio.perfil = ClavePerfil(*perfil);
+    }
     if (const std::string* id = dict.FindString("id")) {
       espacio.id = *id;
     }
@@ -395,11 +452,43 @@ std::optional<Datos> Leer(const base::FilePath& carpeta) {
   return std::nullopt;
 }
 
-std::vector<Pagina> LeerHistorial(const base::FilePath& carpeta, int maximo) {
+std::vector<std::string> CarpetasDePerfiles(const base::FilePath& carpeta,
+                                            const Datos& datos) {
+  std::vector<std::string> perfiles = {"Default"};
+  auto anadir = [&](const std::string& perfil) {
+    if (!CarpetaSegura(perfil) ||
+        std::find(perfiles.begin(), perfiles.end(), perfil) !=
+            perfiles.end() ||
+        !base::DirectoryExists(
+            carpeta.AppendASCII("User Data").AppendASCII(perfil))) {
+      return;
+    }
+    perfiles.push_back(perfil);
+  };
+  for (const Espacio& espacio : datos.espacios) {
+    anadir(espacio.perfil);
+  }
+  for (const auto& [perfil, favoritos] : datos.favoritos_otros) {
+    anadir(perfil);
+  }
+  return perfiles;
+}
+
+std::vector<Pagina> LeerHistorial(const base::FilePath& carpeta,
+                                  const std::string& perfil,
+                                  int maximo) {
+  if (!CarpetaSegura(perfil)) {
+    return {};
+  }
+  return LeerHistorialDeArchivo(carpeta.AppendASCII("User Data")
+                                    .AppendASCII(perfil)
+                                    .AppendASCII("History"),
+                                maximo);
+}
+
+std::vector<Pagina> LeerHistorialDeArchivo(const base::FilePath& original,
+                                           int maximo) {
   std::vector<Pagina> paginas;
-  const base::FilePath original = carpeta.AppendASCII("User Data")
-                                      .AppendASCII("Default")
-                                      .AppendASCII("History");
   // Se lee una copia: Arc puede tener el archivo abierto y bloqueado.
   base::FilePath copia;
   if (!base::PathExists(original) || !base::CreateTemporaryFile(&copia)) {
@@ -430,6 +519,127 @@ std::vector<Pagina> LeerHistorial(const base::FilePath& carpeta, int maximo) {
   }
   base::DeleteFile(copia);
   return paginas;
+}
+
+namespace {
+
+// Nombre de una extensión: el de su manifest o, si es un texto traducido
+// («__MSG_nombre__»), el de su idioma por defecto.
+std::string NombreDeExtension(const base::FilePath& version,
+                              const base::DictValue& manifest) {
+  const std::string* nombre = manifest.FindString("name");
+  if (!nombre) {
+    return std::string();
+  }
+  if (!base::StartsWith(*nombre, "__MSG_") ||
+      !base::EndsWith(*nombre, "__") || nombre->size() <= 8) {
+    return *nombre;
+  }
+  const std::string clave = nombre->substr(6, nombre->size() - 8);
+  const std::string* idioma = manifest.FindString("default_locale");
+  if (!idioma || !CarpetaSegura(*idioma)) {
+    return std::string();
+  }
+  std::string texto;
+  if (!base::ReadFileToString(version.AppendASCII("_locales")
+                                  .AppendASCII(*idioma)
+                                  .AppendASCII("messages.json"),
+                              &texto)) {
+    return std::string();
+  }
+  std::optional<base::DictValue> mensajes =
+      base::JSONReader::ReadDict(texto, base::JSON_PARSE_RFC);
+  if (!mensajes) {
+    return std::string();
+  }
+  // Las claves no distinguen mayúsculas.
+  for (auto [nombre_mensaje, valor] : *mensajes) {
+    if (base::EqualsCaseInsensitiveASCII(nombre_mensaje, clave) &&
+        valor.is_dict()) {
+      if (const std::string* mensaje = valor.GetDict().FindString("message")) {
+        return *mensaje;
+      }
+    }
+  }
+  return std::string();
+}
+
+bool EsIdDeExtension(const std::string& id) {
+  if (id.size() != 32) {
+    return false;
+  }
+  for (char c : id) {
+    if (c < 'a' || c > 'p') {
+      return false;
+    }
+  }
+  return true;
+}
+
+}  // namespace
+
+std::vector<Extension> LeerExtensiones(
+    const base::FilePath& carpeta,
+    const std::vector<std::string>& perfiles) {
+  std::vector<base::FilePath> carpetas;
+  for (const std::string& perfil : perfiles) {
+    if (CarpetaSegura(perfil)) {
+      carpetas.push_back(carpeta.AppendASCII("User Data").AppendASCII(perfil));
+    }
+  }
+  return LeerExtensionesDePerfiles(carpetas);
+}
+
+std::vector<Extension> LeerExtensionesDePerfiles(
+    const std::vector<base::FilePath>& carpetas_de_perfil) {
+  constexpr char kTienda[] = "https://clients2.google.com/service/update2/crx";
+  std::vector<Extension> extensiones;
+  std::set<std::string> vistas;
+  for (const base::FilePath& carpeta_de_perfil : carpetas_de_perfil) {
+    base::FileEnumerator ids(carpeta_de_perfil.AppendASCII("Extensions"),
+                             /*recursive=*/false,
+                             base::FileEnumerator::DIRECTORIES);
+    for (base::FilePath dir = ids.Next(); !dir.empty(); dir = ids.Next()) {
+      const std::string id = dir.BaseName().MaybeAsASCII();
+      if (!EsIdDeExtension(id) || vistas.contains(id)) {
+        continue;
+      }
+      // La versión más reciente: los nombres de carpeta son «1.2.3_0».
+      std::vector<base::FilePath> versiones;
+      base::FileEnumerator lista(dir, /*recursive=*/false,
+                                 base::FileEnumerator::DIRECTORIES);
+      for (base::FilePath v = lista.Next(); !v.empty(); v = lista.Next()) {
+        versiones.push_back(v);
+      }
+      std::sort(versiones.begin(), versiones.end());
+      for (auto v = versiones.rbegin(); v != versiones.rend(); ++v) {
+        std::string texto;
+        if (!base::ReadFileToString(v->AppendASCII("manifest.json"),
+                                    &texto)) {
+          continue;
+        }
+        std::optional<base::DictValue> manifest =
+            base::JSONReader::ReadDict(texto, base::JSON_PARSE_RFC);
+        if (!manifest) {
+          continue;
+        }
+        // Solo las de la tienda: las demás no se pueden volver a instalar
+        // desde un enlace.
+        const std::string* actualizacion = manifest->FindString("update_url");
+        if (actualizacion && base::StartsWith(*actualizacion, kTienda)) {
+          std::string nombre = NombreDeExtension(*v, *manifest);
+          vistas.insert(id);
+          extensiones.push_back({id, nombre.empty() ? id : nombre});
+        }
+        break;
+      }
+    }
+  }
+  std::sort(extensiones.begin(), extensiones.end(),
+            [](const Extension& a, const Extension& b) {
+              return a.nombre < b.nombre;
+            });
+  return extensiones;
 }
 
 }  // namespace rumba::arc

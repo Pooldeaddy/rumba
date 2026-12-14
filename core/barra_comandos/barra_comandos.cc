@@ -104,6 +104,9 @@ constexpr Accion kAcciones[] = {
     {u"Borrar datos de navegación", u"Clear browsing data",
      IDC_CLEAR_BROWSING_DATA},
     {u"Importar desde Arc", u"Import from Arc", kImportarArc},
+    {u"Importar desde otro navegador (Chrome, Edge, Firefox…)",
+     u"Import from another browser (Chrome, Edge, Firefox…)",
+     IDC_IMPORT_SETTINGS},
 };
 
 constexpr size_t kMaxAcciones = 5;

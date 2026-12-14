@@ -109,9 +109,18 @@ TEST(LectorArcTest, LeeEspaciosFavoritosYCarpetas) {
   EXPECT_EQ(datos->favoritos[1].titulo, "Agenda");
   EXPECT_TRUE(datos->otros_perfiles);
 
-  // El espacio de otro perfil no se importa.
-  ASSERT_EQ(datos->espacios.size(), 3u);
+  // Los favoritos de otro perfil van aparte, por la carpeta del perfil.
+  ASSERT_EQ(datos->favoritos_otros.size(), 1u);
+  ASSERT_EQ(datos->favoritos_otros["Profile 1"].size(), 1u);
+  EXPECT_EQ(datos->favoritos_otros["Profile 1"][0].url,
+            GURL("https://otro.example/"));
+
+  // El espacio de otro perfil también se importa, con su perfil.
+  ASSERT_EQ(datos->espacios.size(), 4u);
   EXPECT_EQ(datos->espacio_activo, "E1");
+  EXPECT_EQ(datos->espacios[0].perfil, "");
+  EXPECT_EQ(datos->espacios[3].titulo, "Otro perfil");
+  EXPECT_EQ(datos->espacios[3].perfil, "Profile 1");
 
   // El espacio por defecto sin nombre se llama «Personal» y no tiene color.
   const Espacio& personal = datos->espacios[0];

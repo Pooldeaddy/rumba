@@ -1,5 +1,7 @@
 #include "rumba/importar_arc/importar_arc.h"
 
+#include <algorithm>
+#include <iterator>
 #include <map>
 #include <optional>
 #include <set>
@@ -63,6 +65,7 @@ struct Lectura {
 
   std::optional<arc::Datos> datos;
   std::vector<arc::Pagina> historial;
+  std::vector<arc::Extension> extensiones;
 };
 
 Lectura LeerArc() {
@@ -73,7 +76,25 @@ Lectura LeerArc() {
   }
   lectura.datos = arc::Leer(carpeta);
   if (lectura.datos) {
-    lectura.historial = arc::LeerHistorial(carpeta, kMaximoHistorial);
+    // El de todos los perfiles, de la visita más reciente a la más antigua.
+    const std::vector<std::string> perfiles =
+        arc::CarpetasDePerfiles(carpeta, *lectura.datos);
+    for (const std::string& perfil : perfiles) {
+      std::vector<arc::Pagina> paginas =
+          arc::LeerHistorial(carpeta, perfil, kMaximoHistorial);
+      std::move(paginas.begin(), paginas.end(),
+                std::back_inserter(lectura.historial));
+    }
+    if (perfiles.size() > 1) {
+      std::stable_sort(lectura.historial.begin(), lectura.historial.end(),
+                       [](const arc::Pagina& a, const arc::Pagina& b) {
+                         return a.ultima_visita > b.ultima_visita;
+                       });
+      if (lectura.historial.size() > kMaximoHistorial) {
+        lectura.historial.resize(kMaximoHistorial);
+      }
+    }
+    lectura.extensiones = arc::LeerExtensiones(carpeta, perfiles);
   }
   return lectura;
 }
@@ -247,11 +268,14 @@ class GuardaAspecto : public TabStripModelObserver {
 // no perder su estructura. Espera a que los marcadores estén cargados.
 class Marcadores : public bookmarks::BookmarkModelObserver {
  public:
-  static void Guardar(bookmarks::BookmarkModel* modelo, arc::Datos datos) {
+  static void Guardar(bookmarks::BookmarkModel* modelo,
+                      arc::Datos datos,
+                      std::vector<arc::Extension> extensiones) {
     if (!modelo) {
       return;
     }
-    auto* m = new Marcadores(modelo, std::move(datos));
+    auto* m =
+        new Marcadores(modelo, std::move(datos), std::move(extensiones));
     if (modelo->loaded()) {
       m->Escribir();
     }
@@ -289,8 +313,12 @@ class Marcadores : public bookmarks::BookmarkModelObserver {
                                    const base::Location&) override {}
 
  private:
-  Marcadores(bookmarks::BookmarkModel* modelo, arc::Datos datos)
-      : modelo_(modelo), datos_(std::move(datos)) {
+  Marcadores(bookmarks::BookmarkModel* modelo,
+             arc::Datos datos,
+             std::vector<arc::Extension> extensiones)
+      : modelo_(modelo),
+        datos_(std::move(datos)),
+        extensiones_(std::move(extensiones)) {
     modelo_->AddObserver(this);
   }
   void Escribir() {
@@ -308,6 +336,22 @@ class Marcadores : public bookmarks::BookmarkModelObserver {
       }
       const bookmarks::BookmarkNode* carpeta = Carpeta(raiz, espacio.titulo);
       Copiar(espacio.fijadas, carpeta);
+    }
+    // Extensiones de Arc: enlaces a su página de la Chrome Web Store, para
+    // volver a instalarlas con un clic.
+    if (!extensiones_.empty()) {
+      if (!raiz) {
+        raiz = Carpeta(modelo_->other_node(), "Arc");
+      }
+      const bookmarks::BookmarkNode* carpeta = Carpeta(raiz, "Extensiones");
+      for (const arc::Extension& extension : extensiones_) {
+        const GURL url("https://chromewebstore.google.com/detail/" +
+                       extension.id);
+        if (!Contiene(carpeta, url)) {
+          modelo_->AddURL(carpeta, carpeta->children().size(),
+                          base::UTF8ToUTF16(extension.nombre), url);
+        }
+      }
     }
     // Se borra fuera del aviso del modelo.
     base::SingleThreadTaskRunner::GetCurrentDefault()->DeleteSoon(FROM_HERE,
@@ -358,6 +402,7 @@ class Marcadores : public bookmarks::BookmarkModelObserver {
 
   raw_ptr<bookmarks::BookmarkModel> modelo_;
   arc::Datos datos_;
+  std::vector<arc::Extension> extensiones_;
   bool escrito_ = false;
 };
 
@@ -439,6 +484,8 @@ void Aplicar(base::WeakPtr<BrowserWindowInterface> ventana, Lectura lectura) {
 
   std::map<tab_groups::TabGroupId, tab_groups::TabGroupVisualData> aspectos;
   std::optional<tab_groups::TabGroupId> activo;
+  // Perfiles de Arc cuyos favoritos ya se han puesto en un espacio.
+  std::set<std::string> perfiles_con_favoritos;
   for (const arc::Espacio& espacio : datos.espacios) {
     std::u16string titulo = base::UTF8ToUTF16(
         espacio.emoji.empty() ? espacio.titulo
@@ -446,6 +493,15 @@ void Aplicar(base::WeakPtr<BrowserWindowInterface> ventana, Lectura lectura) {
 
     std::vector<EnEspacio> pestanas;
     int vistas_leidas = 0;
+    // Los favoritos de otro perfil de Arc van al principio de su primer
+    // espacio: los favoritos de Rumba son los del perfil por defecto.
+    if (!espacio.perfil.empty() &&
+        perfiles_con_favoritos.insert(espacio.perfil).second) {
+      auto favoritos_perfil = datos.favoritos_otros.find(espacio.perfil);
+      if (favoritos_perfil != datos.favoritos_otros.end()) {
+        AplanarConVistas(favoritos_perfil->second, pestanas, vistas_leidas);
+      }
+    }
     AplanarConVistas(espacio.fijadas, pestanas, vistas_leidas);
     AplanarConVistas(espacio.abiertas, pestanas, vistas_leidas);
     // Pestañas de cada vista dividida, para unirlas al final.
@@ -540,7 +596,7 @@ void Aplicar(base::WeakPtr<BrowserWindowInterface> ventana, Lectura lectura) {
 
   Profile* perfil = ventana->GetProfile();
   Marcadores::Guardar(BookmarkModelFactory::GetForBrowserContext(perfil),
-                      datos);
+                      datos, std::move(lectura.extensiones));
   GuardarHistorial(perfil, lectura.historial);
 }
 

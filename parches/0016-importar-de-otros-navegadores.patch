@@ -1,0 +1,170 @@
+diff --git a/chrome/browser/ui/webui/settings/import_data_handler.cc b/chrome/browser/ui/webui/settings/import_data_handler.cc
+index 9e8523ea45..e1097bc41d 100644
+--- a/chrome/browser/ui/webui/settings/import_data_handler.cc
++++ b/chrome/browser/ui/webui/settings/import_data_handler.cc
+@@ -17,6 +17,7 @@
+ #include "base/strings/string_number_conversions.h"
+ #include "base/strings/string_util.h"
+ #include "base/strings/utf_string_conversions.h"
++#include "base/task/thread_pool.h"
+ #include "base/threading/thread_restrictions.h"
+ #include "base/values.h"
+ #include "chrome/browser/browser_process.h"
+@@ -78,6 +79,8 @@ void ImportDataHandler::RegisterMessages() {
+ void ImportDataHandler::OnJavascriptDisallowed() {
+   // Cancels outstanding profile list detections.
+   importer_list_.reset();
++  rumba_fuentes_.clear();                         // Rumba
++  rumba_weak_factory_.InvalidateWeakPtrs();       // Rumba
+ 
+   // When the WebUI is unloading, we ignore all further updates from the host.
+   // Because we're no longer listening to the `ImportEnded` callback, we must
+@@ -127,13 +130,38 @@ void ImportDataHandler::HandleImportData(const base::ListValue& args) {
+   const base::Value& types = list[1];
+   CHECK(types.is_dict());
+ 
++  // Rumba: los navegadores de Rumba van delante de los de Chromium (el
++  // último tiene que seguir siendo el archivo de marcadores).
++  const int rumba_total = static_cast<int>(rumba_fuentes_.size());
+   if (!importer_list_loaded_ || browser_index < 0 ||
+-      browser_index >= static_cast<int>(importer_list_->count())) {
++      browser_index >=
++          static_cast<int>(importer_list_->count()) + rumba_total) {
+     // Prevent out-of-bounds access.
+     return;
+   }
+ 
+   const base::DictValue& type_dict = types.GetDict();
++
++  // Rumba: Arc, Chrome, Edge, Brave…: marcadores e historial.
++  if (browser_index < rumba_total) {
++    const bool marcadores =
++        type_dict.FindBool(prefs::kImportDialogBookmarks).value_or(false);
++    const bool historial =
++        type_dict.FindBool(prefs::kImportDialogHistory).value_or(false);
++    if (!marcadores && !historial) {
++      return;
++    }
++    FireWebUIListener("import-data-status-changed",
++                      base::Value(kImportStatusInProgress));
++    rumba::importar_navegadores::Importar(
++        Profile::FromWebUI(web_ui()),
++        rumba_fuentes_[browser_index], marcadores,
++        historial,
++        base::BindOnce(&ImportDataHandler::RumbaImportado,
++                       rumba_weak_factory_.GetWeakPtr()));
++    return;
++  }
++  browser_index -= rumba_total;
+   uint16_t selected_items = user_data_importer::NONE;
+   if (*type_dict.FindBool(prefs::kImportDialogAutofillFormData)) {
+     selected_items |= user_data_importer::AUTOFILL_FORM_DATA;
+@@ -171,6 +199,19 @@ void ImportDataHandler::HandleInitializeImportDialog(
+   CHECK_EQ(1U, args.size());
+   const std::string& callback_id = args[0].GetString();
+ 
++  // Rumba: primero Arc y los navegadores basados en Chromium (se leen del
++  // disco), después los de Chromium.
++  base::ThreadPool::PostTaskAndReplyWithResult(
++      FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
++      base::BindOnce(&rumba::importar_navegadores::Detectar),
++      base::BindOnce(&ImportDataHandler::RumbaDetectado,
++                     rumba_weak_factory_.GetWeakPtr(), callback_id));
++}
++
++void ImportDataHandler::RumbaDetectado(
++    const std::string& callback_id,
++    std::vector<rumba::importar_navegadores::Fuente> fuentes) {
++  rumba_fuentes_ = std::move(fuentes);
+   importer_list_ = std::make_unique<ImporterList>();
+   importer_list_->DetectSourceProfiles(
+       g_browser_process->GetApplicationLocale(),
+@@ -179,6 +220,15 @@ void ImportDataHandler::HandleInitializeImportDialog(
+                      base::Unretained(this), callback_id));
+ }
+ 
++void ImportDataHandler::RumbaImportado(bool bien) {
++  if (!IsJavascriptAllowed()) {
++    return;
++  }
++  FireWebUIListener("import-data-status-changed",
++                    base::Value(bien ? kImportStatusSucceeded
++                                     : kImportStatusFailed));
++}
++
+ void ImportDataHandler::HandleImportFromBookmarksFile(
+     const base::ListValue& args) {
+   CHECK_CURRENTLY_ON(BrowserThread::UI, base::NotFatalUntil::M162);
+@@ -211,6 +261,21 @@ void ImportDataHandler::SendBrowserProfileData(const std::string& callback_id) {
+   importer_list_loaded_ = true;
+ 
+   base::ListValue browser_profiles;
++  // Rumba: primero los navegadores que Chromium no sabe importar.
++  const size_t rumba_total = rumba_fuentes_.size();
++  for (size_t i = 0; i < rumba_total; ++i) {
++    const rumba::importar_navegadores::Fuente& fuente = rumba_fuentes_[i];
++    base::DictValue browser_profile;
++    browser_profile.Set("name", fuente.nombre);
++    browser_profile.Set("index", static_cast<int>(i));
++    browser_profile.Set("profileName", fuente.perfil);
++    browser_profile.Set("history", true);
++    browser_profile.Set("favorites", true);
++    browser_profile.Set("passwords", false);
++    browser_profile.Set("search", false);
++    browser_profile.Set("autofillFormData", false);
++    browser_profiles.Append(std::move(browser_profile));
++  }
+   for (size_t i = 0; i < importer_list_->count(); ++i) {
+     const user_data_importer::SourceProfile& source_profile =
+         importer_list_->GetSourceProfileAt(i);
+@@ -218,7 +283,7 @@ void ImportDataHandler::SendBrowserProfileData(const std::string& callback_id) {
+ 
+     base::DictValue browser_profile;
+     browser_profile.Set("name", source_profile.importer_name);
+-    browser_profile.Set("index", static_cast<int>(i));
++    browser_profile.Set("index", static_cast<int>(rumba_total + i));  // Rumba
+     browser_profile.Set("profileName", source_profile.profile);
+     browser_profile.Set("history",
+                         (browser_services & user_data_importer::HISTORY) != 0);
+diff --git a/chrome/browser/ui/webui/settings/import_data_handler.h b/chrome/browser/ui/webui/settings/import_data_handler.h
+index 89cd5efda8..d1b23c95af 100644
+--- a/chrome/browser/ui/webui/settings/import_data_handler.h
++++ b/chrome/browser/ui/webui/settings/import_data_handler.h
+@@ -8,11 +8,14 @@
+ #include <stdint.h>
+ 
+ #include <memory>
++#include <vector>
+ 
+ #include "base/memory/raw_ptr.h"
++#include "base/memory/weak_ptr.h"
+ #include "chrome/browser/importer/importer_progress_observer.h"
+ #include "chrome/browser/ui/webui/settings/settings_page_ui_handler.h"
+ #include "components/user_data_importer/common/importer_data_types.h"
++#include "rumba/importar_navegadores/importar_navegadores.h"  // Rumba
+ #include "ui/shell_dialogs/select_file_dialog.h"
+ 
+ class ExternalProcessImporterHost;
+@@ -55,6 +58,12 @@ class ImportDataHandler : public SettingsPageUIHandler,
+ 
+   void SendBrowserProfileData(const std::string& callback_id);
+ 
++  // Rumba: Arc y los navegadores basados en Chromium, que salen en la lista
++  // detrás de los de Chromium.
++  void RumbaDetectado(const std::string& callback_id,
++                      std::vector<rumba::importar_navegadores::Fuente> fuentes);
++  void RumbaImportado(bool bien);
++
+   // importer::ImporterProgressObserver:
+   void ImportStarted() override;
+   void ImportItemStarted(user_data_importer::ImportItem item) override;
+@@ -75,6 +84,9 @@ class ImportDataHandler : public SettingsPageUIHandler,
+   bool importer_list_loaded_{false};
+ 
+   scoped_refptr<ui::SelectFileDialog> select_file_dialog_;
++
++  std::vector<rumba::importar_navegadores::Fuente> rumba_fuentes_;  // Rumba
++  base::WeakPtrFactory<ImportDataHandler> rumba_weak_factory_{this};  // Rumba
+ };
+ 
+ }  // namespace settings

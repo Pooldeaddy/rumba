@@ -21,7 +21,10 @@ const ES = {
   arcPestana: '$1 pestaña fijada o abierta',
   arcPestanas: '$1 pestañas fijadas o abiertas',
   arcHistorial: 'Tu historial y tus carpetas, como marcadores',
-  arcOtrosPerfiles: 'Solo se traen los espacios del perfil principal de Arc.',
+  arcExtension: '$1 extensión, para reinstalarla con un clic desde Marcadores → Arc',
+  arcExtensiones: '$1 extensiones, para reinstalarlas con un clic desde Marcadores → Arc',
+  arcOtrosPerfiles: 'También se traen los espacios de tus otros perfiles de Arc, ' +
+      'a esta misma ventana.',
   arcContrasenas: 'Las contraseñas no se tocan: expórtalas desde Arc e ' +
       'impórtalas en Configuración → Contraseñas.',
   arcBoton: 'Traer mis espacios',
@@ -71,7 +74,10 @@ const EN: Textos = {
   arcPestana: '$1 pinned or open tab',
   arcPestanas: '$1 pinned or open tabs',
   arcHistorial: 'Your history, and your folders as bookmarks',
-  arcOtrosPerfiles: 'Only spaces from your main Arc profile are brought over.',
+  arcExtension: '$1 extension, to reinstall in one click from Bookmarks → Arc',
+  arcExtensiones: '$1 extensions, to reinstall in one click from Bookmarks → Arc',
+  arcOtrosPerfiles: 'Spaces from your other Arc profiles come over too, ' +
+      'into this same window.',
   arcContrasenas: 'Passwords are left alone: export them from Arc and ' +
       'import them in Settings → Passwords.',
   arcBoton: 'Bring my spaces',

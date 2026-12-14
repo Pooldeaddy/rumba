@@ -218,6 +218,9 @@ async function iniciar() {
     $('#arc-favoritos').textContent =
         cuantos(arc.favoritos, 'arcFavorito', 'arcFavoritos');
     $('#arc-pestanas').textContent = cuantos(arc.pestanas, 'arcPestana', 'arcPestanas');
+    $('#arc-extensiones').hidden = arc.extensiones === 0;
+    $('#arc-extensiones').textContent =
+        cuantos(arc.extensiones, 'arcExtension', 'arcExtensiones');
     $('#arc-otros-perfiles').hidden = !arc.otrosPerfiles;
   }
   marcarTema(temaDe(estado.tema));

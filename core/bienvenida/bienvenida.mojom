@@ -24,7 +24,9 @@ struct ResumenArc {
   int32 espacios;
   int32 favoritos;
   int32 pestanas;
-  // Arc tenía espacios de otros perfiles, que no se traen.
+  // Extensiones de la Chrome Web Store instaladas en Arc.
+  int32 extensiones;
+  // Arc tenía espacios de otros perfiles, que se traen a la misma ventana.
   bool otros_perfiles;
 };
 
