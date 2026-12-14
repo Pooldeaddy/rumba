@@ -2,7 +2,7 @@
 
 Cómo se crea el instalador de Rumba para Windows, qué hace al instalar y qué falta para publicarlo. La versión para Mac está en [compilar-chromium-mac.md](compilar-chromium-mac.md).
 
-Estado: **funciona, sin firmar**. Todavía no está firmado ni se actualiza solo. Probado el 14 de diciembre de 2026 en Windows 11:
+Estado: **funciona, sin firmar**. Todavía no está firmado, y para actualizarse solo falta el servidor. Probado el 14 de diciembre de 2026 en Windows 11:
 
 - instala en la cuenta del usuario;
 - Rumba arranca como «Rumba 160.0.8195.19 (Build oficial)»;
@@ -27,7 +27,7 @@ El instalador no pide permisos de administrador: instala Rumba solo para el usua
 | Qué | Dónde |
 |---|---|
 | Programa | `%LOCALAPPDATA%\Rumba\Application\rumba.exe` |
-| Archivos de la versión | `%LOCALAPPDATA%\Rumba\Application\160.0.8195.19\` (incluye `rumba_escudos.dat`, la lista de los escudos) |
+| Archivos de la versión | `%LOCALAPPDATA%\Rumba\Application\160.0.8195.19\` (incluye `rumba_escudos.dat`, la lista de los escudos, y `UpdaterSetup.exe`, el actualizador) |
 | Desinstalador | `...\160.0.8195.19\Installer\setup.exe` |
 | Datos del usuario | `%LOCALAPPDATA%\Rumba\User Data` (los mismos que usa la compilación de desarrollo) |
 | Accesos directos | Escritorio y menú Inicio, «Rumba» |
@@ -56,6 +56,6 @@ Ojo con las terminales aisladas: algunas herramientas (como la app de escritorio
 ## 4. Qué falta para publicarlo
 
 - **Firma de código.** Sin un certificado de Codingvibe, Windows SmartScreen avisa de que el programa es de un editor desconocido. Para quitar ese aviso hace falta firmar `rumba.exe`, `setup.exe`, las DLL y `mini_installer.exe`.
-- **Actualizaciones.** Una versión instalada no se actualiza sola. El plan está en [actualizaciones.md](actualizaciones.md).
+- **Actualizaciones.** El instalador ya lleva el actualizador de Rumba (`UpdaterSetup.exe`) y Rumba lo instala solo. Falta montar el servidor, que necesita un dominio. Ver [actualizaciones.md](actualizaciones.md).
 - **Vídeo.** Las versiones de distribución llevan H.264, AAC y Widevine. Ver [codecs.md](codecs.md). Falta la firma VMP de Widevine (castLabs), que va con la firma de código.
 - **Instalación para todos los usuarios** (en `Program Files`, con permisos de administrador): `mini_installer.exe --system-level`. Funciona pero todavía no la hemos probado.

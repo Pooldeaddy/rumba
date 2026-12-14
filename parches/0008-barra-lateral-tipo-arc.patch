@@ -362,10 +362,10 @@ index 02afcf24ad..1e139cc5aa 100644
  BASE_FEATURE_PARAM(bool, kTabGroupsFocusFreezing, &kTabGroupsFocusing, true);
  
 diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
-index c5d86ed076..fa711aa050 100644
+index c5d86ed076..fe94054a0c 100644
 --- a/chrome/browser/ui/views/frame/BUILD.gn
 +++ b/chrome/browser/ui/views/frame/BUILD.gn
-@@ -756,9 +756,20 @@ source_set("browser_view_header") {
+@@ -756,9 +756,21 @@ source_set("browser_view_header") {
  }
  
  source_set("browser_view") {
@@ -383,11 +383,12 @@ index c5d86ed076..fa711aa050 100644
 +    "//chrome/browser/autocomplete",  # Rumba
 +    "//rumba/barra_lateral",  # Rumba
 +    "//rumba/importar_arc:aviso",  # Rumba
++    "//rumba/actualizador:registro",  # Rumba: canal de actualizaciones
 +    "//third_party/metrics_proto",  # Rumba
      ":app_menu_button",
      ":browser_frame_view",
      ":browser_native_widget",
-@@ -1242,6 +1253,7 @@ source_set("themed_background_impl") {
+@@ -1242,6 +1254,7 @@ source_set("themed_background_impl") {
    deps = [
      ":top_container_view",
      "//base",
@@ -395,7 +396,7 @@ index c5d86ed076..fa711aa050 100644
      "//chrome/app/theme:theme_resources",
      "//chrome/browser/themes",
      "//chrome/browser/ui/color:color_headers",
-@@ -3122,6 +3134,7 @@ source_set("browser_view_tabbed_layout_impl") {
+@@ -3122,6 +3135,7 @@ source_set("browser_view_tabbed_layout_impl") {
      "//base",
      "//build:buildflag_header_h",
      "//chrome/browser/ui:layout_constants",

@@ -1,0 +1,25 @@
+# Ajustes del actualizador de Rumba. Ver docs/actualizaciones.md.
+
+declare_args() {
+  # Servidor de actualizaciones (el VPS propio), sin barra final. Hay que
+  # ponerlo en args.gn antes de publicar.
+  rumba_servidor_actualizaciones = "https://actualizaciones.rumba.invalid"
+
+  # Página de ayuda que enlaza el instalador si algo falla.
+  rumba_web_ayuda = "https://rumba.invalid/ayuda"
+
+  # Huella (SHA-256 en base64) de la clave pública que firma los paquetes
+  # CRX3 de Rumba: claves_publicas/crx-rumba.pub.der. El actualizador solo
+  # instala paquetes firmados con ella.
+  rumba_crx_pkhash = "mns8PRBLcqNfbaC5wbi++T2dAL69fOITQdiuDSyqQXk="
+
+  # Identificador de equipo de la cuenta de Apple Developer de Codingvibe.
+  rumba_mac_team_identifier = "PLACEHOLDER"
+}
+
+declare_args() {
+  # Integra Rumba con su actualizador: lo compila, la página «Acerca de» busca
+  # versiones nuevas con él y el navegador se registra al arrancar. Activado en
+  # las versiones de distribución (is_official_build) de Windows y Mac.
+  rumba_actualizador = is_official_build && (is_win || is_mac)
+}

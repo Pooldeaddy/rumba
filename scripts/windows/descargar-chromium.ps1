@@ -86,6 +86,8 @@ try {
         if ($LASTEXITCODE -eq 0) { $habiaParches = $true; Write-Host ''; Write-Host 'Retirando los parches de Rumba antes de cambiar de versión' -ForegroundColor White; & $parches -Ruta $Ruta -Revertir }
     }
 
+    # publicar.ps1 cambia el cuarto número de la versión: se deshace antes de cambiar de versión.
+    & git -C $src checkout -- chrome/VERSION 2>$null
     Write-Host ''; Write-Host "[2/3] Fijando src\ en Chromium $version" -ForegroundColor White
     $prof = @(if (-not $ConHistorial) { '--depth=1' })
     & git -C $src fetch @prof origin "+refs/tags/${version}:refs/tags/${version}"

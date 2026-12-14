@@ -124,10 +124,18 @@ index 13154e1cb5..0738d663b2 100644
  const wchar_t kVersionStringField[] = L"pv";
  
 diff --git a/chrome/installer/mini_installer/BUILD.gn b/chrome/installer/mini_installer/BUILD.gn
-index df9408bb16..9620833bd7 100644
+index df9408bb16..c1f9e5cda9 100644
 --- a/chrome/installer/mini_installer/BUILD.gn
 +++ b/chrome/installer/mini_installer/BUILD.gn
-@@ -151,7 +151,7 @@ action("mini_installer_archive") {
+@@ -6,6 +6,7 @@ import("//build/config/compiler/compiler.gni")
+ import("//build/config/python.gni")
+ import("//build/config/ui.gni")
+ import("//build/timestamp.gni")
++import("//chrome/browser/buildflags.gni")  # Rumba
+ import("//chrome/process_version_rc_template.gni")
+ import("//third_party/dawn/scripts/dawn_features.gni")
+ import("//third_party/ffmpeg/ffmpeg_options.gni")
+@@ -151,7 +152,7 @@ action("mini_installer_archive") {
    inputs = [
      "$root_out_dir/chrome.dll",
      "$root_out_dir/chrome_elf.dll",
@@ -136,7 +144,7 @@ index df9408bb16..9620833bd7 100644
      "$root_out_dir/locales/en-US.pak",
      "$root_out_dir/setup.exe",
      "//chrome/tools/build/win/makecab.py",
-@@ -197,6 +197,7 @@ action("mini_installer_archive") {
+@@ -197,9 +198,17 @@ action("mini_installer_archive") {
      "//chrome/chrome_elf",
      "//chrome/common/win:eventlog_provider",
      "//chrome/installer/setup",
@@ -144,8 +152,18 @@ index df9408bb16..9620833bd7 100644
      "//third_party/icu:icudata",
    ]
  
++  # Rumba: el instalador lleva el del actualizador (UpdaterSetup.exe), que el
++  # navegador instala si falta (chrome/browser/updater/scheduler_win.cc).
++  if (enable_updater) {
++    inputs += [ "$root_out_dir/UpdaterSetup.exe" ]
++    deps += [ "//chrome/updater/win/installer" ]
++  }
++
+   if (enable_hidpi) {
+     args += [ "--enable_hidpi=1" ]
+   }
 diff --git a/chrome/installer/mini_installer/chrome.release b/chrome/installer/mini_installer/chrome.release
-index 33e8546206..fb42c2eb59 100644
+index 33e8546206..24c910e312 100644
 --- a/chrome/installer/mini_installer/chrome.release
 +++ b/chrome/installer/mini_installer/chrome.release
 @@ -6,7 +6,7 @@
@@ -157,12 +175,14 @@ index 33e8546206..fb42c2eb59 100644
  chrome_proxy.exe: %(ChromeDir)s\
  #
  # Chrome version dir assembly manifest.
-@@ -34,6 +34,8 @@ libLiteRtWebGpuAccelerator.dll: %(VersionDir)s\
+@@ -34,6 +34,10 @@ libLiteRtWebGpuAccelerator.dll: %(VersionDir)s\
  notification_helper.exe: %(VersionDir)s\
  optimization_guide_internal.dll: %(VersionDir)s\
  resources.pak: %(VersionDir)s\
 +# Rumba: listas de los escudos (core/escudos).
 +rumba_escudos.dat: %(VersionDir)s\
++# Rumba: instalador del actualizador, solo si se compila (enable_updater).
++UpdaterSetup.exe: %(VersionDir)s\
  vk_swiftshader.dll: %(VersionDir)s\
  vk_swiftshader_icd.json: %(VersionDir)s\
  vulkan-1.dll: %(VersionDir)s\

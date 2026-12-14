@@ -1,0 +1,27 @@
+# Caddy: HTTPS automático (Let's Encrypt), paquetes estáticos y el servidor de
+# actualizaciones detrás. Cambia DOMINIO. Ver docs/actualizaciones.md.
+
+DOMINIO {
+	# Sin registros de acceso: no se guardan las IP.
+	log {
+		output discard
+	}
+
+	handle /descargas/* {
+		root * /srv/rumba
+		file_server
+		header Cache-Control "public, max-age=31536000, immutable"
+	}
+
+	handle /service/update2/json {
+		reverse_proxy 127.0.0.1:8080
+	}
+
+	handle /salud {
+		reverse_proxy 127.0.0.1:8080
+	}
+
+	handle {
+		respond 404
+	}
+}

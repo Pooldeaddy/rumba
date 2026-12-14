@@ -1,90 +1,168 @@
-# Actualizaciones de Rumba (plan)
+# Actualizaciones de Rumba
 
-Estado: **en marcha**. Hecho: el instalador de Windows sin firmar ([instalador-windows.md](instalador-windows.md)) y los scripts del `.dmg` de Mac ([compilar-chromium-mac.md](compilar-chromium-mac.md)). Falta el actualizador: una versión instalada todavía no se actualiza sola.
+Estado en Windows: **hecho, falta montar el servidor**. Ya están el actualizador, el servidor, el script de publicación y las firmas de las respuestas, que están probadas. Falta probar el ciclo completo con el servidor en el VPS, y para eso hace falta el dominio. En Mac falta todo lo propio de Mac ([compilar-chromium-mac.md](compilar-chromium-mac.md)).
 
-## Qué hay que actualizar
+## Por qué hace falta
 
-Rumba es un único programa: Chromium, nuestros parches y nuestras funciones van compilados juntos. No hay actualizaciones de funciones aparte; cada versión nueva lleva todo.
+Rumba es un único programa: Chromium, nuestros parches y nuestras funciones se compilan juntos y cada versión nueva lo lleva todo. Chromium estable sale cada 4 semanas, y entre medias hay arreglos de seguridad casi cada semana. Sin actualizaciones automáticas, quien instale Rumba se queda en una versión con fallos conocidos. Por eso el actualizador va en la primera versión publicada.
 
-- **Chromium estable sale cada 4 semanas**, y entre medias hay arreglos de seguridad casi cada semana, a veces de fallos que ya se están explotando. Rumba tiene que poder publicar un arreglo de seguridad en uno o dos días, en Windows y en Mac.
-- **Nuestras funciones** van en esas mismas versiones.
-- **Lo que sí puede ir aparte** son los datos que no son código, como las listas de los escudos. Para eso está el actualizador de componentes de Chromium, con un servidor propio (pendiente también en [privacidad.md](privacidad.md)).
+## Cómo funciona
 
-Por eso el actualizador tiene que estar en la **primera versión publicada**: sin él, quien instale Rumba se queda en una versión que acumula fallos de seguridad.
+```
+Rumba ──registra versión y canal──▶ Actualizador de Rumba (chrome/updater, en segundo plano)
+                                          │  cada 5 h, aunque Rumba esté cerrado
+                                          ▼
+                    https://DOMINIO/service/update2/json  (servidor.py, firma CUP)
+                                          │  «hay la 160.0.8195.1903: aquí está y esta es su huella»
+                                          ▼
+                    https://DOMINIO/descargas/rumba-….crx (paquete firmado con la clave de Rumba)
+                                          │  comprueba la huella y la firma, y ejecuta
+                                          ▼
+                    mini_installer.exe --do-not-launch-chrome
+```
 
-## Cómo: el actualizador de Chromium
+- **El actualizador** es el de Chromium (`chrome/updater`), el mismo que usa Chrome en Windows y Mac. Se llama «Actualizador de Rumba», es de Codingvibe y tiene identificadores propios, así que no choca con Chrome ni con Chromium instalados en el mismo equipo.
+- **Las respuestas van firmadas** con el protocolo CUP (ML-DSA-44). Aunque alguien se meta en medio de la conexión, no puede hacer creer al actualizador que no hay versiones nuevas, ni darle otra versión.
+- **Los paquetes van firmados** con la clave de Rumba. El actualizador solo instala paquetes CRX3 firmados con ella (`crx_pkhash`), aunque vengan del servidor correcto.
+- **El actualizador de componentes de Chromium** (Widevine y listas de certificados, que vienen de Google) sigue con la clave de Google. Solo las peticiones al servidor de Rumba usan la de Rumba.
 
-Chromium trae su propio actualizador, `chrome/updater`. Es el que usa Chrome en Windows y Mac, está hecho para que otros navegadores lo adapten (Edge lo usa) y se compila con el resto de Chromium.
+### Cómo llega el actualizador a cada equipo
 
-- **Uno solo para Windows y Mac**, con el mismo código.
-- **Actualiza en segundo plano aunque Rumba esté cerrado**, que es lo importante con los arreglos de seguridad.
-- **Se adapta en un archivo**, `chrome/updater/branding.gni`: nombre, empresa, identificadores y dirección del servidor.
-- **Respuestas firmadas** (protocolo CUP): aunque alguien se meta en medio de la conexión, no puede colar una actualización falsa.
-- **La página «Acerca de» muestra el progreso** y el botón de reiniciar.
+1. El instalador de Rumba (`mini_installer.exe`) deja `UpdaterSetup.exe` en la carpeta de la versión. También apunta Rumba, con su versión, en la clave del actualizador: `HKCU\Software\Codingvibe\Update\Clients\{id de Rumba}`.
+2. Al arrancar, y después cada pocas horas, Rumba se registra en el actualizador. Si el actualizador no está, Rumba lo instala para el usuario sin preguntar ni mostrar ventanas, como mucho una vez por sesión.
+3. Al desinstalar Rumba se borra esa clave. El actualizador ve que ya no le quedan programas y se desinstala solo.
 
-Alternativa descartada: Sparkle en Mac y WinSparkle en Windows. Son más sencillos (el servidor es un XML estático), pero son dos sistemas distintos, y WinSparkle solo actualiza con el navegador abierto.
+En las instalaciones para todo el equipo (`--system-level`), el actualizador lo instala el administrador con `UpdaterSetup.exe --install --system`. Rumba no puede hacerlo sin permisos.
 
-## Piezas
+### «Acerca de Rumba»
 
-### 1. Instaladores
-- **Windows** (hecho, sin firmar): `mini_installer` de Chromium (`chrome/installer`), con el nombre y los iconos de Rumba, `rumba.exe` y `rumba_escudos.dat`.
-- **Mac** (scripts hechos, sin probar): `.app` dentro de un `.dmg` (`scripts/mac/empaquetar.sh`, que usa `chrome/installer/mac`).
-- El instalador lleva el actualizador, que se registra al instalar.
+`rumba://settings/help` busca versiones nuevas a través del actualizador. Muestra el progreso y, cuando hay una versión nueva instalada, el botón para reiniciar. Si el actualizador no está o no responde, muestra el error.
 
-### 2. Firma del código
-Sin firma, los sistemas avisan o directamente no dejan abrir Rumba. **Hay que contratarlo a nombre de quien publique Rumba**:
-- **Windows**: certificado de firma de código, o Azure Trusted Signing. Sin él, SmartScreen avisa de que el programa no es de fiar.
-- **Mac**: cuenta de Apple Developer (99 $ al año) para firmar con «Developer ID» y notarizar en Apple. Sin ella, macOS no deja abrir Rumba. Su identificador de equipo va en `mac_team_identifier`.
+## Canales
 
-### 3. Servidor de actualizaciones
-Responde a «tengo Rumba X en Windows» con «hay la Y: descárgala de aquí, esta es su huella». Habla el protocolo Omaha 3.1/4 (documentado en `docs/updater/` de Chromium) y firma sus respuestas con CUP. Es un servicio pequeño, más el almacén de los instaladores.
-
-- **Alojado en Europa**.
-- **Sin identificar a nadie**: el protocolo solo lleva números aleatorios por petición. No se guardan las IP más allá de lo imprescindible.
-- Lo escribimos nosotros (es poco código) o usamos uno libre que hable el protocolo.
-
-### 4. Compilar y publicar
-- **Hace falta un Mac**: Chromium no se puede compilar para macOS desde Windows. Uno con Apple Silicon y al menos 32 GB de RAM.
-- **Máquinas de compilación** para no tardar 3 horas en cada arreglo: una por sistema, propias o alquiladas. Los ejecutores normales de GitHub Actions no tienen disco ni memoria suficientes para Chromium.
-- **Un script de publicación** que compile, firme, suba los instaladores y avise al servidor.
-
-### 5. Canales
-- **Beta**: unos días antes, para quien quiera probar (los primeros que vengan de Arc).
 - **Estable**: para todos.
+- **Beta**: sale unos días antes, para quien quiera probar. Recibe la más nueva de las dos, así que cuando una versión pasa a Estable, la Beta no se queda atrás.
 
-El actualizador los distingue con el «cohort» del protocolo.
+El canal se cambia desde la barra de comandos, con «Recibir las versiones beta de Rumba» y «Volver a las versiones estables de Rumba». Las dos acciones abren «Acerca de», que comprueba al momento.
 
-### 6. Número de versión
+Por dentro, el canal es el valor `ap` en `HKCU\Software\Codingvibe\Update\ClientState\{id de Rumba}` (`beta` o `estable`). El actualizador lo lee en cada comprobación y el servidor da la Beta si `ap` contiene «beta». Volver a Estable no baja de versión: Rumba espera a que Estable alcance a la Beta.
+
+## Número de versión
+
 El actualizador compara versiones, así que cada publicación tiene que tener un número mayor que la anterior, también cuando solo cambia Rumba.
 
-- Propuesta: los tres primeros números son los de Chromium y el cuarto es `parche de Chromium × 100 + revisión de Rumba`. Por ejemplo, `160.0.8195.1903` es Chromium 160.0.8195.19 con la tercera revisión de Rumba.
-- El agente de usuario solo muestra el primer número (`160.0.0.0`). La versión completa solo la recibe una web que la pida expresamente (Client Hints), y ahí convendría mandar la de Chromium sin la revisión de Rumba, para no distinguir a sus usuarios.
-- Para la gente se muestra un nombre propio, «Rumba 1.0», con la versión de Chromium al lado en «Acerca de».
+- Los tres primeros números son los de Chromium. El cuarto es `parche de Chromium × 100 + revisión de Rumba`. Por ejemplo, Chromium 160.0.8195.19 con la tercera revisión de Rumba es `160.0.8195.1903`.
+- `publicar.ps1` escribe ese número en `chromium\src\chrome\VERSION`, partiendo de la versión de Chromium que hay en git.
+- **A las webs no les llega la revisión**, así que no pueden distinguir a quien usa Rumba:
+  - el agente de usuario solo dice `160.0.0.0`;
+  - la versión completa (Client Hints, `Sec-CH-UA-Full-Version-List`) es la de Chromium, `160.0.8195.19` (`components/embedder_support/user_agent_utils.cc`).
+- Para la gente se puede mostrar un nombre propio («Rumba 1.0») con la versión de Chromium al lado.
 
-## Privacidad del actualizador
+## Claves
 
-En `branding.gni` hay que cambiar o vaciar todo lo que apunta a Google:
-- `update_check_url`;
-- `crash_upload_url` (informes de errores: desactivado de serie);
-- `updater_event_logging_url` (registro de eventos);
-- `app_logo_url` y `help_center_url`.
+Se crearon el 14 de diciembre de 2026 con OpenSSL 3.5:
 
-Además hay que generar identificadores propios del actualizador (`updater_appid`, `browser_appid` y sus GUID de COM) para no chocar con Chromium ni con Chrome instalados en el mismo equipo. Los del navegador ya son propios: los GUID de Windows (parche 0002) y el identificador de paquete de Mac, `com.codingvibe.rumba` (parche 0001). Este sigue la costumbre de Apple de usar el dominio del editor al revés: conviene que Codingvibe tenga `codingvibe.com`.
+| Clave | Para qué | Privada (fuera de git) | Pública (en Rumba) |
+|---|---|---|---|
+| CRX | Firmar los paquetes | `claves\crx-rumba.pkcs8.der` (RSA 4096) | Su huella, en `core/actualizador/actualizador.gni` (`rumba_crx_pkhash`) |
+| CUP versión 1 | Firmar las respuestas del servidor | `claves\cup-rumba-mldsa44.pem` (ML-DSA-44) | `core/actualizador/clave_cup.h` |
 
-## Orden propuesto
+- **La carpeta `claves\` no se sube a git** (está en `.gitignore`). Guarda una copia cifrada fuera de este equipo, por ejemplo en un gestor de contraseñas. Si se pierde la clave CRX, las versiones ya instaladas no aceptarán paquetes nuevos y habría que reinstalar Rumba a mano en todos los equipos.
+- En el servidor solo va la clave CUP, como `/srv/rumba/claves/cup-1.pem`. La clave CRX no sale del equipo que publica.
+- **Cambiar la clave CUP**:
+  1. Crea una clave nueva (versión 2).
+  2. Ponla en `clave_cup.h` con `kVersionClaveCup = 2`.
+  3. Súbela al servidor como `cup-2.pem`, sin quitar la 1.
 
-1. ~~Instalador de Windows sin firmar, para probar en local.~~ Hecho. Falta lo del actualizador: identificadores, nombres y URL de Rumba en `branding.gni`.
-2. Servidor de actualizaciones de pruebas. Comprobar que una versión instalada se actualiza a otra.
-3. Firma en Windows.
-4. Compilación, `.dmg`, firma y notarización en Mac.
-5. Script de publicación y canales Beta y Estable.
-6. Listas de los escudos por el actualizador de componentes, con nuestro servidor.
+  El servidor firma con la versión que le pide cada Rumba.
 
-## Qué hace falta decidir o contratar
+## Montar el servidor
 
-- [x] Quién publica Rumba: **Codingvibe**. Aparece en la firma, en el instalador y en las propiedades del ejecutable (ya en `BRANDING`, parche 0001). Los certificados y la cuenta de Apple van a su nombre.
-- [ ] Certificado de firma para Windows.
-- [ ] Cuenta de Apple Developer.
-- [ ] Un Mac para compilar.
-- [ ] Dominio y alojamiento del servidor de actualizaciones y de las descargas.
-- [ ] Máquinas de compilación.
+Hace falta un VPS pequeño en Europa con Ubuntu 26.04 o Debian 13, que traen Python 3 y OpenSSL 3.5, y un dominio que apunte a él.
+
+1. Instala Caddy, que pone el HTTPS solo: `apt install caddy`.
+2. Crea el usuario y las carpetas:
+   ```
+   useradd --system rumba
+   mkdir -p /srv/rumba/datos /srv/rumba/claves /srv/rumba/descargas
+   ```
+3. Copia `servidor/actualizaciones/servidor.py` a `/srv/rumba/` y la clave CUP como `/srv/rumba/claves/cup-1.pem`. Después:
+   ```
+   chown -R rumba:rumba /srv/rumba
+   chmod 600 /srv/rumba/claves/cup-1.pem
+   ```
+4. Copia `servidor/actualizaciones/rumba-actualizaciones.service` a `/etc/systemd/system/`, cambia `DOMINIO` y actívalo:
+   ```
+   systemctl enable --now rumba-actualizaciones
+   ```
+5. Copia `servidor/actualizaciones/Caddyfile` a `/etc/caddy/Caddyfile`, cambia `DOMINIO` y ejecuta `systemctl reload caddy`.
+6. Comprueba que responde: `https://DOMINIO/salud` tiene que devolver `{"ok":true}`.
+7. En `chromium\src\out\Release\args.gn`, pon `rumba_servidor_actualizaciones = "https://DOMINIO"` y vuelve a compilar. Esa dirección va dentro de Rumba y del actualizador.
+
+El servidor no guarda nada de las peticiones: no tiene registros, y Caddy tampoco (`log { output discard }`). Solo lee `publicaciones.json` y responde.
+
+### Probar el servidor en local
+
+```powershell
+python servidor\actualizaciones\servidor.py --datos <carpeta con publicaciones.json> --claves <carpeta con cup-1.pem> --descargas https://ejemplo.invalid/descargas --puerto 8765
+```
+
+La prueba `core/actualizador/cup_unittest.cc` (`rumba_actualizador_unittests`) usa el código de Chromium para comprobar:
+
+- que una respuesta firmada por este servidor es válida;
+- que deja de serlo si cambia la respuesta o el nonce.
+
+La respuesta de la prueba está en `core/actualizador/prueba_cup.h`. Si cambia la clave CUP, hay que generarla de nuevo con el servidor en local.
+
+## Publicar una versión
+
+```powershell
+.\scripts\windows\publicar.ps1 -Canal Beta -Revision 1 -Servidor rumba@DOMINIO
+```
+
+1. Pone el número de versión (`-Revision`, de 0 a 99).
+2. Compila la versión de distribución (`compilar-chromium.ps1 -Distribucion`). Si solo cambia Rumba, tarda unos minutos; con un Chromium nuevo, horas.
+3. Crea los paquetes CRX de Rumba (`mini_installer.exe`) y del actualizador (`UpdaterSetup.exe`), firmados con la clave de Rumba.
+4. Los apunta en `publicaciones\publicaciones.json`, en el canal pedido.
+5. Sube por SSH los paquetes, el instalador para la web y `publicaciones.json`. `publicaciones.json` se cambia de golpe, así que el servidor nunca lee uno a medias.
+
+Sin `-Servidor`, lo deja todo en `publicaciones\`. Los paquetes (`publicaciones\descargas\`) no se versionan; `publicaciones.json` sí, porque es el registro de lo publicado.
+
+Para pasar una Beta a Estable, publica la misma revisión con `-Canal Estable -SinCompilar`.
+
+## Piezas en el código
+
+| Qué | Dónde |
+|---|---|
+| Ajustes: servidor, huella de la clave CRX y activar el actualizador | `core/actualizador/actualizador.gni` (`rumba_servidor_actualizaciones`, `rumba_crx_pkhash`, `rumba_actualizador`) |
+| Nombre, empresa e identificadores del actualizador | `chrome/updater/branding.gni` |
+| Instalar solo paquetes con la clave de Rumba | `chrome/updater/external_constants_default.cc` |
+| Clave CUP según el servidor | `components/update_client/request_sender.cc` y `core/actualizador/clave_cup.h` |
+| Identificador de Rumba (`app_guid`) | `chrome/install_static/chromium_install_modes.h` (parche 0002) |
+| Activar el actualizador en las versiones de distribución | `chrome/browser/buildflags.gni` (`enable_updater`) |
+| «Acerca de» con el actualizador | `core/actualizador/version_updater_win.cc` |
+| Registrar Rumba en el actualizador e instalarlo si falta | `chrome/browser/updater/scheduler_win.cc` |
+| Clave del actualizador al instalar y al desinstalar | `chrome/installer/setup/install_worker.cc`, `uninstall.cc` y `core/actualizador/registro.h` |
+| `UpdaterSetup.exe` dentro del instalador | `chrome/installer/mini_installer/BUILD.gn` y `chrome.release` (parche 0012) |
+| Canal desde la barra de comandos | `core/barra_comandos/barra_comandos.cc` |
+| Versión de Chromium para las webs | `components/embedder_support/user_agent_utils.cc` |
+| Servidor | `servidor/actualizaciones/` |
+| Publicar | `scripts/windows/publicar.ps1` |
+
+Los cambios en archivos de Chromium que no indican parche están en [0017](../parches/0017-actualizador.patch).
+
+`rumba_actualizador` está activado en las compilaciones oficiales (`is_official_build`) de Windows y Mac, es decir, en `out\Release`. En `out\Default` (desarrollo) no hay actualizador.
+
+## Pendiente
+
+- [ ] **Dominio** del servidor de actualizaciones y de las descargas, y montar el servidor (pasos arriba).
+- [ ] **Probar el ciclo completo**: instalar una versión, publicar otra mayor y ver que Rumba se actualiza solo y desde «Acerca de».
+- [ ] **Firma de código en Windows.** Sin ella el actualizador funciona, pero SmartScreen avisa al instalar. Con ella, además, la web puede ofrecer un instalador pequeño que descarga la última versión: `UpdaterSetup.exe` etiquetado con `tag.exe`, porque la etiqueta va dentro de la firma.
+- [ ] **Mac**: usa el mismo actualizador. Falta:
+  - compilarlo en el Mac, firmarlo y notarizarlo;
+  - el registro de Rumba (Keystone);
+  - el canal desde la barra de comandos.
+
+  Ver [compilar-chromium-mac.md](compilar-chromium-mac.md).
+- [ ] **Listas de los escudos** por el actualizador de componentes, con este mismo servidor, para actualizarlas sin publicar una versión de Rumba.
+- [ ] **Máquinas de compilación**, para no tardar horas en cada arreglo de seguridad de Chromium.

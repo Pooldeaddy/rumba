@@ -1,0 +1,28 @@
+# Servicio de systemd del servidor de actualizaciones de Rumba.
+# Copiar a /etc/systemd/system/ y activar con:
+#   systemctl enable --now rumba-actualizaciones
+# Ver docs/actualizaciones.md, «Montar el servidor».
+
+[Unit]
+Description=Servidor de actualizaciones de Rumba
+After=network.target
+
+[Service]
+User=rumba
+Group=rumba
+ExecStart=/usr/bin/python3 /srv/rumba/servidor.py \
+    --datos /srv/rumba/datos \
+    --claves /srv/rumba/claves \
+    --descargas https://DOMINIO/descargas \
+    --direccion 127.0.0.1 --puerto 8080
+Restart=on-failure
+
+# Sin acceso a nada más que a sus carpetas.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadOnlyPaths=/srv/rumba
+
+[Install]
+WantedBy=multi-user.target

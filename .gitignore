@@ -1,3 +1,6 @@
 # Codigo y herramientas de Google: se descargan con los scripts, no se versionan
 /chromium/
 /depot_tools/
+
+# Claves privadas de firma: nunca en git (docs/actualizaciones.md)
+/claves/

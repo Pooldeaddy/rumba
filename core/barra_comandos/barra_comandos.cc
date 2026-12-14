@@ -12,6 +12,7 @@
 #include "base/memory/raw_ptr.h"
 #include "base/scoped_observation.h"
 #include "base/strings/string_util.h"
+#include "build/build_config.h"
 #include "chrome/app/chrome_command_ids.h"
 #include "chrome/browser/autocomplete/autocomplete_classifier_factory.h"
 #include "chrome/browser/autocomplete/chrome_autocomplete_provider_client.h"
@@ -34,6 +35,15 @@
 #include "components/omnibox/browser/autocomplete_result.h"
 #include "components/omnibox/browser/autocomplete_match.h"
 #include "rumba/importar_arc/aviso.h"
+
+#if BUILDFLAG(IS_WIN)
+#include "base/task/thread_pool.h"
+#include "base/win/registry.h"
+#include "chrome/browser/ui/chrome_pages.h"
+#include "chrome/install_static/install_util.h"
+#include "chrome/installer/util/install_util.h"
+#include "rumba/actualizador/registro.h"
+#endif
 #include "third_party/metrics_proto/omnibox_event.pb.h"
 #include "ui/base/metadata/metadata_header_macros.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
@@ -79,6 +89,8 @@ constexpr int kSepararVista = -3;
 constexpr int kIntercambiarVista = -4;
 constexpr int kExportarEspacios = -5;
 constexpr int kImportarEspacios = -6;
+constexpr int kCanalBeta = -7;
+constexpr int kCanalEstable = -8;
 
 constexpr Accion kAcciones[] = {
     {u"Modo oscuro para esta web", u"Dark mode for this website",
@@ -113,6 +125,12 @@ constexpr Accion kAcciones[] = {
      kExportarEspacios},
     {u"Importar espacios de un archivo", u"Import spaces from a file",
      kImportarEspacios},
+#if BUILDFLAG(IS_WIN)
+    {u"Recibir las versiones beta de Rumba", u"Get Rumba beta versions",
+     kCanalBeta},
+    {u"Volver a las versiones estables de Rumba",
+     u"Go back to Rumba stable versions", kCanalEstable},
+#endif
     {u"Exportar marcadores (desde el administrador de marcadores)",
      u"Export bookmarks (from the bookmark manager)",
      IDC_SHOW_BOOKMARK_MANAGER},
@@ -369,6 +387,15 @@ class BarraComandos : public views::View,
       importar_arc::ExportarArchivo(browser);
     } else if (comando == kImportarEspacios) {
       importar_arc::ImportarArchivo(browser);
+#if BUILDFLAG(IS_WIN)
+    } else if (comando == kCanalBeta || comando == kCanalEstable) {
+      // El actualizador lee el canal del registro en cada comprobación. La
+      // página «Acerca de» comprueba en cuanto se abre.
+      base::ThreadPool::PostTask(
+          FROM_HERE, {base::MayBlock()},
+          base::BindOnce(&CambiarCanal, comando == kCanalBeta));
+      chrome::ShowAboutChrome(browser);
+#endif
     } else if (comando == kDividirConSiguiente || comando == kSepararVista ||
                comando == kIntercambiarVista) {
       VistaDividida(browser->GetTabStripModel(), comando);
@@ -376,6 +403,26 @@ class BarraComandos : public views::View,
       chrome::ExecuteCommand(browser, comando);
     }
   }
+
+#if BUILDFLAG(IS_WIN)
+  // Canal de actualizaciones: «ap» en ClientState de Rumba (rumba/actualizador
+  // /registro.h). Solo en instalaciones para el usuario; las de todo el equipo
+  // las gestiona el administrador.
+  static void CambiarCanal(bool beta) {
+    if (!InstallUtil::IsPerUserInstall()) {
+      return;
+    }
+    base::win::RegKey clave;
+    if (clave.Create(HKEY_CURRENT_USER,
+                     (std::wstring(rumba::actualizador::kClaveClientState) +
+                      install_static::GetAppGuid())
+                         .c_str(),
+                     KEY_SET_VALUE | KEY_WOW64_32KEY) == ERROR_SUCCESS) {
+      clave.WriteValue(L"ap", beta ? rumba::actualizador::kCanalBeta
+                                   : rumba::actualizador::kCanalEstable);
+    }
+  }
+#endif
 
   // Acciones de vista dividida sobre la pestaña activa.
   static void VistaDividida(TabStripModel* modelo, int comando) {

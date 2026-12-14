@@ -1,0 +1,35 @@
+# Actualizador de Rumba: identidad del servidor y claves públicas. Ver
+# docs/actualizaciones.md.
+
+import("//build/buildflag_header.gni")
+import("//testing/test.gni")
+import("//rumba/actualizador/actualizador.gni")
+
+buildflag_header("buildflags") {
+  header = "buildflags.h"
+  flags = [ "RUMBA_SERVIDOR_ACTUALIZACIONES=\"$rumba_servidor_actualizaciones\"" ]
+}
+
+source_set("clave_cup") {
+  sources = [ "clave_cup.h" ]
+  public_deps = [ ":buildflags" ]
+}
+
+# autoninja -C out\Release rumba_actualizador_unittests
+test("rumba_actualizador_unittests") {
+  sources = [
+    "cup_unittest.cc",
+    "prueba_cup.h",
+  ]
+  deps = [
+    ":clave_cup",
+    "//base",
+    "//base/test:run_all_unittests",
+    "//components/client_update_protocol",
+    "//testing/gtest",
+  ]
+}
+
+source_set("registro") {
+  sources = [ "registro.h" ]
+}

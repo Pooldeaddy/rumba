@@ -1,0 +1,604 @@
+diff --git a/chrome/browser/buildflags.gni b/chrome/browser/buildflags.gni
+index bc2754dc1f..2928047415 100644
+--- a/chrome/browser/buildflags.gni
++++ b/chrome/browser/buildflags.gni
+@@ -3,6 +3,7 @@
+ # found in the LICENSE file.
+ 
+ import("//build/config/chrome_build.gni")
++import("//rumba/actualizador/actualizador.gni")  # Rumba
+ 
+ # IMPORTANT
+ # We are not accepting any new build flags in //chrome. See
+@@ -13,7 +14,9 @@ declare_args() {
+   enable_platform_experience = is_chrome_branded
+ 
+   # By default, only branded builds integrate with automatic updates.
+-  enable_updater = is_chrome_branded && target_os != "android"
++  # Rumba: también sus versiones de distribución (docs/actualizaciones.md).
++  enable_updater =
++      (is_chrome_branded || rumba_actualizador) && target_os != "android"
+ 
+   # Detect updates and notify the user for Google Chrome across all platforms.
+   # Chromium does not use an auto-updater.
+diff --git a/chrome/browser/ui/webui/help/BUILD.gn b/chrome/browser/ui/webui/help/BUILD.gn
+index 5cc560e0f3..1d6ec9a154 100644
+--- a/chrome/browser/ui/webui/help/BUILD.gn
++++ b/chrome/browser/ui/webui/help/BUILD.gn
+@@ -2,6 +2,7 @@
+ # Use of this source code is governed by a BSD-style license that can be
+ # found in the LICENSE file.
+ 
++import("//chrome/browser/buildflags.gni")
+ import("//chrome/common/features.gni")
+ 
+ source_set("help") {
+@@ -54,7 +55,16 @@ source_set("help") {
+   }
+ 
+   if (is_win) {
+-    if (is_chrome_branded) {
++    if (!is_chrome_branded && enable_updater) {
++      # Rumba: «Acerca de» con el actualizador de Rumba.
++      sources = [ "//rumba/actualizador/version_updater_win.cc" ]
++      deps += [
++        "//chrome/app:generated_resources_grit",
++        "//chrome/browser/updater",
++        "//chrome/updater:browser_sources",
++        "//ui/base",
++      ]
++    } else if (is_chrome_branded) {
+       sources = [ "version_updater_win.cc" ]
+       deps += [
+         "//chrome/app:generated_resources_grit",
+diff --git a/chrome/browser/updater/scheduler_win.cc b/chrome/browser/updater/scheduler_win.cc
+index 4976802d9e..139ac85262 100644
+--- a/chrome/browser/updater/scheduler_win.cc
++++ b/chrome/browser/updater/scheduler_win.cc
+@@ -1,4 +1,4 @@
+-// Copyright 2024 The Chromium Authors
++// Copyright 2022 The Chromium Authors
+ // Use of this source code is governed by a BSD-style license that can be
+ // found in the LICENSE file.
+ 
+@@ -6,13 +6,96 @@
+ 
+ #include <utility>
+ 
++#include "base/base_paths.h"
++#include "base/command_line.h"
++#include "base/files/file_path.h"
++#include "base/files/file_util.h"
++#include "base/functional/bind.h"
+ #include "base/functional/callback.h"
++#include "base/path_service.h"
++#include "base/process/launch.h"
++#include "base/process/process.h"
++#include "base/task/thread_pool.h"
++#include "base/time/time.h"
++#include "base/version.h"
++#include "chrome/browser/updater/browser_updater_client.h"
++#include "chrome/browser/updater/browser_updater_client_util.h"
++#include "chrome/updater/updater_scope.h"
+ 
+ namespace updater {
+ 
++namespace {
++
++// Rumba: el instalador de Rumba lleva el del actualizador (UpdaterSetup.exe,
++// en la carpeta de la versión). Si el actualizador no está, el navegador lo
++// instala para el usuario una vez por sesión; en las instalaciones para todo
++// el equipo lo instala el administrador. Ver docs/actualizaciones.md.
++bool g_instalacion_intentada = false;
++
++void InstalarActualizador() {
++  base::FilePath carpeta;
++  if (!base::PathService::Get(base::DIR_MODULE, &carpeta)) {
++    return;
++  }
++  // Solo en un Rumba instalado (…\Application\<versión>), no en una
++  // compilación de desarrollo.
++  if (!base::FilePath::CompareEqualIgnoreCase(
++          carpeta.DirName().BaseName().value(), L"Application")) {
++    return;
++  }
++  const base::FilePath instalador = carpeta.AppendASCII("UpdaterSetup.exe");
++  if (!base::PathExists(instalador)) {
++    return;
++  }
++  base::CommandLine orden(instalador);
++  orden.AppendSwitch("install");
++  orden.AppendSwitch("silent");
++  base::LaunchOptions opciones;
++  opciones.start_hidden = true;
++  base::Process proceso = base::LaunchProcess(orden, opciones);
++  int codigo = 0;
++  if (proceso.IsValid()) {
++    proceso.WaitForExitWithTimeout(base::Minutes(5), &codigo);
++  }
++}
++
++void Registrar(UpdaterScope scope, base::OnceClosure callback) {
++  BrowserUpdaterClient::Create(scope)->Register(
++      base::BindOnce(&CheckUpdaterHealthAndWakeAllUpdaters, std::move(callback)));
++}
++
++void ConVersion(UpdaterScope scope,
++                base::OnceClosure callback,
++                const base::Version& version) {
++  if (version.IsValid() || IsSystemInstall(scope) || g_instalacion_intentada) {
++    Registrar(scope, std::move(callback));
++    return;
++  }
++  g_instalacion_intentada = true;
++  base::ThreadPool::PostTaskAndReply(
++      FROM_HERE,
++      {base::MayBlock(), base::TaskPriority::BEST_EFFORT,
++       base::TaskShutdownBehavior::CONTINUE_ON_SHUTDOWN},
++      base::BindOnce(&InstalarActualizador),
++      base::BindOnce(&Registrar, scope, std::move(callback)));
++}
++
++}  // namespace
++
+ void DoPeriodicTasks(base::RepeatingClosure /*prompt*/,
+                      base::OnceClosure callback) {
+-  CheckUpdaterHealthAndWakeAllUpdaters(std::move(callback));
++  // Rumba: el instalador de Rumba no escribe en el registro del actualizador,
++  // así que el navegador se registra él mismo (versión y canal) antes de la
++  // comprobación de siempre, e instala el actualizador si falta.
++  base::ThreadPool::PostTaskAndReplyWithResult(
++      FROM_HERE, {base::MayBlock(), base::TaskPriority::BEST_EFFORT},
++      base::BindOnce(&GetBrowserUpdaterScope),
++      base::BindOnce(
++          [](base::OnceClosure callback, UpdaterScope scope) {
++            BrowserUpdaterClient::Create(scope)->GetUpdaterVersion(
++                base::BindOnce(&ConVersion, scope, std::move(callback)));
++          },
++          std::move(callback)));
+ }
+ 
+ }  // namespace updater
+diff --git a/chrome/installer/setup/BUILD.gn b/chrome/installer/setup/BUILD.gn
+index e7e695f652..3e6eea7de9 100644
+--- a/chrome/installer/setup/BUILD.gn
++++ b/chrome/installer/setup/BUILD.gn
+@@ -26,6 +26,7 @@ if (is_win) {
+     configs += [ "//build/config/win:windowed" ]
+ 
+     deps = [
++      "//rumba/actualizador:registro",  # Rumba
+       ":lib",
+       ":setup_exe_version",
+       "//base",
+@@ -107,6 +108,7 @@ if (is_win) {
+     ]
+ 
+     public_deps = [
++      "//rumba/actualizador:registro",  # Rumba
+       "//base",
+       "//chrome/installer/util:with_rc_strings",
+     ]
+diff --git a/chrome/installer/setup/install_worker.cc b/chrome/installer/setup/install_worker.cc
+index a8e1e6e394..34494dc224 100644
+--- a/chrome/installer/setup/install_worker.cc
++++ b/chrome/installer/setup/install_worker.cc
+@@ -54,6 +54,7 @@
+ #include "chrome/installer/setup/setup_util.h"
+ #include "chrome/installer/setup/update_active_setup_version_work_item.h"
+ #include "chrome/installer/setup/wof_compression.h"
++#include "rumba/actualizador/registro.h"  // Rumba
+ #include "chrome/installer/util/app_command.h"
+ #include "chrome/installer/util/callback_work_item.h"
+ #include "chrome/installer/util/conditional_work_item.h"
+@@ -175,6 +176,19 @@ void AddVersionKeyWorkItems(const InstallParams& install_params,
+       root, clients_key, KEY_WOW64_32KEY, google_update::kRegVersionField,
+       ASCIIToWide(install_params.new_version->GetString()),
+       true);  // overwrite version
++
++  // Rumba: la clave del actualizador de Rumba, que solo actualiza las apps
++  // registradas en ella. Ver docs/actualizaciones.md.
++  const std::wstring rumba_clients =
++      std::wstring(rumba::actualizador::kClaveClients) +
++      install_static::GetAppGuid();
++  list->AddCreateRegKeyWorkItem(root, rumba_clients, KEY_WOW64_32KEY);
++  list->AddSetRegValueWorkItem(root, rumba_clients, KEY_WOW64_32KEY,
++                               google_update::kRegNameField,
++                               InstallUtil::GetDisplayName(), true);
++  list->AddSetRegValueWorkItem(
++      root, rumba_clients, KEY_WOW64_32KEY, google_update::kRegVersionField,
++      ASCIIToWide(install_params.new_version->GetString()), true);
+ }
+ 
+ // A callback invoked by |work_item| that adds firewall rules for Chrome. Rules
+diff --git a/chrome/installer/setup/uninstall.cc b/chrome/installer/setup/uninstall.cc
+index 823e20d1eb..3dcc1574b3 100644
+--- a/chrome/installer/setup/uninstall.cc
++++ b/chrome/installer/setup/uninstall.cc
+@@ -50,6 +50,7 @@
+ #include "chrome/installer/setup/setup_constants.h"
+ #include "chrome/installer/setup/setup_util.h"
+ #include "chrome/installer/setup/user_hive_visitor.h"
++#include "rumba/actualizador/registro.h"  // Rumba
+ #include "chrome/installer/util/auto_launch_util.h"
+ #include "chrome/installer/util/delete_after_reboot_helper.h"
+ #include "chrome/installer/util/firewall_manager_win.h"
+@@ -994,6 +995,17 @@ InstallStatus UninstallProduct(const ModifyParams& modify_params,
+   DeleteRegistryKey(reg_root, install_static::GetClientsKeyPath(),
+                     KEY_WOW64_32KEY);
+ 
++  // Rumba: deja de estar registrado en el actualizador de Rumba, que después
++  // se desinstala solo si no le quedan apps.
++  DeleteRegistryKey(reg_root,
++                    std::wstring(rumba::actualizador::kClaveClients) +
++                        install_static::GetAppGuid(),
++                    KEY_WOW64_32KEY);
++  DeleteRegistryKey(reg_root,
++                    std::wstring(rumba::actualizador::kClaveClientState) +
++                        install_static::GetAppGuid(),
++                    KEY_WOW64_32KEY);
++
+ #if BUILDFLAG(GOOGLE_CHROME_BRANDING)
+   UninstallOsUpdateHandler(setup_exe.DirName(), installer_state);
+ #endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
+diff --git a/chrome/updater/branding.gni b/chrome/updater/branding.gni
+index 2b6f9e23b2..55df0cb872 100644
+--- a/chrome/updater/branding.gni
++++ b/chrome/updater/branding.gni
+@@ -3,108 +3,108 @@
+ # found in the LICENSE file.
+ 
+ import("//build/config/chrome_build.gni")
++import("//rumba/actualizador/actualizador.gni")  # Rumba
+ 
+ if (is_chrome_branded) {
+   import("//chrome/updater/internal/branding_google.gni")
+ } else {
+-  browser_name = "Chromium"
+-  browser_product_name = "Chromium"
+-  crash_product_name = "ChromiumUpdater"
+-  crash_upload_url = "https://clients2.google.com/cr/staging_report"
+-  help_center_url = "http://support.google.com/installer/"
+-  app_logo_url = "https://dl.google.com/update2/installers/icons/"
+-  keystone_app_name = "ChromiumSoftwareUpdate"
+-  keystone_bundle_identifier = "org.chromium.Keystone"
+-  mac_browser_bundle_identifier = "org.chromium.Chromium"
+-  mac_updater_bundle_identifier = "org.chromium.ChromiumUpdater"
+-  privileged_helper_bundle_name = "ChromiumUpdaterPrivilegedHelper"
+-  privileged_helper_name = "org.chromium.Chromium.UpdaterPrivilegedHelper"
++  browser_name = "Rumba"
++  browser_product_name = "Rumba"
++  crash_product_name = "RumbaUpdater"
++  crash_upload_url = ""  # Rumba: sin informes de errores
++  help_center_url = rumba_web_ayuda
++  app_logo_url = ""
++  keystone_app_name = "RumbaSoftwareUpdate"
++  keystone_bundle_identifier = "com.codingvibe.Keystone"
++  mac_browser_bundle_identifier = "com.codingvibe.rumba"
++  mac_updater_bundle_identifier = "com.codingvibe.RumbaUpdater"
++  privileged_helper_bundle_name = "RumbaUpdaterPrivilegedHelper"
++  privileged_helper_name = "com.codingvibe.rumba.UpdaterPrivilegedHelper"
+   updater_app_icon_path = "//chrome/app/theme/chromium/mac/app.icns"
+-  updater_company_full_name = "Chromium Authors"
+-  updater_company_short_name = "Chromium"
+-  updater_company_short_name_lowercase = "chromium"
+-  updater_company_short_name_uppercase = "CHROMIUM"
+-  updater_copyright =
+-      "Copyright 2020 The Chromium Authors. All rights reserved."
+-  updater_product_full_name = "ChromiumUpdater"
+-  updater_product_full_name_dashed_lowercase = "chromium-updater"
+-  updater_product_full_display_name = "Chromium Updater"
+-  updater_metainstaller_name = "Chromium Installer"
+-  mac_team_identifier = "PLACEHOLDER"
+-  updater_appid = "{6e8ffa8f-e7e2-4000-9884-589283c27015}"
+-  browser_appid = "{5d8d08af-2df9-4da2-86c1-eac353a0ca32}"
+-  qualification_appid = "{43f3a046-04b3-4443-a770-d67dae90e440}"
+-  platform_experience_helper_appid = "{b84ca560-bb0c-4ec9-a288-df67e15354c7}"
+-  crx_pkhash = ""
+-  legacy_service_name_prefix = "cupdate"
+-  prefs_access_mutex = "{A6B9ECD5-772A-4D3F-BFEB-CF9340534A3E}"
+-  setup_mutex_prefix = "{25569F82-3B67-4185-8127-88E4CF803680}"
++  updater_company_full_name = "Codingvibe"
++  updater_company_short_name = "Codingvibe"
++  updater_company_short_name_lowercase = "codingvibe"
++  updater_company_short_name_uppercase = "CODINGVIBE"
++  updater_copyright = "Copyright 2026 Codingvibe. Basado en Chromium."
++  updater_product_full_name = "RumbaUpdater"
++  updater_product_full_name_dashed_lowercase = "rumba-updater"
++  updater_product_full_display_name = "Actualizador de Rumba"
++  updater_metainstaller_name = "Instalador de Rumba"
++  mac_team_identifier = rumba_mac_team_identifier
++  updater_appid = "{b724f876-1b2b-412d-ab8e-b251329a3b1e}"
++  browser_appid = "{7f77bd1d-90b5-4d44-a3b8-c3b989d72d3c}"
++  qualification_appid = "{753fb3cf-f78b-4f90-8965-5babc30161e4}"
++  platform_experience_helper_appid = "{75c3b9f3-2e5b-44b5-8fe4-cc4a6f2db987}"
++  crx_pkhash = rumba_crx_pkhash
++  legacy_service_name_prefix = "rumbaupd"
++  prefs_access_mutex = "{80CB90A4-D753-480E-8A3A-C452E10CE012}"
++  setup_mutex_prefix = "{7DD95C05-D994-4A12-B065-D56364A989B8}"
+   grdfile_name = "chromium_strings"
+   extra_args_is_chrome_branded = "IS_CHROME_BRANDED=False"
+-  update_check_url = "https://omaha-qa.sandbox.google.com/service/update2/json"
+-  updater_event_logging_url = "https://play.googleapis.com/staging/log/"
++  update_check_url = rumba_servidor_actualizaciones + "/service/update2/json"
++  updater_event_logging_url = ""  # Rumba: sin registro de eventos
+ 
+-  UpdaterLegacyLibGUID = "4C61BB05-94D1-4BAB-B69C-C34195AF92CA"
+-  GoogleUpdate3WebUserClassGUID = "75828ED1-7BE8-45D0-8950-AA85CBF74510"
+-  GoogleUpdate3WebSystemClassGUID = "283209B7-C761-41CA-BE8D-B5321CD78FD6"
+-  GoogleUpdate3WebServiceClassGUID = "B52C8B56-9541-4B78-9B2F-665366B78A9C"
+-  PolicyStatusUserClassGUID = "4DAC24AB-B340-4B7E-AD01-1504A7F59EEA"
+-  PolicyStatusSystemClassGUID = "83FE19AC-72A6-4A72-B136-724444121586"
+-  ProcessLauncherClassGUID = "811A664F-703E-407C-A323-E6E31D1EFFA0"
++  UpdaterLegacyLibGUID = "6AAD7F71-0060-45E8-B33B-63DB112FF445"
++  GoogleUpdate3WebUserClassGUID = "40CE3197-CB35-4529-BC9A-8BC753EF90F9"
++  GoogleUpdate3WebSystemClassGUID = "8DF90875-76BE-458F-A450-F8502D1693F1"
++  GoogleUpdate3WebServiceClassGUID = "398FB1F8-DBFE-4E25-BC56-DB4719DA1551"
++  PolicyStatusUserClassGUID = "B1216669-8E60-4E6A-AFAB-D3E26E79B259"
++  PolicyStatusSystemClassGUID = "77A70F31-683F-464C-922E-A3A8DA4363A8"
++  ProcessLauncherClassGUID = "70EFF038-6FE7-48CB-9C70-D0C666A85089"
+ 
+-  IAppVersionWebGUID = "3057E1F8-2498-4C19-99B5-F7F207DA4DC7"
+-  IAppVersionWebUserGUID = "F4874A57-8C88-4B1D-AAB8-4B06CF98FB29"
+-  IAppVersionWebSystemGUID = "4AF986BF-DD14-45C2-8228-2541622699CD"
++  IAppVersionWebGUID = "4D5255B8-071C-422E-BDF0-4346C2B75429"
++  IAppVersionWebUserGUID = "D998792B-3E02-4B40-8D82-A07EC0C8547B"
++  IAppVersionWebSystemGUID = "3122BFC5-71CD-4C84-8E6D-E57274840081"
+ 
+-  ICurrentStateGUID = "BE5D3E90-A66C-4A0A-9B7B-1A6B9BF3971E"
+-  ICurrentStateUserGUID = "AE097E2A-7F4B-4248-8698-D6E515E9C638"
+-  ICurrentStateSystemGUID = "E0425C1F-4263-4BA5-9328-423470344FC0"
++  ICurrentStateGUID = "FF64F913-C882-4E86-9183-ADAF1CC05E85"
++  ICurrentStateUserGUID = "321E9161-EB94-4087-9CD9-84BF78AAEF3A"
++  ICurrentStateSystemGUID = "C76E4130-19F7-4C9C-B334-DC64DBF078E6"
+ 
+-  IGoogleUpdate3WebGUID = "027234BD-61BB-4F5C-9386-7FE804171C8C"
+-  IGoogleUpdate3WebUserGUID = "E2C00808-83C7-4CE4-8075-7E185A90AE04"
+-  IGoogleUpdate3WebSystemGUID = "B7DA4837-09FF-4355-BFE1-30598E40F41A"
++  IGoogleUpdate3WebGUID = "070754B2-8D8D-4AAD-BB94-332006C4525F"
++  IGoogleUpdate3WebUserGUID = "5C110F58-641F-4121-B008-588C43DB60DA"
++  IGoogleUpdate3WebSystemGUID = "8560B757-A845-4611-B30C-6AA37599903B"
+ 
+-  IAppBundleWebGUID = "D734C877-21F4-496E-B857-3E5B2E72E4CC"
+-  IAppBundleWebUserGUID = "EA08425E-054B-4564-B0A0-8BAAB76F38E9"
+-  IAppBundleWebSystemGUID = "D45CFCE3-5297-4D0B-925E-1924A32A7452"
++  IAppBundleWebGUID = "C34B8D4E-D118-4142-9B6F-6B9579A0BF72"
++  IAppBundleWebUserGUID = "81E24E0C-3566-4E26-98DC-5A561DA64FBD"
++  IAppBundleWebSystemGUID = "DA889A55-C9F1-4E9A-BD13-AC1CD5F87495"
+ 
+-  IAppWebGUID = "2C6218B9-088D-4D25-A4F8-570558124142"
+-  IAppWebUserGUID = "2C320333-21CF-4FC8-BF8F-4287DB3795B7"
+-  IAppWebSystemGUID = "8CA0CD21-6864-4BD8-BF0F-2D69AF3A0FE8"
++  IAppWebGUID = "3022C430-33A5-412D-B4A1-B2B9DFC7D308"
++  IAppWebUserGUID = "CEB1501C-7157-4D38-8C0C-6148D74459C5"
++  IAppWebSystemGUID = "13CC5377-A025-4B89-A5EC-1B679DBA5FFE"
+ 
+-  IAppCommandWebGUID = "87DBF75E-F590-4802-93FD-F8D07800E2E9"
+-  IAppCommandWebUserGUID = "F8D4B43D-7D22-47FE-B6AD-BAC5ED8A1659"
+-  IAppCommandWebSystemGUID = "DF735BF0-0265-4D65-BABA-E244D428EFC5"
++  IAppCommandWebGUID = "EC745156-1448-4CDE-88C6-D54B68F2FA3A"
++  IAppCommandWebUserGUID = "14667519-2AEF-42EA-9304-4CB8EAB92ED1"
++  IAppCommandWebSystemGUID = "C7C17B30-8764-412A-B8B5-CD65E64DA19C"
+ 
+-  IPolicyStatusGUID = "7D908375-C9D0-44C5-BB98-206F3C24A74C"
+-  IPolicyStatusUserGUID = "19309C09-C93C-45DA-8C02-9A8B8198A5E0"
+-  IPolicyStatusSystemGUID = "F8197F77-DE9C-4BB0-9F63-459A001154C6"
++  IPolicyStatusGUID = "37DA9F90-B522-40F4-A3A8-55415401AED6"
++  IPolicyStatusUserGUID = "3D530403-CA5C-404E-B2D9-AA6203BF3A76"
++  IPolicyStatusSystemGUID = "FF1E532C-8D64-4F85-B3FB-E9A5E56DA91C"
+ 
+-  IPolicyStatus2GUID = "9D31EA63-2E06-4D41-98C7-CB1F307DB597"
+-  IPolicyStatus2UserGUID = "1163C9E6-6391-46E2-96AB-2BCB8907D669"
+-  IPolicyStatus2SystemGUID = "78A85A33-F541-4A52-A1F2-0BCBA1F1A4F0"
++  IPolicyStatus2GUID = "6F5775C4-E1EF-4067-B13B-9CBD43843AC0"
++  IPolicyStatus2UserGUID = "6A873CD7-7AED-4A3A-94AA-C12A46F7A8CE"
++  IPolicyStatus2SystemGUID = "8A4C77ED-E93D-4F16-9E34-49E78AF371CB"
+ 
+-  IPolicyStatus3GUID = "5C674FC1-80E3-48D2-987B-79D9D286065B"
+-  IPolicyStatus3UserGUID = "847BB70C-47D0-46C2-8C97-9000A1F9AD99"
+-  IPolicyStatus3SystemGUID = "6F7996CA-5531-4299-BD7F-3C7090520090"
++  IPolicyStatus3GUID = "68DBE22B-2622-4AA5-90F4-4A07505B14D2"
++  IPolicyStatus3UserGUID = "013C577B-FC31-40DE-A07C-694BFBF7D4A2"
++  IPolicyStatus3SystemGUID = "747865BD-BF78-42DE-A15B-CCC46F644EF9"
+ 
+-  IPolicyStatus4GUID = "4F08E832-C4AF-4D77-840F-8884083E8324"
+-  IPolicyStatus4UserGUID = "3C0435E1-B19F-4B7A-8481-D7EBAEBFAF47"
+-  IPolicyStatus4SystemGUID = "DD9F76CA-FCFB-4F8E-B65E-F7C0703AAFBD"
++  IPolicyStatus4GUID = "E4EBEB8B-720F-4CF7-A9F2-5CB655C2E2D6"
++  IPolicyStatus4UserGUID = "E38F52F5-3B13-49C6-A9F8-2F7F970D4A7A"
++  IPolicyStatus4SystemGUID = "6E48B26B-E43D-41C3-8215-505222C06A6F"
+ 
+-  IPolicyStatusValueGUID = "47C8886A-A4B5-4F6C-865A-41A207074DFA"
+-  IPolicyStatusValueUserGUID = "13D172EB-2BFB-4D72-AF10-7D33337B7FC6"
+-  IPolicyStatusValueSystemGUID = "CFF9AE0F-C5C5-4D53-8394-7602758A52BA"
++  IPolicyStatusValueGUID = "884F2201-0BB3-4684-B162-B11E5495CDF4"
++  IPolicyStatusValueUserGUID = "A4F5F0DA-A3C8-4759-95EB-AD6EA9334ADC"
++  IPolicyStatusValueSystemGUID = "784340C8-36BC-477B-90A4-2FB4658554EC"
+ 
+-  IProcessLauncherGUID = "EED70106-3604-4385-866E-6D540E99CA1A"
+-  IProcessLauncherSystemGUID = "437174A3-B9A5-4835-B896-7DE8C1FE2638"
++  IProcessLauncherGUID = "8C448AF1-9C83-4DFB-9F94-5EB529B099AF"
++  IProcessLauncherSystemGUID = "30EF7688-5B7E-429A-A743-1424409252B3"
+ 
+-  IProcessLauncher2GUID = "BAEE6326-C925-4FA4-AFE9-5FA69902B021"
+-  IProcessLauncher2SystemGUID = "E1C53EEF-2BAB-4420-BDD7-256B91C49D0C"
++  IProcessLauncher2GUID = "DAB2C8DB-C844-4083-BB1A-A338D8C2DADD"
++  IProcessLauncher2SystemGUID = "16704B1C-340C-443E-9082-B4F28FD7D55B"
+ 
+   if (is_mac) {
+     legacy_google_update_appid = keystone_bundle_identifier
+   } else {
+-    legacy_google_update_appid = "{8B2B92A3-1BA2-4154-A89C-DA74C9C505E4}"
++    legacy_google_update_appid = "{FE959163-CE62-44B1-A336-C9A452A530C1}"
+   }
+ }
+diff --git a/chrome/updater/external_constants_default.cc b/chrome/updater/external_constants_default.cc
+index 035ce392a8..f97adcd143 100644
+--- a/chrome/updater/external_constants_default.cc
++++ b/chrome/updater/external_constants_default.cc
+@@ -49,6 +49,8 @@ class DefaultExternalConstants : public ExternalConstants {
+     return GURL(UPDATER_EVENT_LOGGING_URL);
+   }
+ 
++  // Rumba: el servidor de Rumba firma con su propia clave ML-DSA-44
++  // (components/update_client/request_sender.cc).
+   bool UseCUP() const override { return true; }
+ 
+   base::TimeDelta InitialDelay() const override { return kInitialDelay; }
+@@ -58,7 +60,9 @@ class DefaultExternalConstants : public ExternalConstants {
+   }
+ 
+   crx_file::VerifierFormat CrxVerifierFormat() const override {
+-    return crx_file::VerifierFormat::CRX3_WITH_PUBLISHER_PROOF;
++    // Rumba: sin la firma de editor de Google; basta la clave de Rumba, que se
++    // exige con CrxPublicKeyHash().
++    return crx_file::VerifierFormat::CRX3;
+   }
+ 
+   std::optional<std::vector<uint8_t>> CrxPublicKeyHash() const override {
+diff --git a/components/embedder_support/user_agent_utils.cc b/components/embedder_support/user_agent_utils.cc
+index afd1e4c4d2..9a9415b0ba 100644
+--- a/components/embedder_support/user_agent_utils.cc
++++ b/components/embedder_support/user_agent_utils.cc
+@@ -176,6 +176,24 @@ const blink::UserAgentBrandList GetUserAgentBrandList(
+                                   additional_brand_version);
+ }
+ 
++// Rumba: las versiones publicadas llevan en el cuarto número el parche de
++// Chromium × 100 + la revisión de Rumba (scripts/windows/publicar.ps1). A las
++// webs se les da la versión de Chromium, sin la revisión, para no distinguir a
++// quien usa Rumba. Ver docs/actualizaciones.md.
++std::string VersionDeChromium() {
++  std::string version(version_info::GetVersionNumber());
++  const size_t punto = version.rfind('.');
++  unsigned parche = 0;
++  if (punto != std::string::npos &&
++      base::StringToUint(std::string_view(version).substr(punto + 1),
++                         &parche) &&
++      parche >= 100) {
++    version = base::StrCat({version.substr(0, punto + 1),
++                            base::NumberToString(parche / 100)});
++  }
++  return version;
++}
++
+ // Return UserAgentBrandList with the major version populated in the brand
+ // `version` value.
+ // TODO(crbug.com/1291612): Consolidate *MajorVersionList() methods by using
+@@ -183,7 +201,7 @@ const blink::UserAgentBrandList GetUserAgentBrandList(
+ const blink::UserAgentBrandList GetUserAgentBrandMajorVersionListInternal(
+     std::optional<blink::UserAgentBrandVersion> additional_brand_version) {
+   return GetUserAgentBrandList(version_info::GetMajorVersionNumber(),
+-                               std::string(version_info::GetVersionNumber()),
++                               VersionDeChromium(),  // Rumba
+                                blink::UserAgentBrandVersionType::kMajorVersion,
+                                additional_brand_version);
+ }
+@@ -205,7 +223,7 @@ bool ShouldSendUserAgentUnifiedPlatform() {
+ const blink::UserAgentBrandList GetUserAgentBrandFullVersionListInternal(
+     std::optional<blink::UserAgentBrandVersion> additional_brand_version) {
+   return GetUserAgentBrandList(version_info::GetMajorVersionNumber(),
+-                               std::string(version_info::GetVersionNumber()),
++                               VersionDeChromium(),  // Rumba
+                                blink::UserAgentBrandVersionType::kFullVersion,
+                                additional_brand_version);
+ }
+@@ -664,7 +682,7 @@ blink::UserAgentMetadata GetUserAgentMetadata(bool only_low_entropy_ch) {
+   // High entropy client hints.
+   metadata.brand_full_version_list =
+       GetUserAgentBrandFullVersionListInternal(std::nullopt);
+-  metadata.full_version = std::string(version_info::GetVersionNumber());
++  metadata.full_version = VersionDeChromium();  // Rumba
+   metadata.architecture = GetCpuArchitecture();
+   metadata.model = BuildModelInfo();
+   metadata.form_factors = GetFormFactorsClientHint(metadata, metadata.mobile);
+diff --git a/components/update_client/BUILD.gn b/components/update_client/BUILD.gn
+index 52e7a1b712..9a38d2c760 100644
+--- a/components/update_client/BUILD.gn
++++ b/components/update_client/BUILD.gn
+@@ -175,6 +175,7 @@ static_library("update_client") {
+   ]
+ 
+   deps = [
++    "//rumba/actualizador:clave_cup",  # Rumba
+     "//base",
+     "//build:branding_buildflags",
+     "//components/client_update_protocol",
+diff --git a/components/update_client/request_sender.cc b/components/update_client/request_sender.cc
+index 1eac39b178..02de35e420 100644
+--- a/components/update_client/request_sender.cc
++++ b/components/update_client/request_sender.cc
+@@ -27,7 +27,9 @@
+ #include "components/update_client/update_client_errors.h"
+ #include "components/update_client/update_client_metrics.h"
+ #include "components/update_client/utils.h"
++#include "rumba/actualizador/clave_cup.h"  // Rumba
+ #include "url/gurl.h"
++#include "url/origin.h"
+ 
+ namespace update_client {
+ 
+@@ -177,16 +179,26 @@ const std::string& SelectCupServerProof(
+   return response_cup_server_proof;
+ }
+ 
+-client_update_protocol::Cup BuildSigner() {
+-  return client_update_protocol::Cup(kCupKeyVersion,
+-                                     base::as_byte_span(kCupPublicKey));
++// Rumba: las peticiones al servidor de actualizaciones de Rumba se firman con
++// su clave; las demás (actualizador de componentes de Google: Widevine,
++// listas de certificados…), con la de Google.
++std::unique_ptr<client_update_protocol::Cup> BuildSigner(const GURL& url) {
++  if (url.SchemeIs(url::kHttpsScheme) &&
++      url::Origin::Create(url) ==
++          url::Origin::Create(GURL(rumba::actualizador::kServidor))) {
++    return std::make_unique<client_update_protocol::Cup>(
++        rumba::actualizador::kVersionClaveCup,
++        base::as_byte_span(rumba::actualizador::kClaveCup));
++  }
++  return std::make_unique<client_update_protocol::Cup>(
++      kCupKeyVersion, base::as_byte_span(kCupPublicKey));
+ }
+ 
+ }  // namespace
+ 
+ RequestSender::RequestSender(
+     scoped_refptr<NetworkFetcherFactory> fetcher_factory)
+-    : fetcher_factory_(fetcher_factory), signer_(BuildSigner()) {}
++    : fetcher_factory_(fetcher_factory) {}
+ 
+ RequestSender::~RequestSender() = default;
+ 
+@@ -224,8 +236,9 @@ void RequestSender::SendInternal() {
+   VLOG(2) << "url: " << url.spec();
+ 
+   if (use_signing_) {
++    signer_ = BuildSigner(url);  // Rumba
+     std::string request_query_string =
+-        signer_.PrepareRequestParameters(request_body_);
++        signer_->PrepareRequestParameters(request_body_);
+     url = BuildUpdateUrl(url, request_query_string);
+   }
+   VLOG_IF(2, !url.is_valid()) << "url is not valid.";
+@@ -275,7 +288,7 @@ void RequestSender::SendInternalComplete(
+ 
+     CHECK(use_signing_);
+     const base::TimeTicks start_time = base::TimeTicks::Now();
+-    const bool valid = signer_.ValidateResponse(
++    const bool valid = signer_->ValidateResponse(
+         response_body,
+         SelectCupServerProof(response_cup_server_proof, response_etag));
+     metrics::RecordCupValidationResult(valid);
+diff --git a/components/update_client/request_sender.h b/components/update_client/request_sender.h
+index a7e3f10f26..cd8c1a2f39 100644
+--- a/components/update_client/request_sender.h
++++ b/components/update_client/request_sender.h
+@@ -112,7 +112,7 @@ class RequestSender : public base::RefCountedThreadSafe<RequestSender> {
+ 
+   std::vector<GURL>::const_iterator cur_url_;
+   std::unique_ptr<NetworkFetcher> network_fetcher_;
+-  client_update_protocol::Cup signer_;
++  std::unique_ptr<client_update_protocol::Cup> signer_;  // Rumba: por URL.
+ 
+   int response_code_ = -1;
+ };
