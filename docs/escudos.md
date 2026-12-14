@@ -97,7 +97,7 @@ Cosas que conviene saber:
 
 ## Pendiente
 
-- Descargar las listas de webs peligrosas (`actualizar_escudos.ps1`; ahora solo va la web de prueba) y comprobar sus condiciones de uso.
+- Comprobar las condiciones de uso de las listas de webs peligrosas antes de publicar (ver `listas/LEEME.md`).
 - Programar `publicar-listas.ps1` a diario cuando el servidor esté en marcha.
 - Traducir los textos de los escudos a más idiomas.
 

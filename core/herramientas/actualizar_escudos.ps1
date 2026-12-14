@@ -30,7 +30,7 @@ if (-not $SinDescargar) {
   New-Item -ItemType Directory $tmp | Out-Null
   foreach ($n in 'easylist', 'easyprivacy') {
     Invoke-WebRequest "https://easylist.to/easylist/$n.txt" -OutFile "$tmp\$n.txt" -UseBasicParsing
-    if ((Get-Content "$tmp\$n.txt" -TotalCount 1) -notlike '[Adblock*') { throw "$n.txt no parece una lista" }
+    if (-not ([string](Get-Content "$tmp\$n.txt" -TotalCount 1)).StartsWith('[Adblock')) { throw "$n.txt no parece una lista" }
     Copy-Item "$tmp\$n.txt" "$listas\$n.txt" -Force
   }
 
