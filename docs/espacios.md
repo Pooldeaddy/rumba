@@ -11,6 +11,10 @@ Como en Arc, las pestañas se reparten en espacios: Personal, Trabajo, Estudio�
 
 Al abrir Rumba por primera vez, las pestañas sueltas se meten en un espacio «Personal» naranja. Las pestañas nuevas siempre van al espacio actual.
 
+Rumba arranca de serie con «Continuar donde lo dejaste» (preferencia `session.restore_on_startup` en `core/preferencias/`): los espacios vuelven al abrirlo, como en Arc. Si alguien lo cambia en Configuración → Al iniciar, los espacios se pierden al cerrar Rumba.
+
+Quien venga de Arc puede traer sus espacios: ver [importar-arc.md](importar-arc.md).
+
 ## Cómo está hecho
 
 Cada espacio es un grupo de pestañas de Chromium, y el espacio actual es el grupo «enfocado» (función `TabGroupsFocusing` de Chromium 160, que Rumba activa de serie). Eso da gratis:

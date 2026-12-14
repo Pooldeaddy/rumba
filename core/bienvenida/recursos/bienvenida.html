@@ -37,6 +37,24 @@
       </p>
     </section>
 
+    <!-- 1b · Vienes de Arc (solo si hay Arc en el equipo) -->
+    <section id="paso-arc" class="paso" data-paso="arc">
+      <h1 data-texto="arcTitulo"></h1>
+      <p class="entradilla" data-texto="arcTexto"></p>
+      <ul class="resumen">
+        <li id="arc-espacios"></li>
+        <li id="arc-favoritos"></li>
+        <li id="arc-pestanas"></li>
+        <li data-texto="arcHistorial"></li>
+      </ul>
+      <p class="nota" id="arc-otros-perfiles" data-texto="arcOtrosPerfiles" hidden></p>
+      <p class="nota" data-texto="arcContrasenas"></p>
+      <div class="acciones">
+        <button class="secundario" data-accion="siguiente" data-texto="ahoraNo"></button>
+        <button class="primario" id="importar-arc" data-texto="arcBoton"></button>
+      </div>
+    </section>
+
     <!-- 2 · Buscador -->
     <section id="paso-buscador" class="paso" data-paso="buscador">
       <h1 data-texto="buscadorTitulo"></h1>
@@ -99,6 +117,7 @@
         <li data-texto="listoRastreo"></li>
         <li data-texto="listoCuenta"></li>
         <li id="resumen-buscador"></li>
+        <li id="resumen-arc" data-texto="listoArc" hidden></li>
       </ul>
       <div class="acciones">
         <button class="primario" id="terminar" data-texto="listoBoton"></button>

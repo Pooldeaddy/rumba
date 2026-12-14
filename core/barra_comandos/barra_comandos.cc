@@ -20,6 +20,7 @@
 #include "chrome/browser/ui/navigator/browser_navigator_params.h"
 #include "components/omnibox/browser/autocomplete_classifier.h"
 #include "components/omnibox/browser/autocomplete_match.h"
+#include "rumba/importar_arc/aviso.h"
 #include "third_party/metrics_proto/omnibox_event.pb.h"
 #include "ui/base/metadata/metadata_header_macros.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
@@ -50,15 +51,20 @@ bool EnEspanol() {
 struct Accion {
   const char16_t* es;
   const char16_t* en;
-  int comando;  // 0: ocultar el lateral.
+  int comando;  // Uno de kOcultarBarra o kImportarArc, o un IDC_.
 };
+
+// Acciones de Rumba que no son comandos de Chromium.
+constexpr int kOcultarBarra = 0;
+constexpr int kImportarArc = -1;
 
 constexpr Accion kAcciones[] = {
     {u"Modo oscuro para esta web", u"Dark mode for this website",
      IDC_RUMBA_MODO_OSCURO},
     {u"Modo oscuro para todas las webs", u"Dark mode for all websites",
      IDC_RUMBA_MODO_OSCURO_TODAS},
-    {u"Ocultar o mostrar la barra lateral", u"Hide or show the sidebar", 0},
+    {u"Ocultar o mostrar la barra lateral", u"Hide or show the sidebar",
+     kOcultarBarra},
     {u"Reabrir la pestaña cerrada", u"Reopen closed tab", IDC_RESTORE_TAB},
     {u"Nueva ventana", u"New window", IDC_NEW_WINDOW},
     {u"Nueva ventana de incógnito", u"New incognito window",
@@ -70,6 +76,7 @@ constexpr Accion kAcciones[] = {
     {u"Configuración", u"Settings", IDC_OPTIONS},
     {u"Borrar datos de navegación", u"Clear browsing data",
      IDC_CLEAR_BROWSING_DATA},
+    {u"Importar desde Arc", u"Import from Arc", kImportarArc},
 };
 
 constexpr size_t kMaxAcciones = 5;
@@ -163,8 +170,11 @@ class BarraComandos : public views::View, public views::TextfieldController {
     BrowserWindowInterface* browser = browser_;
     base::RepeatingClosure ocultar = ocultar_barra_;
     GetWidget()->Close();
-    if (comando == 0) {
+    if (comando == kOcultarBarra) {
       ocultar.Run();
+    } else if (comando == kImportarArc) {
+      // Lo atiende el selector de espacios de la ventana.
+      importar_arc::Pedir(browser->GetProfile());
     } else {
       chrome::ExecuteCommand(browser, comando);
     }

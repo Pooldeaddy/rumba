@@ -29,6 +29,8 @@ source_set("bienvenida") {
     "//components/regional_capabilities",
     "//components/search_engines",
     "//rumba/bienvenida/recursos:resources",
+    "//rumba/importar_arc:aviso",
+    "//rumba/importar_arc:lector",
     "//ui/base",
     "//url",
   ]

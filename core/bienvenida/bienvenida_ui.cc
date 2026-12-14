@@ -12,6 +12,7 @@
 #include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/task/sequenced_task_runner.h"
+#include "base/task/thread_pool.h"
 #include "build/build_config.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/search_engine_choice/search_engine_choice_dialog_service.h"
@@ -28,6 +29,8 @@
 #include "mojo/public/cpp/bindings/callback_helpers.h"
 #include "mojo/public/cpp/bindings/receiver.h"
 #include "rumba/grit/rumba_bienvenida_resources.h"
+#include "rumba/importar_arc/aviso.h"
+#include "rumba/importar_arc/lector_arc.h"
 #include "rumba/grit/rumba_bienvenida_resources_map.h"
 #include "ui/base/page_transition_types.h"
 #include "ui/webui/webui_util.h"
@@ -127,14 +130,12 @@ class BienvenidaHandler : public mojom::PageHandler {
 
   // mojom::PageHandler:
   void ObtenerEstado(ObtenerEstadoCallback callback) override {
-    // Lo único asíncrono es saber si Rumba ya es el navegador predeterminado.
-    // Chromium descarta la respuesta si Windows no da un estado válido (pasa
-    // en compilaciones sin instalar): entonces se responde «desconocido».
-    base::MakeRefCounted<shell_integration::DefaultBrowserWorker>()
-        ->StartCheckIsDefault(mojo::WrapCallbackWithDefaultInvokeIfNotRun(
-            base::BindOnce(&BienvenidaHandler::ResponderEstado,
-                           weak_factory_.GetWeakPtr(), std::move(callback)),
-            shell_integration::UNKNOWN_DEFAULT));
+    // Primero, en segundo plano, si hay datos de Arc en el equipo.
+    base::ThreadPool::PostTaskAndReplyWithResult(
+        FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
+        base::BindOnce(&ResumirArc),
+        base::BindOnce(&BienvenidaHandler::ComprobarPredeterminado,
+                       weak_factory_.GetWeakPtr(), std::move(callback)));
   }
 
   void ElegirBuscador(int32_t id, ElegirBuscadorCallback callback) override {
@@ -173,6 +174,8 @@ class BienvenidaHandler : public mojom::PageHandler {
             shell_integration::UNKNOWN_DEFAULT));
   }
 
+  void ImportarArc() override { importar_arc::Pedir(profile_); }
+
   void Terminar() override { ui_->Terminar(); }
 
  private:
@@ -190,9 +193,39 @@ class BienvenidaHandler : public mojom::PageHandler {
     return servicio;
   }
 
+  static mojom::ResumenArcPtr ResumirArc() {
+    const base::FilePath carpeta = arc::BuscarCarpeta();
+    if (carpeta.empty()) {
+      return nullptr;
+    }
+    std::optional<arc::Datos> datos = arc::Leer(carpeta);
+    if (!datos) {
+      return nullptr;
+    }
+    return mojom::ResumenArc::New(static_cast<int32_t>(datos->espacios.size()),
+                                  datos->ContarFavoritos(),
+                                  datos->ContarPestanas(),
+                                  datos->otros_perfiles);
+  }
+
+  void ComprobarPredeterminado(ObtenerEstadoCallback callback,
+                               mojom::ResumenArcPtr arc) {
+    // Saber si Rumba ya es el navegador predeterminado también es asíncrono.
+    // Chromium descarta la respuesta si Windows no da un estado válido (pasa
+    // en compilaciones sin instalar): entonces se responde «desconocido».
+    base::MakeRefCounted<shell_integration::DefaultBrowserWorker>()
+        ->StartCheckIsDefault(mojo::WrapCallbackWithDefaultInvokeIfNotRun(
+            base::BindOnce(&BienvenidaHandler::ResponderEstado,
+                           weak_factory_.GetWeakPtr(), std::move(callback),
+                           std::move(arc)),
+            shell_integration::UNKNOWN_DEFAULT));
+  }
+
   void ResponderEstado(ObtenerEstadoCallback callback,
+                       mojom::ResumenArcPtr arc,
                        shell_integration::DefaultWebClientState predeterminado) {
     auto estado = mojom::Estado::New();
+    estado->arc = std::move(arc);
     if (SearchEngineChoiceDialogService* servicio = ServicioDeEleccion()) {
       for (const TemplateURL* buscador : servicio->GetSearchEngines()) {
         estado->buscadores.push_back(mojom::Buscador::New(

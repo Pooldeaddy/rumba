@@ -4,6 +4,7 @@
 #include <map>
 #include <optional>
 
+#include "base/callback_list.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "chrome/browser/ui/tabs/tab_strip_model_observer.h"
@@ -70,6 +71,8 @@ class SelectorEspacios : public views::View, public TabStripModelObserver {
                const tab_groups::TabGroupVisualData& datos);
 
   raw_ptr<BrowserWindowInterface> browser_;
+  // Peticiones de importar desde Arc (rumba/importar_arc/aviso.h).
+  base::CallbackListSubscription aviso_arc_;
   raw_ptr<TabStripModel> modelo_;
   // Última pestaña activa de cada espacio, para volver a ella.
   std::map<tab_groups::TabGroupId, tabs::TabHandle> ultima_;

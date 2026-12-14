@@ -11,6 +11,20 @@ const ES = {
   continuar: 'Continuar',
   atras: 'Atrás',
   ahoraNo: 'Ahora no',
+  arcTitulo: '¿Vienes de Arc?',
+  arcTexto: 'Rumba ha encontrado Arc en este equipo. Trae tus espacios ' +
+      'y sigue justo donde lo dejaste.',
+  arcEspacio: '$1 espacio, con su nombre y su color',
+  arcEspacios: '$1 espacios, con su nombre y su color',
+  arcFavorito: '$1 favorito',
+  arcFavoritos: '$1 favoritos',
+  arcPestana: '$1 pestaña fijada o abierta',
+  arcPestanas: '$1 pestañas fijadas o abiertas',
+  arcHistorial: 'Tu historial y tus carpetas, como marcadores',
+  arcOtrosPerfiles: 'Solo se traen los espacios del perfil principal de Arc.',
+  arcContrasenas: 'Las contraseñas no se tocan: expórtalas desde Arc e ' +
+      'impórtalas en Configuración → Contraseñas.',
+  arcBoton: 'Traer mis espacios',
   buscadorTitulo: 'Elige tu buscador',
   buscadorTexto: 'Es el que usará la barra de direcciones. Puedes ' +
       'cambiarlo cuando quieras en Configuración.',
@@ -32,6 +46,7 @@ const ES = {
   listoRastreo: 'Sin precarga de páginas ni avisos de cada clic',
   listoCuenta: 'Sin pedirte ninguna cuenta',
   listoBuscador: 'Buscas con $1',
+  listoArc: 'Tus espacios de Arc te esperan',
   listoBoton: 'Empezar a navegar',
 };
 
@@ -46,6 +61,20 @@ const EN: Textos = {
   continuar: 'Continue',
   atras: 'Back',
   ahoraNo: 'Not now',
+  arcTitulo: 'Coming from Arc?',
+  arcTexto: 'Rumba found Arc on this computer. Bring your spaces over ' +
+      'and pick up right where you left off.',
+  arcEspacio: '$1 space, with its name and color',
+  arcEspacios: '$1 spaces, with their names and colors',
+  arcFavorito: '$1 favorite',
+  arcFavoritos: '$1 favorites',
+  arcPestana: '$1 pinned or open tab',
+  arcPestanas: '$1 pinned or open tabs',
+  arcHistorial: 'Your history, and your folders as bookmarks',
+  arcOtrosPerfiles: 'Only spaces from your main Arc profile are brought over.',
+  arcContrasenas: 'Passwords are left alone: export them from Arc and ' +
+      'import them in Settings → Passwords.',
+  arcBoton: 'Bring my spaces',
   buscadorTitulo: 'Choose your search engine',
   buscadorTexto: 'The address bar will search with it. You can change it ' +
       'any time in Settings.',
@@ -67,6 +96,7 @@ const EN: Textos = {
   listoRastreo: 'No page preloading or click pings',
   listoCuenta: 'No account required',
   listoBuscador: 'Searching with $1',
+  listoArc: 'Your Arc spaces are waiting for you',
   listoBoton: 'Start browsing',
 };
 

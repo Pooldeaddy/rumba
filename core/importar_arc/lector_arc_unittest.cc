@@ -1,0 +1,171 @@
+#include "rumba/importar_arc/lector_arc.h"
+
+#include <string>
+
+#include "testing/gtest/include/gtest/gtest.h"
+
+namespace rumba::arc {
+namespace {
+
+using Tipo = Elemento::Tipo;
+
+// Ejemplo inventado con la forma de StorableSidebar.json de Arc 1.136.
+constexpr char kBarra[] = R"json({
+  "version": 1,
+  "firebaseSyncState": {},
+  "sidebar": {"containers": [
+    {"global": {}},
+    {
+      "topAppsContainerIDs": [
+        {"default": true}, "favoritos",
+        {"custom": {"_0": {"directoryBasename": "Profile 1"}}}, "favoritos-otro"
+      ],
+      "spaces": [
+        "thebrowser.company.defaultPersonalSpaceID",
+        {"id": "thebrowser.company.defaultPersonalSpaceID",
+         "profile": {"default": true},
+         "customInfo": {"iconType": {"icon": "planet"}},
+         "containerIDs": ["unpinned", "p-sueltas", "pinned", "p-fijadas"]},
+        "E1",
+        {"id": "E1", "title": "Trabajo", "profile": {"default": true},
+         "customInfo": {
+           "iconType": {"emoji": 128513, "emoji_v2": "😁"},
+           "windowTheme": {"primaryColorPalette": {"midTone":
+             {"red": 0.8509803921568627, "green": 0.48627450980392156,
+              "blue": 0.49019607843137253, "alpha": 1,
+              "colorSpace": "extendedSRGB"}}}},
+         "containerIDs": ["pinned", "t-fijadas", "unpinned", "t-sueltas"]},
+        "E2",
+        {"id": "E2", "profile": {"default": true},
+         "customInfo": {"iconType": {"emoji": 128640}},
+         "containerIDs": ["pinned", "x-fijadas", "unpinned", "x-sueltas"]},
+        "E3",
+        {"id": "E3", "title": "Otro perfil",
+         "profile": {"custom": {"_0": {"directoryBasename": "Profile 1"}}},
+         "containerIDs": []}
+      ],
+      "items": [
+        "favoritos", {"id": "favoritos", "parentID": null, "childrenIds": ["f1", "f2"],
+          "data": {"itemContainer": {"containerType": {"topApps": {}}}}},
+        "f1", {"id": "f1", "title": null, "parentID": "favoritos", "childrenIds": [],
+          "data": {"tab": {"savedURL": "https://correo.example/", "savedTitle": "Correo"}}},
+        "f2", {"id": "f2", "title": "Agenda", "parentID": "favoritos", "childrenIds": [],
+          "data": {"tab": {"savedURL": "https://agenda.example/", "savedTitle": "Otra"}}},
+        "favoritos-otro", {"id": "favoritos-otro", "childrenIds": ["f3"],
+          "data": {"itemContainer": {}}},
+        "f3", {"id": "f3", "childrenIds": [],
+          "data": {"tab": {"savedURL": "https://otro.example/"}}},
+
+        "p-fijadas", {"id": "p-fijadas", "childrenIds": ["carpeta"],
+          "data": {"itemContainer": {}}},
+        "carpeta", {"id": "carpeta", "title": "Lecturas", "childrenIds": ["a", "dentro", "div", "nota"],
+          "data": {"list": {}}},
+        "a", {"id": "a", "title": null, "childrenIds": [],
+          "data": {"tab": {"savedURL": "https://a.example/", "savedTitle": "A"}}},
+        "dentro", {"id": "dentro", "title": "Más", "childrenIds": ["b"],
+          "data": {"list": {}}},
+        "b", {"id": "b", "childrenIds": [],
+          "data": {"tab": {"savedURL": "https://b.example/", "savedTitle": "B"}}},
+        "div", {"id": "div", "title": null, "childrenIds": ["c", "d"],
+          "data": {"splitView": {"layoutOrientation": "horizontal"}}},
+        "c", {"id": "c", "childrenIds": [],
+          "data": {"tab": {"savedURL": "https://c.example/"}}},
+        "d", {"id": "d", "childrenIds": [],
+          "data": {"tab": {"savedURL": "https://d.example/"}}},
+        "nota", {"id": "nota", "title": "Nota", "childrenIds": [],
+          "data": {"easel": {}}},
+        "p-sueltas", {"id": "p-sueltas", "childrenIds": ["s1", "interna"],
+          "data": {"itemContainer": {}}},
+        "s1", {"id": "s1", "childrenIds": [],
+          "data": {"tab": {"savedURL": "https://suelta.example/", "savedTitle": "Suelta"}}},
+        "interna", {"id": "interna", "childrenIds": [],
+          "data": {"tab": {"savedURL": "arc://boost/123"}}},
+
+        "t-fijadas", {"id": "t-fijadas", "childrenIds": ["vacia"],
+          "data": {"itemContainer": {}}},
+        "vacia", {"id": "vacia", "title": "Vacía", "childrenIds": ["no-existe"],
+          "data": {"list": {}}},
+        "t-sueltas", {"id": "t-sueltas", "childrenIds": [],
+          "data": {"itemContainer": {}}},
+        "x-fijadas", {"id": "x-fijadas", "childrenIds": [], "data": {"itemContainer": {}}},
+        "x-sueltas", {"id": "x-sueltas", "childrenIds": [], "data": {"itemContainer": {}}}
+      ]
+    }
+  ]}
+})json";
+
+constexpr char kVentanas[] =
+    R"json({"version": 1, "windows": [{"focusedSpaceID": "E1"}]})json";
+
+TEST(LectorArcTest, LeeEspaciosFavoritosYCarpetas) {
+  std::optional<Datos> datos = Interpretar(kBarra, kVentanas);
+  ASSERT_TRUE(datos);
+
+  // Favoritos del perfil por defecto; el título propio manda sobre el
+  // guardado.
+  ASSERT_EQ(datos->favoritos.size(), 2u);
+  EXPECT_EQ(datos->favoritos[0].titulo, "Correo");
+  EXPECT_EQ(datos->favoritos[0].url, GURL("https://correo.example/"));
+  EXPECT_EQ(datos->favoritos[1].titulo, "Agenda");
+  EXPECT_TRUE(datos->otros_perfiles);
+
+  // El espacio de otro perfil no se importa.
+  ASSERT_EQ(datos->espacios.size(), 3u);
+  EXPECT_EQ(datos->espacio_activo, "E1");
+
+  // El espacio por defecto sin nombre se llama «Personal» y no tiene color.
+  const Espacio& personal = datos->espacios[0];
+  EXPECT_EQ(personal.titulo, "Personal");
+  EXPECT_EQ(personal.emoji, "");
+  EXPECT_FALSE(personal.color);
+
+  // Carpeta con una pestaña, una carpeta dentro y una vista dividida; la
+  // nota de Arc se descarta.
+  ASSERT_EQ(personal.fijadas.size(), 1u);
+  const Elemento& carpeta = personal.fijadas[0];
+  EXPECT_EQ(carpeta.tipo, Tipo::kCarpeta);
+  EXPECT_EQ(carpeta.titulo, "Lecturas");
+  ASSERT_EQ(carpeta.hijos.size(), 3u);
+  EXPECT_EQ(carpeta.hijos[0].titulo, "A");
+  EXPECT_EQ(carpeta.hijos[1].tipo, Tipo::kCarpeta);
+  EXPECT_EQ(carpeta.hijos[1].hijos[0].url, GURL("https://b.example/"));
+  EXPECT_EQ(carpeta.hijos[2].tipo, Tipo::kDividida);
+  EXPECT_EQ(carpeta.hijos[2].hijos.size(), 2u);
+
+  // Las páginas internas de Arc se descartan.
+  ASSERT_EQ(personal.abiertas.size(), 1u);
+  EXPECT_EQ(personal.abiertas[0].titulo, "Suelta");
+
+  // Nombre, emoji y color del tema.
+  const Espacio& trabajo = datos->espacios[1];
+  EXPECT_EQ(trabajo.titulo, "Trabajo");
+  EXPECT_EQ(trabajo.emoji, "😁");
+  ASSERT_TRUE(trabajo.color);
+  EXPECT_EQ(*trabajo.color, SkColorSetRGB(217, 124, 125));
+  // Una carpeta que se queda vacía no se importa.
+  EXPECT_TRUE(trabajo.fijadas.empty());
+
+  // Sin nombre: «Espacio N». Emoji solo con el número de Unicode.
+  const Espacio& tercero = datos->espacios[2];
+  EXPECT_EQ(tercero.titulo, "Espacio 3");
+  EXPECT_EQ(tercero.emoji, "🚀");
+
+  EXPECT_EQ(datos->ContarFavoritos(), 2);
+  EXPECT_EQ(datos->ContarPestanas(), 5);
+}
+
+TEST(LectorArcTest, SinVentanasNoHayEspacioActivo) {
+  std::optional<Datos> datos = Interpretar(kBarra, "");
+  ASSERT_TRUE(datos);
+  EXPECT_EQ(datos->espacio_activo, "");
+}
+
+TEST(LectorArcTest, RechazaArchivosRotos) {
+  EXPECT_FALSE(Interpretar("", ""));
+  EXPECT_FALSE(Interpretar("{\"sidebar\": {\"contai", ""));
+  EXPECT_FALSE(Interpretar("{\"sidebar\": {\"containers\": []}}", ""));
+  EXPECT_FALSE(Interpretar("[1, 2, 3]", ""));
+}
+
+}  // namespace
+}  // namespace rumba::arc

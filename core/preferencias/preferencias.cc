@@ -51,6 +51,11 @@ void CambiarPreferenciasDePerfil(PrefRegistry* registry) {
   // Pestañas en la barra lateral, como en Arc. Se puede volver a las de
   // arriba en Configuración > Aspecto > Posición de las pestañas.
   CambiarPorDefecto(registry, "vertical_tabs.enabled", base::Value(true));
+
+  // Al abrir Rumba, seguir donde se dejó (SessionStartupPref::kPrefValueLast),
+  // como Arc: los espacios son grupos de pestañas y, si no se restauran, se
+  // pierden al cerrar.
+  CambiarPorDefecto(registry, "session.restore_on_startup", base::Value(1));
 }
 
 void CambiarPreferenciasGenerales(PrefRegistry* registry) {

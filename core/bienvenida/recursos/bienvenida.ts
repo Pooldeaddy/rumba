@@ -30,7 +30,8 @@ const navegador = browserProxyFactory.getInstance().handler;
 
 // --- Pantallas ---
 
-const PASOS = ['hola', 'buscador', 'tema', 'predeterminado', 'listo'] as const;
+const PASOS =
+    ['hola', 'arc', 'buscador', 'tema', 'predeterminado', 'listo'] as const;
 type Paso = typeof PASOS[number];
 
 let estado: Estado;
@@ -175,6 +176,11 @@ function activarFlechas(grupo: HTMLElement, selector: string) {
   });
 }
 
+// «1 espacio», «3 espacios».
+function cuantos(n: number, singular: ClaveTexto, plural: ClaveTexto): string {
+  return texto(n === 1 ? singular : plural, String(n));
+}
+
 function rellenarTextos() {
   document.documentElement.lang = idioma;
   for (const elemento of document.querySelectorAll<HTMLElement>('[data-texto]')) {
@@ -189,6 +195,8 @@ async function iniciar() {
 
   pasos = PASOS.filter(paso => {
     switch (paso) {
+      case 'arc':
+        return !!estado.arc && estado.arc.espacios > 0;
       case 'buscador':
         return estado.buscadores.length > 0;
       case 'predeterminado':
@@ -203,6 +211,14 @@ async function iniciar() {
 
   if (estado.buscadores.length > 0) {
     pintarBuscadores();
+  }
+  if (estado.arc) {
+    const arc = estado.arc;
+    $('#arc-espacios').textContent = cuantos(arc.espacios, 'arcEspacio', 'arcEspacios');
+    $('#arc-favoritos').textContent =
+        cuantos(arc.favoritos, 'arcFavorito', 'arcFavoritos');
+    $('#arc-pestanas').textContent = cuantos(arc.pestanas, 'arcPestana', 'arcPestanas');
+    $('#arc-otros-perfiles').hidden = !arc.otrosPerfiles;
   }
   marcarTema(temaDe(estado.tema));
   $('#nota-windows').hidden = !estado.esWindows;
@@ -223,6 +239,12 @@ async function iniciar() {
     await navegador.elegirBuscador(buscadorElegido.id);
     $('#resumen-buscador').textContent =
         texto('listoBuscador', buscadorElegido.nombre);
+    siguiente();
+  });
+
+  $('#importar-arc').addEventListener('click', () => {
+    navegador.importarArc();
+    $('#resumen-arc').hidden = false;
     siguiente();
   });
 

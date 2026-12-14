@@ -16,6 +16,7 @@ Regla de oro: todo el código posible va aquí. Lo que obliga a tocar archivos d
 | `espacios/` | Espacios tipo Arc sobre los grupos de pestañas: puntos de color, «Limpiar» y espacio nuevo. Se engancha con el parche 0008. Ver [docs/espacios.md](../docs/espacios.md). |
 | `barra_comandos/` | Barra de comandos centrada (Ctrl+T). Se compila dentro de Chromium con el parche 0008. Ver [docs/barra-comandos.md](../docs/barra-comandos.md). |
 | `escudos/` | EasyList, EasyPrivacy y lista propia, convertidas para el filtro de Chromium. Se engancha con el parche 0010. Ver [docs/escudos.md](../docs/escudos.md). |
+| `importar_arc/` | Importar desde Arc: lee sus archivos en el equipo y trae espacios, favoritos, pestañas, carpetas e historial. Lo piden la bienvenida y la barra de comandos. Ver [docs/importar-arc.md](../docs/importar-arc.md). |
 | `bienvenida/` | Bienvenida del primer arranque (`chrome://rumba-bienvenida`). Se engancha con el parche 0006. Ver [docs/bienvenida.md](../docs/bienvenida.md). |
 | `funciones/` | Funciones de Chromium activadas o desactivadas por defecto. Se engancha con el parche 0005. Ver [docs/privacidad.md](../docs/privacidad.md) y [docs/memoria.md](../docs/memoria.md). |
 | `origen/` | Frase «Hecho en Málaga, Andalucía, con amor para el mundo» de «Acerca de Rumba» (parche 0007). |

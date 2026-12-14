@@ -19,6 +19,15 @@ enum Tema {
   kOscuro,
 };
 
+// Lo que hay de Arc en este equipo (ver docs/importar-arc.md).
+struct ResumenArc {
+  int32 espacios;
+  int32 favoritos;
+  int32 pestanas;
+  // Arc tenía espacios de otros perfiles, que no se traen.
+  bool otros_perfiles;
+};
+
 struct Estado {
   // Vacío si este perfil no puede elegir buscador (una política, una
   // extensión o una elección anterior lo impiden).
@@ -27,6 +36,8 @@ struct Estado {
   // Falso si Rumba ya es el navegador predeterminado o no puede serlo.
   bool ofrecer_predeterminado;
   bool es_windows;
+  // Nulo si no hay Arc en este equipo.
+  ResumenArc? arc;
 };
 
 // Vive en el navegador; la página lo usa para crear su PageHandler.
@@ -44,6 +55,10 @@ interface PageHandler {
 
   // En Windows 10 y 11 abre la configuración del sistema para confirmarlo.
   HacerPredeterminado() => (bool es_predeterminado);
+
+  // Pide traer los datos de Arc. Se importan en cuanto se abra la ventana
+  // del navegador.
+  ImportarArc();
 
   // Cierra la bienvenida y abre el navegador.
   Terminar();

@@ -1,0 +1,435 @@
+#include "rumba/importar_arc/lector_arc.h"
+
+#include <algorithm>
+#include <cmath>
+#include <map>
+#include <utility>
+
+#include "base/files/file_enumerator.h"
+#include "base/files/file_util.h"
+#include "base/json/json_reader.h"
+#include "base/path_service.h"
+#include "base/strings/string_number_conversions.h"
+#include "base/strings/utf_string_conversion_utils.h"
+#include "base/values.h"
+#include "sql/database.h"
+#include "sql/statement.h"
+#include "build/build_config.h"
+
+#if BUILDFLAG(IS_WIN)
+#include "base/base_paths_win.h"
+#elif BUILDFLAG(IS_MAC)
+#include "base/base_paths_mac.h"
+#endif
+
+namespace rumba::arc {
+
+Elemento::Elemento() = default;
+Elemento::Elemento(const Elemento&) = default;
+Elemento::Elemento(Elemento&&) = default;
+Elemento& Elemento::operator=(const Elemento&) = default;
+Elemento& Elemento::operator=(Elemento&&) = default;
+Elemento::~Elemento() = default;
+
+Espacio::Espacio() = default;
+Espacio::Espacio(const Espacio&) = default;
+Espacio::Espacio(Espacio&&) = default;
+Espacio& Espacio::operator=(const Espacio&) = default;
+Espacio& Espacio::operator=(Espacio&&) = default;
+Espacio::~Espacio() = default;
+
+Datos::Datos() = default;
+Datos::Datos(const Datos&) = default;
+Datos::Datos(Datos&&) = default;
+Datos& Datos::operator=(const Datos&) = default;
+Datos& Datos::operator=(Datos&&) = default;
+Datos::~Datos() = default;
+
+namespace {
+
+constexpr char kArchivoBarra[] = "StorableSidebar.json";
+constexpr char kArchivoVentanas[] = "StorableWindows.json";
+constexpr char kEspacioPorDefecto[] = "thebrowser.company.defaultPersonalSpaceID";
+// Arc no debería anidar tanto; es solo una protección contra ciclos.
+constexpr int kProfundidadMaxima = 32;
+
+int Contar(const std::vector<Elemento>& elementos) {
+  int n = 0;
+  for (const Elemento& e : elementos) {
+    n += e.tipo == Elemento::Tipo::kPestana ? 1 : Contar(e.hijos);
+  }
+  return n;
+}
+
+// Swift guarda los diccionarios como listas que alternan clave y valor.
+std::vector<std::pair<const base::Value*, const base::Value*>> Pares(
+    const base::ListValue* lista) {
+  std::vector<std::pair<const base::Value*, const base::Value*>> pares;
+  if (!lista) {
+    return pares;
+  }
+  for (size_t i = 0; i + 1 < lista->size(); i += 2) {
+    pares.emplace_back(&(*lista)[i], &(*lista)[i + 1]);
+  }
+  return pares;
+}
+
+// Un perfil de Arc es {"default": true} o la descripción de otro perfil.
+bool EsPerfilPorDefecto(const base::Value* perfil) {
+  if (!perfil) {
+    return true;  // Versiones antiguas de Arc no lo guardan.
+  }
+  const base::DictValue* dict = perfil->GetIfDict();
+  return dict && dict->contains("default");
+}
+
+class Interprete {
+ public:
+  explicit Interprete(const base::DictValue& contenedor) {
+    for (auto [clave, valor] : Pares(contenedor.FindList("items"))) {
+      if (clave->is_string() && valor->is_dict()) {
+        elementos_[clave->GetString()] = &valor->GetDict();
+      }
+    }
+  }
+
+  // Hijos del elemento `id`, convertidos.
+  std::vector<Elemento> Hijos(const std::string& id, int profundidad = 0) {
+    std::vector<Elemento> hijos;
+    auto it = elementos_.find(id);
+    if (it == elementos_.end() || profundidad > kProfundidadMaxima) {
+      return hijos;
+    }
+    const base::ListValue* ids = it->second->FindList("childrenIds");
+    if (!ids) {
+      return hijos;
+    }
+    for (const base::Value& hijo : *ids) {
+      if (hijo.is_string()) {
+        Convertir(hijo.GetString(), profundidad + 1, hijos);
+      }
+    }
+    return hijos;
+  }
+
+ private:
+  void Convertir(const std::string& id,
+                 int profundidad,
+                 std::vector<Elemento>& destino) {
+    auto it = elementos_.find(id);
+    if (it == elementos_.end()) {
+      return;
+    }
+    const base::DictValue& elemento = *it->second;
+    const base::DictValue* datos = elemento.FindDict("data");
+    if (!datos) {
+      return;
+    }
+    const std::string* titulo = elemento.FindString("title");
+
+    if (const base::DictValue* pestana = datos->FindDict("tab")) {
+      const std::string* url = pestana->FindString("savedURL");
+      if (!url) {
+        return;
+      }
+      GURL gurl(*url);
+      // Solo webs y archivos locales: nada de páginas internas de Arc.
+      if (!gurl.is_valid() ||
+          !(gurl.SchemeIsHTTPOrHTTPS() || gurl.SchemeIsFile())) {
+        return;
+      }
+      Elemento e;
+      e.tipo = Elemento::Tipo::kPestana;
+      e.url = std::move(gurl);
+      if (titulo && !titulo->empty()) {
+        e.titulo = *titulo;
+      } else if (const std::string* guardado =
+                     pestana->FindString("savedTitle")) {
+        e.titulo = *guardado;
+      }
+      destino.push_back(std::move(e));
+      return;
+    }
+
+    const bool carpeta = datos->contains("list");
+    const bool dividida = datos->contains("splitView");
+    if (!carpeta && !dividida) {
+      // Otros tipos de Arc (notas, dibujos…) no tienen equivalente.
+      return;
+    }
+    Elemento e;
+    e.tipo = carpeta ? Elemento::Tipo::kCarpeta : Elemento::Tipo::kDividida;
+    if (titulo) {
+      e.titulo = *titulo;
+    }
+    e.hijos = Hijos(id, profundidad);
+    if (!e.hijos.empty()) {
+      destino.push_back(std::move(e));
+    }
+  }
+
+  std::map<std::string, const base::DictValue*> elementos_;
+};
+
+std::string Emoji(const base::DictValue& info) {
+  const base::DictValue* icono = info.FindDict("iconType");
+  if (!icono) {
+    return std::string();
+  }
+  if (const std::string* emoji = icono->FindString("emoji_v2")) {
+    return *emoji;
+  }
+  if (std::optional<int> punto = icono->FindInt("emoji")) {
+    std::string emoji;
+    base::WriteUnicodeCharacter(*punto, &emoji);
+    return emoji;
+  }
+  return std::string();
+}
+
+std::optional<SkColor> Color(const base::DictValue& info) {
+  const base::DictValue* tono = info.FindDictByDottedPath(
+      "windowTheme.primaryColorPalette.midTone");
+  if (!tono) {
+    return std::nullopt;
+  }
+  auto canal = [&](std::string_view nombre) -> std::optional<U8CPU> {
+    std::optional<double> v = tono->FindDouble(nombre);
+    if (!v) {
+      return std::nullopt;
+    }
+    return static_cast<U8CPU>(std::lround(std::clamp(*v, 0.0, 1.0) * 255));
+  };
+  auto r = canal("red"), g = canal("green"), b = canal("blue");
+  if (!r || !g || !b) {
+    return std::nullopt;
+  }
+  return SkColorSetRGB(*r, *g, *b);
+}
+
+std::string EspacioActivo(std::string_view ventanas) {
+  std::optional<base::DictValue> raiz =
+      base::JSONReader::ReadDict(ventanas, base::JSON_PARSE_RFC);
+  if (!raiz) {
+    return std::string();
+  }
+  const base::ListValue* lista = raiz->FindList("windows");
+  if (!lista) {
+    return std::string();
+  }
+  for (const base::Value& ventana : *lista) {
+    if (const base::DictValue* dict = ventana.GetIfDict()) {
+      if (const std::string* id = dict->FindString("focusedSpaceID")) {
+        return *id;
+      }
+    }
+  }
+  return std::string();
+}
+
+}  // namespace
+
+int Datos::ContarFavoritos() const {
+  return Contar(favoritos);
+}
+
+int Datos::ContarPestanas() const {
+  int n = 0;
+  for (const Espacio& espacio : espacios) {
+    n += Contar(espacio.fijadas) + Contar(espacio.abiertas);
+  }
+  return n;
+}
+
+base::FilePath BuscarCarpeta() {
+#if BUILDFLAG(IS_WIN)
+  // Arc para Windows es una aplicación empaquetada (MSIX): sus datos van a
+  // %LOCALAPPDATA%\Packages\TheBrowserCompany.Arc_<editor>\LocalCache\Local.
+  base::FilePath local;
+  if (!base::PathService::Get(base::DIR_LOCAL_APP_DATA, &local)) {
+    return base::FilePath();
+  }
+  base::FileEnumerator paquetes(local.AppendASCII("Packages"),
+                                /*recursive=*/false,
+                                base::FileEnumerator::DIRECTORIES,
+                                FILE_PATH_LITERAL("TheBrowserCompany.Arc_*"));
+  for (base::FilePath paquete = paquetes.Next(); !paquete.empty();
+       paquete = paquetes.Next()) {
+    base::FilePath carpeta = paquete.AppendASCII("LocalCache")
+                                 .AppendASCII("Local")
+                                 .AppendASCII("Arc");
+    if (base::PathExists(carpeta.AppendASCII(kArchivoBarra))) {
+      return carpeta;
+    }
+  }
+#elif BUILDFLAG(IS_MAC)
+  base::FilePath soporte;
+  if (base::PathService::Get(base::DIR_APP_DATA, &soporte)) {
+    base::FilePath carpeta = soporte.AppendASCII("Arc");
+    if (base::PathExists(carpeta.AppendASCII(kArchivoBarra))) {
+      return carpeta;
+    }
+  }
+#endif
+  return base::FilePath();
+}
+
+std::optional<Datos> Interpretar(std::string_view barra_lateral,
+                                 std::string_view ventanas) {
+  std::optional<base::DictValue> raiz =
+      base::JSONReader::ReadDict(barra_lateral, base::JSON_PARSE_RFC);
+  if (!raiz) {
+    return std::nullopt;
+  }
+  const base::ListValue* contenedores =
+      raiz->FindListByDottedPath("sidebar.containers");
+  if (!contenedores) {
+    return std::nullopt;
+  }
+  // El contenedor con los espacios (en Arc 1.136, el segundo).
+  const base::DictValue* contenedor = nullptr;
+  for (const base::Value& c : *contenedores) {
+    if (c.is_dict() && c.GetDict().FindList("spaces")) {
+      contenedor = &c.GetDict();
+      break;
+    }
+  }
+  if (!contenedor) {
+    return std::nullopt;
+  }
+
+  Interprete interprete(*contenedor);
+  Datos datos;
+
+  for (auto [clave, valor] : Pares(contenedor->FindList("topAppsContainerIDs"))) {
+    if (!valor->is_string()) {
+      continue;
+    }
+    if (!EsPerfilPorDefecto(clave)) {
+      if (!interprete.Hijos(valor->GetString()).empty()) {
+        datos.otros_perfiles = true;
+      }
+      continue;
+    }
+    std::vector<Elemento> favoritos = interprete.Hijos(valor->GetString());
+    for (Elemento& f : favoritos) {
+      datos.favoritos.push_back(std::move(f));
+    }
+  }
+
+  for (auto [clave, valor] : Pares(contenedor->FindList("spaces"))) {
+    if (!valor->is_dict()) {
+      continue;
+    }
+    const base::DictValue& dict = valor->GetDict();
+    if (!EsPerfilPorDefecto(dict.Find("profile"))) {
+      datos.otros_perfiles = true;
+      continue;
+    }
+    Espacio espacio;
+    if (const std::string* id = dict.FindString("id")) {
+      espacio.id = *id;
+    }
+    if (const std::string* titulo = dict.FindString("title")) {
+      espacio.titulo = *titulo;
+    }
+    if (espacio.titulo.empty()) {
+      espacio.titulo =
+          espacio.id == kEspacioPorDefecto
+              ? "Personal"
+              : "Espacio " + base::NumberToString(datos.espacios.size() + 1);
+    }
+    if (const base::DictValue* info = dict.FindDict("customInfo")) {
+      espacio.emoji = Emoji(*info);
+      espacio.color = Color(*info);
+    }
+    for (auto [tipo, id] : Pares(dict.FindList("containerIDs"))) {
+      if (!tipo->is_string() || !id->is_string()) {
+        continue;
+      }
+      if (tipo->GetString() == "pinned") {
+        espacio.fijadas = interprete.Hijos(id->GetString());
+      } else if (tipo->GetString() == "unpinned") {
+        espacio.abiertas = interprete.Hijos(id->GetString());
+      }
+    }
+    datos.espacios.push_back(std::move(espacio));
+  }
+
+  if (datos.espacios.empty()) {
+    return std::nullopt;
+  }
+  datos.espacio_activo = EspacioActivo(ventanas);
+  return datos;
+}
+
+std::optional<Datos> Leer(const base::FilePath& carpeta) {
+  std::string ventanas;
+  base::ReadFileToString(carpeta.AppendASCII(kArchivoVentanas), &ventanas);
+
+  std::string barra;
+  if (base::ReadFileToString(carpeta.AppendASCII(kArchivoBarra), &barra)) {
+    if (std::optional<Datos> datos = Interpretar(barra, ventanas)) {
+      return datos;
+    }
+  }
+  // Copias con fecha (StorableSidebar.2026-12-13-09-02-20-283.json): el
+  // nombre ordena por fecha, así que se prueban de la más nueva a la más
+  // antigua.
+  std::vector<base::FilePath> copias;
+  base::FileEnumerator lista(carpeta, /*recursive=*/false,
+                             base::FileEnumerator::FILES,
+                             FILE_PATH_LITERAL("StorableSidebar.*.json"));
+  for (base::FilePath copia = lista.Next(); !copia.empty();
+       copia = lista.Next()) {
+    copias.push_back(copia);
+  }
+  std::sort(copias.rbegin(), copias.rend());
+  for (const base::FilePath& copia : copias) {
+    if (base::ReadFileToString(copia, &barra)) {
+      if (std::optional<Datos> datos = Interpretar(barra, ventanas)) {
+        return datos;
+      }
+    }
+  }
+  return std::nullopt;
+}
+
+std::vector<Pagina> LeerHistorial(const base::FilePath& carpeta, int maximo) {
+  std::vector<Pagina> paginas;
+  const base::FilePath original = carpeta.AppendASCII("User Data")
+                                      .AppendASCII("Default")
+                                      .AppendASCII("History");
+  // Se lee una copia: Arc puede tener el archivo abierto y bloqueado.
+  base::FilePath copia;
+  if (!base::PathExists(original) || !base::CreateTemporaryFile(&copia)) {
+    return paginas;
+  }
+  if (base::CopyFile(original, copia)) {
+    // Es el mismo formato que usa el importador de Firefox; la etiqueta solo
+    // sirve para las métricas, que Rumba no envía.
+    sql::Database db(sql::Database::Tag("FirefoxImporter"));
+    if (db.Open(copia)) {
+      sql::Statement consulta(db.GetUniqueStatement(
+          "SELECT url, title, visit_count, typed_count, last_visit_time "
+          "FROM urls WHERE hidden = 0 ORDER BY last_visit_time DESC LIMIT ?"));
+      consulta.BindInt(0, maximo);
+      while (consulta.Step()) {
+        Pagina pagina;
+        pagina.url = GURL(consulta.ColumnString(0));
+        if (!pagina.url.is_valid() || !pagina.url.SchemeIsHTTPOrHTTPS()) {
+          continue;
+        }
+        pagina.titulo = consulta.ColumnString16(1);
+        pagina.visitas = consulta.ColumnInt(2);
+        pagina.tecleada = consulta.ColumnInt(3);
+        pagina.ultima_visita = consulta.ColumnTime(4);
+        paginas.push_back(std::move(pagina));
+      }
+    }
+  }
+  base::DeleteFile(copia);
+  return paginas;
+}
+
+}  // namespace rumba::arc

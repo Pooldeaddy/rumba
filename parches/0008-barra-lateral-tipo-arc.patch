@@ -312,10 +312,10 @@ index 02afcf24ad..1e139cc5aa 100644
  BASE_FEATURE_PARAM(bool, kTabGroupsFocusFreezing, &kTabGroupsFocusing, true);
  
 diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
-index c5d86ed076..a1dc14bfa6 100644
+index c5d86ed076..fa711aa050 100644
 --- a/chrome/browser/ui/views/frame/BUILD.gn
 +++ b/chrome/browser/ui/views/frame/BUILD.gn
-@@ -756,9 +756,19 @@ source_set("browser_view_header") {
+@@ -756,9 +756,20 @@ source_set("browser_view_header") {
  }
  
  source_set("browser_view") {
@@ -332,11 +332,12 @@ index c5d86ed076..a1dc14bfa6 100644
    deps = [
 +    "//chrome/browser/autocomplete",  # Rumba
 +    "//rumba/barra_lateral",  # Rumba
++    "//rumba/importar_arc:aviso",  # Rumba
 +    "//third_party/metrics_proto",  # Rumba
      ":app_menu_button",
      ":browser_frame_view",
      ":browser_native_widget",
-@@ -1242,6 +1252,7 @@ source_set("themed_background_impl") {
+@@ -1242,6 +1253,7 @@ source_set("themed_background_impl") {
    deps = [
      ":top_container_view",
      "//base",
@@ -344,7 +345,7 @@ index c5d86ed076..a1dc14bfa6 100644
      "//chrome/app/theme:theme_resources",
      "//chrome/browser/themes",
      "//chrome/browser/ui/color:color_headers",
-@@ -3122,6 +3133,7 @@ source_set("browser_view_tabbed_layout_impl") {
+@@ -3122,6 +3134,7 @@ source_set("browser_view_tabbed_layout_impl") {
      "//base",
      "//build:buildflag_header_h",
      "//chrome/browser/ui:layout_constants",
@@ -827,28 +828,39 @@ index 66a4e8ee69..bf61d8874a 100644
           GetFocusTransitionRole() != FocusTransitionRole::kNone;
  }
 diff --git a/chrome/browser/ui/views/tabs/vertical/BUILD.gn b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
-index f641b90561..8397ef05c8 100644
+index f641b90561..68266a7503 100644
 --- a/chrome/browser/ui/views/tabs/vertical/BUILD.gn
 +++ b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
-@@ -36,6 +36,9 @@ source_set("vertical") {
+@@ -36,6 +36,12 @@ source_set("vertical") {
  
  source_set("impl") {
    sources = [
 +    # Rumba: espacios, en el lateral.
 +    "//rumba/espacios/selector_espacios.cc",
 +    "//rumba/espacios/selector_espacios.h",
++    # Rumba: importar desde Arc, lo llama el selector de espacios.
++    "//rumba/importar_arc/importar_arc.cc",
++    "//rumba/importar_arc/importar_arc.h",
      "top_container_button.cc",
      "vertical_tab_strip_bottom_container.cc",
      "vertical_tab_strip_expand_on_hover_lock.cc",
-@@ -45,6 +48,7 @@ source_set("impl") {
+@@ -45,6 +51,15 @@ source_set("impl") {
    ]
  
    deps = [
 +    "//chrome/browser:browser_process",  # Rumba
++    "//chrome/browser/bookmarks",  # Rumba
++    "//chrome/browser/history",  # Rumba
++    "//chrome/browser/ui:browser_tabrestore",  # Rumba
++    "//components/bookmarks/browser",  # Rumba
++    "//components/history/core/browser",  # Rumba
++    "//components/sessions",  # Rumba
++    "//rumba/importar_arc:aviso",  # Rumba
++    "//rumba/importar_arc:lector",  # Rumba
      "//chrome/browser:primitives",
      "//chrome/browser/glic",
      "//chrome/browser/glic/browser_ui:glow",
-@@ -78,6 +82,8 @@ source_set("impl") {
+@@ -78,6 +93,8 @@ source_set("impl") {
      "//components/contextual_tasks/public:feature_list",
      "//components/performance_manager",
      "//components/tab_groups",

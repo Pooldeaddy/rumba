@@ -1,6 +1,13 @@
-# Importar desde Arc (diseño)
+# Importar desde Arc
 
-Estado: **diseño**, nada programado todavía. Objetivo: quien venga de Arc abre Rumba y encuentra sus espacios, favoritos, pestañas fijadas e historial donde los tenía, sin exportar nada a mano.
+Estado: **hecho en Windows**; Mac por comprobar. Quien venga de Arc abre Rumba y encuentra sus espacios, favoritos, pestañas e historial donde los tenía, sin exportar nada a mano.
+
+## Cómo se usa
+
+- **Bienvenida.** Si Rumba encuentra Arc en el equipo, después del saludo aparece «¿Vienes de Arc?» con un resumen: cuántos espacios, favoritos y pestañas hay. «Traer mis espacios» los importa en cuanto se abre la ventana; «Ahora no» sigue sin importar.
+- **Barra de comandos** (Ctrl+T): «Importar desde Arc», para hacerlo más tarde o repetirlo. Repetirlo no duplica nada: los espacios con el mismo nombre se completan, y no se repiten pestañas ni marcadores que ya estén.
+
+Rumba arranca de serie con «Continuar donde lo dejaste», como Arc. Si no, los espacios, importados o no, se perderían al cerrar.
 
 Arc deja de funcionar el 22 de diciembre de 2026, pero sus archivos se quedan en el equipo: Rumba los lee directamente, también después de esa fecha.
 
@@ -15,7 +22,7 @@ Arc deja de funcionar el 22 de diciembre de 2026, pero sus archivos se quedan en
 
 Arc guarda una copia con fecha de cada archivo (`StorableSidebar.2026-12-13-….json`); se usa el que no lleva fecha. Si Arc está abierto, el JSON puede estar a medio escribir: se avisa de que hay que cerrar Arc, o se lee la copia con fecha más reciente.
 
-Comprobado en Windows con Arc 1.136. Lo de Mac sale de la estructura conocida de Arc y está **por comprobar en un Mac**.
+Comprobado en Windows con Arc 1.136, con espacios de prueba: nombre, color, emoji y carpetas anidadas. Lo de Mac sale de la estructura conocida de Arc y está **por comprobar en un Mac**.
 
 ## Formato de `StorableSidebar.json`
 
@@ -25,8 +32,8 @@ Lo escribe Swift, así que los diccionarios son **listas que alternan clave y va
   - `spaces`: lista clave/valor de espacios. Cada uno lleva:
     - `id` y `title` (el espacio por defecto no trae título: se le llama «Personal»);
     - `profile`: `{"default": true}` o el perfil de Chromium al que pertenece;
-    - `customInfo.iconType`: el icono o emoji del espacio (por ejemplo `{"icon": "planet"}`);
-    - `customInfo.windowTheme`: los colores del espacio, cuando tiene un tema propio (**formato por comprobar**: esta instalación no tiene ninguno);
+    - `customInfo.iconType`: el icono del espacio, `{"icon": "planet"}`, o su emoji, `{"emoji": 128513, "emoji_v2": "😁"}`;
+    - `customInfo.windowTheme`: los colores del espacio, cuando tiene un tema propio. El color representativo es `primaryColorPalette.midTone` (`red`, `green`, `blue` y `alpha` entre 0 y 1). El fondo va en `background` (un color con grano o un degradado) y `semanticColorPalette` es la paleta de la interfaz en claro y oscuro;
     - `containerIDs`: lista clave/valor con el contenedor `pinned` (pestañas fijadas del espacio) y el `unpinned` (pestañas de «hoy», que Arc archiva a las 12 horas).
   - `items`: lista clave/valor de elementos. Cada uno lleva `id`, `title`, `parentID`, `childrenIds` (en orden) y `data` con uno de estos tipos:
     - `tab`: `savedURL`, `savedTitle` y `timeLastActiveAt`. Las fechas son segundos desde el 1-1-2001 (época de Apple).
@@ -41,31 +48,51 @@ Lo escribe Swift, así que los diccionarios son **listas que alternan clave y va
 | Arc | Rumba |
 | --- | --- |
 | Favoritos (arriba, en cuadrícula) | Pestañas fijadas de Rumba, en el mismo orden. Ya se ven en cuadrícula. |
-| Espacio | Espacio de Rumba (grupo de pestañas), con su nombre. Al color de Arc se le asigna el más parecido de los 9 colores de grupo de Chromium. |
+| Espacio | Espacio de Rumba (grupo de pestañas), con su nombre y su emoji delante («😁 Espacio 3»). Al color de Arc (`midTone`) se le asigna el más parecido de los 9 colores de grupo de Chromium; sin tema propio, el siguiente libre. |
 | Pestañas fijadas del espacio | Pestañas del espacio, al principio y en orden. |
-| Carpetas | Rumba no tiene carpetas en el lateral. Su contenido se abre como pestañas del espacio, en orden, y además se guarda en Marcadores → «Arc» → espacio → carpeta, para no perder la estructura. |
-| Vista dividida | Vista dividida de Chromium (`AddToNewSplit`, ya en Chromium 160). |
-| Pestañas de «hoy» | Se ofrecen aparte («traer también las pestañas abiertas»), desmarcado por defecto: Arc las iba a archivar igualmente. |
+| Carpetas | Rumba no tiene carpetas en el lateral. Su contenido se abre como pestañas del espacio, en orden, y además se guarda en Marcadores → «Otros marcadores» → «Arc» → espacio → carpeta, para no perder la estructura. Las carpetas vacías se descartan. |
+| Vista dividida | Por ahora, sus pestañas una detrás de otra. Pendiente: vista dividida de Chromium (`AddToNewSplit`, ya en Chromium 160). |
+| Pestañas de «hoy» | Pestañas del espacio, después de las fijadas. |
 | Espacio activo (`StorableWindows.json`) | Espacio activo al terminar. |
-| Historial (`User Data/<perfil>/History`, SQLite de Chromium) | Historial de Rumba, con `HistoryService::AddPagesWithDetails` y origen «importado». |
-| Contraseñas | No se leen directamente. Se guía a exportarlas desde Arc a CSV y se importan con el gestor de contraseñas de Rumba, que ya lo admite. Así Rumba nunca toca el cifrado de otro programa. |
-| Extensiones | Se lista lo que había en Arc y se ofrece instalarlo desde la Chrome Web Store, una a una. |
-| Perfiles de Arc con espacios propios | Primera versión: solo el perfil por defecto, y se avisa si había más. Después, un perfil de Rumba por cada uno. |
+| Historial (`User Data/Default/History`, SQLite de Chromium) | Historial de Rumba, hasta 50 000 páginas http y https, con `HistoryService::AddPagesWithDetails`. Chromium no tiene un origen «importado» genérico; se usa el de Safari. |
+| Contraseñas | No se leen. La bienvenida explica cómo exportarlas desde Arc a CSV e importarlas en Configuración → Contraseñas. Así Rumba nunca toca el cifrado de otro programa. |
+| Extensiones | Pendiente: listar las de Arc y ofrecer instalarlas desde la Chrome Web Store. |
+| Perfiles de Arc con espacios propios | Solo el perfil por defecto, y la bienvenida avisa si había más. Pendiente: un perfil de Rumba por cada uno. |
 
-Las pestañas importadas se crean **sin cargar**: solo se cargan al abrirlas. Importar 200 pestañas no gasta memoria; los espacios no activos además se congelan (ver [espacios.md](espacios.md)).
+Solo se traen direcciones http, https y file; las internas de Arc (`arc://`, notas y dibujos) no tienen equivalente.
 
-## Dónde va
+Las pestañas importadas se crean **sin cargar**: solo se cargan al abrirlas. Los espacios no activos además se congelan (ver [espacios.md](espacios.md)).
 
-- `core/importar_arc/`:
-  - **Lector**: encuentra la carpeta de Arc y convierte `StorableSidebar.json` en una estructura propia (espacios → elementos). Sin dependencias de interfaz, así que se puede probar con archivos de ejemplo.
-  - **Importador**: crea grupos, pestañas, vistas divididas, marcadores e historial en la ventana actual.
-- **Bienvenida**: si encuentra datos de Arc, ofrece «¿Vienes de Arc? Trae tus espacios», con un resumen (cuántos espacios, favoritos y pestañas) antes de importar.
-- **Configuración y barra de comandos**: «Importar desde Arc», para hacerlo más tarde o repetirlo.
-- **Pruebas**: archivos de ejemplo anonimizados en `core/importar_arc/pruebas/`, nunca los datos reales de nadie.
+## Dónde está
 
-## Pendiente de comprobar
+| Qué | Dónde |
+| --- | --- |
+| Lector: busca la carpeta de Arc y convierte sus archivos en espacios → elementos; lee el historial de una copia | `core/importar_arc/lector_arc.{h,cc}` |
+| Pruebas del lector, con un ejemplo inventado (nunca datos reales) | `core/importar_arc/lector_arc_unittest.cc` (`rumba_importar_arc_unittests`) |
+| Importador: favoritos, espacios, pestañas, marcadores e historial en una ventana | `core/importar_arc/importar_arc.{h,cc}` |
+| Aviso entre quien pide importar (bienvenida, barra de comandos) y la ventana que lo hace | `core/importar_arc/aviso.{h,cc}` |
+| Pantalla «¿Vienes de Arc?» | `core/bienvenida/` (`ImportarArc()` y `ResumenArc` en `bienvenida.mojom`) |
+| Acción «Importar desde Arc» | `core/barra_comandos/barra_comandos.cc` |
+| «Continuar donde lo dejaste» de serie | `core/preferencias/preferencias.cc` |
+| Compilación del importador junto al selector de espacios | `parches/0008-barra-lateral-tipo-arc.patch` |
 
-- [ ] Formato de los colores (`windowTheme`) y del título de un espacio creado por el usuario.
-- [ ] Espacios de otros perfiles de Arc.
-- [ ] Carpetas dentro de carpetas, y favoritos con carpeta.
+La bienvenida no tiene ventana de navegador, así que no importa ella: deja la petición en `aviso` y el selector de espacios de la primera ventana que se abre la recoge e importa. La barra de comandos usa el mismo camino.
+
+Para probar las pruebas del lector:
+
+```powershell
+& .\scripts\windows\compilar-chromium.ps1 -Objetivo rumba_importar_arc_unittests
+```
+
+```powershell
+& .\chromium\src\out\Default\rumba_importar_arc_unittests.exe
+```
+
+## Pendiente
+
+- [ ] Vistas divididas como vista dividida de Chromium.
+- [ ] Extensiones de Arc.
+- [ ] Espacios de otros perfiles de Arc, cada uno en un perfil de Rumba.
+- [ ] Favoritos con carpeta (no comprobado).
 - [ ] Las mismas rutas y el mismo formato en Mac.
+- [ ] «Importar desde Arc» también en Configuración.

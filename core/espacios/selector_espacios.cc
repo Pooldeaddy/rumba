@@ -23,6 +23,8 @@
 #include "components/tabs/public/tab_group.h"
 #include "components/vector_icons/vector_icons.h"
 #include "rumba/barra_lateral/barra_lateral.h"
+#include "rumba/importar_arc/aviso.h"
+#include "rumba/importar_arc/importar_arc.h"
 #include "ui/accessibility/ax_enums.mojom.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
 #include "ui/color/color_id.h"
@@ -202,6 +204,8 @@ SelectorEspacios::SelectorEspacios(BrowserWindowInterface* browser)
     return;
   }
   modelo_->AddObserver(this);
+  aviso_arc_ = importar_arc::AlPedir(base::BindRepeating(
+      &SelectorEspacios::Programar, weak_factory_.GetWeakPtr()));
   Programar();
 }
 
@@ -264,6 +268,12 @@ void SelectorEspacios::Asegurar() {
     return;
   }
   TabGroupModel* const grupos = modelo_->group_model();
+
+  // Importar desde Arc, si lo han pedido para este perfil (la bienvenida o
+  // la barra de comandos). Lo hace la primera ventana que se entera.
+  if (importar_arc::Tomar(browser_->GetProfile())) {
+    importar_arc::Importar(browser_);
+  }
 
   // Espacios recién creados a los que les han quitado el nombre.
   for (const auto& [grupo, datos] : pendientes_) {

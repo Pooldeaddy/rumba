@@ -1,0 +1,37 @@
+# Importar desde Arc. Ver docs/importar-arc.md.
+
+import("//testing/test.gni")
+
+# Lee los datos de Arc. Sin dependencias de la interfaz.
+source_set("lector") {
+  sources = [
+    "lector_arc.cc",
+    "lector_arc.h",
+  ]
+  public_deps = [
+    "//base",
+    "//skia",
+    "//url",
+  ]
+  deps = [ "//sql" ]
+}
+
+# Aviso entre la bienvenida (que pide importar) y la ventana del navegador
+# (que importa).
+source_set("aviso") {
+  sources = [
+    "aviso.cc",
+    "aviso.h",
+  ]
+  deps = [ "//base" ]
+}
+
+# autoninja -C out\Default rumba_importar_arc_unittests
+test("rumba_importar_arc_unittests") {
+  sources = [ "lector_arc_unittest.cc" ]
+  deps = [
+    ":lector",
+    "//base/test:run_all_unittests",
+    "//testing/gtest",
+  ]
+}
