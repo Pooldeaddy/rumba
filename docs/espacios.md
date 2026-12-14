@@ -21,7 +21,6 @@ Cada espacio es un grupo de pestañas de Chromium, y el espacio actual es el gru
 
 - solo se ven en el lateral las pestañas del grupo enfocado;
 - las pestañas nuevas entran en el grupo enfocado;
-- la ventana se tiñe con el color del grupo;
 - las pestañas de los otros espacios se congelan, así que **no gastan CPU** y Chromium puede descartarlas antes si falta memoria;
 - el espacio actual se guarda con la sesión.
 
@@ -31,6 +30,8 @@ Rumba añade el selector de abajo (`core/espacios/selector_espacios.cc`), que ad
 - crea «Personal» si no hay ningún espacio;
 - vuelve a poner el nombre y el color de un espacio recién creado durante 5 s, porque el servicio de grupos guardados de Chromium los pisa justo después de crearlo;
 - oculta el botón «Quitar enfoque» de la cabecera, porque en Rumba siempre hay un espacio activo.
+
+Chromium tiñe además toda la ventana con el color del grupo enfocado, por encima del color elegido en Personalizar > Aspecto. Rumba lo quita (`UpdateFocusModeTheme` en `browser_tab_strip_controller.cc` y `tab_strip_collection_controller.cc`, parche 0008): el color del espacio solo tiñe el degradado del lateral, y el resto de la ventana sigue el color que elijas.
 
 | Qué | Dónde |
 | --- | --- |

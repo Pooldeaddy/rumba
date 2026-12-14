@@ -1,0 +1,15 @@
+// Rumba: generado por core/herramientas/generar_iconos.py a partir de core/marca/logo.svg.
+
+CANVAS_DIMENSIONS, 16,
+PATH_COLOR_ALPHA, 0x80,
+MOVE_TO, 1.38f, 8.80f,
+CUBIC_TO, 3.60f, 6.67f, 5.73f, 6.67f, 8.00f, 8.80f,
+CUBIC_TO, 10.27f, 10.93f, 12.40f, 10.93f, 14.62f, 8.80f,
+ARC_TO, 6.67f, 6.67f, 0, 1, 0, 1.38f, 8.80f,
+CLOSE,
+NEW_PATH,
+MOVE_TO, 1.38f, 8.80f,
+CUBIC_TO, 3.60f, 6.67f, 5.73f, 6.67f, 8.00f, 8.80f,
+CUBIC_TO, 10.27f, 10.93f, 12.40f, 10.93f, 14.62f, 8.80f,
+ARC_TO, 6.67f, 6.67f, 0, 0, 1, 1.38f, 8.80f,
+CLOSE,

@@ -11,6 +11,7 @@ Assets.car que usa el .app solo se puede compilar en un Mac: scripts/mac/generar
 Uso:  python3 generar_iconos.py <raíz del proyecto> [ruta a msedge.exe o chrome.exe]
 """
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -30,6 +31,9 @@ ICONOS = [
     'chrome/app/theme/default_100_percent/chromium/product_logo_32.png',
     'chrome/app/theme/default_200_percent/chromium/product_logo_16.png',
     'chrome/app/theme/default_200_percent/chromium/product_logo_32.png',
+    # Icono de la pestaña nueva
+    'chrome/app/theme/default_100_percent/common/favicon_ntp.png',
+    'chrome/app/theme/default_200_percent/common/favicon_ntp.png',
     # Windows: icono del ejecutable, de la lista de aplicaciones y mosaicos del menú Inicio
     'chrome/app/theme/chromium/win/chromium.ico',
     'chrome/app/theme/chromium/win/app_list.ico',
@@ -52,6 +56,48 @@ ICONOS_MAC = [
     'chrome/app/theme/chromium/mac/Assets.xcassets/Icon.iconset/icon_256x256@2x.png',
 ]
 ICNS = 'chrome/app/theme/chromium/mac/app.icns'
+
+# Iconos vectoriales del producto (formato .icon de Chromium): la barra de direcciones en las
+# páginas internas, avisos, menús y diálogos. (ruta, lienzo, margen, en color)
+# Los de un solo color se tiñen con el color del tema: la parte de arriba de la ola va más clara.
+VECTORIALES = [
+    ('components/vector_icons/chromium/product.icon', 24, 2, False),
+    ('components/vector_icons/chromium/product_refresh.icon', 24, 0, True),
+    ('components/omnibox/browser/vector_icons/chrome_product.icon', 24, 2, False),
+    ('components/omnibox/browser/vector_icons/product_chrome_refresh_old.icon', 15, 1.25, False),
+    ('components/omnibox/browser/vector_icons/product_old.icon', 32, 2, False),
+    ('chrome/app/vector_icons/chrome_product.icon', 16, 1.33, False),
+]
+
+
+# Logotipo de las páginas internas (Configuración, Extensiones…) en modo oscuro; en modo claro
+# usan product_logo, que ya es el de Rumba.
+SVG_LOGOS = ['ui/webui/resources/images/chrome_logo_dark.svg']
+
+
+def icono_vectorial(lienzo, margen, color):
+    """La ola de logo.svg (círculo de radio 50 partido por la curva) en el formato .icon."""
+    e = (lienzo - 2 * margen) / 100
+
+    def p(x, y):
+        return f'{margen + x * e:.2f}f, {margen + y * e:.2f}f'
+
+    radio = f'{50 * e:.2f}f'
+    # La curva corta el círculo en (0.36, 56) y (99.64, 56); «S 83 72» es «C 67 72 83 72».
+    ola = [f'MOVE_TO, {p(0.36, 56)},',
+           f'CUBIC_TO, {p(17, 40)}, {p(33, 40)}, {p(50, 56)},',
+           f'CUBIC_TO, {p(67, 72)}, {p(83, 72)}, {p(99.64, 56)},']
+    arriba = ola + [f'ARC_TO, {radio}, {radio}, 0, 1, 0, {p(0.36, 56)},', 'CLOSE,']
+    abajo = ola + [f'ARC_TO, {radio}, {radio}, 0, 0, 1, {p(0.36, 56)},', 'CLOSE,']
+    lineas = ['// Rumba: generado por core/herramientas/generar_iconos.py a partir de core/marca/logo.svg.',
+              '', f'CANVAS_DIMENSIONS, {lienzo},']
+    if color:
+        lineas += ['PATH_COLOR_ARGB, 0xFF, 0xFF, 0x6B, 0x57,'] + arriba
+        lineas += ['NEW_PATH,', 'PATH_COLOR_ARGB, 0xFF, 0x6E, 0x56, 0xF7,'] + abajo
+    else:
+        lineas += ['PATH_COLOR_ALPHA, 0x80,'] + arriba + ['NEW_PATH,'] + abajo
+    return '\n'.join(lineas) + '\n'
+
 # Tipos de imagen del .icns, todos en PNG: (tipo, lado en píxeles).
 TIPOS_ICNS = [(b'icp4', 16), (b'ic11', 32), (b'icp5', 32), (b'ic12', 64), (b'ic07', 128),
               (b'ic13', 256), (b'ic08', 256), (b'ic14', 512), (b'ic09', 512), (b'ic10', 1024)]
@@ -206,6 +252,15 @@ def main():
         lados = sorted({lado for _, lado in TIPOS_ICNS})
         escribir(destino, ICNS, hacer_icns({lado: png(lado, svg_mac) for lado in lados}))
         print(f'  >>  {ICNS} ({", ".join(str(l) for l in lados)} px)')
+        with open(svg, encoding='utf-8') as f:
+            logo = f.read()
+        for rel in SVG_LOGOS:
+            escribir(destino, rel, re.sub(r'width="\d+" height="\d+"', 'width="24" height="24"', logo,
+                                          count=1).encode('utf-8'))
+            print(f'  >>  {rel} (svg)')
+        for rel, lienzo, margen, color in VECTORIALES:
+            escribir(destino, rel, icono_vectorial(lienzo, margen, color).encode('utf-8'))
+            print(f'  >>  {rel} (vectorial{", en color" if color else ""})')
         escribir(destino, ICON_COMPOSER + '/icon.json', ICON_JSON.encode('utf-8'))
         escribir(destino, ICON_COMPOSER + '/Assets/ola.svg', OLA_SVG.encode('utf-8'))
         print(f'  >>  {ICON_COMPOSER} (icon.json y Assets/ola.svg)')

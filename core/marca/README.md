@@ -29,3 +29,15 @@ Desde macOS 26 el sistema encaja los iconos en un cuadrado redondeado. En Mac la
 - macOS 26: `generar_iconos.py` escribe `AppIcon.icon` (formato de Icon Composer) con el fondo coral y la ola violeta como capa; el sistema pone la forma, las luces y las variantes oscura y tintada.
 
 El archivo que usa el `.app`, `Assets.car`, se compila en un Mac: ver [docs/compilar-chromium-mac.md](../../docs/compilar-chromium-mac.md).
+
+## Dentro de la interfaz
+
+Además del icono de la aplicación, `generar_iconos.py` cambia por la ola los logos de Chromium que se ven dentro del navegador:
+
+- el icono de la pestaña nueva (`favicon_ntp.png`);
+- los iconos vectoriales del producto (`.icon`): el de la barra de direcciones en las páginas internas, los menús y los diálogos. En un color, la parte de arriba va al 50 %;
+- `chrome_logo_dark.svg` de las páginas internas.
+
+Los SVG de la vista previa de Personalizar y los iconos `chrome-product` de las páginas internas (Configuración y demás) van en el parche 0014.
+
+En los textos, `core/herramientas/marca.py` cambia «Chromium» y también «Chrome» cuando es el nombre del navegador («IA en Chrome» → «IA en Rumba»). Respeta los nombres que no son el navegador: Chrome Web Store, Google Chrome, Chrome Enterprise, ChromeOS, las aplicaciones de Chrome y las direcciones `chrome://`.

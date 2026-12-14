@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cambia el nombre del producto (Chromium -> Rumba) en los textos de la interfaz y en sus traducciones.
+"""Cambia el nombre del producto (Chromium y Chrome -> Rumba) en los textos de la interfaz y en sus traducciones.
 
 En Chromium, cada traducción (.xtb) se identifica por una huella del texto original en inglés (.grd).
 Si solo se cambiara el .grd, las huellas dejarían de coincidir y toda la interfaz saldría en inglés.
@@ -43,6 +43,14 @@ FIJOS = {
     'IDS_ABOUT_VERSION_COPYRIGHT': 'Copyright <ph name="YEAR">{0,date,y}<ex>2016</ex></ph> ' + EDITOR + '.',
     'IDS_FRIENDLY_COMPANY_NAME': EDITOR,
 }
+# «Chrome» como nombre del navegador, que aparece en muchos textos aunque la compilación no lleve
+# marca («IA en Chrome», «Personalizar Chrome», «Chrome bloqueará…»). Se respetan los nombres que
+# no son el navegador: Chrome Web Store, Google Chrome, Chrome Enterprise, ChromeOS, las aplicaciones
+# de Chrome, Chrome Remote Desktop, el programa de certificados raíz y la gestión en la nube.
+PATRON_CHROME = re.compile(
+    r'(?<![\w./-])(?<!Google )(?<!Google\xa0)Chrome(?![\w-])'
+    r'(?!\s+(?:Web\s+Store|Enterprise|OS\b|Apps?\b|apps?\b|Remote\s+Desktop|Root|Browser\s+Cloud|for\s+Testing))')
+
 FIJOS_XTB = {
     'IDS_ABOUT_VERSION_COMPANY_NAME': EDITOR,
     'IDS_ABOUT_VERSION_COPYRIGHT': 'Copyright <ph name="YEAR" /> ' + EDITOR + '.',
@@ -52,8 +60,12 @@ FIJOS_XTB = {
 def cambiar(texto):
     # Lo que va dentro de <ph>…</ph> son marcadores y ejemplos para los traductores: no se ven y se dejan.
     partes = re.split(r'(<ph\b.*?</ph>)', texto, flags=re.S)
+
+    def marca(p):
+        return PATRON_CHROME.sub(NOMBRE, PATRON.sub(NOMBRE, p))
+
     # re.split deja los <ph>…</ph> en las posiciones impares.
-    return ''.join(p if i % 2 else PATRON.sub(NOMBRE, p) for i, p in enumerate(partes))
+    return ''.join(p if i % 2 else marca(p) for i, p in enumerate(partes))
 
 
 def huellas(src, grd):

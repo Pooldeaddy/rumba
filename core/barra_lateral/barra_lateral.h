@@ -14,6 +14,7 @@ class Vector2d;
 }  // namespace gfx
 
 namespace views {
+class LayoutManagerBase;
 class View;
 }
 
@@ -46,19 +47,21 @@ extern const ui::ClassProperty<bool>* const kBarraEnLateral;
 // true salvo que se arranque con --rumba-barra-clasica.
 bool BarraLateralActiva();
 
-// Tamaño de la barra de herramientas en el lateral, en dos filas: los botones
-// arriba y la barra de direcciones debajo, a todo el ancho.
-gfx::Size TamanoEnDosFilas(int ancho,
-                           const views::View* direcciones,
-                           const views::View* boton);
-
-// Coloca los hijos de `barra` en dos filas. Arriba, `inicio` desde la
-// izquierda y `final` desde la derecha, mientras quepan; abajo, `direcciones`.
-// El resto de hijos se queda sin tamaño. Los punteros nulos se saltan.
-void ColocarEnDosFilas(views::View* barra,
-                       views::View* direcciones,
-                       const std::vector<views::View*>& inicio,
-                       const std::vector<views::View*>& final);
+// La barra de herramientas en el lateral: arriba los botones, en tantas filas
+// como haga falta para que no se oculte ninguno; debajo, la barra de
+// direcciones a todo el ancho. Los botones que van antes de `direcciones` en
+// la barra, a la izquierda; los de después, a la derecha (así salen todos los
+// que el usuario tenga configurados: adelante, página principal, extensiones,
+// acciones fijadas...). `gestor`, el reparto de la barra, dice qué botones
+// están ocultos a propósito; si es nulo, cuentan los visibles.
+gfx::Size TamanoEnFilas(const views::View* barra,
+                        int ancho,
+                        const views::View* direcciones,
+                        const views::LayoutManagerBase* gestor);
+// Coloca los hijos de `barra` así. Los que se quedan fuera, sin tamaño.
+void ColocarEnFilas(views::View* barra,
+                    views::View* direcciones,
+                    const views::LayoutManagerBase* gestor);
 
 // Barra lateral oculta del todo (Ctrl+Mayús+S), en la BrowserView. La barra
 // de herramientas vuelve arriba y la web ocupa todo el ancho.

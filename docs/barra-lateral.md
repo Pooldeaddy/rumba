@@ -7,7 +7,7 @@ Se construye sobre la barra lateral de pestañas nativa de Chromium 160. Es nati
 ## Qué hay ya (parche 0008)
 
 - **Pestañas en el lateral de serie.** Preferencia `vertical_tabs.enabled` en `core/preferencias/`. Se puede volver a las pestañas de arriba en Configuración > Aspecto > Posición de las pestañas.
-- **Botones y barra de direcciones en el lateral.** Atrás, adelante y recargar arriba a la izquierda; el menú, las extensiones y los botones fijados arriba a la derecha (los que no caben se ocultan); la barra de direcciones debajo, a todo el ancho. Ya no hay fila de herramientas encima de la web.
+- **Botones y barra de direcciones en el lateral.** Atrás, adelante y recargar arriba a la izquierda; el menú, las extensiones y los botones fijados arriba a la derecha; si no caben en una fila, siguen en otra, así que salen todos los que tengas configurados (página principal, vista dividida…), igual que con el lateral plegado. La barra de direcciones va debajo, a todo el ancho. Ya no hay fila de herramientas encima de la web.
 - **La web en un recuadro.** Separada 8 px de los bordes, con las esquinas redondeadas (10 px). El fondo alrededor es del mismo color que el lateral.
 - **Fondo degradado.** El lateral y el marco llevan el color del tema teñido de coral arriba a la izquierda y de violeta abajo a la derecha, los colores de Rumba. En tema claro quedan tonos pastel, como en el prototipo; en oscuro, solo un toque de color. Con la ventana inactiva, el tinte baja a la mitad. Si instalas un tema con imagen, se ve la imagen del tema.
 - **Favoritos en cuadrícula.** Las pestañas fijadas van en una cuadrícula de 4 columnas, con casillas más altas (44 px) y 8 px de separación. Con el lateral plegado vuelven a una por fila.
@@ -22,16 +22,15 @@ Para ver la ventana de Chromium tal cual, arranca con `--rumba-barra-clasica`.
 
 | Qué | Dónde |
 | --- | --- |
-| Medidas, colocación en dos filas y degradado | `core/barra_lateral/` |
+| Medidas, colocación de los botones en filas y degradado | `core/barra_lateral/` |
 | Pintar el degradado en el marco | `chrome/browser/ui/views/frame/themed_background.cc` (parche 0008) |
 | Cuadrícula de favoritos | `chrome/browser/ui/views/tabs/common/pinned_tab_container_view_vertical_layout.cc` y alto de casilla en `chrome/browser/ui/layout_constants.cc` (parche 0008) |
 | Colocación de la ventTambién: [barra de comandos](barra-comandos.md) (Ctrl+T), [vista previa de enlaces](vista-previa.md) y [escudos](escudos.md).
 
 ## Pendiente, según el prototipo
 
-1. Puntos de los espacios pegados al borde de abajo del lateral (ahora van justo debajo de las pestañas).
-2. Vista dividida desde el lateral.
-3. Sugerencias del historial y de las pestañas en la barra de comandos.
+1. Vista dividida desde el lateral.
+2. Sugerencias del historial y de las pestañas en la barra de comandos.
 
 rl+T / Ctrl+L) centrada sobre la web.
 3. «Limpiar»: archivar las pestañas de hoy.
