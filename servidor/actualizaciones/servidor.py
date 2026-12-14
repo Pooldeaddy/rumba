@@ -37,6 +37,9 @@ PROTOCOLO = "4.0"
 PREFIJO_JSON = ")]}'\n"
 TAMANO_MAXIMO_PETICION = 512 * 1024
 CUP_CLAVE = re.compile(r"^ML-DSA-44-(\d+):[A-Za-z0-9_\-]{1,64}$")
+# Rumba (browser_appid en chrome/updater/branding.gni), para /descargar.
+APP_RUMBA = "{7f77bd1d-90b5-4d44-a3b8-c3b989d72d3c}"
+INSTALADOR = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
 
 
 def version(texto: str) -> tuple[int, ...] | None:
@@ -239,8 +242,23 @@ class Manejador(BaseHTTPRequestHandler):
         self.wfile.write(cuerpo)
 
     def do_GET(self):
-        if urlsplit(self.path).path == "/salud":
+        ruta = urlsplit(self.path).path
+        if ruta == "/salud":
             self._enviar(200, b'{"ok":true}')
+        elif ruta == "/descargar/windows":
+            # Para el botón de la web: el instalador de la última estable.
+            configuracion = self.server.configuracion
+            app = next((v for k, v in configuracion["publicaciones"].datos()
+                        .get("apps", {}).items()
+                        if k.lower() == APP_RUMBA), {})
+            paquete = (app.get("canales", {}).get("estable", {})
+                       .get("win-x64", {}))
+            instalador = paquete.get("instalador", "")
+            if not INSTALADOR.match(instalador):
+                self._enviar(404)
+                return
+            destino = configuracion["descargas"].rstrip("/") + "/" + instalador
+            self._enviar(302, b"", {"Location": destino})
         else:
             self._enviar(404)
 

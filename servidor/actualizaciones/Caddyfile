@@ -25,11 +25,35 @@ DOMINIO {
 		reverse_proxy 127.0.0.1:8080
 	}
 
+	handle /descargar/* {
+		reverse_proxy 127.0.0.1:8080
+	}
+
 	handle /salud {
 		reverse_proxy 127.0.0.1:8080
 	}
 
 	handle {
 		respond 404
+	}
+}
+
+# La web de Rumba (carpeta web/ del proyecto, copiada a /srv/rumba/web). Cambia
+# WEB por su dominio; puede ser el mismo servidor. El botón de descarga va a
+# /descargar/windows, que responde servidor.py con el instalador de la última
+# versión estable. Ver docs/web.md.
+WEB {
+	log {
+		output discard
+	}
+
+	handle /descargar/* {
+		reverse_proxy 127.0.0.1:8080
+	}
+
+	handle {
+		root * /srv/rumba/web
+		file_server
+		header Cache-Control "public, max-age=3600"
 	}
 }

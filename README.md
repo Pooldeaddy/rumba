@@ -13,6 +13,10 @@ Navegador de escritorio para Windows y macOS que continúa el legado de Arc: bar
 | `scripts/mac/` | Lo mismo para Mac, más el icono y el `.dmg` | Sí |
 | `docs/` | Guías | Sí |
 | `diseno/` | Prototipo de interfaz | Sí |
+| `servidor/` | Servidor de actualizaciones y de listas de los escudos (Python), y su configuración de Caddy | Sí |
+| `publicaciones/` | Registro de versiones publicadas (`publicaciones.json`); los paquetes y las listas se generan aquí y no se versionan | Sí |
+| `web/` | Web de presentación (estática) | Sí |
+| `claves/` | Claves privadas de firma de las actualizaciones | **No, nunca** |
 | `chromium/` | Código de Chromium (se descarga) | No |
 | `depot_tools/` | Herramientas de Google (se descargan) | No |
 

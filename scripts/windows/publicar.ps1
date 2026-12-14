@@ -177,6 +177,8 @@ $paqueteRumba['ejecutar'] = 'mini_installer.exe'
 $paqueteRumba['argumentos'] = '--do-not-launch-chrome'
 $paqueteRumba['argumentos_sistema'] = '--do-not-launch-chrome --system-level'
 $paqueteRumba['publicada'] = (Get-Date).ToString('yyyy-MM-dd')
+# Para la web: /descargar/windows lleva al instalador de la última estable (servidor.py).
+$paqueteRumba['instalador'] = Split-Path $instalador -Leaf
 Poner $appRumba 'Rumba' $paqueteRumba
 
 $paqueteActualizador = $crxActualizador
