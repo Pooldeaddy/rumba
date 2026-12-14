@@ -49,7 +49,10 @@ Medidas con `--log-net-log` durante un minuto con un perfil nuevo. Antes de esto
 
 ## Pendiente
 
-- Bloqueador de anuncios y rastreadores (adblock-rust) y escudos por sitio.
-- Safe Browsing sin depender de Google.
-- Servidor propio para el actualizador de componentes.
-- Textos de Configuración que aún hablan de servicios de Google.
+- Servidor propio para el actualizador de componentes (Widevine y certificados siguen viniendo de Google).
+- Algunos textos de Configuración hablan de servicios de Google: se dejan donde el servicio es de verdad de Google (Traductor de Google, subtítulos traducidos, «Servicios de Google»), para que se sepa adónde van los datos.
+
+## Hecho
+
+- Escudos (anuncios, rastreadores, huecos de anuncios y webs peligrosas) sin Google ni extensiones: ver `escudos.md`. Sustituyen a Safe Browsing con listas públicas que van con Rumba y se actualizan desde su servidor.
+- Configuración: «Tú y Google» se llama «Tú y Rumba» y no sale la página «IA» (funciones de Google que mandan datos a Google y no van sin sus claves; `settings_ui.cc`, parche 0019).

@@ -1,0 +1,29 @@
+diff --git a/chrome/browser/ui/webui/settings/settings_ui.cc b/chrome/browser/ui/webui/settings/settings_ui.cc
+index 114ac1d7df..26cff854ef 100644
+--- a/chrome/browser/ui/webui/settings/settings_ui.cc
++++ b/chrome/browser/ui/webui/settings/settings_ui.cc
+@@ -762,9 +762,10 @@ SettingsUI::SettingsUI(content::WebUI* web_ui)
+   // Within the AI subpage are separate sections for Glic, for GEIC, and for all
+   // other AI features. The visibility of these is separately controlled, but
+   // we want to show the subpage if any of them are enabled.
+-  html_source->AddBoolean("showAiPage", !ai_settings_section.empty() ||
+-                                            show_ai_features_section ||
+-                                            enable_ai_mode_search);
++  // Rumba: sin la página «IA en Rumba». Sus funciones son de Google (Gemini,
++  // Modo IA de la Búsqueda), mandan datos a Google y no van sin sus claves.
++  html_source->AddBoolean("showAiPage", false);
++  (void)enable_ai_mode_search;
+   html_source->AddBoolean("showAiPageAiFeatureSection",
+                           show_ai_features_section);
+ 
+@@ -1035,9 +1036,7 @@ void SettingsUI::UpdateAiSettingsSection() {
+   base::DictValue update;
+   update.Set("aiSettingsSection", ai_settings_section);
+   update.Set("glicDisallowedByAdmin", enablement.DisallowedByAdmin());
+-  if (!ai_settings_section.empty()) {
+-    update.Set("showAiPage", true);
+-  }
++  // Rumba: la página «IA» sigue oculta (ver AddBoolean("showAiPage")).
+ 
+   content::WebUIDataSource::Update(
+       web_ui()->GetWebContents()->GetBrowserContext(),

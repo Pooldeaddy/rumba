@@ -11,7 +11,7 @@ Rumba bloquea anuncios y rastreadores en todas las webs, sin extensiones, con Ea
   - solo en contorno: no actúan en esta página (páginas internas de Rumba, archivos locales…).
 - **Contador**: con los escudos activos, el escudo lleva abajo a la derecha cuántas peticiones y marcos ha bloqueado en la página que se ve (hasta «99+»). El número exacto sale al pasar el ratón. Vuelve a cero al cambiar de página. Si el botón no cabe y va al menú «»», el contador no se ve.
 - **Huecos**: lo que deja un anuncio bloqueado (el recuadro vacío) se oculta con las reglas de ocultar elementos de EasyList. Con los escudos quitados en una web, tampoco se ocultan.
-- Las webs sin escudos se ven y se cambian en `rumba://settings/content/ads` («Anuncios»). Los textos hablan de los escudos de Rumba, en español e inglés (los demás idiomas, en inglés de momento).
+- Las webs sin escudos se ven y se cambian en `rumba://settings/content/ads` («Escudos (anuncios y rastreadores)», en Configuración de contenido adicional). Los textos hablan de los escudos de Rumba, en español e inglés (los demás idiomas, en inglés de momento).
 - Cuando una web tenía algo bloqueado, la barra de direcciones lo indica con el icono de anuncios bloqueados; su aviso permite quitar los escudos en esa web.
 - **Webs peligrosas**: antes de abrir una web que aparece en listas públicas de malware o de suplantación (*phishing*), Rumba enseña un aviso con «Volver a un sitio seguro» y «Entrar de todos modos». Si se entra, esa web (y sus subdominios) ya no avisa hasta cerrar Rumba. No usa la Navegación segura de Google: no se manda nada a nadie, la lista va con Rumba. Esto funciona aunque se quiten los escudos en la web.
 

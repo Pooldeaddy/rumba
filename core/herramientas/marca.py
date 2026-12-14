@@ -56,11 +56,25 @@ FIJOS_XTB = {
     'IDS_ABOUT_VERSION_COPYRIGHT': 'Copyright <ph name="YEAR" /> ' + EDITOR + '.',
 }
 
-# Textos de los escudos. Chromium usa el filtro de anuncios solo en las webs con «anuncios intrusivos o
-# engañosos»; en Rumba son los escudos y actúan en todas. Van en inglés (el .grd) y en español; los
-# demás idiomas se quedan con el inglés hasta que se traduzcan.
-ESCUDOS = {
+# Textos propios de Rumba que se sustituyen enteros. Van en inglés (el .grd) y en español; los demás
+# idiomas se quedan con el inglés hasta que se traduzcan.
+TEXTOS = {
+    # Ajustes: la sección de perfil (nombre, foto, importar) se llamaba «Tú y Google».
+    'IDS_SETTINGS_PEOPLE': (
+        'You and Rumba',
+        'Tú y Rumba'),
+    # Escudos. Chromium usa el filtro de anuncios solo en las webs con «anuncios intrusivos o
+    # engañosos»; en Rumba son los escudos y actúan en todas.
     # Ajustes > Privacidad > Ajustes de sitios > Anuncios.
+    'IDS_SITE_SETTINGS_TYPE_ADS': (
+        'Shields (ads and trackers)',
+        'Escudos (anuncios y rastreadores)'),
+    'IDS_SITE_SETTINGS_TYPE_ADS_MID_SENTENCE': (
+        'shields',
+        'escudos'),
+    'IDS_SETTINGS_TAG_SITE_SETTINGS_ADS': (
+        'adblock, ads, trackers, shields, banners, popups, spam, block',
+        'adblock, anuncios, rastreadores, escudos, publicidad, bloquear'),
     'IDS_SETTINGS_SITE_SETTINGS_ADS_DESCRIPTION': (
         "Rumba's shields block ads and trackers on every site. If a site doesn't work properly, you can turn them off just for that site.",
         'Los escudos de Rumba bloquean anuncios y rastreadores en todas las webs. Si una web no funciona bien, puedes quitarlos solo en ella.'),
@@ -95,13 +109,13 @@ ESCUDOS = {
         'Turn off shields on this site',
         'Quitar los escudos en esta web'),
 }
-FIJOS.update({n: en for n, (en, es) in ESCUDOS.items()})
+FIJOS.update({n: en for n, (en, es) in TEXTOS.items()})
 
 
 def fijo_xtb(nombre, idioma):
     """Texto fijo de un mensaje en un idioma, o None si se traduce con cambiar()."""
-    if nombre in ESCUDOS:
-        en, es = ESCUDOS[nombre]
+    if nombre in TEXTOS:
+        en, es = TEXTOS[nombre]
         return es if idioma.split('-')[0] == 'es' else en
     return FIJOS_XTB.get(nombre)
 

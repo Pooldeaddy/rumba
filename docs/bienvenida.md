@@ -54,6 +54,5 @@ Chromium solo incluye los logotipos de los buscadores en las compilaciones ofici
 
 ## Pendiente
 
-- Que «Usar Rumba» funcione de verdad: Windows solo ofrece navegadores instalados, y Rumba aún no tiene instalador.
-- Importar desde otros navegadores (Chrome, Edge, Firefox), además de Arc.
+- Probar «Usar Rumba» con Rumba instalado (Windows solo ofrece navegadores instalados).
 - Traducciones a más idiomas, cuando Rumba tenga su sistema de traducciones.
