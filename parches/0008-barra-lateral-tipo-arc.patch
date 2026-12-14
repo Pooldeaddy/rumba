@@ -16,7 +16,7 @@ index c0914fd561..22be39537c 100644
  #define IDC_TOGGLE_MULTISELECT          34064
  #define IDC_OPEN_TAB_STRIP_CONTEXT_MENU 34065
 diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/chrome_content_browser_client.cc
-index 3e90c02af7..858498d925 100644
+index 3e90c02af7..dad5fe0dff 100644
 --- a/chrome/browser/chrome_content_browser_client.cc
 +++ b/chrome/browser/chrome_content_browser_client.cc
 @@ -2696,6 +2696,33 @@ bool ChromeContentBrowserClient::ShouldEmbeddedFramesTryToReuseExistingProcess(
@@ -81,6 +81,35 @@ index 3e90c02af7..858498d925 100644
    const auto old_in_forced_colors = web_prefs->in_forced_colors;
    const auto old_is_forced_colors_disabled =
        web_prefs->is_forced_colors_disabled;
+@@ -7866,6 +7903,14 @@ bool ChromeContentBrowserClient::HandleWebUI(
+     content::BrowserContext* browser_context) {
+   CHECK(browser_context, base::NotFatalUntil::M163);
+ 
++  // Rumba: rumba://… es otro nombre de chrome://… (rumba://settings,
++  // rumba://history…). Las páginas siguen siendo chrome:// por dentro; la barra
++  // de direcciones las muestra como rumba:// (location_bar_model_impl.cc).
++  if (url->SchemeIs("rumba")) {
++    *url = GURL(base::StrCat(
++        {content::kChromeUIScheme, url->spec().substr(strlen("rumba"))}));
++  }
++
+   // Rewrite chrome://omnibox to chrome://omnibox-internals, keeping the path,
+   // query, and fragment. This must happen before the internal debug pages check
+   // below. HandleWebUIReverse() makes the new URL the displayed one.
+@@ -8016,6 +8061,13 @@ bool ChromeContentBrowserClient::ShowPaymentHandlerWindow(
+ bool ChromeContentBrowserClient::HandleWebUIReverse(
+     GURL* url,
+     content::BrowserContext* browser_context) {
++  // Rumba: tras abrir rumba://…, la entrada pasa a ser la chrome://… real, que
++  // la barra de direcciones vuelve a mostrar como rumba://.
++  if (url->SchemeIs(content::kChromeUIScheme) &&
++      url->host() != chrome::kChromeUIInternalDebugPagesDisabledHost) {
++    return true;
++  }
++
+ #if BUILDFLAG(CHROME_ROOT_STORE_CERT_MANAGEMENT_UI)
+   // No need to actually reverse-rewrite the URL, but return true to update the
+   // displayed URL when rewriting chrome://settings/certificates to
 diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
 index 3dacee3a72..7acd4e3b76 100644
 --- a/chrome/browser/ui/BUILD.gn

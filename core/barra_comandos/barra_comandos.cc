@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -21,6 +22,10 @@
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/navigator/browser_navigator.h"
 #include "chrome/browser/ui/navigator/browser_navigator_params.h"
+#include "chrome/browser/ui/tabs/split_tab_metrics.h"
+#include "chrome/browser/ui/tabs/tab_strip_model.h"
+#include "components/split_tabs/split_tab_id.h"
+#include "components/split_tabs/split_tab_visual_data.h"
 #include "components/omnibox/browser/autocomplete_classifier.h"
 #include "components/omnibox/browser/autocomplete_controller.h"
 #include "components/omnibox/browser/autocomplete_controller_config.h"
@@ -63,12 +68,15 @@ bool EnEspanol() {
 struct Accion {
   const char16_t* es;
   const char16_t* en;
-  int comando;  // Uno de kOcultarBarra o kImportarArc, o un IDC_.
+  int comando;  // Una de las acciones de Rumba de abajo, o un IDC_.
 };
 
 // Acciones de Rumba que no son comandos de Chromium.
 constexpr int kOcultarBarra = 0;
 constexpr int kImportarArc = -1;
+constexpr int kDividirConSiguiente = -2;
+constexpr int kSepararVista = -3;
+constexpr int kIntercambiarVista = -4;
 
 constexpr Accion kAcciones[] = {
     {u"Modo oscuro para esta web", u"Dark mode for this website",
@@ -78,6 +86,13 @@ constexpr Accion kAcciones[] = {
     {u"Ocultar o mostrar la barra lateral", u"Hide or show the sidebar",
      kOcultarBarra},
     {u"Reabrir la pestaña cerrada", u"Reopen closed tab", IDC_RESTORE_TAB},
+    {u"Vista dividida con una pestaña nueva", u"Split view with a new tab",
+     IDC_NEW_SPLIT_TAB},
+    {u"Vista dividida con la pestaña siguiente",
+     u"Split view with the next tab", kDividirConSiguiente},
+    {u"Separar la vista dividida", u"Separate split view", kSepararVista},
+    {u"Intercambiar los lados de la vista dividida", u"Swap split view sides",
+     kIntercambiarVista},
     {u"Nueva ventana", u"New window", IDC_NEW_WINDOW},
     {u"Nueva ventana de incógnito", u"New incognito window",
      IDC_NEW_INCOGNITO_WINDOW},
@@ -335,9 +350,47 @@ class BarraComandos : public views::View,
     } else if (comando == kImportarArc) {
       // Lo atiende el selector de espacios de la ventana.
       importar_arc::Pedir(browser->GetProfile());
+    } else if (comando == kDividirConSiguiente || comando == kSepararVista ||
+               comando == kIntercambiarVista) {
+      VistaDividida(browser->GetTabStripModel(), comando);
     } else {
       chrome::ExecuteCommand(browser, comando);
     }
+  }
+
+  // Acciones de vista dividida sobre la pestaña activa.
+  static void VistaDividida(TabStripModel* modelo, int comando) {
+    const int activa = modelo->active_index();
+    if (activa == TabStripModel::kNoTab) {
+      return;
+    }
+    const std::optional<split_tabs::SplitTabId> vista =
+        modelo->GetSplitForTab(activa);
+    if (comando == kSepararVista) {
+      if (vista) {
+        modelo->RemoveSplit(*vista);
+      }
+      return;
+    }
+    if (comando == kIntercambiarVista) {
+      if (vista) {
+        modelo->ReverseTabsInSplit(*vista);
+      }
+      return;
+    }
+    // Con la siguiente pestaña del mismo espacio, si no está ya en otra vista.
+    const int siguiente = activa + 1;
+    if (vista || siguiente >= modelo->count() ||
+        modelo->GetSplitForTab(siguiente) ||
+        modelo->GetTabGroupForTab(siguiente) !=
+            modelo->GetTabGroupForTab(activa) ||
+        modelo->IsTabPinned(siguiente) != modelo->IsTabPinned(activa)) {
+      return;
+    }
+    modelo->AddToNewSplit(
+        {siguiente},
+        split_tabs::SplitTabVisualData(split_tabs::SplitTabLayout::kSideBySide),
+        split_tabs::SplitTabCreatedSource::kTabContextMenu);
   }
 
   // Abre lo escrito en una pestaña nueva del espacio actual: una dirección o

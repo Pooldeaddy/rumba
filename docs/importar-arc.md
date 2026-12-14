@@ -51,7 +51,7 @@ Lo escribe Swift, así que los diccionarios son **listas que alternan clave y va
 | Espacio | Espacio de Rumba (grupo de pestañas), con su nombre y su emoji delante («😁 Espacio 3»). Al color de Arc (`midTone`) se le asigna el más parecido de los 9 colores de grupo de Chromium; sin tema propio, el siguiente libre. |
 | Pestañas fijadas del espacio | Pestañas del espacio, al principio y en orden. |
 | Carpetas | Rumba no tiene carpetas en el lateral. Su contenido se abre como pestañas del espacio, en orden, y además se guarda en Marcadores → «Otros marcadores» → «Arc» → espacio → carpeta, para no perder la estructura. Las carpetas vacías se descartan. |
-| Vista dividida | Por ahora, sus pestañas una detrás de otra. Pendiente: vista dividida de Chromium (`AddToNewSplit`, ya en Chromium 160). |
+| Vista dividida | Vista dividida de Rumba con sus dos primeras pestañas. Chromium solo junta dos; si Arc tenía tres o cuatro, las demás quedan detrás, sueltas. |
 | Pestañas de «hoy» | Pestañas del espacio, después de las fijadas. |
 | Espacio activo (`StorableWindows.json`) | Espacio activo al terminar. |
 | Historial (`User Data/Default/History`, SQLite de Chromium) | Historial de Rumba, hasta 50 000 páginas http y https, con `HistoryService::AddPagesWithDetails`. Chromium no tiene un origen «importado» genérico; se usa el de Safari. |
@@ -90,7 +90,6 @@ Para probar las pruebas del lector:
 
 ## Pendiente
 
-- [ ] Vistas divididas como vista dividida de Chromium.
 - [ ] Extensiones de Arc.
 - [ ] Espacios de otros perfiles de Arc, cada uno en un perfil de Rumba.
 - [ ] Favoritos con carpeta (no comprobado).

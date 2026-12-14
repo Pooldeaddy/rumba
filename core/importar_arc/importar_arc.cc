@@ -20,6 +20,7 @@
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser_tabrestore.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+#include "chrome/browser/ui/tabs/split_tab_metrics.h"
 #include "chrome/browser/ui/tabs/tab_enums.h"
 #include "chrome/browser/ui/tabs/tab_group_model.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
@@ -33,10 +34,12 @@
 #include "components/keyed_service/core/service_access_type.h"
 #include "components/sessions/core/serialized_navigation_entry.h"
 #include "components/sessions/core/serialized_user_agent_override.h"
+#include "components/split_tabs/split_tab_visual_data.h"
 #include "components/tab_groups/tab_group_color.h"
 #include "components/tab_groups/tab_group_id.h"
 #include "components/tab_groups/tab_group_visual_data.h"
 #include "components/tabs/public/tab_group.h"
+#include "components/tabs/public/tab_interface.h"
 #include "content/public/browser/web_contents.h"
 #include "rumba/importar_arc/lector_arc.h"
 #include "ui/base/page_transition_types.h"
@@ -84,6 +87,30 @@ void Aplanar(const std::vector<Elemento>& elementos,
       destino.push_back(&e);
     } else {
       Aplanar(e.hijos, destino);
+    }
+  }
+}
+
+// Una pestaña de un espacio y, si estaba en una vista dividida, su número.
+struct EnEspacio {
+  raw_ptr<const Elemento> pestana;
+  int vista = -1;
+};
+
+// Como Aplanar, pero recordando qué pestañas iban juntas en una vista
+// dividida.
+void AplanarConVistas(const std::vector<Elemento>& elementos,
+                      std::vector<EnEspacio>& destino,
+                      int& siguiente_vista,
+                      int vista = -1) {
+  for (const Elemento& e : elementos) {
+    if (e.tipo == Elemento::Tipo::kPestana) {
+      destino.push_back({&e, vista});
+    } else if (e.tipo == Elemento::Tipo::kDividida && vista < 0) {
+      const int nueva = siguiente_vista++;
+      AplanarConVistas(e.hijos, destino, siguiente_vista, nueva);
+    } else {
+      AplanarConVistas(e.hijos, destino, siguiente_vista, vista);
     }
   }
 }
@@ -143,7 +170,7 @@ TabGroupColorId ColorLibre(const std::set<TabGroupColorId>& usados) {
 }
 
 // Añade una pestaña sin cargar, con una sola entrada de historial.
-void AnadirPestana(BrowserWindowInterface* ventana,
+content::WebContents* AnadirPestana(BrowserWindowInterface* ventana,
                    const GURL& url,
                    const std::string& titulo,
                    int indice,
@@ -157,13 +184,13 @@ void AnadirPestana(BrowserWindowInterface* ventana,
   entrada.set_transition_type(ui::PAGE_TRANSITION_AUTO_BOOKMARK);
   entrada.set_timestamp(base::Time::Now());
   std::vector<sessions::SerializedNavigationEntry> entradas = {entrada};
-  chrome::AddRestoredTab(ventana, entradas, indice, /*selected_navigation=*/0,
-                         /*extension_app_id=*/std::string(), grupo,
-                         /*select=*/false, fijar, base::TimeTicks(),
-                         base::Time(), /*storage_namespace=*/nullptr,
-                         sessions::SerializedUserAgentOverride(),
-                         /*extra_data=*/{}, /*from_session_restore=*/false,
-                         /*is_active_browser=*/std::nullopt);
+  return chrome::AddRestoredTab(
+      ventana, entradas, indice, /*selected_navigation=*/0,
+      /*extension_app_id=*/std::string(), grupo,
+      /*select=*/false, fijar, base::TimeTicks(), base::Time(),
+      /*storage_namespace=*/nullptr, sessions::SerializedUserAgentOverride(),
+      /*extra_data=*/{}, /*from_session_restore=*/false,
+      /*is_active_browser=*/std::nullopt);
 }
 
 // El servicio de grupos guardados de Chromium devuelve a veces a un grupo
@@ -417,9 +444,12 @@ void Aplicar(base::WeakPtr<BrowserWindowInterface> ventana, Lectura lectura) {
         espacio.emoji.empty() ? espacio.titulo
                               : espacio.emoji + " " + espacio.titulo);
 
-    std::vector<const Elemento*> pestanas;
-    Aplanar(espacio.fijadas, pestanas);
-    Aplanar(espacio.abiertas, pestanas);
+    std::vector<EnEspacio> pestanas;
+    int vistas_leidas = 0;
+    AplanarConVistas(espacio.fijadas, pestanas, vistas_leidas);
+    AplanarConVistas(espacio.abiertas, pestanas, vistas_leidas);
+    // Pestañas de cada vista dividida, para unirlas al final.
+    std::map<int, std::vector<tabs::TabHandle>> vistas;
 
     // Un espacio con el mismo nombre (el «Personal» del primer arranque) se
     // completa en vez de repetirse.
@@ -442,8 +472,8 @@ void Aplicar(base::WeakPtr<BrowserWindowInterface> ventana, Lectura lectura) {
         ya.insert(modelo->GetWebContentsAt(static_cast<int>(i))->GetVisibleURL());
       }
     }
-    for (const Elemento* p : pestanas) {
-      if (!ya.insert(p->url).second) {
+    for (const EnEspacio& p : pestanas) {
+      if (!ya.insert(p.pestana->url).second) {
         continue;
       }
       int indice = modelo->count();
@@ -451,8 +481,27 @@ void Aplicar(base::WeakPtr<BrowserWindowInterface> ventana, Lectura lectura) {
         indice = static_cast<int>(
             grupos->GetTabGroup(grupo)->ListTabs().end());
       }
-      AnadirPestana(ventana.get(), p->url, p->titulo, indice, grupo,
-                    /*fijar=*/false);
+      content::WebContents* contenido =
+          AnadirPestana(ventana.get(), p.pestana->url, p.pestana->titulo,
+                        indice, grupo, /*fijar=*/false);
+      const int en = contenido ? modelo->GetIndexOfWebContents(contenido)
+                               : TabStripModel::kNoTab;
+      if (p.vista >= 0 && en != TabStripModel::kNoTab) {
+        vistas[p.vista].push_back(modelo->GetTabAtIndex(en)->GetHandle());
+      }
+    }
+    // Las vistas divididas de Arc pasan a ser vistas divididas de Rumba.
+    // Chromium junta dos pestañas en cada una; si Arc tenía más, las demás
+    // quedan detrás, sueltas.
+    for (auto& [numero, juntas] : vistas) {
+      if (juntas.size() < 2) {
+        continue;
+      }
+      juntas.resize(2);
+      modelo->AddToNewSplit(
+          juntas,
+          split_tabs::SplitTabVisualData(split_tabs::SplitTabLayout::kSideBySide),
+          split_tabs::SplitTabCreatedSource::kTabContextMenu);
     }
     if (!grupos->ContainsTabGroup(grupo)) {
       continue;
