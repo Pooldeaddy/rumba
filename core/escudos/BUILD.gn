@@ -5,3 +5,10 @@ copy("lista") {
   sources = [ "listas/escudos.dat" ]
   outputs = [ "$root_out_dir/rumba_escudos.dat" ]
 }
+
+# Reglas de ocultar elementos (core/herramientas/cosmetico.py). Las carga
+# cosmetico.cc, compilado dentro de //chrome/browser/ui/tabs:impl.
+copy("cosmetico") {
+  sources = [ "listas/cosmetico.json" ]
+  outputs = [ "$root_out_dir/rumba_cosmetico.json" ]
+}

@@ -9,6 +9,8 @@
      convierte al formato del filtro de Chromium con ruleset_converter.
   3. Deja el resultado en core\escudos\listas\escudos.dat, que se copia junto
      a rumba.exe al compilar.
+  4. Saca las reglas de ocultar elementos a core\escudos\listas\cosmetico.json
+     (core\herramientas\cosmetico.py, necesita Python 3).
 
   Necesita ruleset_converter compilado:
     compilar-chromium.ps1 -Objetivo components/subresource_filter/tools:ruleset_converter
@@ -44,5 +46,8 @@ $avisos = & $conversor --input_format=filter-list --output_format=unindexed-rule
 $ErrorActionPreference = 'Stop'
 if ($LASTEXITCODE -ne 0) { throw "ruleset_converter falló ($LASTEXITCODE)" }
 Write-Host "Reglas saltadas por no admitidas: $(@($avisos).Count)"
+# Reglas de ocultar elementos (los huecos de los anuncios), para core\escudos\cosmetico.cc.
+& python (Join-Path $PSScriptRoot 'cosmetico.py') "$listas\cosmetico.json" @entradas
+if ($LASTEXITCODE -ne 0) { throw "cosmetico.py falló ($LASTEXITCODE)" }
 $tam = [math]::Round((Get-Item "$listas\escudos.dat").Length / 1MB, 2)
 Write-Host "Lista lista: core\escudos\listas\escudos.dat ($tam MB). Recompila Rumba." -ForegroundColor Green

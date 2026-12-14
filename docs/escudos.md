@@ -9,6 +9,8 @@ Rumba bloquea anuncios y rastreadores en todas las webs, sin extensiones, con Ea
   - relleno y de color coral: activos;
   - en contorno y tachado: quitados en esta web;
   - solo en contorno: no actúan en esta página (páginas internas de Rumba, archivos locales…).
+- **Contador**: con los escudos activos, el escudo lleva abajo a la derecha cuántas peticiones y marcos ha bloqueado en la página que se ve (hasta «99+»). El número exacto sale al pasar el ratón. Vuelve a cero al cambiar de página. Si el botón no cabe y va al menú «»», el contador no se ve.
+- **Huecos**: lo que deja un anuncio bloqueado (el recuadro vacío) se oculta con las reglas de ocultar elementos de EasyList. Con los escudos quitados en una web, tampoco se ocultan.
 - Las webs sin escudos se ven y se cambian en `chrome://settings/content/ads` («Anuncios»: Permitir).
 - Cuando una web tenía algo bloqueado, la barra de direcciones lo indica con el icono de anuncios bloqueados de Chromium.
 
@@ -31,6 +33,24 @@ Usa el **filtro de subrecursos** de Chromium, el que Chrome usa para quitar anun
 | Activar el filtro en todas las webs | `components/subresource_filter/core/browser/subresource_filter_features.cc` (parche 0010) |
 | Botón y comando | `toolbar_view.cc` (`BotonEscudos`), `browser_commands.cc` (`RumbaAlternarEscudos`) y `browser_actions.cc` (parche 0008) |
 | Iconos del escudo | `core/barra_lateral/iconos.cc` |
+| Ocultar los huecos y contar lo bloqueado, en cada pestaña | `core/escudos/cosmetico.cc`, enganchado en `chrome/browser/ui/tabs/tab_features.cc` (parche 0018) |
+| Reglas de ocultar, sacadas de EasyList | `core/herramientas/cosmetico.py` → `core/escudos/listas/cosmetico.json`, que va junto al ejecutable como `rumba_cosmetico.json` |
+| Avisar de cada bloqueo (no solo del primero) | `components/subresource_filter/content/` (parche 0018) |
+| Meter las listas en el instalador | `chrome/installer/mini_installer/` (parche 0012) |
+
+### Ocultar los huecos
+
+Al terminar cada navegación, la pestaña mete en la página una hoja de estilo con `display: none !important` para los selectores de esa web y los genéricos (`document.adoptedStyleSheets`, en un mundo aislado: la web no la ve ni la puede quitar). Se usan:
+
+- las reglas por dominio (`ejemplo.com##.anuncio`), con sus excepciones (`#@#`);
+- las genéricas (`##.anuncio`) que son solo una clase o un id: unas 13 000. Las complejas se saltan para no ralentizar las páginas;
+- `$generichide` y `$elemhide` de las listas, que quitan las genéricas o todo en una web.
+
+No se usan las reglas extendidas (`#?#`, `#$#`, `#%#`, scriptlets).
+
+### El contador
+
+Chromium solo avisa al navegador del primer bloqueo de cada página (para su icono). El parche 0018 añade `DidDisallowSubresources` al canal del filtro: la página cuenta cada petición bloqueada y la manda agrupada cada 250 ms; los marcos bloqueados se cuentan en el navegador. `cosmetico.cc` suma por pestaña, solo para la página que se ve. Con `--enable-logging --v=1` cada suma sale en `chrome_debug.log` («Escudos: N bloqueos en …»).
 
 ## Actualizar las listas
 
@@ -44,16 +64,13 @@ El segundo paso descarga unos 4 MB de easylist.to (con `-SinDescargar` usa las q
 
 Cosas que conviene saber:
 
-- Solo van las reglas de peticiones. Las de estilo (ocultar los huecos de los anuncios) hacen fallar el indexador de Chromium 160, que todavía es experimental.
+- Al filtro solo van las reglas de peticiones. Las de estilo hacen fallar su indexador (experimental en Chromium 160), por eso van aparte, en `cosmetico.json`.
 - Las reglas necesitan `anchor_right` explícito: si se queda sin especificar, el indexador las descarta todas sin avisar (se ve en `chrome://histograms/SubresourceFilter.IndexRuleset.NumUnsupportedRules`).
 - Si cambias la lista corta de `escudos.cc`, sube `kVersionLista`.
 
 ## Pendiente
 
 - Los mensajes de Chromium dicen «anuncios abusivos» (en la consola de la web y en el icono de la barra de direcciones). Cambiarlos por un texto de Rumba.
-- Incluir `rumba_escudos.dat` en el instalador cuando lo haya.
-- Ocultar los huecos que dejan los anuncios (reglas de estilo).
-- Contador de lo bloqueado en el botón.
 
 ## Cómo probarlo
 
