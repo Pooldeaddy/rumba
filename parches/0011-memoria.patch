@@ -1,0 +1,54 @@
+diff --git a/chrome/browser/prefs/BUILD.gn b/chrome/browser/prefs/BUILD.gn
+index 69141d4c13..231bcd957e 100644
+--- a/chrome/browser/prefs/BUILD.gn
++++ b/chrome/browser/prefs/BUILD.gn
+@@ -59,6 +59,7 @@ source_set("impl") {
+   deps = [
+     ":prefs",
+     ":util",
++    "//rumba/preferencias",  # Rumba
+     "//chrome/browser:browser_process",
+     "//chrome/browser:browser_process_impl",
+     "//chrome/browser:chrome_content_browser_client",
+diff --git a/chrome/browser/prefs/browser_prefs.cc b/chrome/browser/prefs/browser_prefs.cc
+index 9a3e612b52..913d994ffa 100644
+--- a/chrome/browser/prefs/browser_prefs.cc
++++ b/chrome/browser/prefs/browser_prefs.cc
+@@ -4,6 +4,8 @@
+ 
+ #include "chrome/browser/prefs/browser_prefs.h"
+ 
++#include "rumba/preferencias/preferencias.h"  // Rumba
++
+ #include <array>
+ #include <optional>
+ #include <string>
+@@ -2145,6 +2147,9 @@ void RegisterLocalState(PrefRegistrySimple* registry) {
+ 
+   // This is intentionally last.
+   RegisterLocalStatePrefsForMigration(registry);
++
++  // Rumba: sus valores por defecto, con todo ya registrado.
++  rumba::CambiarPreferenciasGenerales(registry);
+ }
+ 
+ // Register prefs applicable to all profiles.
+diff --git a/content/browser/renderer_host/media/media_devices_manager.cc b/content/browser/renderer_host/media/media_devices_manager.cc
+index 5da3116620..8a37229bde 100644
+--- a/content/browser/renderer_host/media/media_devices_manager.cc
++++ b/content/browser/renderer_host/media/media_devices_manager.cc
+@@ -702,6 +702,14 @@ void MediaDevicesManager::EnumerateDevices(
+     start_mode = DeviceStartMonitoringMode::kStartVideo;
+   }
+   StartMonitoringAndPopulateCache(request_id, start_mode);
++#if BUILDFLAG(IS_MAC) || BUILDFLAG(IS_WIN)
++  // Rumba: una web que solo pide la lista de dispositivos (muchos rastreadores
++  // lo hacen) dejaba el servicio de cámara abierto para siempre, porque el
++  // temporizador solo arrancaba al suscribirse a cambios o al usar la cámara.
++  if (base::FeatureList::IsEnabled(kReleaseVideoSourceProviderIfNotInUse)) {
++    MaybeScheduleDisconnectVideoSourceProviderTimer();
++  }
++#endif
+ 
+   client_requests_.emplace_back(request_id, requested_types,
+                                 video_enumeration_mode_, std::move(callback));

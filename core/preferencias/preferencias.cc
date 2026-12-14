@@ -53,4 +53,16 @@ void CambiarPreferenciasDePerfil(PrefRegistry* registry) {
   CambiarPorDefecto(registry, "vertical_tabs.enabled", base::Value(true));
 }
 
+void CambiarPreferenciasGenerales(PrefRegistry* registry) {
+  // Ahorro de memoria encendido (MemorySaverModeState::kEnabled): descarta
+  // las pestañas que no se usan y las recarga al volver a ellas.
+  CambiarPorDefecto(registry, "performance_tuning.high_efficiency_mode.state",
+                    base::Value(2));
+  // En su modo intenso (MemorySaverModeAggressiveness::kAggressive): a las 2
+  // horas sin usar una pestaña, en vez de a las 4.
+  CambiarPorDefecto(registry,
+                    "performance_tuning.high_efficiency_mode.aggressiveness",
+                    base::Value(2));
+}
+
 }  // namespace rumba

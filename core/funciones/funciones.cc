@@ -19,6 +19,11 @@ constexpr std::string_view kFuncionesDesactivadas[] = {
     // Autocompletar envía a Google las huellas de los formularios de cada
     // página para recibir pistas. Sin claves de Google tampoco sirve.
     "AutofillServerCommunication",
+    // Gemini en Chrome («Glic»): viene activado en Windows y Mac. Solo
+    // funciona con Google y, en Mac, deja su panel precargado en memoria.
+    // ApiGlicPrivate carga además su extensión interna en cada perfil.
+    "Glic",
+    "ApiGlicPrivate",
 };
 
 // Funciones que Rumba activa.
@@ -27,6 +32,10 @@ constexpr std::string_view kFuncionesActivadas[] = {
     // ninguna cookie de Google.
     "SkipListAccountsWithoutGaiaCookies",
     "AvoidAutoTriggerListAccountsOnStale",
+    // Cerrar el servicio de cámara al minuto de no usarlo. Sin esto, basta
+    // con que una web liste los dispositivos (muchos rastreadores lo hacen)
+    // para que se quede abierto para siempre, unos 90 MB.
+    "ReleaseVideoSourceProviderIfNotInUse",
 };
 
 std::vector<std::string> Lista(const base::CommandLine& linea,
