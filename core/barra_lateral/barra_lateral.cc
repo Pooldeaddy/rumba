@@ -3,7 +3,13 @@
 #include <algorithm>
 
 #include "base/command_line.h"
+#include "cc/paint/paint_flags.h"
+#include "cc/paint/paint_shader.h"
+#include "third_party/skia/include/core/SkPoint.h"
+#include "ui/gfx/canvas.h"
+#include "ui/gfx/color_utils.h"
 #include "ui/gfx/geometry/rect.h"
+#include "ui/gfx/geometry/vector2d.h"
 #include "ui/views/view.h"
 
 namespace rumba {
@@ -16,6 +22,10 @@ constexpr int kRelleno = 8;      // a los lados y arriba
 constexpr int kEntreFilas = 6;   // entre los botones y la barra de direcciones
 constexpr int kAbajo = 4;        // debajo de la barra de direcciones
 constexpr int kEntreBotones = 2;
+
+// Colores de la marca.
+constexpr SkColor kCoral = SkColorSetRGB(0xFF, 0x6B, 0x57);
+constexpr SkColor kVioleta = SkColorSetRGB(0x6E, 0x56, 0xF7);
 
 int AltoFila(const views::View* boton) {
   return boton ? boton->GetPreferredSize().height() : 32;
@@ -93,6 +103,37 @@ void ColocarEnDosFilas(views::View* barra,
       hijo->SetBoundsRect(gfx::Rect());
     }
   }
+}
+
+void PintarDegradado(gfx::Canvas* lienzo,
+                     const gfx::Rect& zona,
+                     const gfx::Vector2d& origen,
+                     const gfx::Size& ventana,
+                     SkColor base,
+                     bool activa) {
+  // En oscuro, un toque de color; en claro, tonos pastel como en el
+  // prototipo. Con la ventana inactiva, la mitad.
+  const bool oscuro = color_utils::IsDark(base);
+  float tinte = oscuro ? 0.16f : 0.34f;
+  if (!activa) {
+    tinte /= 2;
+  }
+  const SkColor inicio = color_utils::AlphaBlend(kCoral, base, tinte);
+  const SkColor fin = color_utils::AlphaBlend(kVioleta, base, tinte);
+
+  // De la esquina superior izquierda a la inferior derecha de la ventana,
+  // pasado a las coordenadas de la vista.
+  const SkPoint puntos[2] = {
+      SkPoint::Make(-origen.x(), -origen.y()),
+      SkPoint::Make(ventana.width() - origen.x(),
+                    ventana.height() - origen.y())};
+  const SkColor4f colores[2] = {SkColor4f::FromColor(inicio),
+                                SkColor4f::FromColor(fin)};
+  cc::PaintFlags pincel;
+  pincel.setShader(cc::PaintShader::MakeLinearGradient(puntos, colores, nullptr,
+                                                       2, SkTileMode::kClamp));
+  pincel.setAntiAlias(false);
+  lienzo->DrawRect(zona, pincel);
 }
 
 }  // namespace rumba

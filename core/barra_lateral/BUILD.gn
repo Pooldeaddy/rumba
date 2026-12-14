@@ -5,11 +5,14 @@ source_set("barra_lateral") {
     "barra_lateral.h",
   ]
   public_deps = [
+    "//skia",
     "//ui/base",
     "//ui/gfx/geometry",
   ]
   deps = [
     "//base",
+    "//cc/paint",
+    "//ui/gfx",
     "//ui/views",
   ]
 }

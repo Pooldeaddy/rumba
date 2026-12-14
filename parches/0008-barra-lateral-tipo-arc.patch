@@ -1,8 +1,51 @@
+diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
+index 3dacee3a72..7acd4e3b76 100644
+--- a/chrome/browser/ui/BUILD.gn
++++ b/chrome/browser/ui/BUILD.gn
+@@ -1457,6 +1457,7 @@ source_set("layout_constants") {
+     "//base",
+     "//chrome/common:chrome_features",
+     "//components/omnibox/common",
++    "//rumba/barra_lateral",  # Rumba
+     "//ui/base",
+     "//ui/base:features",
+   ]
+diff --git a/chrome/browser/ui/layout_constants.cc b/chrome/browser/ui/layout_constants.cc
+index 01c89d9f34..3cb696b5c5 100644
+--- a/chrome/browser/ui/layout_constants.cc
++++ b/chrome/browser/ui/layout_constants.cc
+@@ -4,6 +4,8 @@
+ 
+ #include "chrome/browser/ui/layout_constants.h"
+ 
++#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
++
+ #include "base/notreached.h"
+ #include "build/build_config.h"
+ #include "chrome/browser/ui/tabs/features.h"
+@@ -166,7 +168,8 @@ int GetLayoutConstant(LayoutConstant constant) {
+     case LayoutConstant::kVerticalTabHeight:
+       return 30;
+     case LayoutConstant::kVerticalTabPinnedHeight:
+-      return 32;
++      // Rumba: favoritos más altos, como en el prototipo.
++      return rumba::BarraLateralActiva() ? rumba::kAltoFavorito : 32;
+     case LayoutConstant::kVerticalTabMinWidth:
+       return 32;
+     case LayoutConstant::kVerticalTabStripHorizontalPadding:
 diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
-index c5d86ed076..28335dfd16 100644
+index c5d86ed076..85234903a7 100644
 --- a/chrome/browser/ui/views/frame/BUILD.gn
 +++ b/chrome/browser/ui/views/frame/BUILD.gn
-@@ -3122,6 +3122,7 @@ source_set("browser_view_tabbed_layout_impl") {
+@@ -1242,6 +1242,7 @@ source_set("themed_background_impl") {
+   deps = [
+     ":top_container_view",
+     "//base",
++    "//rumba/barra_lateral",  # Rumba
+     "//chrome/app/theme:theme_resources",
+     "//chrome/browser/themes",
+     "//chrome/browser/ui/color:color_headers",
+@@ -3122,6 +3123,7 @@ source_set("browser_view_tabbed_layout_impl") {
      "//base",
      "//build:buildflag_header_h",
      "//chrome/browser/ui:layout_constants",
@@ -11,7 +54,7 @@ index c5d86ed076..28335dfd16 100644
      "//chrome/browser/ui/browser_window",
      "//chrome/browser/ui/color:color_headers",
 diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
-index 9a3cbaabc1..5ada844ea7 100644
+index 9a3cbaabc1..c629181bda 100644
 --- a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
 +++ b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
 @@ -61,6 +61,8 @@
@@ -196,7 +239,18 @@ index 9a3cbaabc1..5ada844ea7 100644
    }
  
    // Want to cut the vertical tabstrip and its decorations out of the top
-@@ -1710,7 +1795,8 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1652,7 +1737,9 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+     // Ensure that corners of the window remain rounded.
+     CustomCornersBackground::Corners vertical_tabs_corners;
+     if (layout_data_->window_state == WindowState::kNormal) {
+-      if (animation.top_offset == 0) {
++      // Rumba: en el lateral la barra de herramientas va encima, así que las
++      // pestañas no tocan la esquina de la ventana.
++      if (animation.top_offset == 0 && !layout_data_->rumba_lateral) {
+         vertical_tabs_corners[CornerOrientation::kTopLeading] =
+             vertical_tabs_background->GetWindowCorner(/*upper=*/true);
+       }
+@@ -1710,7 +1797,8 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
                                            vertical_tabs_bottom_corner_amount),
      };
      // Vertical tab strip always draws trailing edge.
@@ -206,7 +260,7 @@ index 9a3cbaabc1..5ada844ea7 100644
      // Top edge is drawn when the tabstrip is not flush with the edge of the
      // screen, or with a visual element that provides a natural border.
      if (animation.expand_on_hover_width > 0.0 || top_corner < 0.0 ||
-@@ -1900,6 +1986,13 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1900,6 +1988,13 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
    }
    toolbar_background->SetCorners(toolbar_corners);
  
@@ -220,7 +274,7 @@ index 9a3cbaabc1..5ada844ea7 100644
    auto* const top_container_background =
        views().top_container->background()->AsA<CustomCornersBackground>();
    CHECK(top_container_background)
-@@ -1997,6 +2090,13 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1997,6 +2092,13 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
        main_background->SetCornerColor(frame_color);
      }
  
@@ -234,6 +288,134 @@ index 9a3cbaabc1..5ada844ea7 100644
      CustomCornersBackground::Corners main_background_corners;
  
      // Frame-colored corners are shown at the top in horizontal tabstrip mode.
+diff --git a/chrome/browser/ui/views/frame/themed_background.cc b/chrome/browser/ui/views/frame/themed_background.cc
+index 169aee34fb..8b97a27c26 100644
+--- a/chrome/browser/ui/views/frame/themed_background.cc
++++ b/chrome/browser/ui/views/frame/themed_background.cc
+@@ -4,6 +4,8 @@
+ 
+ #include "chrome/browser/ui/views/frame/themed_background.h"
+ 
++#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
++
+ #include <optional>
+ 
+ #include "chrome/browser/themes/theme_properties.h"
+@@ -109,6 +111,19 @@ void ThemedBackground::PaintBackground(gfx::Canvas* canvas,
+                                        ThemeChoice theme_choice) {
+   bool painted =
+       PaintThemeCustomImage(canvas, view, browser_view, theme_choice);
++  // Rumba: sin imagen de tema, el marco lleva el degradado de Rumba.
++  if (!painted && theme_choice == ThemeChoice::kFrameTheme &&
++      rumba::BarraLateralActiva()) {
++    gfx::Point origen;
++    views::View::ConvertPointToTarget(view, browser_view, &origen);
++    rumba::PintarDegradado(
++        canvas, view->GetLocalBounds(), origen.OffsetFromOrigin(),
++        browser_view->size(),
++        view->GetColorProvider()->GetColor(
++            GetThemeChoiceInfo(theme_choice, view).second),
++        IsFrameActive(view));
++    painted = true;
++  }
+   if (!painted) {
+     canvas->DrawColor(view->GetColorProvider()->GetColor(
+         GetThemeChoiceInfo(theme_choice, view).second));
+diff --git a/chrome/browser/ui/views/tabs/common/BUILD.gn b/chrome/browser/ui/views/tabs/common/BUILD.gn
+index 6a7c53b785..8d85f7d1ad 100644
+--- a/chrome/browser/ui/views/tabs/common/BUILD.gn
++++ b/chrome/browser/ui/views/tabs/common/BUILD.gn
+@@ -104,6 +104,7 @@ source_set("impl") {
+   deps = [
+     "//base:i18n",
+     "//cc/paint",
++    "//rumba/barra_lateral",  # Rumba
+     "//chrome/app/theme:theme_resources",
+     "//chrome/browser:primitives",
+     "//chrome/browser/dictation",
+diff --git a/chrome/browser/ui/views/tabs/common/pinned_tab_container_view_vertical_layout.cc b/chrome/browser/ui/views/tabs/common/pinned_tab_container_view_vertical_layout.cc
+index b026f1a766..353f691922 100644
+--- a/chrome/browser/ui/views/tabs/common/pinned_tab_container_view_vertical_layout.cc
++++ b/chrome/browser/ui/views/tabs/common/pinned_tab_container_view_vertical_layout.cc
+@@ -4,6 +4,8 @@
+ 
+ #include "chrome/browser/ui/views/tabs/common/pinned_tab_container_view_vertical_layout.h"
+ 
++#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
++
+ #include <algorithm>
+ #include <cmath>
+ 
+@@ -76,6 +78,16 @@ PinnedTabContainerViewVerticalLayout::CalculateProposedLayout(
+   int child_width = GetLayoutConstant(LayoutConstant::kVerticalTabMinWidth) *
+                     (contains_split ? 2 : 1);
+ 
++  // Rumba: con el lateral desplegado, favoritos en cuadrícula de 4 columnas,
++  // aunque haya menos de 4.
++  const bool rejilla =
++      rumba::BarraLateralActiva() && !contains_split &&
++      size_bounds.width().is_bounded() && size_bounds.width().value() > 0 &&
++      PinnedTabContainerView().GetTabStripCollapseState() ==
++          tabs::VerticalTabStripCollapseState::kExpanded;
++  const int relleno = rejilla ? rumba::kSeparacionFavoritos
++                              : PinnedTabContainerView::kTabPadding;
++
+   // If the width is bounded, calculate how many children can fit on a row.
+   // Since all children are allocated the same width this will be the same for
+   // every row.
+@@ -97,14 +109,22 @@ PinnedTabContainerViewVerticalLayout::CalculateProposedLayout(
+                        static_cast<int>(
+                            std::floor((available_width - child_width) /
+                                       (child_width +
+-                                       PinnedTabContainerView::kTabPadding)) +
++                                       relleno)) +
+                            1));
+ 
+-    // Allocate extra space to the tabs.
+-    available_width -=
+-        (children_on_row * child_width) +
+-        (PinnedTabContainerView::kTabPadding * (children_on_row - 1));
+-    child_width += std::floor(available_width / children_on_row);
++    if (rejilla) {
++      const int columnas = std::max(
++          1, std::min(rumba::kColumnasFavoritos,
++                      (available_width + relleno) / (child_width + relleno)));
++      children_on_row = std::min(static_cast<int>(children.size()), columnas);
++      child_width = (available_width - relleno * (columnas - 1)) / columnas;
++    } else {
++      // Allocate extra space to the tabs.
++      available_width -=
++          (children_on_row * child_width) +
++          (relleno * (children_on_row - 1));
++      child_width += std::floor(available_width / children_on_row);
++    }
+   }
+ 
+   int row_index = 0;
+@@ -125,12 +145,12 @@ PinnedTabContainerViewVerticalLayout::CalculateProposedLayout(
+     bounds.set_x(drag_data ? drag_data->offset.x() : x);
+ 
+     if (row_index != 0) {
+-      bounds.set_x(bounds.x() + PinnedTabContainerView::kTabPadding);
++      bounds.set_x(bounds.x() + relleno);
+     }
+ 
+     if (!drag_data || !drag_data->should_float) {
+       if (row_index != 0) {
+-        x += PinnedTabContainerView::kTabPadding;
++        x += relleno;
+       }
+       x += bounds.width();
+       total_width = std::max(total_width, x);
+@@ -138,7 +158,7 @@ PinnedTabContainerViewVerticalLayout::CalculateProposedLayout(
+ 
+       row_index++;
+       if (row_index >= children_on_row) {
+-        y = total_height + PinnedTabContainerView::kTabPadding;
++        y = total_height + relleno;
+         row_index = 0;
+         x = 0;
+       }
 diff --git a/chrome/browser/ui/views/toolbar/BUILD.gn b/chrome/browser/ui/views/toolbar/BUILD.gn
 index babf845b41..dccc2fc389 100644
 --- a/chrome/browser/ui/views/toolbar/BUILD.gn

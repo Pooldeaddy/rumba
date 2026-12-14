@@ -9,6 +9,8 @@ Se construye sobre la barra lateral de pestañas nativa de Chromium 160. Es nati
 - **Pestañas en el lateral de serie.** Preferencia `vertical_tabs.enabled` en `core/preferencias/`. Se puede volver a las pestañas de arriba en Configuración > Aspecto > Posición de las pestañas.
 - **Botones y barra de direcciones en el lateral.** Atrás, adelante y recargar arriba a la izquierda; el menú, las extensiones y los botones fijados arriba a la derecha (los que no caben se ocultan); la barra de direcciones debajo, a todo el ancho. Ya no hay fila de herramientas encima de la web.
 - **La web en un recuadro.** Separada 8 px de los bordes, con las esquinas redondeadas (10 px). El fondo alrededor es del mismo color que el lateral.
+- **Fondo degradado.** El lateral y el marco llevan el color del tema teñido de coral arriba a la izquierda y de violeta abajo a la derecha, los colores de Rumba. En tema claro quedan tonos pastel, como en el prototipo; en oscuro, solo un toque de color. Con la ventana inactiva, el tinte baja a la mitad. Si instalas un tema con imagen, se ve la imagen del tema.
+- **Favoritos en cuadrícula.** Las pestañas fijadas van en una cuadrícula de 4 columnas, con casillas más altas (44 px) y 8 px de separación. Con el lateral plegado vuelven a una por fila.
 - **Barra lateral plegada.** Al plegarla (botón de arriba del lateral), la barra de herramientas vuelve encima de la web, como en Chromium. Lo mismo en pantalla completa.
 
 Para ver la ventana de Chromium tal cual, arranca con `--rumba-barra-clasica`.
@@ -17,7 +19,9 @@ Para ver la ventana de Chromium tal cual, arranca con `--rumba-barra-clasica`.
 
 | Qué | Dónde |
 | --- | --- |
-| Medidas y colocación en dos filas | `core/barra_lateral/` |
+| Medidas, colocación en dos filas y degradado | `core/barra_lateral/` |
+| Pintar el degradado en el marco | `chrome/browser/ui/views/frame/themed_background.cc` (parche 0008) |
+| Cuadrícula de favoritos | `chrome/browser/ui/views/tabs/common/pinned_tab_container_view_vertical_layout.cc` y alto de casilla en `chrome/browser/ui/layout_constants.cc` (parche 0008) |
 | Colocación de la ventana | `chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc` (parche 0008) |
 | Barra de herramientas en dos filas | `chrome/browser/ui/views/toolbar/toolbar_view.cc` (parche 0008) |
 
@@ -25,11 +29,14 @@ El parche marca con `rumba_lateral` cuándo se usa la barra lateral. Solo se usa
 
 ## Pendiente, según el prototipo
 
-1. Fondo degradado con los colores de Rumba (o los del espacio) en lugar del gris del tema.
-2. Favoritos: las pestañas fijadas, en una cuadrícula de 4 con iconos grandes.
-3. Espacios (Personal, Trabajo…) con su color, y sus puntos en la parte de abajo del lateral.
-4. Barra de comandos (Ctrl+T / Ctrl+L) centrada sobre la web.
-5. «Limpiar»: archivar las pestañas de hoy.
-6. Vista previa de enlaces (peek) y vista dividida desde el lateral.
-7. Escudos (bloqueo de anuncios y rastreadores) y modo oscuro para webs, junto a la barra de direcciones.
-8. Botón para ocultar la barra lateral del todo, como en Arc.
+1. Espacios (Personal, Trabajo…) con su color, y sus puntos en la parte de abajo del lateral.
+2. Barra de comandos (Ctrl+T / Ctrl+L) centrada sobre la web.
+3. «Limpiar»: archivar las pestañas de hoy.
+4. Vista previa de enlaces (peek) y vista dividida desde el lateral.
+5. Escudos (bloqueo de anuncios y rastreadores) y modo oscuro para webs, junto a la barra de direcciones.
+6. Botón para ocultar la barra lateral del todo, como en Arc.
+7. Degradado con el color de cada espacio, cuando haya espacios.
+
+## Cómo probar los favoritos
+
+Las pestañas fijadas al arrancar están protegidas contra cambios externos en el perfil. Para una prueba rápida, fija pestañas con el botón derecho > Fijar, o carga una extensión desempaquetada que llame a `chrome.tabs.create({url, pinned: true})`.

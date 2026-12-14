@@ -3,8 +3,15 @@
 
 #include <vector>
 
+#include "third_party/skia/include/core/SkColor.h"
 #include "ui/base/class_property.h"
 #include "ui/gfx/geometry/size.h"
+
+namespace gfx {
+class Canvas;
+class Rect;
+class Vector2d;
+}  // namespace gfx
 
 namespace views {
 class View;
@@ -28,6 +35,11 @@ inline constexpr int kMargenContenido = 8;
 // Radio de las esquinas de la web.
 inline constexpr int kRadioContenido = 10;
 
+// Favoritos (pestañas fijadas): cuadrícula de 4 columnas con casillas altas.
+inline constexpr int kColumnasFavoritos = 4;
+inline constexpr int kAltoFavorito = 44;
+inline constexpr int kSeparacionFavoritos = 8;
+
 // Marca la barra de herramientas de Chromium cuando está en el lateral.
 extern const ui::ClassProperty<bool>* const kBarraEnLateral;
 
@@ -47,6 +59,18 @@ void ColocarEnDosFilas(views::View* barra,
                        views::View* direcciones,
                        const std::vector<views::View*>& inicio,
                        const std::vector<views::View*>& final);
+
+// Pinta el fondo del marco con el degradado de Rumba: el color del tema
+// teñido de coral arriba a la izquierda y de violeta abajo a la derecha.
+// `zona` está en coordenadas de la vista que se pinta, `origen` es la posición
+// de esa vista dentro de la ventana y `ventana` el tamaño de la ventana, para
+// que el degradado siga de una vista a otra sin cortes.
+void PintarDegradado(gfx::Canvas* lienzo,
+                     const gfx::Rect& zona,
+                     const gfx::Vector2d& origen,
+                     const gfx::Size& ventana,
+                     SkColor base,
+                     bool activa);
 
 }  // namespace rumba
 
