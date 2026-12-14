@@ -11,6 +11,9 @@
      a rumba.exe al compilar.
   4. Saca las reglas de ocultar elementos a core\escudos\listas\cosmetico.json
      (core\herramientas\cosmetico.py, necesita Python 3).
+  5. Descarga las listas públicas de webs peligrosas (malware y suplantación,
+     de malware-filter: URLhaus y phishing-filter, unos 2 MB) y las deja en
+     core\escudos\listas\peligrosas.txt. Con -SinDescargar no se tocan.
 
   Necesita ruleset_converter compilado:
     compilar-chromium.ps1 -Objetivo components/subresource_filter/tools:ruleset_converter
@@ -30,6 +33,26 @@ if (-not $SinDescargar) {
     if ((Get-Content "$tmp\$n.txt" -TotalCount 1) -notlike '[Adblock*') { throw "$n.txt no parece una lista" }
     Copy-Item "$tmp\$n.txt" "$listas\$n.txt" -Force
   }
+
+  # Webs peligrosas: un dominio por línea (formato «domains» de malware-filter).
+  $peligrosas = [Collections.Generic.SortedSet[string]]::new()
+  foreach ($n in 'urlhaus-filter-domains-online', 'phishing-filter-domains') {
+    Invoke-WebRequest "https://malware-filter.gitlab.io/malware-filter/$n.txt" -OutFile "$tmp\$n.txt" -UseBasicParsing
+    foreach ($linea in Get-Content "$tmp\$n.txt") {
+      $d = $linea.Trim().ToLowerInvariant()
+      if ($d -and -not $d.StartsWith('#') -and $d -match '^[a-z0-9.-]+\.[a-z0-9-]+$') { [void]$peligrosas.Add($d) }
+    }
+  }
+  if ($peligrosas.Count -lt 1000) { throw "Las listas de webs peligrosas parecen vacías ($($peligrosas.Count))" }
+  $cabecera = @(
+    '# Webs peligrosas (malware y suplantación) para core/escudos/peligrosas.cc.',
+    '# Un dominio por línea; también cuentan sus subdominios. Generado por',
+    "# core/herramientas/actualizar_escudos.ps1 el $(Get-Date -Format 'yyyy-MM-dd'), con las listas que indica listas/LEEME.md.",
+    '#',
+    '# Web de prueba de Rumba (no existe): http://peligrosa.rumba.invalid/',
+    'peligrosa.rumba.invalid')
+  [IO.File]::WriteAllLines("$listas\peligrosas.txt", [string[]]($cabecera + @($peligrosas)), [Text.UTF8Encoding]::new($false))
+  Write-Host "Webs peligrosas: $($peligrosas.Count)"
   Remove-Item $tmp -Recurse -Force
 }
 

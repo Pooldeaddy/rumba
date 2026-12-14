@@ -8,6 +8,12 @@ copy("lista") {
 
 # Reglas de ocultar elementos (core/herramientas/cosmetico.py). Las carga
 # cosmetico.cc, compilado dentro de //chrome/browser/ui/tabs:impl.
+# Webs peligrosas (malware y suplantación). La carga peligrosas.cc.
+copy("peligrosas") {
+  sources = [ "listas/peligrosas.txt" ]
+  outputs = [ "$root_out_dir/rumba_peligrosas.txt" ]
+}
+
 copy("cosmetico") {
   sources = [ "listas/cosmetico.json" ]
   outputs = [ "$root_out_dir/rumba_cosmetico.json" ]

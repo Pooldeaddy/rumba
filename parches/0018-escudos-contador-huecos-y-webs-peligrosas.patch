@@ -271,3 +271,53 @@ index a362e277ce..033c799232 100644
    base::WeakPtrFactory<WebDocumentSubresourceFilterImpl> weak_ptr_factory_{
        this};
  };
+diff --git a/components/subresource_filter/core/browser/subresource_filter_constants.h b/components/subresource_filter/core/browser/subresource_filter_constants.h
+index 7edd28bc58..c9297fe11b 100644
+--- a/components/subresource_filter/core/browser/subresource_filter_constants.h
++++ b/components/subresource_filter/core/browser/subresource_filter_constants.h
+@@ -48,26 +48,18 @@ extern const base::FilePath::CharType kUnindexedRulesetDataFileName[];
+ // The name of the filter. This is used for metrics logging.
+ inline constexpr std::string_view kUmaFilterTag = "SubresourceFilter";
+ 
++// Rumba: mensajes de la consola de los escudos, que actúan en todas las webs
++// (en Chromium, solo en las de anuncios abusivos).
+ // Console message to be displayed on activation.
+ constexpr char kActivationConsoleMessage[] =
+-    "Chrome is blocking ads on this site because this site tends to show ads "
+-    "that interrupt, distract, mislead, or prevent user control. You should "
+-    "fix the issues as soon as possible and submit your site for another "
+-    "review. Learn more at "
+-    "https://www.chromestatus.com/feature/5738264052891648";
++    "Rumba's shields are blocking ads and trackers on this site.";
+ 
+ constexpr char kActivationWarningConsoleMessage[] =
+-    "Chrome might start blocking ads on this site in the future because this "
+-    "site tends to show ads that interrupt, distract, mislead, or prevent user "
+-    "control. You should fix the issues as soon as possible and submit your "
+-    "site for another review. Learn more more at "
+-    "https://www.chromestatus.com/feature/5738264052891648";
++    "Rumba's shields would block ads and trackers on this site.";
+ 
+ // Console message to be displayed on disallowing subframe.
+ constexpr char kDisallowChildFrameConsoleMessageFormat[] =
+-    "Chrome blocked resource %s on this site because this site tends to show "
+-    "ads that interrupt, distract, mislead, or prevent user control. Learn "
+-    "more at https://www.chromestatus.com/feature/5738264052891648";
++    "Rumba's shields blocked resource %s on this site.";
+ 
+ constexpr char kLearnMoreLink[] =
+     "https://support.google.com/chrome/?p=blocked_ads";
+diff --git a/chrome/browser/ui/content_settings/content_setting_bubble_model.cc b/chrome/browser/ui/content_settings/content_setting_bubble_model.cc
+index 6f9bc518e0..a695ed3183 100644
+--- a/chrome/browser/ui/content_settings/content_setting_bubble_model.cc
++++ b/chrome/browser/ui/content_settings/content_setting_bubble_model.cc
+@@ -1615,7 +1615,8 @@ ContentSettingSubresourceFilterBubbleModel::
+   SetMessage();
+   SetManageText();
+   set_done_button_text(l10n_util::GetStringUTF16(IDS_OK));
+-  set_show_learn_more(true);
++  // Rumba: sin «Más información», que llevaba a la ayuda de Google.
++  set_show_learn_more(false);
+   subresource_filter::ContentSubresourceFilterThrottleManager::LogAction(
+       subresource_filter::SubresourceFilterAction::kDetailsShown);
+ }

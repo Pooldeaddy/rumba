@@ -124,7 +124,7 @@ index 13154e1cb5..0738d663b2 100644
  const wchar_t kVersionStringField[] = L"pv";
  
 diff --git a/chrome/installer/mini_installer/BUILD.gn b/chrome/installer/mini_installer/BUILD.gn
-index df9408bb16..8bf4c4fb23 100644
+index df9408bb16..2f11ffbbce 100644
 --- a/chrome/installer/mini_installer/BUILD.gn
 +++ b/chrome/installer/mini_installer/BUILD.gn
 @@ -6,6 +6,7 @@ import("//build/config/compiler/compiler.gni")
@@ -144,12 +144,13 @@ index df9408bb16..8bf4c4fb23 100644
      "$root_out_dir/locales/en-US.pak",
      "$root_out_dir/setup.exe",
      "//chrome/tools/build/win/makecab.py",
-@@ -197,9 +198,18 @@ action("mini_installer_archive") {
+@@ -197,9 +198,19 @@ action("mini_installer_archive") {
      "//chrome/chrome_elf",
      "//chrome/common/win:eventlog_provider",
      "//chrome/installer/setup",
 +    "//rumba/escudos:lista",  # Rumba: rumba_escudos.dat
 +    "//rumba/escudos:cosmetico",  # Rumba: rumba_cosmetico.json
++    "//rumba/escudos:peligrosas",  # Rumba: rumba_peligrosas.txt
      "//third_party/icu:icudata",
    ]
  
@@ -164,7 +165,7 @@ index df9408bb16..8bf4c4fb23 100644
      args += [ "--enable_hidpi=1" ]
    }
 diff --git a/chrome/installer/mini_installer/chrome.release b/chrome/installer/mini_installer/chrome.release
-index 33e8546206..4f16c7a28f 100644
+index 33e8546206..d3307591b7 100644
 --- a/chrome/installer/mini_installer/chrome.release
 +++ b/chrome/installer/mini_installer/chrome.release
 @@ -6,7 +6,7 @@
@@ -176,13 +177,14 @@ index 33e8546206..4f16c7a28f 100644
  chrome_proxy.exe: %(ChromeDir)s\
  #
  # Chrome version dir assembly manifest.
-@@ -34,6 +34,11 @@ libLiteRtWebGpuAccelerator.dll: %(VersionDir)s\
+@@ -34,6 +34,12 @@ libLiteRtWebGpuAccelerator.dll: %(VersionDir)s\
  notification_helper.exe: %(VersionDir)s\
  optimization_guide_internal.dll: %(VersionDir)s\
  resources.pak: %(VersionDir)s\
 +# Rumba: listas de los escudos (core/escudos).
 +rumba_escudos.dat: %(VersionDir)s\
 +rumba_cosmetico.json: %(VersionDir)s\
++rumba_peligrosas.txt: %(VersionDir)s\
 +# Rumba: instalador del actualizador, solo si se compila (enable_updater).
 +UpdaterSetup.exe: %(VersionDir)s\
  vk_swiftshader.dll: %(VersionDir)s\

@@ -56,6 +56,55 @@ FIJOS_XTB = {
     'IDS_ABOUT_VERSION_COPYRIGHT': 'Copyright <ph name="YEAR" /> ' + EDITOR + '.',
 }
 
+# Textos de los escudos. Chromium usa el filtro de anuncios solo en las webs con «anuncios intrusivos o
+# engañosos»; en Rumba son los escudos y actúan en todas. Van en inglés (el .grd) y en español; los
+# demás idiomas se quedan con el inglés hasta que se traduzcan.
+ESCUDOS = {
+    # Ajustes > Privacidad > Ajustes de sitios > Anuncios.
+    'IDS_SETTINGS_SITE_SETTINGS_ADS_DESCRIPTION': (
+        "Rumba's shields block ads and trackers on every site. If a site doesn't work properly, you can turn them off just for that site.",
+        'Los escudos de Rumba bloquean anuncios y rastreadores en todas las webs. Si una web no funciona bien, puedes quitarlos solo en ella.'),
+    'IDS_SETTINGS_SITE_SETTINGS_ADS_BLOCKED': (
+        'Block ads and trackers (shields on)',
+        'Bloquear anuncios y rastreadores (escudos activados)'),
+    'IDS_SETTINGS_SITE_SETTINGS_ADS_ALLOWED': (
+        "Don't block ads (shields off)",
+        'No bloquear anuncios (escudos quitados)'),
+    'IDS_SETTINGS_SITE_SETTINGS_ADS_BLOCKED_EXCEPTIONS': (
+        'Shields on',
+        'Con los escudos activados'),
+    'IDS_SETTINGS_SITE_SETTINGS_ADS_ALLOWED_EXCEPTIONS': (
+        'Shields off',
+        'Con los escudos quitados'),
+    # Ajustes de una web concreta.
+    'IDS_SETTINGS_SITE_SETTINGS_ADS_BLOCK_BLOCKLISTED_SINGULAR': (
+        'Block ads and trackers',
+        'Bloquear anuncios y rastreadores'),
+    'IDS_SETTINGS_SITE_SETTINGS_ADS_BLOCK_NOT_BLOCKLISTED_SINGULAR': (
+        'Block ads and trackers',
+        'Bloquear anuncios y rastreadores'),
+    # Información de la página (el candado).
+    'IDS_PAGE_INFO_PERMISSION_ADS_SUBTITLE': (
+        "Rumba's shields",
+        'Escudos de Rumba'),
+    # Aviso del icono de anuncios bloqueados, en la barra de direcciones.
+    'IDS_BLOCKED_ADS_PROMPT_EXPLANATION': (
+        "Rumba's shields blocked ads and trackers on this site.",
+        'Los escudos de Rumba han bloqueado anuncios y rastreadores en esta web.'),
+    'IDS_ALWAYS_ALLOW_ADS': (
+        'Turn off shields on this site',
+        'Quitar los escudos en esta web'),
+}
+FIJOS.update({n: en for n, (en, es) in ESCUDOS.items()})
+
+
+def fijo_xtb(nombre, idioma):
+    """Texto fijo de un mensaje en un idioma, o None si se traduce con cambiar()."""
+    if nombre in ESCUDOS:
+        en, es = ESCUDOS[nombre]
+        return es if idioma.split('-')[0] == 'es' else en
+    return FIJOS_XTB.get(nombre)
+
 
 def cambiar(texto):
     # Lo que va dentro de <ph>…</ph> son marcadores y ejemplos para los traductores: no se ven y se dejan.
@@ -127,12 +176,14 @@ def main():
         if [n for n, _ in antes] != [n for n, _ in despues]:
             raise SystemExit(f'  XX  {grd}: la lista de mensajes ha cambiado; no se tocan las traducciones')
         mapa = {a: d for (_, a), (_, d) in zip(antes, despues) if a != d}
-        fijos = {a: FIJOS_XTB[n] for (n, a) in antes if n in FIJOS_XTB and a in mapa}
+        nombres = {a: n for (n, a) in antes if a in mapa}
 
         n_xtb = 0
         for xtb in sorted(glob.glob(os.path.join(src, patron_xtb))):
             with open(xtb, encoding='utf-8') as f:
                 contenido = f.read()
+            idioma = re.search(r'_([A-Za-z0-9-]+)\.xtb$', xtb).group(1)
+            fijos = {a: t for a, n in nombres.items() if (t := fijo_xtb(n, idioma)) is not None}
 
             patron_tr = r'(<translation id=")(\d+)(">)(.*?)(</translation>)'
             # Dos textos distintos pueden quedar iguales (por ejemplo, los dos IDS_ABOUT_VERSION_COMPANY_NAME

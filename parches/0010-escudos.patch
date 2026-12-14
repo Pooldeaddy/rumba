@@ -1,8 +1,8 @@
 diff --git a/chrome/browser/component_updater/BUILD.gn b/chrome/browser/component_updater/BUILD.gn
-index a22f62e0b7..c44ec14c5e 100644
+index a22f62e0b7..6c1eabc135 100644
 --- a/chrome/browser/component_updater/BUILD.gn
 +++ b/chrome/browser/component_updater/BUILD.gn
-@@ -140,6 +140,10 @@ source_set("impl") {
+@@ -140,6 +140,12 @@ source_set("impl") {
      "registration.cc",
      "ssl_error_assistant_component_installer.cc",
      "subresource_filter_component_installer.cc",
@@ -10,10 +10,12 @@ index a22f62e0b7..c44ec14c5e 100644
 +    # Rumba: escudos.
 +    "//rumba/escudos/escudos.cc",
 +    "//rumba/escudos/escudos.h",
++    "//rumba/escudos/peligrosas.cc",
++    "//rumba/escudos/peligrosas.h",
      "trust_token_key_commitments_component_installer.cc",
      "wasm_tts_engine_component_installer.cc",
    ]
-@@ -182,6 +186,9 @@ source_set("impl") {
+@@ -182,6 +188,9 @@ source_set("impl") {
      "//components/services/unzip/content",
      "//components/subresource_filter/content/browser",
      "//components/subresource_filter/core/browser",
@@ -23,12 +25,15 @@ index a22f62e0b7..c44ec14c5e 100644
      "//components/update_client:network_impl",
      "//components/update_client:patch_impl",
      "//components/update_client:unzip_impl",
-@@ -195,6 +202,10 @@ source_set("impl") {
+@@ -195,6 +204,13 @@ source_set("impl") {
      "//services/network/public/cpp",
    ]
  
 +  # Rumba: la lista de los escudos, junto al ejecutable.
-+  data_deps = [ "//rumba/escudos:lista" ]
++  data_deps = [
++    "//rumba/escudos:lista",
++    "//rumba/escudos:peligrosas",
++  ]
 +
 +
    if (safe_browsing_mode == 2) {

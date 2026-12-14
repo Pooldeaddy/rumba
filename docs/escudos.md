@@ -11,8 +11,9 @@ Rumba bloquea anuncios y rastreadores en todas las webs, sin extensiones, con Ea
   - solo en contorno: no actúan en esta página (páginas internas de Rumba, archivos locales…).
 - **Contador**: con los escudos activos, el escudo lleva abajo a la derecha cuántas peticiones y marcos ha bloqueado en la página que se ve (hasta «99+»). El número exacto sale al pasar el ratón. Vuelve a cero al cambiar de página. Si el botón no cabe y va al menú «»», el contador no se ve.
 - **Huecos**: lo que deja un anuncio bloqueado (el recuadro vacío) se oculta con las reglas de ocultar elementos de EasyList. Con los escudos quitados en una web, tampoco se ocultan.
-- Las webs sin escudos se ven y se cambian en `chrome://settings/content/ads` («Anuncios»: Permitir).
-- Cuando una web tenía algo bloqueado, la barra de direcciones lo indica con el icono de anuncios bloqueados de Chromium.
+- Las webs sin escudos se ven y se cambian en `rumba://settings/content/ads` («Anuncios»). Los textos hablan de los escudos de Rumba, en español e inglés (los demás idiomas, en inglés de momento).
+- Cuando una web tenía algo bloqueado, la barra de direcciones lo indica con el icono de anuncios bloqueados; su aviso permite quitar los escudos en esa web.
+- **Webs peligrosas**: antes de abrir una web que aparece en listas públicas de malware o de suplantación (*phishing*), Rumba enseña un aviso con «Volver a un sitio seguro» y «Entrar de todos modos». Si se entra, esa web (y sus subdominios) ya no avisa hasta cerrar Rumba. No usa la Navegación segura de Google: no se manda nada a nadie, la lista va con Rumba. Esto funciona aunque se quiten los escudos en la web.
 
 ## Cómo está hecho
 
@@ -36,6 +37,8 @@ Usa el **filtro de subrecursos** de Chromium, el que Chrome usa para quitar anun
 | Ocultar los huecos y contar lo bloqueado, en cada pestaña | `core/escudos/cosmetico.cc`, enganchado en `chrome/browser/ui/tabs/tab_features.cc` (parche 0018) |
 | Reglas de ocultar, sacadas de EasyList | `core/herramientas/cosmetico.py` → `core/escudos/listas/cosmetico.json`, que va junto al ejecutable como `rumba_cosmetico.json` |
 | Avisar de cada bloqueo (no solo del primero) | `components/subresource_filter/content/` (parche 0018) |
+| Webs peligrosas: la lista y el aviso | `core/escudos/peligrosas.cc`, enganchado en `ChromeContentBrowserClient::CreateThrottlesForNavigation` (parche 0008); lista en `listas/peligrosas.txt`, junto al ejecutable como `rumba_peligrosas.txt` |
+| Textos de los escudos en ajustes y avisos | `ESCUDOS` en `core/herramientas/marca.py`; mensajes de la consola en `subresource_filter_constants.h` y sin «Más información» de Google en `content_setting_bubble_model.cc` (parche 0018) |
 | Meter las listas en el instalador | `chrome/installer/mini_installer/` (parche 0012) |
 
 ### Ocultar los huecos
@@ -47,6 +50,14 @@ Al terminar cada navegación, la pestaña mete en la página una hoja de estilo 
 - `$generichide` y `$elemhide` de las listas, que quitan las genéricas o todo en una web.
 
 No se usan las reglas extendidas (`#?#`, `#$#`, `#%#`, scriptlets).
+
+### Webs peligrosas
+
+`peligrosas.cc` añade a cada navegación del marco principal un *throttle* que mira el dominio (y sus dominios padre) en la lista, antes de pedir nada a la red. Si está, corta la navegación con una página de aviso propia (`ERR_BLOCKED_BY_CLIENT` con su HTML). El enlace «Entrar de todos modos» es la misma dirección con una marca `#rumba-continuar-…` que cambia en cada sesión, para que una web no pueda saltarse el aviso enlazando a sí misma.
+
+La lista se carga del disco en segundo plano en la primera navegación; si una navegación llega antes, espera a que esté. Ocupa poco: los dominios van en una sola cadena ordenada y se buscan por bisección.
+
+Para probarlo: `http://peligrosa.rumba.invalid/` (dominio de prueba que va en la lista).
 
 ### El contador
 
@@ -70,7 +81,9 @@ Cosas que conviene saber:
 
 ## Pendiente
 
-- Los mensajes de Chromium dicen «anuncios abusivos» (en la consola de la web y en el icono de la barra de direcciones). Cambiarlos por un texto de Rumba.
+- Descargar las listas de webs peligrosas (`actualizar_escudos.ps1`; ahora solo va la web de prueba) y comprobar sus condiciones de uso.
+- Actualizar las listas por la red, sin esperar a una versión nueva de Rumba (las de webs peligrosas cambian cada día).
+- Traducir los textos de los escudos a más idiomas.
 
 ## Cómo probarlo
 

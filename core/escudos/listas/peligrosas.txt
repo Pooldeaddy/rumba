@@ -1,0 +1,7 @@
+# Webs peligrosas (malware y suplantación) para core/escudos/peligrosas.cc.
+# Un dominio por línea; también cuentan sus subdominios. Se rehace con
+# core/herramientas/actualizar_escudos.ps1 a partir de las listas públicas
+# que indica listas/LEEME.md.
+#
+# Web de prueba de Rumba (no existe): http://peligrosa.rumba.invalid/
+peligrosa.rumba.invalid
