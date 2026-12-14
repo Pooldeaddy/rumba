@@ -11,6 +11,9 @@ Se construye sobre la barra lateral de pestañas nativa de Chromium 160. Es nati
 - **La web en un recuadro.** Separada 8 px de los bordes, con las esquinas redondeadas (10 px). El fondo alrededor es del mismo color que el lateral.
 - **Fondo degradado.** El lateral y el marco llevan el color del tema teñido de coral arriba a la izquierda y de violeta abajo a la derecha, los colores de Rumba. En tema claro quedan tonos pastel, como en el prototipo; en oscuro, solo un toque de color. Con la ventana inactiva, el tinte baja a la mitad. Si instalas un tema con imagen, se ve la imagen del tema.
 - **Favoritos en cuadrícula.** Las pestañas fijadas van en una cuadrícula de 4 columnas, con casillas más altas (44 px) y 8 px de separación. Con el lateral plegado vuelven a una por fila.
+- **Espacios.** Puntos de color abajo del lateral, «Limpiar» y el degradado con el color del espacio. Ver [espacios.md](espacios.md).
+- **Ocultar el lateral del todo** con Ctrl+Mayús+S, como en Arc. La barra de herramientas vuelve arriba mientras tanto; se recupera con el mismo atajo.
+- **Modo oscuro para webs.** Botón de la luna junto al menú. Ver [modo-oscuro.md](modo-oscuro.md).
 - **Barra lateral plegada.** Al plegarla (botón de arriba del lateral), la barra de herramientas vuelve encima de la web, como en Chromium. Lo mismo en pantalla completa.
 
 Para ver la ventana de Chromium tal cual, arranca con `--rumba-barra-clasica`.
@@ -22,15 +25,14 @@ Para ver la ventana de Chromium tal cual, arranca con `--rumba-barra-clasica`.
 | Medidas, colocación en dos filas y degradado | `core/barra_lateral/` |
 | Pintar el degradado en el marco | `chrome/browser/ui/views/frame/themed_background.cc` (parche 0008) |
 | Cuadrícula de favoritos | `chrome/browser/ui/views/tabs/common/pinned_tab_container_view_vertical_layout.cc` y alto de casilla en `chrome/browser/ui/layout_constants.cc` (parche 0008) |
-| Colocación de la ventana | `chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc` (parche 0008) |
-| Barra de herramientas en dos filas | `chrome/browser/ui/views/toolbar/toolbar_view.cc` (parche 0008) |
+| Colocación de la vent## Pendiente, según el prototipo
 
-El parche marca con `rumba_lateral` cuándo se usa la barra lateral. Solo se usa con las pestañas en el lateral, desplegadas, sin animación en curso y en ventana normal o maximizada.
+1. Barra de comandos (Ctrl+T / Ctrl+L) centrada sobre la web.
+2. Vista previa de enlaces (peek); vista dividida desde el lateral.
+3. Escudos (bloqueo de anuncios y rastreadores).
+4. Puntos de los espacios pegados al borde de abajo del lateral (ahora van justo debajo de las pestañas).
 
-## Pendiente, según el prototipo
-
-1. Espacios (Personal, Trabajo…) con su color, y sus puntos en la parte de abajo del lateral.
-2. Barra de comandos (Ctrl+T / Ctrl+L) centrada sobre la web.
+rl+T / Ctrl+L) centrada sobre la web.
 3. «Limpiar»: archivar las pestañas de hoy.
 4. Vista previa de enlaces (peek) y vista dividida desde el lateral.
 5. Escudos (bloqueo de anuncios y rastreadores) y modo oscuro para webs, junto a la barra de direcciones.

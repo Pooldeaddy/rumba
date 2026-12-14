@@ -1,0 +1,84 @@
+#ifndef RUMBA_ESPACIOS_SELECTOR_ESPACIOS_H_
+#define RUMBA_ESPACIOS_SELECTOR_ESPACIOS_H_
+
+#include <map>
+#include <optional>
+
+#include "base/memory/raw_ptr.h"
+#include "base/memory/weak_ptr.h"
+#include "chrome/browser/ui/tabs/tab_strip_model_observer.h"
+#include "components/tab_groups/tab_group_id.h"
+#include "components/tab_groups/tab_group_visual_data.h"
+#include "components/tabs/public/tab_interface.h"
+#include "ui/base/metadata/metadata_header_macros.h"
+#include "ui/views/view.h"
+
+class BrowserWindowInterface;
+class TabStripModel;
+
+// Espacios de Rumba, como los de Arc. Ver docs/espacios.md.
+//
+// Cada espacio es un grupo de pestañas de Chromium en «modo enfoque»: en el
+// lateral solo se ven las pestañas del espacio activo, las pestañas nuevas
+// entran en él y las de los demás espacios se congelan (no gastan CPU). Las
+// pestañas fijadas son los favoritos y se comparten entre todos los espacios.
+//
+// Este selector va abajo del lateral: un punto por espacio, del color del
+// grupo, y un botón para crear otro. Además se asegura de que siempre haya un
+// espacio activo: la primera vez crea «Personal» con las pestañas abiertas.
+namespace rumba {
+
+class SelectorEspacios : public views::View, public TabStripModelObserver {
+  METADATA_HEADER(SelectorEspacios, views::View)
+
+ public:
+  explicit SelectorEspacios(BrowserWindowInterface* browser);
+  SelectorEspacios(const SelectorEspacios&) = delete;
+  SelectorEspacios& operator=(const SelectorEspacios&) = delete;
+  ~SelectorEspacios() override;
+
+  // Si los espacios están disponibles: barra lateral de Rumba y modo enfoque
+  // de grupos activado.
+  static bool Disponibles();
+
+  // TabStripModelObserver:
+  void OnTabStripModelChanged(TabStripModel* modelo,
+                              const TabStripModelChange& cambio,
+                              const TabStripSelectionChange& seleccion) override;
+  void OnTabGroupChanged(const TabGroupChange& cambio) override;
+  void OnTabGroupFocusChanged(
+      std::optional<tab_groups::TabGroupId> nuevo,
+      std::optional<tab_groups::TabGroupId> anterior) override;
+
+  // views::View:
+  void OnThemeChanged() override;
+
+ private:
+  // Revisa el estado después de que el modelo termine de cambiar (no se puede
+  // tocar el modelo desde dentro de sus avisos).
+  void Programar();
+  void Asegurar();
+  void Reconstruir();
+  void IrA(tab_groups::TabGroupId grupo);
+  void NuevoEspacio();
+  // Cierra las demás pestañas del espacio activo.
+  void Limpiar();
+  // Pone nombre y color a un espacio nuevo. El servicio de grupos guardados
+  // puede devolverle enseguida su aspecto inicial (sin nombre); durante unos
+  // segundos, si pasa, se vuelve a poner.
+  void Nombrar(tab_groups::TabGroupId grupo,
+               const tab_groups::TabGroupVisualData& datos);
+
+  raw_ptr<BrowserWindowInterface> browser_;
+  raw_ptr<TabStripModel> modelo_;
+  // Última pestaña activa de cada espacio, para volver a ella.
+  std::map<tab_groups::TabGroupId, tabs::TabHandle> ultima_;
+  std::map<tab_groups::TabGroupId, tab_groups::TabGroupVisualData>
+      pendientes_;
+  bool programado_ = false;
+  base::WeakPtrFactory<SelectorEspacios> weak_factory_{this};
+};
+
+}  // namespace rumba
+
+#endif  // RUMBA_ESPACIOS_SELECTOR_ESPACIOS_H_

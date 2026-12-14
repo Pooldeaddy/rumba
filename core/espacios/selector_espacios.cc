@@ -1,0 +1,490 @@
+#include "rumba/espacios/selector_espacios.h"
+
+#include <string>
+#include <vector>
+
+#include "base/feature_list.h"
+#include "base/functional/bind.h"
+#include "base/strings/string_number_conversions.h"
+#include "base/strings/string_util.h"
+#include "base/task/single_thread_task_runner.h"
+#include "base/time/time.h"
+#include "chrome/browser/browser_process.h"
+#include "chrome/browser/ui/browser_tabstrip.h"
+#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+#include "chrome/browser/ui/tabs/tab_group_model.h"
+#include "chrome/browser/ui/tabs/tab_enums.h"
+#include "chrome/browser/ui/tabs/tab_group_theme.h"
+#include "chrome/browser/ui/tabs/tab_strip_model.h"
+#include "chrome/browser/ui/ui_features.h"
+#include "chrome/browser/ui/views/frame/browser_view.h"
+#include "components/tab_groups/tab_group_color.h"
+#include "components/tab_groups/tab_group_visual_data.h"
+#include "components/tabs/public/tab_group.h"
+#include "components/vector_icons/vector_icons.h"
+#include "rumba/barra_lateral/barra_lateral.h"
+#include "ui/accessibility/ax_enums.mojom.h"
+#include "ui/base/metadata/metadata_impl_macros.h"
+#include "ui/color/color_id.h"
+#include "ui/color/color_provider.h"
+#include "ui/gfx/canvas.h"
+#include "ui/gfx/color_utils.h"
+#include "ui/views/accessibility/view_accessibility.h"
+#include "ui/views/controls/button/button.h"
+#include "ui/views/controls/button/image_button.h"
+#include "ui/views/controls/button/image_button_factory.h"
+#include "ui/views/layout/box_layout.h"
+
+namespace rumba {
+
+namespace {
+
+constexpr int kTamanoPunto = 28;
+
+bool EnEspanol() {
+  return base::StartsWith(g_browser_process->GetApplicationLocale(), "es");
+}
+
+// Nombres y colores de los espacios nuevos, por orden.
+std::u16string NombrePorDefecto(size_t n) {
+  const bool es = EnEspanol();
+  switch (n) {
+    case 0:
+      return u"Personal";
+    case 1:
+      return es ? u"Trabajo" : u"Work";
+    case 2:
+      return es ? u"Estudio" : u"Study";
+    default:
+      return (es ? u"Espacio " : u"Space ") + base::NumberToString16(n + 1);
+  }
+}
+
+tab_groups::TabGroupColorId ColorPorDefecto(size_t n) {
+  constexpr tab_groups::TabGroupColorId kColores[] = {
+      tab_groups::TabGroupColorId::kOrange, tab_groups::TabGroupColorId::kBlue,
+      tab_groups::TabGroupColorId::kGreen,  tab_groups::TabGroupColorId::kPurple,
+      tab_groups::TabGroupColorId::kPink,   tab_groups::TabGroupColorId::kCyan,
+      tab_groups::TabGroupColorId::kYellow, tab_groups::TabGroupColorId::kRed,
+      tab_groups::TabGroupColorId::kGrey};
+  return kColores[n % std::size(kColores)];
+}
+
+// Un punto del color del espacio; el del espacio activo, más grande y con
+// aro.
+class PuntoEspacio : public views::Button {
+  METADATA_HEADER(PuntoEspacio, views::Button)
+
+ public:
+  PuntoEspacio(PressedCallback pulsar,
+               tab_groups::TabGroupColorId color,
+               bool activo,
+               const std::u16string& nombre)
+      : views::Button(std::move(pulsar)), color_(color), activo_(activo) {
+    SetTooltipText(nombre);
+    GetViewAccessibility().SetName(nombre);
+    GetViewAccessibility().SetRole(ax::mojom::Role::kToggleButton);
+    GetViewAccessibility().SetCheckedState(
+        activo ? ax::mojom::CheckedState::kTrue
+               : ax::mojom::CheckedState::kFalse);
+  }
+
+  gfx::Size CalculatePreferredSize(
+      const views::SizeBounds& available_size) const override {
+    return gfx::Size(kTamanoPunto, kTamanoPunto);
+  }
+
+  void StateChanged(ButtonState old_state) override {
+    views::Button::StateChanged(old_state);
+    SchedulePaint();
+  }
+
+  void PaintButtonContents(gfx::Canvas* lienzo) override {
+    const ui::ColorProvider* colores = GetColorProvider();
+    if (!colores) {
+      return;
+    }
+    const SkColor color =
+        colores->GetColor(GetTabGroupDialogColorId(color_));
+    const gfx::PointF centro = gfx::RectF(GetLocalBounds()).CenterPoint();
+    const bool encima = GetState() == STATE_HOVERED ||
+                        GetState() == STATE_PRESSED;
+    cc::PaintFlags pincel;
+    pincel.setAntiAlias(true);
+    if (activo_) {
+      pincel.setColor(SkColorSetA(color, 0x55));
+      lienzo->DrawCircle(centro, 9.0f, pincel);
+    } else if (encima) {
+      pincel.setColor(SkColorSetA(color, 0x33));
+      lienzo->DrawCircle(centro, 8.0f, pincel);
+    }
+    pincel.setColor(color);
+    lienzo->DrawCircle(centro, activo_ ? 6.0f : (encima ? 5.0f : 4.0f),
+                       pincel);
+  }
+
+ private:
+  const tab_groups::TabGroupColorId color_;
+  const bool activo_;
+};
+
+BEGIN_METADATA(PuntoEspacio)
+END_METADATA
+
+// «Limpiar»: una caja de archivo dibujada a mano (Chromium no trae icono).
+class BotonLimpiar : public views::Button {
+  METADATA_HEADER(BotonLimpiar, views::Button)
+
+ public:
+  explicit BotonLimpiar(PressedCallback pulsar)
+      : views::Button(std::move(pulsar)) {
+    const std::u16string texto =
+        EnEspanol() ? u"Limpiar: cerrar las demás pestañas del espacio"
+                    : u"Clean up: close the other tabs in this space";
+    SetTooltipText(texto);
+    GetViewAccessibility().SetName(texto);
+  }
+
+  gfx::Size CalculatePreferredSize(
+      const views::SizeBounds& available_size) const override {
+    return gfx::Size(kTamanoPunto, kTamanoPunto);
+  }
+
+  void StateChanged(ButtonState old_state) override {
+    views::Button::StateChanged(old_state);
+    SchedulePaint();
+  }
+
+  void PaintButtonContents(gfx::Canvas* lienzo) override {
+    const ui::ColorProvider* colores = GetColorProvider();
+    if (!colores) {
+      return;
+    }
+    const SkColor color = colores->GetColor(ui::kColorIcon);
+    const gfx::RectF caja = gfx::RectF(GetLocalBounds());
+    if (GetState() == STATE_HOVERED || GetState() == STATE_PRESSED) {
+      cc::PaintFlags fondo;
+      fondo.setAntiAlias(true);
+      fondo.setColor(SkColorSetA(color, 0x22));
+      lienzo->DrawRoundRect(caja, 8, fondo);
+    }
+    // Icono de 16 px centrado: tapa y caja con ranura.
+    const float x = caja.CenterPoint().x() - 8;
+    const float y = caja.CenterPoint().y() - 8;
+    cc::PaintFlags trazo;
+    trazo.setAntiAlias(true);
+    trazo.setColor(color);
+    trazo.setStyle(cc::PaintFlags::kStroke_Style);
+    trazo.setStrokeWidth(1.6f);
+    trazo.setStrokeCap(cc::PaintFlags::kRound_Cap);
+    lienzo->DrawRoundRect(gfx::RectF(x + 1.5f, y + 2.5f, 13, 3.5f), 1, trazo);
+    lienzo->DrawRoundRect(gfx::RectF(x + 2.5f, y + 6, 11, 8), 1.5f, trazo);
+    lienzo->DrawLine(gfx::PointF(x + 6.5f, y + 9), gfx::PointF(x + 9.5f, y + 9),
+                     trazo);
+  }
+};
+
+BEGIN_METADATA(BotonLimpiar)
+END_METADATA
+
+}  // namespace
+
+SelectorEspacios::SelectorEspacios(BrowserWindowInterface* browser)
+    : browser_(browser), modelo_(browser->GetTabStripModel()) {
+  auto* caja = SetLayoutManager(std::make_unique<views::BoxLayout>(
+      views::BoxLayout::Orientation::kHorizontal, gfx::Insets::VH(2, 4), 2));
+  caja->set_main_axis_alignment(views::BoxLayout::MainAxisAlignment::kCenter);
+  caja->set_cross_axis_alignment(
+      views::BoxLayout::CrossAxisAlignment::kCenter);
+
+  if (!Disponibles() || !modelo_ || !modelo_->SupportsTabGroups()) {
+    SetVisible(false);
+    return;
+  }
+  modelo_->AddObserver(this);
+  Programar();
+}
+
+SelectorEspacios::~SelectorEspacios() = default;
+
+// static
+bool SelectorEspacios::Disponibles() {
+  return BarraLateralActiva() &&
+         base::FeatureList::IsEnabled(features::kTabGroupsFocusing);
+}
+
+void SelectorEspacios::OnTabStripModelChanged(
+    TabStripModel* modelo,
+    const TabStripModelChange& cambio,
+    const TabStripSelectionChange& seleccion) {
+  if (seleccion.active_tab_changed() && seleccion.new_tab) {
+    if (auto grupo = seleccion.new_tab->GetGroup()) {
+      ultima_[*grupo] = seleccion.new_tab->GetHandle();
+    }
+  }
+  if (cambio.type() != TabStripModelChange::kSelectionOnly) {
+    Programar();
+  }
+}
+
+void SelectorEspacios::OnTabGroupChanged(const TabGroupChange& cambio) {
+  if (cambio.type == TabGroupChange::kClosed) {
+    ultima_.erase(cambio.group);
+    pendientes_.erase(cambio.group);
+  }
+  Programar();
+}
+
+void SelectorEspacios::OnTabGroupFocusChanged(
+    std::optional<tab_groups::TabGroupId> nuevo,
+    std::optional<tab_groups::TabGroupId> anterior) {
+  Programar();
+}
+
+void SelectorEspacios::OnThemeChanged() {
+  views::View::OnThemeChanged();
+  if (modelo_) {
+    Reconstruir();
+  }
+}
+
+void SelectorEspacios::Programar() {
+  if (programado_) {
+    return;
+  }
+  programado_ = true;
+  base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
+      FROM_HERE, base::BindOnce(&SelectorEspacios::Asegurar,
+                                weak_factory_.GetWeakPtr()));
+}
+
+void SelectorEspacios::Asegurar() {
+  programado_ = false;
+  if (!modelo_ || modelo_->empty() || !modelo_->SupportsTabGroups()) {
+    return;
+  }
+  TabGroupModel* const grupos = modelo_->group_model();
+
+  // Espacios recién creados a los que les han quitado el nombre.
+  for (const auto& [grupo, datos] : pendientes_) {
+    if (grupos->ContainsTabGroup(grupo)) {
+      if (grupos->GetTabGroup(grupo)->visual_data()->title().empty()) {
+        modelo_->ChangeTabGroupVisuals(grupo, datos, /*is_customized=*/true);
+      }
+    }
+  }
+
+  // Un «enfoque» de pestañas sueltas que no es un espacio: se respeta.
+  std::optional<tab_groups::TabGroupId> foco = modelo_->GetFocusedGroup();
+  if (foco && modelo_->IsEphemeralTabGroup(*foco)) {
+    Reconstruir();
+    return;
+  }
+
+  // Las pestañas que no son favoritos y no están en ningún espacio.
+  std::vector<int> sueltas;
+  for (int i = 0; i < modelo_->count(); ++i) {
+    if (!modelo_->IsTabPinned(i) && !modelo_->GetTabGroupForTab(i)) {
+      sueltas.push_back(i);
+    }
+  }
+
+  if (!foco) {
+    std::optional<tab_groups::TabGroupId> destino;
+    if (tabs::TabInterface* activa = modelo_->GetActiveTab()) {
+      auto grupo = activa->GetGroup();
+      if (grupo && !modelo_->IsEphemeralTabGroup(*grupo)) {
+        destino = grupo;
+      }
+    }
+    if (!destino) {
+      for (const tab_groups::TabGroupId& grupo : grupos->ListTabGroups()) {
+        if (!modelo_->IsEphemeralTabGroup(grupo)) {
+          destino = grupo;
+          break;
+        }
+      }
+    }
+    if (!destino) {
+      if (sueltas.empty()) {
+        Reconstruir();
+        return;
+      }
+      // Primera vez: «Personal» con todo lo abierto.
+      destino = modelo_->AddToNewGroup(sueltas);
+      Nombrar(*destino, tab_groups::TabGroupVisualData(NombrePorDefecto(0),
+                                                       ColorPorDefecto(0)));
+      sueltas.clear();
+    }
+    if (!sueltas.empty()) {
+      modelo_->AddToExistingGroup(sueltas, *destino);
+    }
+    modelo_->EnterFocusMode(*destino);
+  } else if (!sueltas.empty()) {
+    modelo_->AddToExistingGroup(sueltas, *foco);
+  }
+  Reconstruir();
+}
+
+void SelectorEspacios::Reconstruir() {
+  if (!modelo_ || !modelo_->SupportsTabGroups()) {
+    return;
+  }
+  RemoveAllChildViews();
+
+  // Espacios en el orden en que están en la tira.
+  std::vector<tab_groups::TabGroupId> orden;
+  for (int i = 0; i < modelo_->count(); ++i) {
+    auto grupo = modelo_->GetTabGroupForTab(i);
+    if (grupo && !modelo_->IsEphemeralTabGroup(*grupo) &&
+        !std::ranges::contains(orden, *grupo)) {
+      orden.push_back(*grupo);
+    }
+  }
+
+  const std::optional<tab_groups::TabGroupId> foco =
+      modelo_->GetFocusedGroup();
+  SkColor color_espacio = SK_ColorTRANSPARENT;
+
+  // A la izquierda, «Limpiar»; del mismo ancho que «+», para centrar los
+  // puntos.
+  AddChildView(std::make_unique<BotonLimpiar>(base::BindRepeating(
+      &SelectorEspacios::Limpiar, base::Unretained(this))));
+  auto* hueco_izquierdo = AddChildView(std::make_unique<views::View>());
+
+  for (const tab_groups::TabGroupId& grupo : orden) {
+    const TabGroup* tab_group = modelo_->group_model()->GetTabGroup(grupo);
+    const tab_groups::TabGroupVisualData* datos = tab_group->visual_data();
+    const bool activo = foco == grupo;
+    std::u16string nombre = datos->title();
+    if (nombre.empty()) {
+      nombre = EnEspanol() ? u"Espacio sin nombre" : u"Unnamed space";
+    }
+    AddChildView(std::make_unique<PuntoEspacio>(
+        base::BindRepeating(&SelectorEspacios::IrA, base::Unretained(this),
+                            grupo),
+        datos->color(), activo, nombre));
+    if (activo && GetColorProvider()) {
+      color_espacio = GetColorProvider()->GetColor(
+          GetTabGroupDialogColorId(datos->color()));
+    }
+  }
+
+  auto* hueco_derecho = AddChildView(std::make_unique<views::View>());
+  auto nuevo = views::CreateVectorImageButtonWithNativeTheme(
+      base::BindRepeating(&SelectorEspacios::NuevoEspacio,
+                          base::Unretained(this)),
+      vector_icons::kAdd2Icon, 16);
+  const std::u16string texto_nuevo =
+      EnEspanol() ? u"Nuevo espacio" : u"New space";
+  nuevo->SetTooltipText(texto_nuevo);
+  nuevo->GetViewAccessibility().SetName(texto_nuevo);
+  nuevo->SetPreferredSize(gfx::Size(kTamanoPunto, kTamanoPunto));
+  AddChildView(std::move(nuevo));
+
+  auto* caja = static_cast<views::BoxLayout*>(GetLayoutManager());
+  caja->SetFlexForView(hueco_izquierdo, 1);
+  caja->SetFlexForView(hueco_derecho, 1);
+
+  // El degradado del marco toma el color del espacio activo.
+  if (BrowserView* browser_view =
+          BrowserView::GetBrowserViewForBrowser(browser_)) {
+    if (PonerColorEspacio(browser_view, color_espacio)) {
+      if (views::Widget* widget = browser_view->GetWidget()) {
+        widget->GetRootView()->SchedulePaint();
+        if (auto* marco = widget->non_client_view()) {
+          marco->SchedulePaint();
+        }
+      }
+      browser_view->SchedulePaint();
+    }
+  }
+
+  InvalidateLayout();
+  SchedulePaint();
+}
+
+void SelectorEspacios::IrA(tab_groups::TabGroupId grupo) {
+  if (!modelo_ || !modelo_->group_model()->ContainsTabGroup(grupo)) {
+    return;
+  }
+  modelo_->EnterFocusMode(grupo);
+  // Volver a la última pestaña que se usó en ese espacio.
+  auto it = ultima_.find(grupo);
+  if (it != ultima_.end()) {
+    const int indice = modelo_->GetIndexOfTab(it->second);
+    if (indice != TabStripModel::kNoTab &&
+        modelo_->GetTabGroupForTab(indice) == grupo &&
+        indice != modelo_->active_index()) {
+      modelo_->ActivateTabAt(indice);
+    }
+  }
+}
+
+void SelectorEspacios::Nombrar(tab_groups::TabGroupId grupo,
+                               const tab_groups::TabGroupVisualData& datos) {
+  modelo_->ChangeTabGroupVisuals(grupo, datos, /*is_customized=*/true);
+  pendientes_[grupo] = datos;
+  base::SingleThreadTaskRunner::GetCurrentDefault()->PostDelayedTask(
+      FROM_HERE,
+      base::BindOnce(
+          [](base::WeakPtr<SelectorEspacios> selector,
+             tab_groups::TabGroupId grupo) {
+            if (selector) {
+              selector->pendientes_.erase(grupo);
+            }
+          },
+          weak_factory_.GetWeakPtr(), grupo),
+      base::Seconds(5));
+}
+
+void SelectorEspacios::Limpiar() {
+  if (!modelo_) {
+    return;
+  }
+  const std::optional<tab_groups::TabGroupId> foco =
+      modelo_->GetFocusedGroup();
+  const int activa = modelo_->active_index();
+  if (!foco || activa == TabStripModel::kNoTab) {
+    return;
+  }
+  // De atrás adelante, para que no cambien los índices que faltan. Se pueden
+  // recuperar con Ctrl+Mayús+T.
+  for (int i = modelo_->count() - 1; i >= 0; --i) {
+    if (i != activa && modelo_->GetTabGroupForTab(i) == foco) {
+      modelo_->CloseWebContentsAt(
+          i, TabCloseTypes::CLOSE_USER_GESTURE |
+                 TabCloseTypes::CLOSE_CREATE_HISTORICAL_TAB);
+    }
+  }
+}
+
+void SelectorEspacios::NuevoEspacio() {
+  if (!modelo_) {
+    return;
+  }
+  size_t espacios = 0;
+  for (const tab_groups::TabGroupId& grupo :
+       modelo_->group_model()->ListTabGroups()) {
+    if (!modelo_->IsEphemeralTabGroup(grupo)) {
+      ++espacios;
+    }
+  }
+  // Una pestaña nueva, sacada a un grupo propio, que pasa a ser el espacio
+  // activo. Se abre el editor del grupo para ponerle nombre y color.
+  chrome::AddTabAt(browser_, GURL(), -1, /*foreground=*/true);
+  const int indice = modelo_->active_index();
+  if (indice == TabStripModel::kNoTab) {
+    return;
+  }
+  const tab_groups::TabGroupId grupo = modelo_->AddToNewGroup({indice});
+  Nombrar(grupo, tab_groups::TabGroupVisualData(NombrePorDefecto(espacios),
+                                                ColorPorDefecto(espacios)));
+  modelo_->EnterFocusMode(grupo);
+  modelo_->OpenTabGroupEditor(grupo);
+}
+
+BEGIN_METADATA(SelectorEspacios)
+END_METADATA
+
+}  // namespace rumba

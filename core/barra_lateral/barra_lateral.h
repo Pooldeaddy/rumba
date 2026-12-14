@@ -60,6 +60,17 @@ void ColocarEnDosFilas(views::View* barra,
                        const std::vector<views::View*>& inicio,
                        const std::vector<views::View*>& final);
 
+// Barra lateral oculta del todo (Ctrl+Mayús+S), en la BrowserView. La barra
+// de herramientas vuelve arriba y la web ocupa todo el ancho.
+bool BarraOculta(const views::View* browser_view);
+void AlternarBarraOculta(views::View* browser_view);
+
+// Color del espacio activo, guardado en la BrowserView; transparente si no
+// hay espacios. Lo pone el selector de espacios y lo usa el degradado.
+// Devuelve si ha cambiado.
+bool PonerColorEspacio(views::View* browser_view, SkColor color);
+SkColor ColorEspacio(const views::View* browser_view);
+
 // Pinta el fondo del marco con el degradado de Rumba: el color del tema
 // teñido de coral arriba a la izquierda y de violeta abajo a la derecha.
 // `zona` está en coordenadas de la vista que se pinta, `origen` es la posición
@@ -70,7 +81,8 @@ void PintarDegradado(gfx::Canvas* lienzo,
                      const gfx::Vector2d& origen,
                      const gfx::Size& ventana,
                      SkColor base,
-                     bool activa);
+                     bool activa,
+                     SkColor espacio = SK_ColorTRANSPARENT);
 
 }  // namespace rumba
 

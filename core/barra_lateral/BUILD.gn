@@ -3,6 +3,8 @@ source_set("barra_lateral") {
   sources = [
     "barra_lateral.cc",
     "barra_lateral.h",
+    "iconos.cc",
+    "iconos.h",
   ]
   public_deps = [
     "//skia",

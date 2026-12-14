@@ -1,3 +1,86 @@
+diff --git a/chrome/app/chrome_command_ids.h b/chrome/app/chrome_command_ids.h
+index c0914fd561..22be39537c 100644
+--- a/chrome/app/chrome_command_ids.h
++++ b/chrome/app/chrome_command_ids.h
+@@ -87,6 +87,12 @@
+ #define IDC_VERTICAL_TABS_SEND_FEEDBACK 34059
+ #define IDC_TOGGLE_VERTICAL_TABS_EXPAND_ON_HOVER 34060
+ #define IDC_TOGGLE_VERTICAL_TABS_COLLAPSE 34061
++// Rumba
++#define IDC_RUMBA_OCULTAR_BARRA         34090
++#define IDC_RUMBA_MODO_OSCURO           34091
++#define IDC_RUMBA_MODO_OSCURO_TODAS     34092
++#define IDC_RUMBA_BARRA_COMANDOS        34093
++#define IDC_RUMBA_ESCUDOS               34094
+ #if BUILDFLAG(IS_ANDROID)
+ #define IDC_TOGGLE_MULTISELECT          34064
+ #define IDC_OPEN_TAB_STRIP_CONTEXT_MENU 34065
+diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/chrome_content_browser_client.cc
+index 3e90c02af7..858498d925 100644
+--- a/chrome/browser/chrome_content_browser_client.cc
++++ b/chrome/browser/chrome_content_browser_client.cc
+@@ -2696,6 +2696,33 @@ bool ChromeContentBrowserClient::ShouldEmbeddedFramesTryToReuseExistingProcess(
+ 
+ namespace {
+ 
++// Rumba: modo oscuro para webs. Se guarda por sitio en el ajuste
++// «auto-dark-web-content» (en escritorio, apagado por defecto); el valor por
++// defecto de ese ajuste es el de todas las webs.
++bool RumbaModoOscuroWeb(WebContents* web_contents,
++                        Profile* profile,
++                        bool sin_sitio) {
++#if BUILDFLAG(IS_ANDROID)
++  return sin_sitio;
++#else
++  if (!web_contents || !profile) {
++    return sin_sitio;
++  }
++  const GURL& url = web_contents->GetLastCommittedURL();
++  if (!url.SchemeIsHTTPOrHTTPS()) {
++    return sin_sitio;
++  }
++  return HostContentSettingsMapFactory::GetForProfile(profile)
++             ->GetContentSetting(url, url,
++                                 ContentSettingsType::AUTO_DARK_WEB_CONTENT) ==
++         CONTENT_SETTING_ALLOW;
++#endif
++}
++
++}  // namespace
++
++namespace {
++
+ class NTPUserData : public base::SupportsUserData::Data {
+  public:
+   NTPUserData() = default;
+@@ -4928,8 +4955,9 @@ void ChromeContentBrowserClient::OverrideWebPreferences(
+   web_prefs->enable_touchpad_overscroll_history_navigation = prefs->GetBoolean(
+       prefs::kAccessibilityTouchpadOverscrollHistoryNavigation);
+ #endif
+-  web_prefs->force_dark_mode_enabled =
+-      prefs->GetBoolean(prefs::kWebKitForceDarkModeEnabled);
++  web_prefs->force_dark_mode_enabled = RumbaModoOscuroWeb(
++      web_contents, profile,
++      prefs->GetBoolean(prefs::kWebKitForceDarkModeEnabled));
+ 
+ #if BUILDFLAG(IS_CHROMEOS)
+   web_prefs->always_show_focus =
+@@ -5270,6 +5298,15 @@ bool ChromeContentBrowserClient::OverrideWebPreferencesAfterNavigation(
+     return prefs_changed;
+   }
+ 
++#if !BUILDFLAG(IS_ANDROID)
++  // Rumba: modo oscuro para webs, según el sitio al que se acaba de ir.
++  const bool rumba_oscuro = RumbaModoOscuroWeb(
++      web_contents, profile,
++      profile->GetPrefs()->GetBoolean(prefs::kWebKitForceDarkModeEnabled));
++  prefs_changed |= web_prefs->force_dark_mode_enabled != rumba_oscuro;
++  web_prefs->force_dark_mode_enabled = rumba_oscuro;
++#endif
++
+   const auto old_in_forced_colors = web_prefs->in_forced_colors;
+   const auto old_is_forced_colors_disabled =
+       web_prefs->is_forced_colors_disabled;
 diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
 index 3dacee3a72..7acd4e3b76 100644
 --- a/chrome/browser/ui/BUILD.gn
@@ -10,6 +93,150 @@ index 3dacee3a72..7acd4e3b76 100644
      "//ui/base",
      "//ui/base:features",
    ]
+diff --git a/chrome/browser/ui/accelerator_table.cc b/chrome/browser/ui/accelerator_table.cc
+index dc3c34de6e..66f387cc5f 100644
+--- a/chrome/browser/ui/accelerator_table.cc
++++ b/chrome/browser/ui/accelerator_table.cc
+@@ -102,6 +102,9 @@ constexpr AcceleratorMapping kAcceleratorMap[] = {
+      IDC_SHOW_BOOKMARK_BAR},
+     {ui::VKEY_L, ui::EF_SHIFT_DOWN | ui::EF_PLATFORM_ACCELERATOR,
+      IDC_TOGGLE_VERTICAL_TABS_COLLAPSE},
++    // Rumba: ocultar la barra lateral del todo, como en Arc.
++    {ui::VKEY_S, ui::EF_SHIFT_DOWN | ui::EF_PLATFORM_ACCELERATOR,
++     IDC_RUMBA_OCULTAR_BARRA},
+     {ui::VKEY_OEM_MINUS, ui::EF_PLATFORM_ACCELERATOR, IDC_ZOOM_MINUS},
+     {ui::VKEY_SUBTRACT, ui::EF_PLATFORM_ACCELERATOR, IDC_ZOOM_MINUS},
+     {ui::VKEY_0, ui::EF_PLATFORM_ACCELERATOR, IDC_ZOOM_NORMAL},
+diff --git a/chrome/browser/ui/actions/chrome_action_id.h b/chrome/browser/ui/actions/chrome_action_id.h
+index 9598e87ed0..eda1e8e4e5 100644
+--- a/chrome/browser/ui/actions/chrome_action_id.h
++++ b/chrome/browser/ui/actions/chrome_action_id.h
+@@ -99,6 +99,8 @@
+   E(kActionTabGroupPin) \
+   E(kActionTabGroupDelete) \
+   E(kActionFocusNextTabGroup, IDC_FOCUS_NEXT_TAB_GROUP) \
++  E(kActionRumbaModoOscuro, IDC_RUMBA_MODO_OSCURO) \
++  E(kActionRumbaModoOscuroTodas, IDC_RUMBA_MODO_OSCURO_TODAS) \
+   E(kActionFocusPrevTabGroup, IDC_FOCUS_PREV_TAB_GROUP) \
+   E(kActionCloseTabGroup, IDC_CLOSE_TAB_GROUP) \
+   E(kActionGroupUngroupedTabs, IDC_GROUP_UNGROUPED_TABS) \
+diff --git a/chrome/browser/ui/browser_actions.cc b/chrome/browser/ui/browser_actions.cc
+index 120fdf2b9c..c0e4b4f747 100644
+--- a/chrome/browser/ui/browser_actions.cc
++++ b/chrome/browser/ui/browser_actions.cc
+@@ -3586,6 +3586,28 @@ void BrowserActions::InitializeToolbarAndMiscActions() {
+           .SetAccelerator(GetAcceleratorForCommandId(IDC_CREATE_NEW_TAB_GROUP))
+           .Build());
+ 
++  // Rumba: modo oscuro para webs.
++  root_action_item_->AddChild(
++      actions::ActionItem::Builder(
++          base::BindRepeating(
++              [](BrowserWindowInterface* bwi, actions::ActionItem* item,
++                 actions::ActionInvocationContext context) {
++                chrome::RumbaAlternarModoOscuroWeb(bwi, /*todas=*/false);
++              },
++              bwi))
++          .SetActionId(kActionRumbaModoOscuro)
++          .Build());
++  root_action_item_->AddChild(
++      actions::ActionItem::Builder(
++          base::BindRepeating(
++              [](BrowserWindowInterface* bwi, actions::ActionItem* item,
++                 actions::ActionInvocationContext context) {
++                chrome::RumbaAlternarModoOscuroWeb(bwi, /*todas=*/true);
++              },
++              bwi))
++          .SetActionId(kActionRumbaModoOscuroTodas)
++          .Build());
++
+   root_action_item_->AddChild(
+       actions::ActionItem::Builder(
+           base::BindRepeating(
+diff --git a/chrome/browser/ui/browser_command_controller.cc b/chrome/browser/ui/browser_command_controller.cc
+index d9c2776a57..10d093788d 100644
+--- a/chrome/browser/ui/browser_command_controller.cc
++++ b/chrome/browser/ui/browser_command_controller.cc
+@@ -694,6 +694,9 @@ void BrowserCommandController::InitCommandState() {
+   command_updater_->UpdateCommandEnabled(IDC_ADD_NEW_TAB_TO_GROUP, true);
+   command_updater_->UpdateCommandEnabled(IDC_CREATE_NEW_TAB_GROUP, true);
+   command_updater_->UpdateCommandEnabled(IDC_FOCUS_NEXT_TAB_GROUP, true);
++  // Rumba
++  command_updater_->UpdateCommandEnabled(IDC_RUMBA_MODO_OSCURO, true);
++  command_updater_->UpdateCommandEnabled(IDC_RUMBA_MODO_OSCURO_TODAS, true);
+   command_updater_->UpdateCommandEnabled(IDC_FOCUS_PREV_TAB_GROUP, true);
+   command_updater_->UpdateCommandEnabled(IDC_CLOSE_TAB_GROUP, true);
+   command_updater_->UpdateCommandEnabled(IDC_GROUP_UNGROUPED_TABS, true);
+diff --git a/chrome/browser/ui/browser_commands.cc b/chrome/browser/ui/browser_commands.cc
+index 9d29638d02..c80ef8346c 100644
+--- a/chrome/browser/ui/browser_commands.cc
++++ b/chrome/browser/ui/browser_commands.cc
+@@ -127,6 +127,8 @@
+ #include "chrome/browser/ui/tabs/tab_enums.h"
+ #include "chrome/browser/ui/tabs/tab_group_model.h"
+ #include "chrome/browser/ui/tabs/tab_strip_model.h"
++#include "chrome/browser/content_settings/host_content_settings_map_factory.h"  // Rumba
++#include "components/content_settings/core/browser/host_content_settings_map.h"  // Rumba
+ #include "chrome/browser/ui/tabs/tab_strip_model_selection_state.h"
+ #include "chrome/browser/ui/tabs/tab_strip_user_gesture_details.h"
+ #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
+@@ -2858,6 +2860,42 @@ void OpenReportUnsafeSiteDialog(BrowserWindowInterface* browser) {
+ }
+ #endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
+ 
++void RumbaAlternarModoOscuroWeb(BrowserWindowInterface* browser, bool todas) {
++  HostContentSettingsMap* mapa =
++      HostContentSettingsMapFactory::GetForProfile(browser->GetProfile());
++  const ContentSettingsType tipo = ContentSettingsType::AUTO_DARK_WEB_CONTENT;
++  const ContentSetting por_defecto =
++      mapa->GetDefaultContentSetting(tipo, nullptr);
++  if (todas) {
++    mapa->SetDefaultContentSetting(tipo, por_defecto == CONTENT_SETTING_ALLOW
++                                             ? CONTENT_SETTING_BLOCK
++                                             : CONTENT_SETTING_ALLOW);
++  } else {
++    content::WebContents* web_contents =
++        browser->GetTabStripModel()->GetActiveWebContents();
++    if (!web_contents) {
++      return;
++    }
++    const GURL url = web_contents->GetLastCommittedURL();
++    if (!url.SchemeIsHTTPOrHTTPS()) {
++      return;
++    }
++    const bool oscuro =
++        mapa->GetContentSetting(url, url, tipo) == CONTENT_SETTING_ALLOW;
++    const ContentSetting nuevo =
++        oscuro ? CONTENT_SETTING_BLOCK : CONTENT_SETTING_ALLOW;
++    // Si coincide con el de todas las webs, se quita la excepción.
++    mapa->SetContentSettingDefaultScope(
++        url, GURL(), tipo,
++        nuevo == por_defecto ? CONTENT_SETTING_DEFAULT : nuevo);
++  }
++  // Aplicarlo ya en las pestañas abiertas de esta ventana; las demás lo
++  // cogen al navegar.
++  for (tabs::TabInterface* tab : *browser->GetTabStripModel()) {
++    tab->GetContents()->OnWebPreferencesChanged();
++  }
++}
++
+ void ToggleBookmarkBar(BrowserWindowInterface* browser) {
+   base::RecordAction(UserMetricsAction("ShowBookmarksBar"));
+   ToggleBookmarkBarWhenVisible(browser->GetProfile());
+diff --git a/chrome/browser/ui/browser_commands.h b/chrome/browser/ui/browser_commands.h
+index f2b0eab4ce..e65d5242f5 100644
+--- a/chrome/browser/ui/browser_commands.h
++++ b/chrome/browser/ui/browser_commands.h
+@@ -357,6 +357,9 @@ void OpenMoveWindow(BrowserWindowInterface* browser);
+ void OpenSizeWindow(BrowserWindowInterface* browser);
+ #endif  // BUILDFLAG(IS_WIN)
+ void ToggleBookmarkBar(BrowserWindowInterface* browser);
++// Rumba: modo oscuro para la web de la pestaña activa o, con `todas`, para
++// todas las webs. Ver docs/modo-oscuro.md.
++void RumbaAlternarModoOscuroWeb(BrowserWindowInterface* browser, bool todas);
+ void SetBookmarkBarVisibilityState(BrowserWindowInterface* browser,
+                                    bookmarks::BookmarkBarVisibilityState state);
+ void ToggleShowFullURLs(BrowserWindowInterface* browser);
 diff --git a/chrome/browser/ui/layout_constants.cc b/chrome/browser/ui/layout_constants.cc
 index 01c89d9f34..3cb696b5c5 100644
 --- a/chrome/browser/ui/layout_constants.cc
@@ -33,11 +260,33 @@ index 01c89d9f34..3cb696b5c5 100644
      case LayoutConstant::kVerticalTabMinWidth:
        return 32;
      case LayoutConstant::kVerticalTabStripHorizontalPadding:
+diff --git a/chrome/browser/ui/ui_features.cc b/chrome/browser/ui/ui_features.cc
+index 02afcf24ad..1e139cc5aa 100644
+--- a/chrome/browser/ui/ui_features.cc
++++ b/chrome/browser/ui/ui_features.cc
+@@ -622,7 +622,8 @@ BASE_FEATURE_PARAM(bool,
+ BASE_FEATURE(kAiOverlayDisableNavigationContext,
+              base::FEATURE_DISABLED_BY_DEFAULT);
+ 
+-BASE_FEATURE(kTabGroupsFocusing, base::FEATURE_DISABLED_BY_DEFAULT);
++// Rumba: los espacios se apoyan en el modo enfoque de grupos.
++BASE_FEATURE(kTabGroupsFocusing, base::FEATURE_ENABLED_BY_DEFAULT);
+ 
+ BASE_FEATURE_PARAM(bool, kTabGroupsFocusFreezing, &kTabGroupsFocusing, true);
+ 
 diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
-index c5d86ed076..85234903a7 100644
+index c5d86ed076..6b415beeb9 100644
 --- a/chrome/browser/ui/views/frame/BUILD.gn
 +++ b/chrome/browser/ui/views/frame/BUILD.gn
-@@ -1242,6 +1242,7 @@ source_set("themed_background_impl") {
+@@ -759,6 +759,7 @@ source_set("browser_view") {
+   sources = [ "browser_view.cc" ]
+   public_deps = [ ":browser_view_header" ]
+   deps = [
++    "//rumba/barra_lateral",  # Rumba
+     ":app_menu_button",
+     ":browser_frame_view",
+     ":browser_native_widget",
+@@ -1242,6 +1243,7 @@ source_set("themed_background_impl") {
    deps = [
      ":top_container_view",
      "//base",
@@ -45,7 +294,7 @@ index c5d86ed076..85234903a7 100644
      "//chrome/app/theme:theme_resources",
      "//chrome/browser/themes",
      "//chrome/browser/ui/color:color_headers",
-@@ -3122,6 +3123,7 @@ source_set("browser_view_tabbed_layout_impl") {
+@@ -3122,6 +3124,7 @@ source_set("browser_view_tabbed_layout_impl") {
      "//base",
      "//build:buildflag_header_h",
      "//chrome/browser/ui:layout_constants",
@@ -53,8 +302,34 @@ index c5d86ed076..85234903a7 100644
      "//chrome/browser/ui:ui_features",
      "//chrome/browser/ui/browser_window",
      "//chrome/browser/ui/color:color_headers",
+diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/views/frame/browser_view.cc
+index 12c6d09eab..5cc4cdb5f8 100644
+--- a/chrome/browser/ui/views/frame/browser_view.cc
++++ b/chrome/browser/ui/views/frame/browser_view.cc
+@@ -4,6 +4,8 @@
+ 
+ #include "chrome/browser/ui/views/frame/browser_view.h"
+ 
++#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
++
+ #include <stdint.h>
+ 
+ #include <algorithm>
+@@ -5172,6 +5174,12 @@ bool BrowserView::AcceleratorPressed(const ui::Accelerator& accelerator) {
+ 
+   UpdateAcceleratorMetrics(accelerator, command_id);
+ 
++  // Rumba: ocultar o mostrar la barra lateral.
++  if (command_id == IDC_RUMBA_OCULTAR_BARRA) {
++    rumba::AlternarBarraOculta(this);
++    return true;
++  }
++
+   if (command_id == IDC_CLEAR_BROWSING_DATA) {
+     views::ElementTrackerViews::GetInstance()->NotifyCustomEvent(
+         browsing_data_important_sites_util::
 diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
-index 9a3cbaabc1..c629181bda 100644
+index 9a3cbaabc1..c31a41a0f4 100644
 --- a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
 +++ b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
 @@ -61,6 +61,8 @@
@@ -66,18 +341,41 @@ index 9a3cbaabc1..c629181bda 100644
  #if BUILDFLAG(IS_MAC)
  #include "chrome/browser/ui/fullscreen_util_mac.h"
  #endif
-@@ -236,6 +238,10 @@ struct BrowserViewTabbedLayoutImpl::TransientLayoutData {
+@@ -236,6 +238,12 @@ struct BrowserViewTabbedLayoutImpl::TransientLayoutData {
    SeparatorInfo separator_info;
    SidePanelContentAnimation side_panel_content_animation;
  
 +  // Rumba: la barra de herramientas va en la barra lateral, encima de las
 +  // pestañas, y la web ocupa toda la altura de la ventana.
 +  bool rumba_lateral = false;
++  // Rumba: barra lateral oculta del todo.
++  bool rumba_oculta = false;
 +
    double vertical_tabs_top_corner() const {
      double top_corner = vertical_tab_strip_animation.top_corner;
      if (organizer_panel_animation.blend_with_vertical_tabs) {
-@@ -950,6 +956,12 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -461,7 +469,9 @@ BrowserViewTabbedLayoutImpl::CalculateHorizontalLayout(
+   const int toolbar_minimum_width = views().toolbar->GetMinimumSize().width();
+   int min_vertical_tab_strip_width = 0;
+   int preferred_vertical_tab_strip_width = 0;
+-  if (layout_data_->tab_strip_type == TabStripType::kVertical) {
++  // Rumba: con la barra lateral oculta, las pestañas no ocupan nada.
++  if (layout_data_->tab_strip_type == TabStripType::kVertical &&
++      !layout_data_->rumba_oculta) {
+     const auto* const vertical_tab_strip =
+         views().vertical_tab_strip_region_view.get();
+     preferred_vertical_tab_strip_width =
+@@ -903,7 +913,8 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+   gfx::Rect vertical_tab_strip_bounds;
+   if (IsParentedTo(views().vertical_tab_strip_region_view,
+                    views().browser_view)) {
+-    if (layout_data_->tab_strip_type == TabStripType::kVertical) {
++    if (layout_data_->tab_strip_type == TabStripType::kVertical &&
++        !layout_data_->rumba_oculta) {
+       if (vertical_tab_strip_animation.top_offset > 0) {
+         collapsed_vertical_tab_strip_adjustment =
+             horizontal_layout.vertical_tab_strip_width;
+@@ -950,6 +961,12 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
              gfx::Insets::TLBR(views::Separator::kThickness, 0, 0, 0));
        }
  
@@ -90,7 +388,17 @@ index 9a3cbaabc1..c629181bda 100644
        views().vertical_tab_strip_region_view->SetOrganizerPanelShowPercent(
            layout_data_->organizer_panel_animation.location ==
                        OrganizerPanelLocation::kVerticalTabStrip ||
-@@ -1005,6 +1017,7 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -986,7 +1003,8 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+     }
+     layout.AddChild(views().vertical_tab_strip_region_view,
+                     vertical_tab_strip_bounds,
+-                    layout_data_->tab_strip_type == TabStripType::kVertical);
++                    layout_data_->tab_strip_type == TabStripType::kVertical &&
++                        !layout_data_->rumba_oculta);
+   }
+ 
+   if (IsParentedTo(views().vertical_tab_strip_background_blur_backdrop,
+@@ -1005,6 +1023,7 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
      gfx::Rect corner_bounds;
      const double top_corner = layout_data_->vertical_tabs_top_corner();
      const bool top_corner_visible =
@@ -98,7 +406,7 @@ index 9a3cbaabc1..c629181bda 100644
          layout_data_->tab_strip_type == TabStripType::kVertical &&
          top_corner > 0.0;
  
-@@ -1028,6 +1041,7 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1028,6 +1047,7 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
      gfx::Rect corner_bounds;
      const double bottom_corner = layout_data_->vertical_tabs_bottom_corner();
      const bool bottom_corner_visible =
@@ -106,7 +414,7 @@ index 9a3cbaabc1..c629181bda 100644
          layout_data_->tab_strip_type == TabStripType::kVertical &&
          bottom_corner > 0.0;
      if (bottom_corner_visible) {
-@@ -1045,6 +1059,35 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1045,6 +1065,35 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
                      bottom_corner_visible);
    }
  
@@ -142,7 +450,7 @@ index 9a3cbaabc1..c629181bda 100644
    // When the tabstrip isn't at the top or in constrained widths, the top
    // container is laid out before all side panels.
    if (horizontal_layout.force_top_container_to_top &&
-@@ -1081,7 +1124,12 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1081,7 +1130,12 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
    ProposedLayout* main_background_layout = nullptr;
    if (IsParentedTo(views().main_background_region, views().browser_view)) {
      gfx::Rect main_background_bounds;
@@ -156,7 +464,7 @@ index 9a3cbaabc1..c629181bda 100644
        // In the future this should just be a 1px shim to avoid covering
        // transparency in the frame/tab strip, instead of extending the entire
        // background to the window edge.
-@@ -1092,12 +1140,20 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1092,12 +1146,20 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
      } else {
        main_background_bounds = params.visual_client_area;
      }
@@ -178,7 +486,7 @@ index 9a3cbaabc1..c629181bda 100644
    // Lay out toolbar-height side panel.
    bool side_panel_leading = false;
    const double side_panel_reveal_amount =
-@@ -1348,7 +1404,10 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1348,7 +1410,10 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
      int caption_button_width = 0;
  
      // If the toolbar is not in the browser, then the exclusion isn't either.
@@ -190,7 +498,7 @@ index 9a3cbaabc1..c629181bda 100644
        // Calculate the toolbar height adjacent to the tabstrip. This will be
        // zero if the toolbar is in e.g. an immersive mode overlay, or is not
        // aligned with the tabstrip (which can happen in collapsed mode with
-@@ -1514,7 +1573,10 @@ void BrowserViewTabbedLayoutImpl::ConfigureTopContainerBackground(
+@@ -1514,7 +1579,10 @@ void BrowserViewTabbedLayoutImpl::ConfigureTopContainerBackground(
    // parented to the `top_container()` and the frame header is not visible.
    // In these cases, the top container's background color should match the
    // frame color to ensure visual consistency.
@@ -202,7 +510,17 @@ index 9a3cbaabc1..c629181bda 100644
        IsParentedTo(views().horizontal_tab_strip_region_view,
                     views().top_container)) {
      background->SetPrimaryColor(ui::kColorFrameActive);
-@@ -1582,6 +1644,23 @@ void BrowserViewTabbedLayoutImpl::DoPreLayoutComputations(
+@@ -1575,6 +1643,9 @@ void BrowserViewTabbedLayoutImpl::DoPreLayoutComputations(
+   layout_data_->window_state = delegate().GetBrowserWindowState();
+   layout_data_->tab_strip_type = delegate().GetTabStripType();
+   layout_data_->organizer_panel_animation = CalculateOrganizerPanelAnimation();
++  // Rumba: antes de calcular anchos, si la barra lateral está oculta.
++  layout_data_->rumba_oculta =
++      rumba::BarraLateralActiva() && rumba::BarraOculta(views().browser_view);
+   layout_data_->horizontal_layout =
+       CalculateHorizontalLayout(layout_data_->revised_params);
+   layout_data_->vertical_tab_strip_animation =
+@@ -1582,6 +1653,24 @@ void BrowserViewTabbedLayoutImpl::DoPreLayoutComputations(
    layout_data_->separator_info = CalculateSeparatorInfo();
    layout_data_->side_panel_content_animation =
        CalculateSidePanelContentAnimation();
@@ -210,7 +528,8 @@ index 9a3cbaabc1..c629181bda 100644
 +  // Rumba: solo con las pestañas en el lateral, desplegado y quieto, y sin
 +  // pantalla completa. Plegado, la barra de herramientas vuelve arriba.
 +  layout_data_->rumba_lateral =
-+      rumba::BarraLateralActiva() && views().toolbar &&
++      rumba::BarraLateralActiva() && !layout_data_->rumba_oculta &&
++      views().toolbar &&
 +      layout_data_->tab_strip_type == TabStripType::kVertical &&
 +      layout_data_->horizontal_layout.vertical_tab_strip_collapsed_state ==
 +          VerticalTabStripCollapsedState::kExpanded &&
@@ -226,7 +545,7 @@ index 9a3cbaabc1..c629181bda 100644
  }
  
  void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
-@@ -1603,6 +1682,12 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1603,6 +1692,12 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
        }
      }
      views().multi_contents_view->SetBackgroundRadii(content_corners);
@@ -239,7 +558,7 @@ index 9a3cbaabc1..c629181bda 100644
    }
  
    // Want to cut the vertical tabstrip and its decorations out of the top
-@@ -1652,7 +1737,9 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1652,7 +1747,9 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
      // Ensure that corners of the window remain rounded.
      CustomCornersBackground::Corners vertical_tabs_corners;
      if (layout_data_->window_state == WindowState::kNormal) {
@@ -250,7 +569,7 @@ index 9a3cbaabc1..c629181bda 100644
          vertical_tabs_corners[CornerOrientation::kTopLeading] =
              vertical_tabs_background->GetWindowCorner(/*upper=*/true);
        }
-@@ -1710,7 +1797,8 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1710,7 +1807,8 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
                                            vertical_tabs_bottom_corner_amount),
      };
      // Vertical tab strip always draws trailing edge.
@@ -260,7 +579,7 @@ index 9a3cbaabc1..c629181bda 100644
      // Top edge is drawn when the tabstrip is not flush with the edge of the
      // screen, or with a visual element that provides a natural border.
      if (animation.expand_on_hover_width > 0.0 || top_corner < 0.0 ||
-@@ -1900,6 +1988,13 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1900,6 +1998,13 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
    }
    toolbar_background->SetCorners(toolbar_corners);
  
@@ -274,7 +593,7 @@ index 9a3cbaabc1..c629181bda 100644
    auto* const top_container_background =
        views().top_container->background()->AsA<CustomCornersBackground>();
    CHECK(top_container_background)
-@@ -1997,6 +2092,13 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1997,6 +2102,13 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
        main_background->SetCornerColor(frame_color);
      }
  
@@ -289,7 +608,7 @@ index 9a3cbaabc1..c629181bda 100644
  
      // Frame-colored corners are shown at the top in horizontal tabstrip mode.
 diff --git a/chrome/browser/ui/views/frame/themed_background.cc b/chrome/browser/ui/views/frame/themed_background.cc
-index 169aee34fb..8b97a27c26 100644
+index 169aee34fb..ff060619f9 100644
 --- a/chrome/browser/ui/views/frame/themed_background.cc
 +++ b/chrome/browser/ui/views/frame/themed_background.cc
 @@ -4,6 +4,8 @@
@@ -315,7 +634,7 @@ index 169aee34fb..8b97a27c26 100644
 +        browser_view->size(),
 +        view->GetColorProvider()->GetColor(
 +            GetThemeChoiceInfo(theme_choice, view).second),
-+        IsFrameActive(view));
++        IsFrameActive(view), rumba::ColorEspacio(browser_view));
 +    painted = true;
 +  }
    if (!painted) {
@@ -416,6 +735,150 @@ index b026f1a766..353f691922 100644
          row_index = 0;
          x = 0;
        }
+diff --git a/chrome/browser/ui/views/tabs/common/tab_group_view.cc b/chrome/browser/ui/views/tabs/common/tab_group_view.cc
+index 66a4e8ee69..bf61d8874a 100644
+--- a/chrome/browser/ui/views/tabs/common/tab_group_view.cc
++++ b/chrome/browser/ui/views/tabs/common/tab_group_view.cc
+@@ -4,6 +4,8 @@
+ 
+ #include "chrome/browser/ui/views/tabs/common/tab_group_view.h"
+ 
++#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
++
+ #include "chrome/browser/ui/animation/browser_animation_controller.h"
+ #include "chrome/browser/ui/animation/browser_animation_types.h"
+ #include "chrome/browser/ui/browser_commands.h"
+@@ -799,6 +801,12 @@ bool TabGroupView::ShouldShowGroupLine() const {
+ }
+ 
+ bool TabGroupView::ShouldShowUnfocusButton() const {
++  // Rumba: en el lateral, los grupos enfocados son los espacios y no se sale
++  // de ellos; se cambia de espacio con los puntos de abajo.
++  if (orientation_ == TabStripOrientation::kVertical && !is_ephemeral_ &&
++      rumba::BarraLateralActiva()) {
++    return false;
++  }
+   return IsGroupFocused() ||
+          GetFocusTransitionRole() != FocusTransitionRole::kNone;
+ }
+diff --git a/chrome/browser/ui/views/tabs/vertical/BUILD.gn b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
+index f641b90561..8397ef05c8 100644
+--- a/chrome/browser/ui/views/tabs/vertical/BUILD.gn
++++ b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
+@@ -36,6 +36,9 @@ source_set("vertical") {
+ 
+ source_set("impl") {
+   sources = [
++    # Rumba: espacios, en el lateral.
++    "//rumba/espacios/selector_espacios.cc",
++    "//rumba/espacios/selector_espacios.h",
+     "top_container_button.cc",
+     "vertical_tab_strip_bottom_container.cc",
+     "vertical_tab_strip_expand_on_hover_lock.cc",
+@@ -45,6 +48,7 @@ source_set("impl") {
+   ]
+ 
+   deps = [
++    "//chrome/browser:browser_process",  # Rumba
+     "//chrome/browser:primitives",
+     "//chrome/browser/glic",
+     "//chrome/browser/glic/browser_ui:glow",
+@@ -78,6 +82,8 @@ source_set("impl") {
+     "//components/contextual_tasks/public:feature_list",
+     "//components/performance_manager",
+     "//components/tab_groups",
++    "//components/vector_icons",  # Rumba
++    "//rumba/barra_lateral",  # Rumba
+     "//components/tabs:impl",
+     "//content/public/browser",
+     "//skia",
+diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
+index 64150f80cf..417543713a 100644
+--- a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
++++ b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
+@@ -11,6 +11,9 @@
+ #include "chrome/browser/ui/views/frame/browser_view.h"
+ #include "chrome/browser/ui/views/tabs/shared/new_tab_button.h"
+ #include "chrome/browser/ui/views/tabs/shared/tab_strip_flat_edge_button.h"
++#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
++#include "chrome/browser/ui/tabs/tab_strip_model.h"
++#include "rumba/espacios/selector_espacios.h"  // Rumba
+ #include "ui/actions/actions.h"
+ #include "ui/base/metadata/metadata_impl_macros.h"
+ #include "ui/views/view_class_properties.h"
+@@ -41,6 +44,13 @@ VerticalTabStripBottomContainer::VerticalTabStripBottomContainer(
+ 
+   new_tab_button_ = AddChildView(std::move(new_tab_button));
+ 
++  // Rumba: espacios.
++  if (rumba::SelectorEspacios::Disponibles() &&
++      browser_->GetTabStripModel()->SupportsTabGroups()) {
++    selector_espacios_ =
++        AddChildView(std::make_unique<rumba::SelectorEspacios>(browser_));
++  }
++
+   OnCollapseStateChanged(state_controller->GetCollapseState());
+   collapsed_state_change_subscription_ =
+       state_controller->RegisterOnCollapseChanged(base::BindRepeating(
+@@ -86,20 +96,28 @@ void VerticalTabStripBottomContainer::OnNewTabButtonContextMenuClosed() {
+ }
+ 
+ void VerticalTabStripBottomContainer::UpdateButtonStyles(bool collapsed) {
+-  auto orientation = collapsed ? views::LayoutOrientation::kVertical
+-                               : views::LayoutOrientation::kHorizontal;
++  // Rumba: con espacios, el botón de pestaña nueva y los puntos van en
++  // columna; plegado, sin puntos.
++  auto orientation = (collapsed || selector_espacios_)
++                         ? views::LayoutOrientation::kVertical
++                         : views::LayoutOrientation::kHorizontal;
++  if (selector_espacios_) {
++    selector_espacios_->SetVisible(!collapsed);
++  }
+ 
+   // Setting button's layout based on collapsed state
+   SetOrientation(orientation);
+-  SetCrossAxisAlignment(collapsed ? views::LayoutAlignment::kStretch
+-                                  : views::LayoutAlignment::kStart);
++  SetCrossAxisAlignment((collapsed || selector_espacios_)
++                            ? views::LayoutAlignment::kStretch
++                            : views::LayoutAlignment::kStart);
+ 
+   new_tab_button_->SetProperty(
+       views::kFlexBehaviorKey,
+       views::FlexSpecification(
+           orientation, views::MinimumFlexSizeRule::kScaleToMinimum,
+-          collapsed ? views::MaximumFlexSizeRule::kPreferred
+-                    : views::MaximumFlexSizeRule::kUnbounded,
++          (collapsed || selector_espacios_)
++              ? views::MaximumFlexSizeRule::kPreferred
++              : views::MaximumFlexSizeRule::kUnbounded,
+           false, views::MinimumFlexSizeRule::kPreferred));
+ 
+   new_tab_button_->SetInsets(GetLayoutInsets(
+diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h
+index b3583ec76a..123ca8a015 100644
+--- a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h
++++ b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h
+@@ -11,6 +11,10 @@
+ #include "ui/views/layout/flex_layout_view.h"
+ 
+ class BrowserWindowInterface;
++
++namespace rumba {
++class SelectorEspacios;
++}
+ class ExpandOnHoverLock;
+ class TabStripFlatEdgeButton;
+ 
+@@ -47,6 +51,8 @@ class VerticalTabStripBottomContainer : public views::FlexLayoutView {
+   raw_ptr<BrowserWindowInterface> browser_ = nullptr;
+   raw_ptr<actions::ActionItem> root_action_item_ = nullptr;
+   raw_ptr<TabStripFlatEdgeButton> new_tab_button_ = nullptr;
++  // Rumba: puntos de los espacios, debajo del botón de pestaña nueva.
++  raw_ptr<rumba::SelectorEspacios> selector_espacios_ = nullptr;
+   base::CallbackListSubscription collapsed_state_change_subscription_;
+   base::CallbackListSubscription new_tab_button_pressed_subscription_;
+ 
 diff --git a/chrome/browser/ui/views/toolbar/BUILD.gn b/chrome/browser/ui/views/toolbar/BUILD.gn
 index babf845b41..dccc2fc389 100644
 --- a/chrome/browser/ui/views/toolbar/BUILD.gn
@@ -429,19 +892,44 @@ index babf845b41..dccc2fc389 100644
      "//cc/paint",
      "//chrome/app:branded_strings",
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-index 6c8c3d3fb1..32fab2538a 100644
+index 6c8c3d3fb1..e90252740c 100644
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-@@ -4,6 +4,8 @@
+@@ -4,6 +4,11 @@
  
  #include "chrome/browser/ui/views/toolbar/toolbar_view.h"
  
-+#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
++#include "rumba/barra_lateral/barra_lateral.h"
++#include "base/strings/string_util.h"
++#include "chrome/browser/browser_process.h"
++#include "rumba/barra_lateral/iconos.h"  // Rumba
 +
  #include <algorithm>
  #include <memory>
  #include <utility>
-@@ -1482,6 +1484,12 @@ gfx::Size ToolbarView::CalculatePreferredSize(
+@@ -475,6 +480,21 @@ void ToolbarView::Init() {
+     location_bar_ = toolbar_webview_->GetLocationBar();
+   }
+ 
++  // Rumba: botón de modo oscuro para la web actual, junto a la barra de
++  // direcciones.
++  if (rumba::BarraLateralActiva()) {
++    auto oscuro = std::make_unique<ToolbarButton>(
++        base::BindRepeating(callback, browser_, IDC_RUMBA_MODO_OSCURO));
++    oscuro->SetVectorIcons(rumba::kIconoLuna, rumba::kIconoLuna);
++    const std::u16string texto =
++        base::StartsWith(g_browser_process->GetApplicationLocale(), "es")
++            ? u"Modo oscuro para esta web"
++            : u"Dark mode for this website";
++    oscuro->SetTooltipText(texto);
++    oscuro->GetViewAccessibility().SetName(texto);
++    rumba_oscuro_ = AddChildView(std::move(oscuro));
++  }
++
+   if (features::IsWebUIGlicButtonEnabled() && toolbar_webview_ &&
+       glic::GlicEnabling::IsProfileEligible(browser_view_->GetProfile()) &&
+       base::FeatureList::IsEnabled(features::kGlicActorUi) &&
+@@ -1482,6 +1502,12 @@ gfx::Size ToolbarView::CalculatePreferredSize(
        size = location_bar_->PreferredSize();
        break;
      case DisplayMode::kNormal:
@@ -454,7 +942,7 @@ index 6c8c3d3fb1..32fab2538a 100644
        size = AccessiblePaneView::CalculatePreferredSize(available_size);
        // Because there are odd cases where something causes one of the views in
        // the toolbar to report an unreasonable height (see crbug.com/41471763),
-@@ -1577,6 +1585,15 @@ void ToolbarView::Layout(PassKey) {
+@@ -1577,6 +1603,15 @@ void ToolbarView::Layout(PassKey) {
    // Call super implementation to ensure layout manager and child layouts
    // happen.
    LayoutSuperclass<AccessiblePaneView>(this);
@@ -465,8 +953,46 @@ index 6c8c3d3fb1..32fab2538a 100644
 +    rumba::ColocarEnDosFilas(
 +        this, location_bar_view_, {back_.get(), forward_.get(), reload_.get()},
 +        {app_menu_button_.get(), extensions_container_.get(),
-+         pinned_toolbar_actions_container_.get()});
++         rumba_oscuro_.get(), pinned_toolbar_actions_container_.get()});
 +  }
  }
  
  void ToolbarView::OnThemeChanged() {
+diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.h b/chrome/browser/ui/views/toolbar/toolbar_view.h
+index 53351cbd5d..2701a37b24 100644
+--- a/chrome/browser/ui/views/toolbar/toolbar_view.h
++++ b/chrome/browser/ui/views/toolbar/toolbar_view.h
+@@ -403,6 +403,8 @@ class ToolbarView : public views::AccessiblePaneView,
+   raw_ptr<ReloadButton> reload_ = nullptr;
+   raw_ptr<WebUIToolbarWebView> toolbar_webview_ = nullptr;
+   raw_ptr<HomeButton> home_ = nullptr;
++  // Rumba: modo oscuro para la web actual.
++  raw_ptr<ToolbarButton> rumba_oscuro_ = nullptr;
+   raw_ptr<SplitTabsToolbarButton> split_tabs_ = nullptr;
+   raw_ptr<CustomTabBarView> custom_tab_bar_ = nullptr;
+   raw_ptr<LocationBarView> location_bar_view_ = nullptr;
+diff --git a/components/content_settings/core/browser/content_settings_registry.cc b/components/content_settings/core/browser/content_settings_registry.cc
+index a49200fbeb..f62fbfb255 100644
+--- a/components/content_settings/core/browser/content_settings_registry.cc
++++ b/components/content_settings/core/browser/content_settings_registry.cc
+@@ -588,7 +588,8 @@ void ContentSettingsRegistry::Init() {
+           ? CONTENT_SETTING_ALLOW
+           : CONTENT_SETTING_BLOCK;
+ #else
+-      CONTENT_SETTING_ALLOW;
++      // Rumba: en escritorio, las webs se ven como son salvo que se pida.
++      CONTENT_SETTING_BLOCK;
+ #endif  // BUILDFLAG(IS_ANDROID)
+ 
+   Register(ContentSettingsType::AUTO_DARK_WEB_CONTENT, "auto-dark-web-content",
+@@ -596,7 +597,9 @@ void ContentSettingsRegistry::Init() {
+            /*allowlisted_primary_schemes=*/{},
+            /*valid_settings=*/{CONTENT_SETTING_ALLOW, CONTENT_SETTING_BLOCK},
+            WebsiteSettingsInfo::TOP_ORIGIN_ONLY_SCOPE,
+-           WebsiteSettingsRegistry::PLATFORM_ANDROID
++           // Rumba: también en escritorio (modo oscuro para webs).
++           WebsiteSettingsRegistry::DESKTOP |
++               WebsiteSettingsRegistry::PLATFORM_ANDROID
+ #if BUILDFLAG(USE_BLINK)
+                | WebsiteSettingsRegistry::PLATFORM_IOS
+ #endif
