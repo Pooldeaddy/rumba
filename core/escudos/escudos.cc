@@ -5,6 +5,8 @@
 #include "base/files/file_path.h"
 #include "base/files/file_util.h"
 #include "base/functional/bind.h"
+#include "base/hash/hash.h"
+#include "base/strings/string_number_conversions.h"
 #include "base/path_service.h"
 #include "base/task/thread_pool.h"
 #include "chrome/browser/browser_process.h"
@@ -21,10 +23,11 @@ namespace {
 
 namespace proto = url_pattern_index::proto;
 
-// Cámbiala al cambiar la lista, para que se vuelva a indexar.
+// Versión de la lista corta de respaldo. Cámbiala al cambiar kDominios.
 constexpr char kVersionLista[] = "rumba-2026.12.4";
 
-// Dominios que solo sirven anuncios o rastreo, y sus subdominios.
+// Lista corta de respaldo: dominios que solo sirven anuncios o rastreo, y
+// sus subdominios. La misma que listas/rumba.txt.
 constexpr const char* kDominios[] = {
     // Publicidad
     "doubleclick.net", "googlesyndication.com", "googleadservices.com",
@@ -94,8 +97,31 @@ base::FilePath EscribirLista() {
   return lista;
 }
 
-void Publicar(const base::FilePath& lista) {
-  if (lista.empty() || !g_browser_process) {
+// Lista que se va a publicar: su archivo y su versión.
+struct Lista {
+  base::FilePath ruta;
+  std::string version;
+};
+
+// En segundo plano. La lista completa (EasyList, EasyPrivacy y la de Rumba)
+// viene junto al ejecutable; su versión es una huella del contenido, así que
+// solo se vuelve a indexar cuando cambia. Sin ella (por ejemplo, en una
+// compilación a medias) se usa la lista corta.
+Lista BuscarLista() {
+  base::FilePath carpeta;
+  if (base::PathService::Get(base::DIR_MODULE, &carpeta)) {
+    const base::FilePath incluida = carpeta.AppendASCII("rumba_escudos.dat");
+    std::string datos;
+    if (base::ReadFileToString(incluida, &datos) && !datos.empty()) {
+      return {incluida,
+              "rumba-" + base::NumberToString(base::PersistentHash(datos))};
+    }
+  }
+  return {EscribirLista(), kVersionLista};
+}
+
+void Publicar(const Lista& lista) {
+  if (lista.ruta.empty() || !g_browser_process) {
     return;
   }
   subresource_filter::RulesetService* servicio =
@@ -104,8 +130,8 @@ void Publicar(const base::FilePath& lista) {
     return;
   }
   subresource_filter::UnindexedRulesetInfo info;
-  info.content_version = kVersionLista;
-  info.ruleset_path = lista;
+  info.content_version = lista.version;
+  info.ruleset_path = lista.ruta;
   servicio->IndexAndStoreAndPublishRulesetIfNeeded(info);
 }
 
@@ -114,7 +140,7 @@ void Publicar(const base::FilePath& lista) {
 void PublicarListaEscudos() {
   base::ThreadPool::PostTaskAndReplyWithResult(
       FROM_HERE, {base::MayBlock(), base::TaskPriority::BEST_EFFORT},
-      base::BindOnce(&EscribirLista), base::BindOnce(&Publicar));
+      base::BindOnce(&BuscarLista), base::BindOnce(&Publicar));
 }
 
 }  // namespace rumba

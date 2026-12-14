@@ -1,0 +1,7 @@
+# Lista de los escudos, ya convertida al formato del filtro de Chromium. Se
+# copia junto al ejecutable; la carga core/escudos/escudos.cc. Para
+# actualizarla: core/herramientas/actualizar_escudos.ps1.
+copy("lista") {
+  sources = [ "listas/escudos.dat" ]
+  outputs = [ "$root_out_dir/rumba_escudos.dat" ]
+}

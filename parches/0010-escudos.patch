@@ -1,5 +1,5 @@
 diff --git a/chrome/browser/component_updater/BUILD.gn b/chrome/browser/component_updater/BUILD.gn
-index a22f62e0b7..f4b76f3029 100644
+index a22f62e0b7..c44ec14c5e 100644
 --- a/chrome/browser/component_updater/BUILD.gn
 +++ b/chrome/browser/component_updater/BUILD.gn
 @@ -140,6 +140,10 @@ source_set("impl") {
@@ -23,6 +23,17 @@ index a22f62e0b7..f4b76f3029 100644
      "//components/update_client:network_impl",
      "//components/update_client:patch_impl",
      "//components/update_client:unzip_impl",
+@@ -195,6 +202,10 @@ source_set("impl") {
+     "//services/network/public/cpp",
+   ]
+ 
++  # Rumba: la lista de los escudos, junto al ejecutable.
++  data_deps = [ "//rumba/escudos:lista" ]
++
++
+   if (safe_browsing_mode == 2) {
+     sources += [ "real_time_url_checks_allowlist_component_installer.cc" ]
+     deps +=
 diff --git a/chrome/browser/component_updater/registration.cc b/chrome/browser/component_updater/registration.cc
 index 2e1d3741b7..ad3233e6f3 100644
 --- a/chrome/browser/component_updater/registration.cc
