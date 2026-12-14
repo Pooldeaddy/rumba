@@ -1,0 +1,64 @@
+# Prueba de conjunto
+
+Lista para probar Rumba entero, con el instalador de distribución (`out\Release\mini_installer.exe`, compilado con `compilar-chromium.ps1 -Distribucion`). Cada punto dice qué hacer y qué tiene que pasar. Lo que falle, apúntalo con el número.
+
+Antes de empezar: cierra Rumba si está abierto y ejecuta `mini_installer.exe` (instala encima de la versión que haya; los datos del perfil se quedan).
+
+## 1. Instalación y arranque
+
+1. El instalador termina sin pedir permisos de administrador y Rumba se abre solo.
+2. `rumba://settings/help` dice «Rumba 160.0.8195.19 (Build oficial)». Debajo, el actualizador dirá que no puede comprobar versiones: es lo esperado hasta tener el servidor (punto 11).
+3. En el Administrador de tareas aparece «Actualizador de Rumba» como proceso de vez en cuando, y en «Aplicaciones instaladas» de Windows está «Rumba», de Codingvibe.
+
+## 2. Bienvenida e importar (con un perfil nuevo)
+
+Para verla: cierra Rumba y ábrelo una vez con `rumba.exe --user-data-dir=%TEMP%\rumba-nuevo`.
+
+4. La bienvenida sale en español; elige buscador (DuckDuckGo marcado) y ofrece «Usar Rumba» como predeterminado.
+5. Si Arc está instalado: «¿Vienes de Arc?» con el resumen. «Traer mis espacios» crea los espacios con sus pestañas, favoritos e historial.
+6. Ctrl+T → «importar»: aparecen Arc, Chrome, Edge, Brave, Vivaldi y Opera (los que estén instalados). Importar uno trae sus marcadores e historial.
+
+## 3. Barra lateral, espacios y barra de comandos
+
+7. Ctrl+Mayús+S oculta y muestra el lateral. Los botones de minimizar, maximizar y cerrar están centrados en la barra superior.
+8. Crear un espacio con «+», cambiarle nombre y color (clic derecho en su punto), cambiar entre espacios: cada uno enseña solo sus pestañas.
+9. Ctrl+T abre la barra de comandos: escribe una web, una búsqueda, el nombre de una pestaña abierta («Ir a la pestaña») y acciones («oscuro», «dividida», «exportar»…).
+10. `rumba://history`, `rumba://downloads` y `rumba://extensions` se abren y la barra de direcciones los enseña como `rumba://`.
+
+## 4. Actualizaciones (sin servidor todavía)
+
+11. Ctrl+T → «Recibir las versiones beta de Rumba»: abre «Información de Rumba». «Volver a las versiones estables» también. (La comprobación de verdad necesita el dominio del servidor.)
+
+## 5. Vista dividida, vista previa y modo oscuro
+
+12. Ctrl+Alt+N: vista dividida con una pestaña nueva. Desde Ctrl+T: «Vista dividida con la pestaña siguiente», «Intercambiar los lados», «Separar».
+13. Clic derecho en un enlace → «Vista previa del enlace»: ventana flotante; Ctrl+W la cierra.
+14. La luna de arriba oscurece la web actual al momento y se acuerda al volver.
+
+## 6. Escudos
+
+15. En elpais.com o as.com el escudo está relleno y en coral, con un número abajo a la derecha (lo bloqueado). Al pasar el ratón: «Escudos activados en esta web: N bloqueos…».
+16. No se ven recuadros vacíos donde iban los anuncios.
+17. Clic en el escudo: se recarga sin escudos (escudo tachado, sin número, salen los anuncios). Otro clic los vuelve a poner.
+18. `http://peligrosa.rumba.invalid/` enseña «Rumba ha parado esta web». «Volver a un sitio seguro» vuelve atrás; «Entrar de todos modos» intenta abrirla (no existe, así que da error de dirección: es lo esperado).
+19. `rumba://settings/content/ads` se llama «Escudos (anuncios y rastreadores)» y habla de los escudos de Rumba.
+20. En Configuración, la primera sección es «Tú y Rumba» y no hay página «IA».
+
+## 7. Vídeo
+
+21. Una web de vídeo en MP4/H.264 que antes no iba (la que fallaba, o cualquier vídeo de una web de noticias) se reproduce con sonido.
+22. `rumba://components`: «Widevine Content Decryption Module» aparece con versión al cabo de unos minutos (lo descarga el actualizador de componentes). Después, Netflix, Disney+ o Spotify web reproducen; puede que en calidad baja hasta tener la firma VMP de castLabs.
+
+## 8. Datos
+
+23. Ctrl+T → «Exportar mis espacios a un archivo» guarda un `.json`; «Importar espacios de un archivo» con ese archivo no duplica nada.
+24. Las extensiones de la Chrome Web Store se instalan y funcionan (prueba la de tu gestor de contraseñas).
+
+## 9. Memoria y rendimiento
+
+25. Con 20 o 30 pestañas abiertas, Rumba va fluido. `rumba://settings/performance` tiene el ahorro de memoria activado.
+26. Vídeo a pantalla completa en YouTube sin tirones (aceleración por hardware: `rumba://gpu` dice «Hardware accelerated» en casi todo).
+
+## 10. Desinstalar (opcional, al final)
+
+27. Desde «Aplicaciones instaladas» de Windows: se quita Rumba y el actualizador, sin dejar accesos directos.
