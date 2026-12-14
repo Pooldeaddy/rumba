@@ -77,6 +77,8 @@ constexpr int kImportarArc = -1;
 constexpr int kDividirConSiguiente = -2;
 constexpr int kSepararVista = -3;
 constexpr int kIntercambiarVista = -4;
+constexpr int kExportarEspacios = -5;
+constexpr int kImportarEspacios = -6;
 
 constexpr Accion kAcciones[] = {
     {u"Modo oscuro para esta web", u"Dark mode for this website",
@@ -107,6 +109,16 @@ constexpr Accion kAcciones[] = {
     {u"Importar desde otro navegador (Chrome, Edge, Firefox…)",
      u"Import from another browser (Chrome, Edge, Firefox…)",
      IDC_IMPORT_SETTINGS},
+    {u"Exportar mis espacios a un archivo", u"Export my spaces to a file",
+     kExportarEspacios},
+    {u"Importar espacios de un archivo", u"Import spaces from a file",
+     kImportarEspacios},
+    {u"Exportar marcadores (desde el administrador de marcadores)",
+     u"Export bookmarks (from the bookmark manager)",
+     IDC_SHOW_BOOKMARK_MANAGER},
+    {u"Exportar contraseñas (desde el gestor de contraseñas)",
+     u"Export passwords (from the password manager)",
+     IDC_SHOW_PASSWORD_MANAGER},
 };
 
 constexpr size_t kMaxAcciones = 5;
@@ -353,6 +365,10 @@ class BarraComandos : public views::View,
     } else if (comando == kImportarArc) {
       // Lo atiende el selector de espacios de la ventana.
       importar_arc::Pedir(browser->GetProfile());
+    } else if (comando == kExportarEspacios) {
+      importar_arc::ExportarArchivo(browser);
+    } else if (comando == kImportarEspacios) {
+      importar_arc::ImportarArchivo(browser);
     } else if (comando == kDividirConSiguiente || comando == kSepararVista ||
                comando == kIntercambiarVista) {
       VistaDividida(browser->GetTabStripModel(), comando);

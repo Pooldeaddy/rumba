@@ -16,7 +16,27 @@ base::RepeatingClosureList& Avisos() {
   return *avisos;
 }
 
+AccionVentana g_exportar = nullptr;
+AccionVentana g_importar = nullptr;
+
 }  // namespace
+
+void RegistrarArchivo(AccionVentana exportar, AccionVentana importar) {
+  g_exportar = exportar;
+  g_importar = importar;
+}
+
+void ExportarArchivo(BrowserWindowInterface* ventana) {
+  if (g_exportar) {
+    g_exportar(ventana);
+  }
+}
+
+void ImportarArchivo(BrowserWindowInterface* ventana) {
+  if (g_importar) {
+    g_importar(ventana);
+  }
+}
 
 void Pedir(const void* perfil) {
   Peticiones().insert(perfil);

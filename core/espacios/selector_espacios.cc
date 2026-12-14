@@ -204,6 +204,10 @@ SelectorEspacios::SelectorEspacios(BrowserWindowInterface* browser)
   caja->set_cross_axis_alignment(
       views::BoxLayout::CrossAxisAlignment::kCenter);
 
+  // La barra de comandos exporta e importa los espacios a través de aviso.h.
+  importar_arc::RegistrarArchivo(&importar_arc::ExportarEspacios,
+                                 &importar_arc::ImportarEspacios);
+
   if (!Disponibles() || !modelo_ || !modelo_->SupportsTabGroups()) {
     SetVisible(false);
     return;

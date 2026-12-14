@@ -9,6 +9,8 @@
 #include "base/callback_list.h"
 #include "base/functional/callback_forward.h"
 
+class BrowserWindowInterface;
+
 namespace rumba::importar_arc {
 
 // `perfil` solo se usa para comparar (es el Profile o BrowserContext).
@@ -19,6 +21,14 @@ bool Tomar(const void* perfil);
 
 // Avisa a las ventanas abiertas de que hay una petición nueva.
 base::CallbackListSubscription AlPedir(base::RepeatingClosure aviso);
+
+// Exportar e importar el archivo de espacios de una ventana. Lo hace
+// archivo.cc, que se compila con el selector de espacios; este lo registra al
+// crearse, y así la barra de comandos puede pedirlo sin depender de él.
+using AccionVentana = void (*)(BrowserWindowInterface*);
+void RegistrarArchivo(AccionVentana exportar, AccionVentana importar);
+void ExportarArchivo(BrowserWindowInterface* ventana);
+void ImportarArchivo(BrowserWindowInterface* ventana);
 
 }  // namespace rumba::importar_arc
 

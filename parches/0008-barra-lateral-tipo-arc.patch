@@ -1008,10 +1008,10 @@ index 613d9b9633..0f7d60166c 100644
      browser_view_->browser_widget()->SetUserColorOverride(color);
    }
 diff --git a/chrome/browser/ui/views/tabs/vertical/BUILD.gn b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
-index f641b90561..68266a7503 100644
+index f641b90561..fa202cb3bf 100644
 --- a/chrome/browser/ui/views/tabs/vertical/BUILD.gn
 +++ b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
-@@ -36,6 +36,12 @@ source_set("vertical") {
+@@ -36,6 +36,13 @@ source_set("vertical") {
  
  source_set("impl") {
    sources = [
@@ -1019,12 +1019,13 @@ index f641b90561..68266a7503 100644
 +    "//rumba/espacios/selector_espacios.cc",
 +    "//rumba/espacios/selector_espacios.h",
 +    # Rumba: importar desde Arc, lo llama el selector de espacios.
++    "//rumba/importar_arc/archivo.cc",
 +    "//rumba/importar_arc/importar_arc.cc",
 +    "//rumba/importar_arc/importar_arc.h",
      "top_container_button.cc",
      "vertical_tab_strip_bottom_container.cc",
      "vertical_tab_strip_expand_on_hover_lock.cc",
-@@ -45,6 +51,15 @@ source_set("impl") {
+@@ -45,6 +52,15 @@ source_set("impl") {
    ]
  
    deps = [
@@ -1040,7 +1041,7 @@ index f641b90561..68266a7503 100644
      "//chrome/browser:primitives",
      "//chrome/browser/glic",
      "//chrome/browser/glic/browser_ui:glow",
-@@ -78,6 +93,8 @@ source_set("impl") {
+@@ -78,6 +94,8 @@ source_set("impl") {
      "//components/contextual_tasks/public:feature_list",
      "//components/performance_manager",
      "//components/tab_groups",

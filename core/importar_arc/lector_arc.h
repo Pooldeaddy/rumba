@@ -120,6 +120,13 @@ std::optional<Datos> Interpretar(std::string_view barra_lateral,
 // la copia con fecha más reciente.
 std::optional<Datos> Leer(const base::FilePath& carpeta);
 
+// Archivo de espacios de Rumba (exportar e importar entre equipos, hasta que
+// haya sincronización propia). Usa las mismas estructuras que Arc, así que
+// se importa con el mismo código. Formato: docs/exportar-importar.md.
+std::string EscribirArchivoRumba(const Datos& datos);
+// Sin espacios o con otro formato, nullopt.
+std::optional<Datos> LeerArchivoRumba(std::string_view contenido);
+
 // Carpetas de los perfiles de Arc dentro de «User Data» que se importan:
 // «Default» y las de los otros perfiles que salen en `datos` y existen.
 std::vector<std::string> CarpetasDePerfiles(const base::FilePath& carpeta,

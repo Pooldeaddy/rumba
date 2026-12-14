@@ -13,6 +13,7 @@
 #include "base/path_service.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
+#include "base/strings/stringprintf.h"
 #include "base/strings/utf_string_conversion_utils.h"
 #include "base/values.h"
 #include "sql/database.h"
@@ -640,6 +641,162 @@ std::vector<Extension> LeerExtensionesDePerfiles(
               return a.nombre < b.nombre;
             });
   return extensiones;
+}
+
+namespace {
+
+constexpr char kFormatoRumba[] = "rumba-espacios";
+constexpr int kVersionRumba = 1;
+
+base::ListValue ElementosAJson(const std::vector<Elemento>& elementos) {
+  base::ListValue lista;
+  for (const Elemento& e : elementos) {
+    base::DictValue dict;
+    if (!e.titulo.empty()) {
+      dict.Set("titulo", e.titulo);
+    }
+    switch (e.tipo) {
+      case Elemento::Tipo::kPestana:
+        dict.Set("url", e.url.spec());
+        break;
+      case Elemento::Tipo::kCarpeta:
+        dict.Set("carpeta", ElementosAJson(e.hijos));
+        break;
+      case Elemento::Tipo::kDividida:
+        dict.Set("dividida", ElementosAJson(e.hijos));
+        break;
+    }
+    lista.Append(std::move(dict));
+  }
+  return lista;
+}
+
+std::vector<Elemento> ElementosDeJson(const base::ListValue* lista,
+                                      int profundidad = 0) {
+  std::vector<Elemento> elementos;
+  if (!lista || profundidad > kProfundidadMaxima) {
+    return elementos;
+  }
+  for (const base::Value& valor : *lista) {
+    const base::DictValue* dict = valor.GetIfDict();
+    if (!dict) {
+      continue;
+    }
+    Elemento e;
+    if (const std::string* titulo = dict->FindString("titulo")) {
+      e.titulo = *titulo;
+    }
+    if (const std::string* url = dict->FindString("url")) {
+      GURL gurl(*url);
+      // Las mismas que se traen de Arc: webs y archivos locales.
+      if (!gurl.is_valid() ||
+          !(gurl.SchemeIsHTTPOrHTTPS() || gurl.SchemeIsFile())) {
+        continue;
+      }
+      e.tipo = Elemento::Tipo::kPestana;
+      e.url = std::move(gurl);
+    } else if (const base::ListValue* hijos = dict->FindList("carpeta")) {
+      e.tipo = Elemento::Tipo::kCarpeta;
+      e.hijos = ElementosDeJson(hijos, profundidad + 1);
+    } else if (const base::ListValue* juntas = dict->FindList("dividida")) {
+      e.tipo = Elemento::Tipo::kDividida;
+      e.hijos = ElementosDeJson(juntas, profundidad + 1);
+    } else {
+      continue;
+    }
+    if (e.tipo != Elemento::Tipo::kPestana && e.hijos.empty()) {
+      continue;
+    }
+    elementos.push_back(std::move(e));
+  }
+  return elementos;
+}
+
+}  // namespace
+
+std::string EscribirArchivoRumba(const Datos& datos) {
+  base::DictValue raiz;
+  raiz.Set("formato", kFormatoRumba);
+  raiz.Set("version", kVersionRumba);
+  raiz.Set("favoritos", ElementosAJson(datos.favoritos));
+  base::ListValue espacios;
+  for (const Espacio& espacio : datos.espacios) {
+    base::DictValue dict;
+    dict.Set("titulo", espacio.titulo);
+    if (!espacio.emoji.empty()) {
+      dict.Set("emoji", espacio.emoji);
+    }
+    if (espacio.color) {
+      dict.Set("color", base::StringPrintf("#%02X%02X%02X",
+                                           SkColorGetR(*espacio.color),
+                                           SkColorGetG(*espacio.color),
+                                           SkColorGetB(*espacio.color)));
+    }
+    dict.Set("fijadas", ElementosAJson(espacio.fijadas));
+    dict.Set("abiertas", ElementosAJson(espacio.abiertas));
+    if (espacio.id == datos.espacio_activo && !espacio.id.empty()) {
+      dict.Set("activo", true);
+    }
+    espacios.Append(std::move(dict));
+  }
+  raiz.Set("espacios", std::move(espacios));
+  return base::WriteJsonWithOptions(raiz, base::JSONWriter::OPTIONS_PRETTY_PRINT)
+      .value_or(std::string());
+}
+
+std::optional<Datos> LeerArchivoRumba(std::string_view contenido) {
+  std::optional<base::DictValue> raiz =
+      base::JSONReader::ReadDict(contenido, base::JSON_PARSE_RFC);
+  if (!raiz) {
+    return std::nullopt;
+  }
+  const std::string* formato = raiz->FindString("formato");
+  std::optional<int> version = raiz->FindInt("version");
+  if (!formato || *formato != kFormatoRumba || !version ||
+      *version > kVersionRumba) {
+    return std::nullopt;
+  }
+  Datos datos;
+  datos.favoritos = ElementosDeJson(raiz->FindList("favoritos"));
+  const base::ListValue* espacios = raiz->FindList("espacios");
+  if (!espacios) {
+    return std::nullopt;
+  }
+  for (const base::Value& valor : *espacios) {
+    const base::DictValue* dict = valor.GetIfDict();
+    if (!dict) {
+      continue;
+    }
+    Espacio espacio;
+    espacio.id = base::NumberToString(datos.espacios.size() + 1);
+    if (const std::string* titulo = dict->FindString("titulo")) {
+      espacio.titulo = *titulo;
+    }
+    if (espacio.titulo.empty()) {
+      espacio.titulo = "Espacio " + espacio.id;
+    }
+    if (const std::string* emoji = dict->FindString("emoji")) {
+      espacio.emoji = *emoji;
+    }
+    if (const std::string* color = dict->FindString("color");
+        color && color->size() == 7 && (*color)[0] == '#') {
+      uint32_t rgb = 0;
+      if (base::HexStringToUInt(std::string_view(*color).substr(1), &rgb)) {
+        espacio.color = SkColorSetRGB((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF,
+                                      rgb & 0xFF);
+      }
+    }
+    espacio.fijadas = ElementosDeJson(dict->FindList("fijadas"));
+    espacio.abiertas = ElementosDeJson(dict->FindList("abiertas"));
+    if (dict->FindBool("activo").value_or(false)) {
+      datos.espacio_activo = espacio.id;
+    }
+    datos.espacios.push_back(std::move(espacio));
+  }
+  if (datos.espacios.empty()) {
+    return std::nullopt;
+  }
+  return datos;
 }
 
 }  // namespace rumba::arc

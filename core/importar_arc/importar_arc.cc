@@ -36,6 +36,7 @@
 #include "components/keyed_service/core/service_access_type.h"
 #include "components/sessions/core/serialized_navigation_entry.h"
 #include "components/sessions/core/serialized_user_agent_override.h"
+#include "components/split_tabs/split_tab_id.h"
 #include "components/split_tabs/split_tab_visual_data.h"
 #include "components/tab_groups/tab_group_color.h"
 #include "components/tab_groups/tab_group_id.h"
@@ -171,6 +172,28 @@ TabGroupColorId ColorParecido(SkColor color) {
     }
   }
   return mejor->color;
+}
+
+// Un color con el tono de cada color de grupo, que ColorParecido() vuelve a
+// convertir en el mismo.
+SkColor ColorDe(TabGroupColorId id) {
+  struct Tono {
+    TabGroupColorId color;
+    double grados;
+  };
+  static constexpr Tono kTonos[] = {
+      {TabGroupColorId::kRed, 0},     {TabGroupColorId::kOrange, 30},
+      {TabGroupColorId::kYellow, 55}, {TabGroupColorId::kGreen, 125},
+      {TabGroupColorId::kCyan, 185},  {TabGroupColorId::kBlue, 220},
+      {TabGroupColorId::kPurple, 275}, {TabGroupColorId::kPink, 325},
+  };
+  for (const Tono& tono : kTonos) {
+    if (tono.color == id) {
+      return color_utils::HSLToSkColor({tono.grados / 360, 0.6, 0.5},
+                                       SK_AlphaOPAQUE);
+    }
+  }
+  return SkColorSetRGB(0x80, 0x80, 0x80);  // Gris.
 }
 
 // Para los espacios sin tema: el primero que aún no use otro espacio.
@@ -601,6 +624,79 @@ void Aplicar(base::WeakPtr<BrowserWindowInterface> ventana, Lectura lectura) {
 }
 
 }  // namespace
+
+void ImportarDatos(BrowserWindowInterface* ventana, arc::Datos datos) {
+  Lectura lectura;
+  lectura.datos = std::move(datos);
+  Aplicar(ventana->GetWeakPtr(), std::move(lectura));
+}
+
+arc::Datos DatosDeVentana(BrowserWindowInterface* ventana) {
+  arc::Datos datos;
+  TabStripModel* modelo = ventana->GetTabStripModel();
+  TabGroupModel* grupos = modelo->group_model();
+
+  auto pestana = [&](int indice) {
+    content::WebContents* contenido = modelo->GetWebContentsAt(indice);
+    Elemento e;
+    e.tipo = Elemento::Tipo::kPestana;
+    e.url = contenido->GetVisibleURL();
+    e.titulo = base::UTF16ToUTF8(contenido->GetTitle());
+    return e;
+  };
+  // Las pestañas de [inicio, fin), con las vistas divididas juntas.
+  auto pestanas = [&](int inicio, int fin) {
+    std::vector<Elemento> lista;
+    for (int i = inicio; i < fin; ++i) {
+      const std::optional<split_tabs::SplitTabId> vista =
+          modelo->GetSplitForTab(i);
+      if (!vista) {
+        lista.push_back(pestana(i));
+        continue;
+      }
+      Elemento dividida;
+      dividida.tipo = Elemento::Tipo::kDividida;
+      while (i < fin && modelo->GetSplitForTab(i) == vista) {
+        dividida.hijos.push_back(pestana(i));
+        ++i;
+      }
+      --i;
+      lista.push_back(std::move(dividida));
+    }
+    return lista;
+  };
+
+  datos.favoritos = pestanas(0, modelo->IndexOfFirstNonPinnedTab());
+
+  if (!grupos) {
+    return datos;
+  }
+  // Los espacios, en el orden en que están sus pestañas.
+  std::vector<std::pair<int, tab_groups::TabGroupId>> orden;
+  for (const tab_groups::TabGroupId& g : grupos->ListTabGroups()) {
+    if (!modelo->IsEphemeralTabGroup(g)) {
+      orden.emplace_back(grupos->GetTabGroup(g)->ListTabs().start(), g);
+    }
+  }
+  std::sort(orden.begin(), orden.end());
+  const std::optional<tab_groups::TabGroupId> activo =
+      modelo->GetFocusedGroup();
+  for (const auto& [inicio, g] : orden) {
+    const TabGroup* grupo = grupos->GetTabGroup(g);
+    arc::Espacio espacio;
+    espacio.id = g.ToString();
+    espacio.titulo = base::UTF16ToUTF8(grupo->visual_data()->title());
+    espacio.color = ColorDe(grupo->visual_data()->color());
+    const gfx::Range rango = grupo->ListTabs();
+    espacio.abiertas = pestanas(static_cast<int>(rango.start()),
+                                static_cast<int>(rango.end()));
+    if (activo == g) {
+      datos.espacio_activo = espacio.id;
+    }
+    datos.espacios.push_back(std::move(espacio));
+  }
+  return datos;
+}
 
 void Importar(BrowserWindowInterface* ventana) {
   base::ThreadPool::PostTaskAndReplyWithResult(

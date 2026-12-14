@@ -176,5 +176,49 @@ TEST(LectorArcTest, RechazaArchivosRotos) {
   EXPECT_FALSE(Interpretar("[1, 2, 3]", ""));
 }
 
+TEST(LectorArcTest, ArchivoDeRumbaIdaYVuelta) {
+  std::optional<Datos> arc = Interpretar(kBarra, kVentanas);
+  ASSERT_TRUE(arc);
+  const std::string archivo = EscribirArchivoRumba(*arc);
+  std::optional<Datos> leido = LeerArchivoRumba(archivo);
+  ASSERT_TRUE(leido);
+
+  EXPECT_EQ(leido->ContarFavoritos(), arc->ContarFavoritos());
+  EXPECT_EQ(leido->ContarPestanas(), arc->ContarPestanas());
+  ASSERT_EQ(leido->espacios.size(), arc->espacios.size());
+  EXPECT_EQ(leido->espacios[1].titulo, "Trabajo");
+  EXPECT_EQ(leido->espacios[1].emoji, "😁");
+  EXPECT_EQ(leido->espacios[1].color, arc->espacios[1].color);
+  // El espacio activo se guarda por posición.
+  EXPECT_EQ(leido->espacio_activo, leido->espacios[1].id);
+  // Carpetas y vistas divididas se conservan.
+  const Elemento& carpeta = leido->espacios[0].fijadas[0];
+  EXPECT_EQ(carpeta.tipo, Tipo::kCarpeta);
+  EXPECT_EQ(carpeta.hijos[2].tipo, Tipo::kDividida);
+  EXPECT_EQ(carpeta.hijos[2].hijos[1].url, GURL("https://d.example/"));
+}
+
+TEST(LectorArcTest, ArchivoDeRumbaRechazaOtrosFormatos) {
+  EXPECT_FALSE(LeerArchivoRumba(""));
+  EXPECT_FALSE(LeerArchivoRumba("{}"));
+  EXPECT_FALSE(LeerArchivoRumba(R"({"formato": "otro", "version": 1,
+                                    "espacios": [{"titulo": "A"}]})"));
+  // Una versión más nueva que este Rumba.
+  EXPECT_FALSE(LeerArchivoRumba(R"({"formato": "rumba-espacios",
+                                    "version": 99,
+                                    "espacios": [{"titulo": "A"}]})"));
+  // Sin espacios no hay nada que importar.
+  EXPECT_FALSE(LeerArchivoRumba(
+      R"({"formato": "rumba-espacios", "version": 1, "espacios": []})"));
+  // Las direcciones internas o raras se descartan.
+  std::optional<Datos> datos = LeerArchivoRumba(R"json({
+      "formato": "rumba-espacios", "version": 1,
+      "espacios": [{"titulo": "A", "abiertas": [
+        {"url": "javascript:alert(1)"}, {"url": "chrome://settings"},
+        {"url": "https://bien.example/"}]}]})json");
+  ASSERT_TRUE(datos);
+  ASSERT_EQ(datos->espacios[0].abiertas.size(), 1u);
+}
+
 }  // namespace
 }  // namespace rumba::arc
