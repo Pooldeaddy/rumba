@@ -282,6 +282,16 @@ Rumba es Chromium con tres capas encima, todas en el repositorio del proyecto:
 | Archivos sustituidos | `parches/archivos/` | Iconos generados desde `core/marca/logo.svg` con `core/herramientas/generar_iconos.py` |
 | Textos | `core/herramientas/marca.py` | Cambia «Chromium» por «Rumba» en la interfaz y sus 81 traducciones, recalculando las huellas que las enlazan |
 
+`marca.py` cambia los textos del navegador (`chromium_strings`), los generales (`generated_resources`, `components_strings`: contraseñas, autocompletar, avisos de seguridad…), los de extensiones y los de Privacy Sandbox. Deja «Chromium» cuando habla del proyecto o de sus autores («The Chromium Authors», «the Chromium open source project», ChromiumOS, chromium.org) y no toca los ejemplos para traductores (`<ph>…</ph>`). Si una actualización de Chromium añade textos con el nombre en otro archivo, se busca con:
+
+```powershell
+Select-String -Path E:\CLAUDE\RUMBA\chromium\src\out\Default\locales\es.pak -Pattern 'Chromium' -AllMatches | ForEach-Object { $_.Matches.Count }
+```
+
+y se añade el archivo a `GRDS` en `marca.py` y a `$textosMarca` en `aplicar-parches.ps1`.
+
+En este equipo de desarrollo, Windows guardaba en caché el nombre de la primera compilación («Chromium») y lo enseñaba en avisos como el del firewall. Se arregla borrando las entradas de `out\Default\chrome.exe` en `HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\MuiCache`; Windows las vuelve a crear con el nombre del ejecutable.
+
 Para aplicarlo todo y compilar:
 
 ```powershell

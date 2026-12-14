@@ -20,16 +20,25 @@ NOMBRE = 'Rumba'
 GRDS = [
     ('chrome/app/chromium_strings.grd', 'chrome/app/resources/chromium_strings_*.xtb'),
     ('components/components_chromium_strings.grd', 'components/strings/components_chromium_strings_*.xtb'),
+    # Textos generales (contraseñas, autocompletar, información de la página, avisos de seguridad…) que
+    # en las compilaciones sin marca dicen «Chromium».
+    ('chrome/app/generated_resources.grd', 'chrome/app/resources/generated_resources_*.xtb'),
+    ('components/components_strings.grd', 'components/strings/components_strings_*.xtb'),
+    ('components/privacy_sandbox_strings.grd', 'components/strings/privacy_sandbox_strings_*.xtb'),
+    ('extensions/strings/extensions_strings.grd', 'extensions/strings/extensions_strings_*.xtb'),
 ]
 
 # «Chromium» como nombre del navegador. No se toca cuando habla del proyecto o del sistema operativo:
-# «The Chromium Authors», «Chromium OS», «ChromiumOS», chromium.org, ni el enlace al proyecto en
+# «The Chromium Authors», «Chromium OS», «ChromiumOS», «the Chromium open source project», chromium.org, ni el enlace al proyecto en
 # «Acerca de» («…gracias al proyecto de software libre <enlace>Chromium</enlace>…»).
-PATRON = re.compile(r'(?<![\w./-])Chromium(?!\s?OS\b|\s+Authors|\.org|[\w-]|<ph name="END_LINK_CHROMIUM")')
+PATRON = re.compile(r'(?<![\w./-])Chromium(?!\s?OS\b|\s+Authors|\s+open[ -]source|\.org|[\w-]|<ph name="END_LINK_CHROMIUM")')
 
 
 def cambiar(texto):
-    return PATRON.sub(NOMBRE, texto)
+    # Lo que va dentro de <ph>…</ph> son marcadores y ejemplos para los traductores: no se ven y se dejan.
+    partes = re.split(r'(<ph\b.*?</ph>)', texto, flags=re.S)
+    # re.split deja los <ph>…</ph> en las posiciones impares.
+    return ''.join(p if i % 2 else PATRON.sub(NOMBRE, p) for i, p in enumerate(partes))
 
 
 def huellas(src, grd):
@@ -92,8 +101,12 @@ def main():
                 contenido = f.read()
 
             def traducir(m):
+                # Solo las traducciones de los textos que han cambiado: las demás pueden hablar del
+                # proyecto Chromium y se quedan como están.
                 id_viejo = m.group(2)
-                return m.group(1) + mapa.get(id_viejo, id_viejo) + m.group(3) + cambiar(m.group(4)) + m.group(5)
+                if id_viejo not in mapa:
+                    return m.group(0)
+                return m.group(1) + mapa[id_viejo] + m.group(3) + cambiar(m.group(4)) + m.group(5)
 
             contenido_nuevo = re.sub(r'(<translation id=")(\d+)(">)(.*?)(</translation>)',
                                      traducir, contenido, flags=re.S)

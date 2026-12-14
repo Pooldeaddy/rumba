@@ -32,7 +32,12 @@ $dirParches = Join-Path $Ruta 'parches'
 $dirArchivos = Join-Path $dirParches 'archivos'
 $python = Join-Path $Ruta 'depot_tools\python3.bat'
 # Archivos de textos que reescribe marca.py (patrones de git: * también cruza carpetas).
-$textosMarca = @('chrome/app/*chromium_strings*', 'components/*chromium_strings*')
+# Archivos que cambia core/herramientas/marca.py: los textos, sus partes (.grdp) y sus traducciones (.xtb).
+$textosMarca = @('chrome/app/*chromium_strings*', 'components/*chromium_strings*',
+    'chrome/app/generated_resources.grd', 'chrome/app/*.grdp', 'chrome/app/resources/generated_resources_*.xtb',
+    'components/components_strings.grd', 'components/*.grdp', 'components/strings/components_strings_*.xtb',
+    'components/privacy_sandbox_strings.grd', 'components/strings/privacy_sandbox_strings_*.xtb',
+    'extensions/strings/extensions_strings.grd', 'extensions/strings/*.grdp', 'extensions/strings/extensions_strings_*.xtb')
 
 if (-not (Test-Path (Join-Path $src '.git'))) { Write-Host "No está el código de Chromium en $src." -ForegroundColor Red; exit 1 }
 
