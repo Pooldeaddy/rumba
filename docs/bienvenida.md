@@ -18,7 +18,7 @@ La bienvenida está en español y en inglés (para cualquier otro idioma), segú
 Con un perfil nuevo y sin `--no-first-run`:
 
 ```powershell
-& "E:\CLAUDE\RUMBA\chromium\src\out\Default\chrome.exe" --user-data-dir="E:\CLAUDE\RUMBA\chromium\perfil-nuevo"
+& "E:\CLAUDE\RUMBA\chromium\src\out\Default\rumba.exe" --user-data-dir="E:\CLAUDE\RUMBA\chromium\perfil-nuevo"
 ```
 
 También se puede abrir en una pestaña en cualquier momento: `chrome://rumba-bienvenida`. Ahí, al terminar, lleva a la página de nueva pestaña.

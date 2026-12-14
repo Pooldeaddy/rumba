@@ -224,7 +224,7 @@ enable_webui_generate_code_cache = false
 - Los cuatro últimos quitan herramientas de depuración que no usamos. Ahorran poco: lo que más se nota es la excepción del antivirus.
 - `compilar-chromium.ps1` crea este archivo si no existe. Si ya existe, añade los ajustes que falten solo cuando cambia la versión de Chromium, porque entonces se recompila casi todo de todas formas.
 - Cambiar `symbol_level` obliga a recompilar todo.
-- Más adelante haremos una configuración aparte (`out\Release`) para las versiones que se distribuyen. Será `is_official_build = true` y tarda bastante más.
+- Las versiones que se publican usan otra carpeta, `out\Release`, con `is_official_build = true`: `compilar-chromium.ps1 -Distribucion`. Ver [instalador-windows.md](instalador-windows.md).
 
 ## 8. Compilar y ejecutar
 
@@ -243,7 +243,7 @@ Con `set NINJA_SUMMARIZE_BUILD=1` antes de compilar, al final verás un resumen 
 Para ejecutar el resultado con un perfil de pruebas aparte:
 
 ```
-out\Default\chrome.exe --user-data-dir=E:\CLAUDE\RUMBA\chromium\perfil-rumba
+out\Default\rumba.exe --user-data-dir=E:\CLAUDE\RUMBA\chromium\perfil-rumba
 ```
 
 **Compilación remota:** la compilación distribuida de Google (RBE) es solo para empleados de Google, y la versión para colaboradores externos no admite Windows. Todo se compila en local.
@@ -290,7 +290,7 @@ Select-String -Path E:\CLAUDE\RUMBA\chromium\src\out\Default\locales\es.pak -Pat
 
 y se añade el archivo a `GRDS` en `marca.py` y a `$textosMarca` en `aplicar-parches.ps1`.
 
-En este equipo de desarrollo, Windows guardaba en caché el nombre de la primera compilación («Chromium») y lo enseñaba en avisos como el del firewall. Se arregla borrando las entradas de `out\Default\chrome.exe` en `HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\MuiCache`; Windows las vuelve a crear con el nombre del ejecutable.
+En este equipo de desarrollo, Windows guardaba en caché el nombre de la primera compilación («Chromium») y lo enseñaba en avisos como el del firewall. Se arregla borrando las entradas de `out\Default\chrome.exe` (hoy `rumba.exe`) en `HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\MuiCache`; Windows las vuelve a crear con el nombre del ejecutable.
 
 Para aplicarlo todo y compilar:
 

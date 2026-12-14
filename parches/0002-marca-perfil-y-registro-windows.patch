@@ -1,5 +1,5 @@
 diff --git a/chrome/install_static/chromium_install_modes.h b/chrome/install_static/chromium_install_modes.h
-index a6d969df56..4bfbfa65c7 100644
+index a6d969df56..0b4687ba9c 100644
 --- a/chrome/install_static/chromium_install_modes.h
 +++ b/chrome/install_static/chromium_install_modes.h
 @@ -21,7 +21,7 @@ inline constexpr wchar_t kCompanyPathName[] = L"";
@@ -11,7 +11,7 @@ index a6d969df56..4bfbfa65c7 100644
  
  // The brand-specific safe browsing client name.
  inline constexpr char kSafeBrowsingName[] = "chromium";
-@@ -54,15 +54,15 @@ inline constexpr auto kInstallModes = std::to_array<InstallConstants>({
+@@ -54,28 +54,25 @@ inline constexpr auto kInstallModes = std::to_array<InstallConstants>({
          .logo_suffix = L"",  // No logo suffix for the primary install mode.
          .app_guid =
              L"",  // Empty app_guid since no integration with Google Update.
@@ -31,5 +31,43 @@ index a6d969df56..4bfbfa65c7 100644
 -            L"Chromium PDF Document",  // PDF ProgID description.
 +            L"Rumba PDF Document",  // PDF ProgID description.
          .active_setup_guid =
-             L"{7D2B3E1D-D096-4594-9D8F-A6667F12E0AC}",  // Active Setup
-                                                         // GUID.
+-            L"{7D2B3E1D-D096-4594-9D8F-A6667F12E0AC}",  // Active Setup
+-                                                        // GUID.
+-        .toast_activator_clsid = {0x635EFA6F,
+-                                  0x08D6,
+-                                  0x4EC9,
+-                                  {0xBD, 0x14, 0x8A, 0x0F, 0xDE, 0x97, 0x51,
+-                                   0x59}},  // Toast Activator CLSID.
+-        .elevator_clsid = {0xD133B120,
+-                           0x6DB4,
+-                           0x4D6B,
+-                           {0x8B, 0xFE, 0x83, 0xBF, 0x8C, 0xA1, 0xB1,
+-                            0xB0}},  // Elevator CLSID.
++            L"{16BFFCD8-4EFB-4E17-9835-B9FB8F254976}",  // Active Setup GUID (Rumba).
++        .toast_activator_clsid = {0x5C72714C,
++                                  0xB456,
++                                  0x464F,
++                                  {0x86, 0xCF, 0x5C, 0xD7, 0x29, 0x24, 0x07, 0xA5}},  // Toast Activator CLSID (Rumba).
++        .elevator_clsid = {0x6404E4C1,
++                           0x62E0,
++                           0x415B,
++                           {0xB6, 0x3B, 0xCB, 0x0D, 0xEC, 0x66, 0x21, 0x1F}},  // Elevator CLSID (Rumba).
+         .elevator_iid = {0xbb19a0e5,
+                          0xc6,
+                          0x4966,
+@@ -83,11 +80,10 @@ inline constexpr auto kInstallModes = std::to_array<InstallConstants>({
+                           0x3a}},  // IElevator IID and TypeLib
+         // {BB19A0E5-00C6-4966-94B2-5AFEC6FED93A}.
+         .old_elevator_iids = {},
+-        .tracing_service_clsid = {0x83f69367,
+-                                  0x442d,
+-                                  0x447f,
+-                                  {0x8b, 0xcc, 0x0e, 0x3f, 0x97, 0xbe, 0x9c,
+-                                   0xf2}},  // SystemTraceSession CLSID.
++        .tracing_service_clsid = {0xF602F0EC,
++                                  0xDF3C,
++                                  0x4BA6,
++                                  {0x8F, 0x53, 0x84, 0xBB, 0xD4, 0xFF, 0x1A, 0x43}},  // SystemTraceSession CLSID (Rumba).
+         .tracing_service_iid = {0xe0b03e2d,
+                                 0x7682,
+                                 0x4d83,

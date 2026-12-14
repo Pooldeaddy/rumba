@@ -9,7 +9,8 @@ Navegador de escritorio para Windows y macOS que continúa el legado de Arc: bar
 | `core/` | Código propio de Rumba. Se copia dentro de Chromium como `src/rumba` | Sí |
 | `parches/` | Cambios mínimos a archivos de Chromium, en orden | Sí |
 | `CHROMIUM_VERSION` | Versión estable de Chromium sobre la que se construye Rumba | Sí |
-| `scripts/windows/` | Configurar el equipo, descargar, aplicar parches y compilar | Sí |
+| `scripts/windows/` | Configurar el equipo, descargar, aplicar parches, compilar y crear el instalador | Sí |
+| `scripts/mac/` | Lo mismo para Mac, más el icono y el `.dmg` | Sí |
 | `docs/` | Guías | Sí |
 | `diseno/` | Prototipo de interfaz | Sí |
 | `chromium/` | Código de Chromium (se descarga) | No |
@@ -24,4 +25,22 @@ Guía completa: [docs/compilar-chromium-windows.md](docs/compilar-chromium-windo
 .\scripts\windows\descargar-chromium.ps1    # descarga la versión de CHROMIUM_VERSION
 .\scripts\windows\aplicar-parches.ps1       # copia core\ y aplica parches\
 .\scripts\windows\compilar-chromium.ps1     # compila
+```
+
+Instalador (`out\Release\mini_installer.exe`): [docs/instalador-windows.md](docs/instalador-windows.md).
+
+```powershell
+.\scripts\windows\compilar-chromium.ps1 -Distribucion
+```
+
+## Empezar en Mac
+
+Guía completa: [docs/compilar-chromium-mac.md](docs/compilar-chromium-mac.md).
+
+```bash
+scripts/mac/configurar-entorno.sh              # una vez por equipo (Xcode instalado antes)
+scripts/mac/descargar-chromium.sh
+scripts/mac/aplicar-parches.sh
+scripts/mac/compilar-chromium.sh               # desarrollo; --distribucion para publicar
+scripts/mac/empaquetar.sh                      # crea el .dmg
 ```

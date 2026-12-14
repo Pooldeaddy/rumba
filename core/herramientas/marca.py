@@ -34,6 +34,21 @@ GRDS = [
 PATRON = re.compile(r'(?<![\w./-])Chromium(?!\s?OS\b|\s+Authors|\s+open[ -]source|\.org|[\w-]|<ph name="END_LINK_CHROMIUM")')
 
 
+# Textos que se sustituyen enteros, en inglés y en todos los idiomas: el editor de Rumba. Es lo que
+# muestran «Acerca de» y la lista de aplicaciones instaladas de Windows (el instalador lo toma de
+# IDS_ABOUT_VERSION_COMPANY_NAME). Los créditos de Chromium siguen en chrome://credits y en «Acerca de».
+EDITOR = 'Codingvibe'
+FIJOS = {
+    'IDS_ABOUT_VERSION_COMPANY_NAME': EDITOR,
+    'IDS_ABOUT_VERSION_COPYRIGHT': 'Copyright <ph name="YEAR">{0,date,y}<ex>2016</ex></ph> ' + EDITOR + '.',
+    'IDS_FRIENDLY_COMPANY_NAME': EDITOR,
+}
+FIJOS_XTB = {
+    'IDS_ABOUT_VERSION_COMPANY_NAME': EDITOR,
+    'IDS_ABOUT_VERSION_COPYRIGHT': 'Copyright <ph name="YEAR" /> ' + EDITOR + '.',
+}
+
+
 def cambiar(texto):
     # Lo que va dentro de <ph>…</ph> son marcadores y ejemplos para los traductores: no se ven y se dejan.
     partes = re.split(r'(<ph\b.*?</ph>)', texto, flags=re.S)
@@ -85,20 +100,32 @@ def main():
             with open(archivo, encoding='utf-8') as f:
                 contenido = f.read()
             # Solo se cambia el texto de los <message>, no comentarios ni atributos.
-            contenido = re.sub(r'(<message\b[^>]*>)(.*?)(</message>)',
-                               lambda m: m.group(1) + cambiar(m.group(2)) + m.group(3),
-                               contenido, flags=re.S)
+            def mensaje(m):
+                nombre = re.search(r'\bname="([^"]+)"', m.group(1))
+                if nombre and nombre.group(1) in FIJOS:
+                    antes = re.match(r'\s*', m.group(2)).group(0)
+                    despues = re.search(r'\s*$', m.group(2)).group(0)
+                    return m.group(1) + antes + FIJOS[nombre.group(1)] + despues + m.group(3)
+                return m.group(1) + cambiar(m.group(2)) + m.group(3)
+
+            contenido = re.sub(r'(<message\b[^>]*>)(.*?)(</message>)', mensaje, contenido, flags=re.S)
             with open(archivo, 'w', encoding='utf-8', newline='') as f:
                 f.write(contenido)
         despues = huellas(src, grd)
         if [n for n, _ in antes] != [n for n, _ in despues]:
             raise SystemExit(f'  XX  {grd}: la lista de mensajes ha cambiado; no se tocan las traducciones')
         mapa = {a: d for (_, a), (_, d) in zip(antes, despues) if a != d}
+        fijos = {a: FIJOS_XTB[n] for (n, a) in antes if n in FIJOS_XTB and a in mapa}
 
         n_xtb = 0
         for xtb in sorted(glob.glob(os.path.join(src, patron_xtb))):
             with open(xtb, encoding='utf-8') as f:
                 contenido = f.read()
+
+            patron_tr = r'(<translation id=")(\d+)(">)(.*?)(</translation>)'
+            # Dos textos distintos pueden quedar iguales (por ejemplo, los dos IDS_ABOUT_VERSION_COMPANY_NAME
+            # pasan a «Codingvibe»): tendrían el mismo id y grit no admite dos traducciones con el mismo.
+            vistos = {m.group(2) for m in re.finditer(patron_tr, contenido, flags=re.S) if m.group(2) not in mapa}
 
             def traducir(m):
                 # Solo las traducciones de los textos que han cambiado: las demás pueden hablar del
@@ -106,10 +133,14 @@ def main():
                 id_viejo = m.group(2)
                 if id_viejo not in mapa:
                     return m.group(0)
-                return m.group(1) + mapa[id_viejo] + m.group(3) + cambiar(m.group(4)) + m.group(5)
+                id_nuevo = mapa[id_viejo]
+                if id_nuevo in vistos:
+                    return ''
+                vistos.add(id_nuevo)
+                texto = fijos[id_viejo] if id_viejo in fijos else cambiar(m.group(4))
+                return m.group(1) + id_nuevo + m.group(3) + texto + m.group(5)
 
-            contenido_nuevo = re.sub(r'(<translation id=")(\d+)(">)(.*?)(</translation>)',
-                                     traducir, contenido, flags=re.S)
+            contenido_nuevo = re.sub(patron_tr, traducir, contenido, flags=re.S)
             if contenido_nuevo != contenido:
                 with open(xtb, 'w', encoding='utf-8', newline='') as f:
                     f.write(contenido_nuevo)

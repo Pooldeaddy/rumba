@@ -3,7 +3,7 @@
   Mide la memoria de Rumba con una prueba fija, para comparar cambios.
 
 .DESCRIPTION
-  Arranca chrome.exe de out\Default con un perfil nuevo (chromium\perfil-ram),
+  Arranca rumba.exe de out\Default con un perfil nuevo (chromium\perfil-ram),
   abre siempre las mismas webs, espera y suma la memoria privada (la que no
   comparte con otros procesos) de todos sus procesos, por tipo. Al terminar
   cierra esa instancia y borra el perfil.
@@ -21,7 +21,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $raiz = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
-$exe = Join-Path $raiz 'chromium\src\out\Default\chrome.exe'
+$exe = Join-Path $raiz 'chromium\src\out\Default\rumba.exe'
 $perfil = Join-Path $raiz 'chromium\perfil-ram'
 $webs = @(
   'https://es.wikipedia.org/wiki/M%C3%A1laga',
@@ -32,7 +32,7 @@ $webs = @(
   'https://duckduckgo.com/?q=feria+de+malaga'
 )
 
-$abiertos = Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" | Where-Object { $_.CommandLine -like "*$perfil*" }
+$abiertos = Get-CimInstance Win32_Process -Filter "Name='rumba.exe'" | Where-Object { $_.CommandLine -like "*$perfil*" }
 if ($abiertos) { throw "Hay un Rumba abierto con $perfil. Ciérralo antes de medir." }
 
 function Medir-Una {
@@ -40,7 +40,7 @@ function Medir-Una {
   $argumentos = @("--user-data-dir=$perfil", '--no-first-run', '--no-default-browser-check') + $Extra + $webs
   $p = Start-Process -FilePath $exe -ArgumentList $argumentos -PassThru
   Start-Sleep $Espera
-  $procs = Get-CimInstance Win32_Process -Filter "Name='chrome.exe'" |
+  $procs = Get-CimInstance Win32_Process -Filter "Name='rumba.exe'" |
     Where-Object { $_.CommandLine -like "*$perfil*" }
   $porTipo = @{}
   foreach ($c in $procs) {

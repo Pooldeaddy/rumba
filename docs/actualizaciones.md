@@ -1,6 +1,6 @@
 # Actualizaciones de Rumba (plan)
 
-Estado: **propuesta**, nada hecho todavía. Hoy Rumba no tiene instalador ni actualizador: la compilación de desarrollo no se actualiza sola.
+Estado: **en marcha**. Hecho: el instalador de Windows sin firmar ([instalador-windows.md](instalador-windows.md)) y los scripts del `.dmg` de Mac ([compilar-chromium-mac.md](compilar-chromium-mac.md)). Falta el actualizador: una versión instalada todavía no se actualiza sola.
 
 ## Qué hay que actualizar
 
@@ -27,8 +27,8 @@ Alternativa descartada: Sparkle en Mac y WinSparkle en Windows. Son más sencill
 ## Piezas
 
 ### 1. Instaladores
-- **Windows**: `mini_installer` de Chromium (`chrome/installer`), con el nombre y los iconos de Rumba. Incluir `rumba_escudos.dat`.
-- **Mac**: `.app` dentro de un `.dmg` (scripts en `chrome/installer/mac`).
+- **Windows** (hecho, sin firmar): `mini_installer` de Chromium (`chrome/installer`), con el nombre y los iconos de Rumba, `rumba.exe` y `rumba_escudos.dat`.
+- **Mac** (scripts hechos, sin probar): `.app` dentro de un `.dmg` (`scripts/mac/empaquetar.sh`, que usa `chrome/installer/mac`).
 - El instalador lleva el actualizador, que se registra al instalar.
 
 ### 2. Firma del código
@@ -69,11 +69,11 @@ En `branding.gni` hay que cambiar o vaciar todo lo que apunta a Google:
 - `updater_event_logging_url` (registro de eventos);
 - `app_logo_url` y `help_center_url`.
 
-Además hay que generar identificadores propios (`updater_appid`, `browser_appid` y los GUID de COM de Windows) para no chocar con Chromium ni con Chrome instalados en el mismo equipo, y usar identificadores de paquete de Mac propios: `com.codingvibe.rumba` si Codingvibe tiene el dominio `codingvibe.com`, porque Apple los asocia a un dominio del editor. Hoy `MAC_BUNDLE_ID` aún es el de Chromium.
+Además hay que generar identificadores propios del actualizador (`updater_appid`, `browser_appid` y sus GUID de COM) para no chocar con Chromium ni con Chrome instalados en el mismo equipo. Los del navegador ya son propios: los GUID de Windows (parche 0002) y el identificador de paquete de Mac, `com.codingvibe.rumba` (parche 0001). Este sigue la costumbre de Apple de usar el dominio del editor al revés: conviene que Codingvibe tenga `codingvibe.com`.
 
 ## Orden propuesto
 
-1. Identificadores, nombres y URL de Rumba en `branding.gni` y en el instalador. Instalador de Windows sin firmar, para probar en local.
+1. ~~Instalador de Windows sin firmar, para probar en local.~~ Hecho. Falta lo del actualizador: identificadores, nombres y URL de Rumba en `branding.gni`.
 2. Servidor de actualizaciones de pruebas. Comprobar que una versión instalada se actualiza a otra.
 3. Firma en Windows.
 4. Compilación, `.dmg`, firma y notarización en Mac.

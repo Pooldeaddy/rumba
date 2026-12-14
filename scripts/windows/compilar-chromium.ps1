@@ -1,6 +1,7 @@
 ﻿<#
 .SYNOPSIS
-  Configura (si hace falta) y compila Chromium en chromium\src\out\Default (guía, secciones 7 y 8).
+  Configura (si hace falta) y compila Chromium en chromium\src\out\Default (guía, secciones 7 y 8),
+  o la versión de distribución en out\Release con -Distribucion (docs/instalador-windows.md).
 
 .DESCRIPTION
   - Si out\Default no existe, lo crea con la configuración de desarrollo de la guía.
@@ -15,7 +16,11 @@
   Número de trabajos en paralelo. Por defecto lo decide autoninja. Con 32 GB de RAM, 16 si falta memoria.
 
 .PARAMETER Objetivo
-  Qué compilar. Por defecto chrome.
+  Qué compilar. Por defecto chrome; con -Distribucion, mini_installer (el instalador).
+
+.PARAMETER Distribucion
+  Compilación para publicar: out\Release, oficial (optimizada, sin comprobaciones de depuración,
+  sin DLL sueltas). La primera vez tarda varias horas; las siguientes, lo que cambie.
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File scripts\windows\compilar-chromium.ps1
@@ -24,14 +29,17 @@
 param(
     [string]$Ruta = (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent),
     [int]$Trabajos = 0,
-    [string]$Objetivo = 'chrome'
+    [string]$Objetivo = '',
+    [switch]$Distribucion
 )
 
 $ErrorActionPreference = 'Stop'
 $Ruta = $Ruta.TrimEnd('\')
 $dt = Join-Path $Ruta 'depot_tools'
 $src = Join-Path $Ruta 'chromium\src'
-$out = Join-Path $src 'out\Default'
+$carpeta = if ($Distribucion) { 'Release' } else { 'Default' }
+$out = Join-Path $src "out\$carpeta"
+if (-not $Objetivo) { $Objetivo = if ($Distribucion) { 'mini_installer' } else { 'chrome' } }
 
 Write-Host ''
 Write-Host 'Rumba · compilación de Chromium' -ForegroundColor White
@@ -68,7 +76,21 @@ try {
         'disable_fieldtrial_testing_config' = 'disable_fieldtrial_testing_config = true   # sin experimentos de prueba de Google'
     }
 
-    if (-not (Test-Path $argsGn)) {
+    if ($Distribucion -and -not (Test-Path $argsGn)) {
+        New-Item -ItemType Directory -Force -Path $out | Out-Null
+        $lineas = @(
+            '# Compilación de distribución de Rumba (docs/instalador-windows.md)'
+            'is_official_build = true   # optimizada (ThinLTO), sin comprobaciones de depuración, un solo chrome.dll'
+            'chrome_pgo_phase = 0       # sin PGO: los perfiles de Google no están descargados (checkout_pgo_profiles)'
+            'symbol_level = 0           # sin símbolos de depuración: enlaza con menos memoria'
+            'blink_symbol_level = 0'
+            'v8_symbol_level = 0'
+            ''
+            '# Comportamiento de Rumba'
+        ) + @($obligatorios.Values)
+        [IO.File]::WriteAllLines($argsGn, [string[]]$lineas, $sinBom)
+        Write-Host "Configuración de distribución creada: $argsGn" -ForegroundColor Green
+    } elseif (-not (Test-Path $argsGn)) {
         New-Item -ItemType Directory -Force -Path $out | Out-Null
         $lineas = @(
             '# Compilación de desarrollo de Rumba/Chromium (guía, sección 7)'
@@ -94,7 +116,7 @@ try {
         # Si ha cambiado la versión de Chromium se recompila casi todo de todas formas:
         # es el momento de añadir los ajustes que falten sin coste extra.
         $anterior = if (Test-Path $marcaVersion) { (Get-Content $marcaVersion -Raw).Trim() } else { $version }
-        if ($anterior -ne $version) {
+        if ($anterior -ne $version -and -not $Distribucion) {
             $actual = Get-Content $argsGn
             $faltan = @($ajustes.Keys | Where-Object { $n = $_; -not ($actual -match "^\s*$n\s*=") })
             if ($faltan.Count -gt 0) {
@@ -109,16 +131,16 @@ try {
     & (Join-Path $PSScriptRoot 'sincronizar-core.ps1') -Ruta $Ruta
 
     Write-Host ''
-    Write-Host '[1/2] gn gen out\Default' -ForegroundColor White
-    & cmd.exe /c gn gen out\Default
+    Write-Host "[1/2] gn gen out\$carpeta" -ForegroundColor White
+    & cmd.exe /c gn gen "out\$carpeta"
     if ($LASTEXITCODE -ne 0) { throw 'gn gen ha fallado (mira el mensaje de arriba).' }
 
     Write-Host ''
-    Write-Host "[2/2] autoninja -C out\Default $Objetivo" -ForegroundColor White
+    Write-Host "[2/2] autoninja -C out\$carpeta $Objetivo" -ForegroundColor White
     Write-Host '      La primera vez tarda varias horas. Puedes parar con Ctrl+C y relanzar: sigue donde lo dejó.' -ForegroundColor Gray
     $env:NINJA_SUMMARIZE_BUILD = '1'
-    if ($Trabajos -gt 0) { & cmd.exe /c autoninja -j $Trabajos -C out\Default $Objetivo }
-    else { & cmd.exe /c autoninja -C out\Default $Objetivo }
+    if ($Trabajos -gt 0) { & cmd.exe /c autoninja -j $Trabajos -C "out\$carpeta" $Objetivo }
+    else { & cmd.exe /c autoninja -C "out\$carpeta" $Objetivo }
     $codigo = $LASTEXITCODE
     if ($codigo -eq 0) { [IO.File]::WriteAllText($marcaVersion, $version, $sinBom) }
 } catch {
@@ -132,8 +154,12 @@ $dur = (Get-Date) - $inicio
 Write-Host ''
 if ($codigo -eq 0) {
     Write-Host ("Compilación terminada en {0:hh\:mm\:ss}." -f $dur) -ForegroundColor Green
-    Write-Host 'Para abrirlo con un perfil de pruebas:' -ForegroundColor Green
-    Write-Host "  & `"$out\chrome.exe`" --user-data-dir=`"$Ruta\chromium\perfil-rumba`""
+    if ($Objetivo -eq 'mini_installer') {
+        Write-Host "Instalador: $out\mini_installer.exe" -ForegroundColor Green
+    } else {
+        Write-Host 'Para abrirlo con un perfil de pruebas:' -ForegroundColor Green
+        Write-Host "  & `"$out\rumba.exe`" --user-data-dir=`"$Ruta\chromium\perfil-rumba`""
+    }
 } else {
     Write-Host ("La compilación se detuvo (código {0}, {1:hh\:mm\:ss})." -f $codigo, $dur) -ForegroundColor Red
     Write-Host 'Si fue por falta de memoria, relanza con: -Trabajos 16' -ForegroundColor Red

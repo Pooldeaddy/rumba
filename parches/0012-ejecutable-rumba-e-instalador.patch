@@ -1,0 +1,274 @@
+diff --git a/build/win/reorder-imports.py b/build/win/reorder-imports.py
+index 11602df277..79305c6aa9 100755
+--- a/build/win/reorder-imports.py
++++ b/build/win/reorder-imports.py
+@@ -27,8 +27,8 @@ def reorder_imports(input_dir, output_dir, architecture):
+     # correct executable in the first place, so that this script
+     # only needs to verify that and not write a whole new exe.
+ 
+-    input_image = os.path.join(input_dir, 'chrome.exe')
+-    output_image = os.path.join(output_dir, 'chrome.exe')
++    input_image = os.path.join(input_dir, 'rumba.exe')  # Rumba: rumba.exe
++    output_image = os.path.join(output_dir, 'rumba.exe')
+ 
+     # pefile mmap()s the whole executable, and then parses parts of
+     # it into python data structures for ease of processing.
+@@ -90,7 +90,7 @@ def reorder_imports(input_dir, output_dir, architecture):
+ 
+     pe.write(filename=output_image)
+ 
+-    for fname in glob.iglob(os.path.join(input_dir, 'chrome.exe.*')):
++    for fname in glob.iglob(os.path.join(input_dir, 'rumba.exe.*')):
+         shutil.copy(fname, os.path.join(output_dir, os.path.basename(fname)))
+     return 0
+ 
+diff --git a/chrome/BUILD.gn b/chrome/BUILD.gn
+index 6149578b26..2391b966a2 100644
+--- a/chrome/BUILD.gn
++++ b/chrome/BUILD.gn
+@@ -88,12 +88,12 @@ if (is_win) {
+     # initialexe/ is used so that the we can reorder imports and write back to
+     # the final destination at $root_out_dir/.
+     inputs = [
+-      "$root_out_dir/initialexe/chrome.exe",
+-      "$root_out_dir/initialexe/chrome.exe.pdb",
++      "$root_out_dir/initialexe/rumba.exe",  # Rumba: rumba.exe
++      "$root_out_dir/initialexe/rumba.exe.pdb",
+     ]
+     outputs = [
+-      "$root_out_dir/chrome.exe",
+-      "$root_out_dir/chrome.exe.pdb",
++      "$root_out_dir/rumba.exe",
++      "$root_out_dir/rumba.exe.pdb",
+     ]
+     args = [
+       "-i",
+@@ -156,7 +156,7 @@ if (!is_android && !is_mac) {
+   }
+ 
+   if (is_win) {
+-    _chrome_output_name = "initialexe/chrome"
++    _chrome_output_name = "initialexe/rumba"  # Rumba: rumba.exe
+   } else {
+     _chrome_output_name = "chrome"
+   }
+diff --git a/chrome/browser/safe_browsing/incident_reporting/binary_integrity_analyzer_win.cc b/chrome/browser/safe_browsing/incident_reporting/binary_integrity_analyzer_win.cc
+index ae9775564c..c41c6b0804 100644
+--- a/chrome/browser/safe_browsing/incident_reporting/binary_integrity_analyzer_win.cc
++++ b/chrome/browser/safe_browsing/incident_reporting/binary_integrity_analyzer_win.cc
+@@ -24,7 +24,7 @@ namespace safe_browsing {
+ 
+ std::vector<base::FilePath> GetCriticalBinariesPath() {
+   static constexpr auto kUnversionedFiles = std::to_array({
+-      FILE_PATH_LITERAL("chrome.exe"),
++      FILE_PATH_LITERAL("rumba.exe"),  // Rumba
+   });
+   static constexpr auto kVersionedFiles = std::to_array({
+       FILE_PATH_LITERAL("chrome.dll"),
+diff --git a/chrome/chrome_proxy/chrome_proxy_main_win.cc b/chrome/chrome_proxy/chrome_proxy_main_win.cc
+index 776f544e46..ae6855462a 100644
+--- a/chrome/chrome_proxy/chrome_proxy_main_win.cc
++++ b/chrome/chrome_proxy/chrome_proxy_main_win.cc
+@@ -15,7 +15,7 @@
+ namespace {
+ 
+ constexpr base::FilePath::CharType kChromeExecutable[] =
+-    FILE_PATH_LITERAL("chrome.exe");
++    FILE_PATH_LITERAL("rumba.exe");  // Rumba
+ 
+ constexpr base::FilePath::CharType kChromeProxyExecutable[] =
+     FILE_PATH_LITERAL("chrome_proxy.exe");
+diff --git a/chrome/common/chrome_constants.cc b/chrome/common/chrome_constants.cc
+index 1a6b899b4b..f8816bae4a 100644
+--- a/chrome/common/chrome_constants.cc
++++ b/chrome/common/chrome_constants.cc
+@@ -31,10 +31,11 @@ const char kChromeVersion[] = CHROME_VERSION_STRING;
+ // do so.
+ 
+ #if BUILDFLAG(IS_WIN)
++// Rumba: rumba.exe
+ const base::FilePath::CharType kBrowserProcessExecutableName[] =
+-    FPL("chrome.exe");
++    FPL("rumba.exe");
+ const base::FilePath::CharType kHelperProcessExecutableName[] =
+-    FPL("chrome.exe");
++    FPL("rumba.exe");
+ #elif BUILDFLAG(IS_MAC)
+ const base::FilePath::CharType kBrowserProcessExecutableName[] =
+     FPL(PRODUCT_FULLNAME_STRING);
+@@ -53,10 +54,11 @@ const base::FilePath::CharType kHelperProcessExecutableName[] = FPL("exe");
+ #endif  // OS_*
+ 
+ #if BUILDFLAG(IS_WIN)
++// Rumba: rumba.exe
+ const base::FilePath::CharType kBrowserProcessExecutablePath[] =
+-    FPL("chrome.exe");
++    FPL("rumba.exe");
+ const base::FilePath::CharType kHelperProcessExecutablePath[] =
+-    FPL("chrome.exe");
++    FPL("rumba.exe");
+ #elif BUILDFLAG(IS_MAC)
+ const base::FilePath::CharType kBrowserProcessExecutablePath[] =
+     FPL(PRODUCT_FULLNAME_STRING ".app/Contents/MacOS/" PRODUCT_FULLNAME_STRING);
+diff --git a/chrome/installer/launcher_support/chrome_launcher_support.cc b/chrome/installer/launcher_support/chrome_launcher_support.cc
+index 13154e1cb5..0738d663b2 100644
+--- a/chrome/installer/launcher_support/chrome_launcher_support.cc
++++ b/chrome/installer/launcher_support/chrome_launcher_support.cc
+@@ -32,7 +32,7 @@ const wchar_t kInstallationRegKey[] = L"Software\\Chromium";
+ #endif
+ 
+ // Copied from util_constants.cc.
+-const wchar_t kChromeExe[] = L"chrome.exe";
++const wchar_t kChromeExe[] = L"rumba.exe";  // Rumba
+ const wchar_t kUninstallStringField[] = L"UninstallString";
+ const wchar_t kVersionStringField[] = L"pv";
+ 
+diff --git a/chrome/installer/mini_installer/BUILD.gn b/chrome/installer/mini_installer/BUILD.gn
+index df9408bb16..9620833bd7 100644
+--- a/chrome/installer/mini_installer/BUILD.gn
++++ b/chrome/installer/mini_installer/BUILD.gn
+@@ -151,7 +151,7 @@ action("mini_installer_archive") {
+   inputs = [
+     "$root_out_dir/chrome.dll",
+     "$root_out_dir/chrome_elf.dll",
+-    "$root_out_dir/chrome.exe",
++    "$root_out_dir/rumba.exe",  # Rumba
+     "$root_out_dir/locales/en-US.pak",
+     "$root_out_dir/setup.exe",
+     "//chrome/tools/build/win/makecab.py",
+@@ -197,6 +197,7 @@ action("mini_installer_archive") {
+     "//chrome/chrome_elf",
+     "//chrome/common/win:eventlog_provider",
+     "//chrome/installer/setup",
++    "//rumba/escudos:lista",  # Rumba: rumba_escudos.dat
+     "//third_party/icu:icudata",
+   ]
+ 
+diff --git a/chrome/installer/mini_installer/chrome.release b/chrome/installer/mini_installer/chrome.release
+index 33e8546206..fb42c2eb59 100644
+--- a/chrome/installer/mini_installer/chrome.release
++++ b/chrome/installer/mini_installer/chrome.release
+@@ -6,7 +6,7 @@
+ #
+ # Chrome Application dir entries, sorted alphabetically.
+ #
+-chrome.exe: %(ChromeDir)s\
++rumba.exe: %(ChromeDir)s\
+ chrome_proxy.exe: %(ChromeDir)s\
+ #
+ # Chrome version dir assembly manifest.
+@@ -34,6 +34,8 @@ libLiteRtWebGpuAccelerator.dll: %(VersionDir)s\
+ notification_helper.exe: %(VersionDir)s\
+ optimization_guide_internal.dll: %(VersionDir)s\
+ resources.pak: %(VersionDir)s\
++# Rumba: listas de los escudos (core/escudos).
++rumba_escudos.dat: %(VersionDir)s\
+ vk_swiftshader.dll: %(VersionDir)s\
+ vk_swiftshader_icd.json: %(VersionDir)s\
+ vulkan-1.dll: %(VersionDir)s\
+diff --git a/chrome/installer/util/util_constants.h b/chrome/installer/util/util_constants.h
+index 812a305f40..c4df8ad2f0 100644
+--- a/chrome/installer/util/util_constants.h
++++ b/chrome/installer/util/util_constants.h
+@@ -393,9 +393,10 @@ inline constexpr char kGoogleUpdateIsMachineEnvVar[] = "GoogleUpdateIsMachine";
+ // Active Setup.
+ inline constexpr wchar_t kActiveSetupExe[] = L"chrmstp.exe";
+ inline constexpr wchar_t kChromeDll[] = L"chrome.dll";
+-inline constexpr wchar_t kChromeExe[] = L"chrome.exe";
+-inline constexpr wchar_t kChromeNewExe[] = L"new_chrome.exe";
+-inline constexpr wchar_t kChromeOldExe[] = L"old_chrome.exe";
++// Rumba: rumba.exe
++inline constexpr wchar_t kChromeExe[] = L"rumba.exe";
++inline constexpr wchar_t kChromeNewExe[] = L"new_rumba.exe";
++inline constexpr wchar_t kChromeOldExe[] = L"old_rumba.exe";
+ inline constexpr wchar_t kChromeProxyExe[] = L"chrome_proxy.exe";
+ inline constexpr wchar_t kChromeProxyNewExe[] = L"new_chrome_proxy.exe";
+ inline constexpr wchar_t kChromeProxyOldExe[] = L"old_chrome_proxy.exe";
+diff --git a/chrome/test/BUILD.gn b/chrome/test/BUILD.gn
+index 6f6d03b77d..aaeaf9fd5d 100644
+--- a/chrome/test/BUILD.gn
++++ b/chrome/test/BUILD.gn
+@@ -2778,7 +2778,7 @@ test("unit_tests") {
+     assert(toolkit_views)
+     deps += [ "//chrome/common/win:unit_tests" ]
+ 
+-    data += [ "$root_out_dir/chrome.exe" ]
++    data += [ "$root_out_dir/rumba.exe" ]  # Rumba
+ 
+     data_deps += [
+       "//chrome",
+@@ -4387,7 +4387,7 @@ if (is_win) {
+     # the //chrome target to bundle up both initial/chrome.exe and chrome.exe.
+     # As a workaround, explicitly include a data dep on just chrome.exe, and
+     # add //chrome to deps above to make sure it's been built.
+-    data = [ "$root_out_dir/chrome.exe" ]
++    data = [ "$root_out_dir/rumba.exe" ]  # Rumba
+ 
+     # Don't want the test-specific dependencies to affect load tests.
+     # In particular, a few system DLLs cause user32 to be loaded, which is bad.
+diff --git a/chrome/installer/setup/generate_visual_elements_manifest_work_item.cc b/chrome/installer/setup/generate_visual_elements_manifest_work_item.cc
+index 1683b08552..9dbcb5f905 100644
+--- a/chrome/installer/setup/generate_visual_elements_manifest_work_item.cc
++++ b/chrome/installer/setup/generate_visual_elements_manifest_work_item.cc
+@@ -31,7 +31,7 @@ std::string GenerateVisualElementsManifest(const base::Version& version) {
+       "      Square70x70Logo='%s\\SmallLogo%s.png'\r\n"
+       "      Square44x44Logo='%s\\SmallLogo%s.png'\r\n"
+       "      ForegroundText='light'\r\n"
+-      "      BackgroundColor='#5F6368'/>\r\n"
++      "      BackgroundColor='#FF6B57'/>\r\n"
+       "</Application>\r\n";
+ 
+   // Construct the relative path to the versioned VisualElements directory.
+diff --git a/chrome/installer/setup/generate_visual_elements_manifest_work_item_unittest.cc b/chrome/installer/setup/generate_visual_elements_manifest_work_item_unittest.cc
+index 6343860698..88e24d41b6 100644
+--- a/chrome/installer/setup/generate_visual_elements_manifest_work_item_unittest.cc
++++ b/chrome/installer/setup/generate_visual_elements_manifest_work_item_unittest.cc
+@@ -99,7 +99,7 @@ constexpr char kExpectedPrimaryManifest[] =
+     "      Square70x70Logo='0.0.0.0\\VisualElements\\SmallLogo.png'\r\n"
+     "      Square44x44Logo='0.0.0.0\\VisualElements\\SmallLogo.png'\r\n"
+     "      ForegroundText='light'\r\n"
+-    "      BackgroundColor='#5F6368'/>\r\n"
++    "      BackgroundColor='#FF6B57'/>\r\n"
+     "</Application>\r\n";
+ 
+ #if BUILDFLAG(GOOGLE_CHROME_BRANDING)
+@@ -111,7 +111,7 @@ constexpr char kExpectedBetaManifest[] =
+     "      Square70x70Logo='0.0.0.0\\VisualElements\\SmallLogoBeta.png'\r\n"
+     "      Square44x44Logo='0.0.0.0\\VisualElements\\SmallLogoBeta.png'\r\n"
+     "      ForegroundText='light'\r\n"
+-    "      BackgroundColor='#5F6368'/>\r\n"
++    "      BackgroundColor='#FF6B57'/>\r\n"
+     "</Application>\r\n";
+ 
+ constexpr char kExpectedDevManifest[] =
+@@ -122,7 +122,7 @@ constexpr char kExpectedDevManifest[] =
+     "      Square70x70Logo='0.0.0.0\\VisualElements\\SmallLogoDev.png'\r\n"
+     "      Square44x44Logo='0.0.0.0\\VisualElements\\SmallLogoDev.png'\r\n"
+     "      ForegroundText='light'\r\n"
+-    "      BackgroundColor='#5F6368'/>\r\n"
++    "      BackgroundColor='#FF6B57'/>\r\n"
+     "</Application>\r\n";
+ 
+ constexpr char kExpectedCanaryManifest[] =
+@@ -133,7 +133,7 @@ constexpr char kExpectedCanaryManifest[] =
+     "      Square70x70Logo='0.0.0.0\\VisualElements\\SmallLogoCanary.png'\r\n"
+     "      Square44x44Logo='0.0.0.0\\VisualElements\\SmallLogoCanary.png'\r\n"
+     "      ForegroundText='light'\r\n"
+-    "      BackgroundColor='#5F6368'/>\r\n"
++    "      BackgroundColor='#FF6B57'/>\r\n"
+     "</Application>\r\n";
+ 
+ INSTANTIATE_TEST_SUITE_P(
+diff --git a/chrome/installer/setup/setup_constants.cc b/chrome/installer/setup/setup_constants.cc
+index ddfac6307d..d7007fde3d 100644
+--- a/chrome/installer/setup/setup_constants.cc
++++ b/chrome/installer/setup/setup_constants.cc
+@@ -10,7 +10,7 @@ namespace installer {
+ const wchar_t kChromeArchive[] = L"chrome.7z";
+ const wchar_t kChromeCompressedArchive[] = L"chrome.packed.7z";
+ const char kVisualElements[] = "VisualElements";
+-const wchar_t kVisualElementsManifest[] = L"chrome.VisualElementsManifest.xml";
++const wchar_t kVisualElementsManifest[] = L"rumba.VisualElementsManifest.xml";
+ 
+ // Sub directory of install source package under install temporary directory.
+ const wchar_t kInstallSourceDir[] = L"source";

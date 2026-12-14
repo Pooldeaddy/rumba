@@ -8,7 +8,7 @@
   2. Las une con la lista propia (core\escudos\listas\rumba.txt) y las
      convierte al formato del filtro de Chromium con ruleset_converter.
   3. Deja el resultado en core\escudos\listas\escudos.dat, que se copia junto
-     a chrome.exe al compilar.
+     a rumba.exe al compilar.
 
   Necesita ruleset_converter compilado:
     compilar-chromium.ps1 -Objetivo components/subresource_filter/tools:ruleset_converter

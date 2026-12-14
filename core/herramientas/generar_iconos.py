@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
-"""Genera los iconos de Rumba a partir de core/marca/logo.svg.
+"""Genera los iconos de Rumba a partir de core/marca/logo.svg (y logo-mac.svg para Mac).
 
 Para cada icono de Chromium de la lista, lee sus tamaños en chromium/src y dibuja el logotipo con esos
 mismos tamaños, usando Edge (o cualquier Chromium) en modo sin ventana. El resultado va a
 parches/archivos/<misma ruta>, de donde lo copia aplicar-parches.ps1.
+
+En Mac también genera app.icns y el icono de macOS 26 (AppIcon.icon, para Icon Composer). El
+Assets.car que usa el .app solo se puede compilar en un Mac: scripts/mac/generar-assets-car.sh.
 
 Uso:  python3 generar_iconos.py <raíz del proyecto> [ruta a msedge.exe o chrome.exe]
 """
@@ -32,7 +35,61 @@ ICONOS = [
     'chrome/app/theme/chromium/win/app_list.ico',
     'chrome/app/theme/chromium/win/tiles/Logo.png',
     'chrome/app/theme/chromium/win/tiles/SmallLogo.png',
+    # Icono del instalador (mini_installer.exe)
+    'chrome/installer/mini_installer/mini_installer.ico',
 ]
+
+# Mac: el logotipo dentro del cuadrado redondeado de macOS (logo-mac.svg).
+ICONOS_MAC = [
+    'chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_16.png',
+    'chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_32.png',
+    'chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_64.png',
+    'chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_128.png',
+    'chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_256.png',
+    'chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_512.png',
+    'chrome/app/theme/chromium/mac/Assets.xcassets/AppIcon.appiconset/appicon_1024.png',
+    'chrome/app/theme/chromium/mac/Assets.xcassets/Icon.iconset/icon_256x256.png',
+    'chrome/app/theme/chromium/mac/Assets.xcassets/Icon.iconset/icon_256x256@2x.png',
+]
+ICNS = 'chrome/app/theme/chromium/mac/app.icns'
+# Tipos de imagen del .icns, todos en PNG: (tipo, lado en píxeles).
+TIPOS_ICNS = [(b'icp4', 16), (b'ic11', 32), (b'icp5', 32), (b'ic12', 64), (b'ic07', 128),
+              (b'ic13', 256), (b'ic08', 256), (b'ic14', 512), (b'ic09', 512), (b'ic10', 1024)]
+
+# macOS 26 (Icon Composer): fondo coral y la ola violeta como capa; el sistema pone la forma,
+# las luces y las variantes oscura y tintada.
+ICON_COMPOSER = 'chrome/app/theme/chromium/mac/AppIcon.icon'
+ICON_JSON = """{
+  "fill" : {
+    "solid" : "srgb:1.00000,0.41961,0.34118,1.00000"
+  },
+  "groups" : [
+    {
+      "layers" : [
+        {
+          "image-name" : "ola.svg",
+          "name" : "ola"
+        }
+      ],
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "translucency" : {
+        "enabled" : false,
+        "value" : 0.5
+      }
+    }
+  ],
+  "supported-platforms" : {
+    "squares" : "shared"
+  }
+}
+"""
+OLA_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <path transform="scale(10.24)" d="M0 56 C17 40 33 40 50 56 S83 72 100 56 V100 H0 Z" fill="#6E56F7"/>
+</svg>
+"""
 
 NAVEGADORES = [
     r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe',
@@ -91,6 +148,19 @@ def hacer_ico(pngs):
     return cab + dirs + cuerpo
 
 
+def hacer_icns(pngs):
+    """.icns con imágenes PNG; pngs: {lado: datos}."""
+    cuerpo = b''.join(tipo + struct.pack('>I', 8 + len(pngs[lado])) + pngs[lado] for tipo, lado in TIPOS_ICNS)
+    return b'icns' + struct.pack('>I', 8 + len(cuerpo)) + cuerpo
+
+
+def escribir(destino, rel, datos):
+    salida = os.path.join(destino, rel.replace('/', os.sep))
+    os.makedirs(os.path.dirname(salida), exist_ok=True)
+    with open(salida, 'wb') as f:
+        f.write(datos)
+
+
 def main():
     if len(sys.argv) < 2:
         print(__doc__)
@@ -98,6 +168,7 @@ def main():
     raiz = os.path.abspath(sys.argv[1])
     src = os.path.join(raiz, 'chromium', 'src')
     svg = os.path.join(raiz, 'core', 'marca', 'logo.svg')
+    svg_mac = os.path.join(raiz, 'core', 'marca', 'logo-mac.svg')
     destino = os.path.join(raiz, 'parches', 'archivos')
     navegador = sys.argv[2] if len(sys.argv) > 2 else next((n for n in NAVEGADORES if os.path.exists(n)), None)
     if not navegador:
@@ -106,10 +177,10 @@ def main():
     tmp = os.path.realpath(tempfile.mkdtemp(prefix='rumba-iconos-'))  # sin nombres cortos 8.3
     cache = {}
     try:
-        def png(tam):
-            if tam not in cache:
-                cache[tam] = dibujar(navegador, svg, tam, tmp)
-            return cache[tam]
+        def png(tam, origen=svg):
+            if (origen, tam) not in cache:
+                cache[(origen, tam)] = dibujar(navegador, origen, tam, tmp)
+            return cache[(origen, tam)]
 
         for rel in ICONOS:
             with open(os.path.join(src, rel), 'rb') as f:
@@ -124,11 +195,20 @@ def main():
                     print(f'  !!  {rel} no es cuadrado ({w}x{h}); se salta')
                     continue
                 datos, desc = png(w), str(w)
-            salida = os.path.join(destino, rel.replace('/', os.sep))
-            os.makedirs(os.path.dirname(salida), exist_ok=True)
-            with open(salida, 'wb') as f:
-                f.write(datos)
+            escribir(destino, rel, datos)
             print(f'  >>  {rel} ({desc} px)')
+
+        for rel in ICONOS_MAC:
+            with open(os.path.join(src, rel), 'rb') as f:
+                w, _ = tam_png(f.read())
+            escribir(destino, rel, png(w, svg_mac))
+            print(f'  >>  {rel} ({w} px)')
+        lados = sorted({lado for _, lado in TIPOS_ICNS})
+        escribir(destino, ICNS, hacer_icns({lado: png(lado, svg_mac) for lado in lados}))
+        print(f'  >>  {ICNS} ({", ".join(str(l) for l in lados)} px)')
+        escribir(destino, ICON_COMPOSER + '/icon.json', ICON_JSON.encode('utf-8'))
+        escribir(destino, ICON_COMPOSER + '/Assets/ola.svg', OLA_SVG.encode('utf-8'))
+        print(f'  >>  {ICON_COMPOSER} (icon.json y Assets/ola.svg)')
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     return 0
