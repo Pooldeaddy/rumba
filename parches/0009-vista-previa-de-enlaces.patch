@@ -1,0 +1,102 @@
+diff --git a/chrome/browser/renderer_context_menu/BUILD.gn b/chrome/browser/renderer_context_menu/BUILD.gn
+index 6ab8934048..bfa1d41b00 100644
+--- a/chrome/browser/renderer_context_menu/BUILD.gn
++++ b/chrome/browser/renderer_context_menu/BUILD.gn
+@@ -78,6 +78,7 @@ source_set("impl") {
+   sources = [ "context_menu_content_type_factory.cc" ]
+ 
+   deps = [
++    "//rumba/barra_lateral",  # Rumba
+     ":renderer_context_menu",
+     "//base",
+     "//base:i18n",
+diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+index 153960cb89..2f7474f664 100644
+--- a/chrome/browser/renderer_context_menu/render_view_context_menu.cc
++++ b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+@@ -3,6 +3,7 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/renderer_context_menu/render_view_context_menu.h"
++#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
+ 
+ #include <stddef.h>
+ 
+@@ -431,6 +432,11 @@ using extensions::Extension;
+ using extensions::MenuItem;
+ using extensions::MenuManager;
+ 
++
++// Rumba: «Vista previa del enlace», como el «peek» de Arc. Ver
++// docs/vista-previa.md. El número no lo usa ningún otro elemento del menú.
++constexpr int kRumbaVistaPrevia = 50189;
++
+ namespace {
+ 
+ constexpr int kMaxContentCustomCommands = 1000;
+@@ -1736,6 +1742,11 @@ std::u16string RenderViewContextMenu::GetImageSearchProviderName(
+ }
+ 
+ void RenderViewContextMenu::RecordUsedItem(int id) {
++  // Rumba: la vista previa no tiene número en las métricas de Chromium.
++  if (id == kRumbaVistaPrevia) {
++    return;
++  }
++
+   // Log general ID.
+ 
+   int enum_id =
+@@ -2081,6 +2092,16 @@ void RenderViewContextMenu::AppendLinkItems() {
+                                   : kOpenInNewOldIcon);
+     }
+ 
++    // Rumba: vista previa en una ventana flotante.
++    if (show_open_in_new_window && rumba::BarraLateralActiva() &&
++        GetBrowser()) {
++      menu_model_.AddItem(
++          kRumbaVistaPrevia,
++          base::StartsWith(g_browser_process->GetApplicationLocale(), "es")
++              ? u"Vista previa del enlace"
++              : u"Preview link");
++    }
++
+ #if !BUILDFLAG(IS_ANDROID)
+     if (show_open_in_new_tab) {
+       // Opening a link in split view should also go through the same
+@@ -3693,6 +3714,7 @@ bool RenderViewContextMenu::IsCommandIdEnabled(int id) const {
+     case IDC_CONTENT_CONTEXT_OPENLINKINPROFILE:
+     case IDC_CONTENT_CONTEXT_OPENLINKNEWTAB:
+     case IDC_CONTENT_CONTEXT_OPENLINKNEWWINDOW:
++    case kRumbaVistaPrevia:
+       return navigation_allowed && params_.link_url.is_valid() &&
+              IsOpenLinkAllowedByDlp(params_.link_url);
+ 
+@@ -4060,6 +4082,28 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
+       break;
+     }
+ 
++    case kRumbaVistaPrevia: {
++      // Ventana emergente centrada sobre la ventana actual, al 80 % de su
++      // tamaño. Desde su barra de título se puede pasar a pestaña.
++      BrowserWindowInterface* browser = GetBrowser();
++      if (!browser || !browser->GetWindow()) {
++        break;
++      }
++      NavigateParams nav(browser, params_.link_url, ui::PAGE_TRANSITION_LINK);
++      nav.disposition = ui::mojom::WindowOpenDisposition::kNewPopup;
++      nav.referrer = content::Referrer(params_.frame_url,
++                                       network::mojom::ReferrerPolicy::kDefault);
++      gfx::Rect zona = browser->GetWindow()->GetBounds();
++      zona.ClampToCenteredSize(gfx::Size(zona.width() * 8 / 10,
++                                         zona.height() * 85 / 100));
++      nav.window_features.bounds = zona;
++      nav.window_features.has_x = nav.window_features.has_y = true;
++      nav.window_features.has_width = nav.window_features.has_height = true;
++      nav.user_gesture = true;
++      Navigate(&nav);
++      break;
++    }
++
+     case IDC_CONTENT_CONTEXT_OPENLINKNEWWINDOW:
+       CHECK(!IsInProgressiveWebApp(), base::NotFatalUntil::M163);
+       OpenURLWithExtraHeaders(

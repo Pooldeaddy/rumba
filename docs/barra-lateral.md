@@ -25,12 +25,13 @@ Para ver la ventana de Chromium tal cual, arranca con `--rumba-barra-clasica`.
 | Medidas, colocación en dos filas y degradado | `core/barra_lateral/` |
 | Pintar el degradado en el marco | `chrome/browser/ui/views/frame/themed_background.cc` (parche 0008) |
 | Cuadrícula de favoritos | `chrome/browser/ui/views/tabs/common/pinned_tab_container_view_vertical_layout.cc` y alto de casilla en `chrome/browser/ui/layout_constants.cc` (parche 0008) |
-| Colocación de la vent## Pendiente, según el prototipo
+| Colocación de la ventTambién: [barra de comandos](barra-comandos.md) (Ctrl+T), [vista previa de enlaces](vista-previa.md) y [escudos](escudos.md).
 
-1. Barra de comandos (Ctrl+T / Ctrl+L) centrada sobre la web.
-2. Vista previa de enlaces (peek); vista dividida desde el lateral.
-3. Escudos (bloqueo de anuncios y rastreadores).
-4. Puntos de los espacios pegados al borde de abajo del lateral (ahora van justo debajo de las pestañas).
+## Pendiente, según el prototipo
+
+1. Puntos de los espacios pegados al borde de abajo del lateral (ahora van justo debajo de las pestañas).
+2. Vista dividida desde el lateral.
+3. Sugerencias del historial y de las pestañas en la barra de comandos.
 
 rl+T / Ctrl+L) centrada sobre la web.
 3. «Limpiar»: archivar las pestañas de hoy.

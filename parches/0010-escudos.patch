@@ -1,0 +1,67 @@
+diff --git a/chrome/browser/component_updater/BUILD.gn b/chrome/browser/component_updater/BUILD.gn
+index a22f62e0b7..f4b76f3029 100644
+--- a/chrome/browser/component_updater/BUILD.gn
++++ b/chrome/browser/component_updater/BUILD.gn
+@@ -140,6 +140,10 @@ source_set("impl") {
+     "registration.cc",
+     "ssl_error_assistant_component_installer.cc",
+     "subresource_filter_component_installer.cc",
++
++    # Rumba: escudos.
++    "//rumba/escudos/escudos.cc",
++    "//rumba/escudos/escudos.h",
+     "trust_token_key_commitments_component_installer.cc",
+     "wasm_tts_engine_component_installer.cc",
+   ]
+@@ -182,6 +186,9 @@ source_set("impl") {
+     "//components/services/unzip/content",
+     "//components/subresource_filter/content/browser",
+     "//components/subresource_filter/core/browser",
++    "//components/subresource_filter/core/common",  # Rumba
++    "//components/url_pattern_index/proto:url_pattern_index",  # Rumba
++    "//third_party/protobuf:protobuf_lite",  # Rumba
+     "//components/update_client:network_impl",
+     "//components/update_client:patch_impl",
+     "//components/update_client:unzip_impl",
+diff --git a/chrome/browser/component_updater/registration.cc b/chrome/browser/component_updater/registration.cc
+index 2e1d3741b7..ad3233e6f3 100644
+--- a/chrome/browser/component_updater/registration.cc
++++ b/chrome/browser/component_updater/registration.cc
+@@ -3,6 +3,7 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/component_updater/registration.h"
++#include "rumba/escudos/escudos.h"  // Rumba
+ 
+ #include "base/feature_list.h"
+ #include "base/files/file_path.h"
+@@ -154,7 +155,8 @@ void RegisterComponentsForUpdate() {
+   RegisterWidevineCdmComponent(cus);
+ #endif  // BUILDFLAG(ENABLE_WIDEVINE_CDM_COMPONENT)
+ 
+-  RegisterSubresourceFilterComponent(cus);
++  // Rumba: lista propia de los escudos en lugar de la de Google.
++  rumba::PublicarListaEscudos();
+   RegisterOnDeviceHeadSuggestComponent(
+       cus, g_browser_process->GetApplicationLocale());
+   RegisterOptimizationHintsComponent(cus);
+diff --git a/components/subresource_filter/core/browser/subresource_filter_features.cc b/components/subresource_filter/core/browser/subresource_filter_features.cc
+index 888b6549b8..afa385c4f5 100644
+--- a/components/subresource_filter/core/browser/subresource_filter_features.cc
++++ b/components/subresource_filter/core/browser/subresource_filter_features.cc
+@@ -145,6 +145,15 @@ std::vector<Configuration> FillEnabledPresetConfigurations(
+     }
+   }
+ 
++  // Rumba: escudos activos en todas las webs, con la lista de Rumba. Por
++  // encima de la prueba en modo «solo medir» en todas las webs (500), que si
++  // no gana y deja el filtro sin bloquear; por debajo de suplantación (1000)
++  // y anuncios abusivos (800). Se quitan por sitio con el ajuste «Anuncios».
++  Configuration escudos(mojom::ActivationLevel::kEnabled,
++                        ActivationScope::ALL_SITES);
++  escudos.activation_conditions.priority = 600;
++  enabled_configurations.push_back(std::move(escudos));
++
+   return enabled_configurations;
+ }
+ 

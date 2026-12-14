@@ -108,23 +108,24 @@ index dc3c34de6e..66f387cc5f 100644
      {ui::VKEY_SUBTRACT, ui::EF_PLATFORM_ACCELERATOR, IDC_ZOOM_MINUS},
      {ui::VKEY_0, ui::EF_PLATFORM_ACCELERATOR, IDC_ZOOM_NORMAL},
 diff --git a/chrome/browser/ui/actions/chrome_action_id.h b/chrome/browser/ui/actions/chrome_action_id.h
-index 9598e87ed0..eda1e8e4e5 100644
+index 9598e87ed0..dac274e101 100644
 --- a/chrome/browser/ui/actions/chrome_action_id.h
 +++ b/chrome/browser/ui/actions/chrome_action_id.h
-@@ -99,6 +99,8 @@
+@@ -99,6 +99,9 @@
    E(kActionTabGroupPin) \
    E(kActionTabGroupDelete) \
    E(kActionFocusNextTabGroup, IDC_FOCUS_NEXT_TAB_GROUP) \
 +  E(kActionRumbaModoOscuro, IDC_RUMBA_MODO_OSCURO) \
 +  E(kActionRumbaModoOscuroTodas, IDC_RUMBA_MODO_OSCURO_TODAS) \
++  E(kActionRumbaEscudos, IDC_RUMBA_ESCUDOS) \
    E(kActionFocusPrevTabGroup, IDC_FOCUS_PREV_TAB_GROUP) \
    E(kActionCloseTabGroup, IDC_CLOSE_TAB_GROUP) \
    E(kActionGroupUngroupedTabs, IDC_GROUP_UNGROUPED_TABS) \
 diff --git a/chrome/browser/ui/browser_actions.cc b/chrome/browser/ui/browser_actions.cc
-index 120fdf2b9c..c0e4b4f747 100644
+index 120fdf2b9c..b1a60a28f4 100644
 --- a/chrome/browser/ui/browser_actions.cc
 +++ b/chrome/browser/ui/browser_actions.cc
-@@ -3586,6 +3586,28 @@ void BrowserActions::InitializeToolbarAndMiscActions() {
+@@ -3586,6 +3586,38 @@ void BrowserActions::InitializeToolbarAndMiscActions() {
            .SetAccelerator(GetAcceleratorForCommandId(IDC_CREATE_NEW_TAB_GROUP))
            .Build());
  
@@ -149,26 +150,37 @@ index 120fdf2b9c..c0e4b4f747 100644
 +              bwi))
 +          .SetActionId(kActionRumbaModoOscuroTodas)
 +          .Build());
++  root_action_item_->AddChild(
++      actions::ActionItem::Builder(
++          base::BindRepeating(
++              [](BrowserWindowInterface* bwi, actions::ActionItem* item,
++                 actions::ActionInvocationContext context) {
++                chrome::RumbaAlternarEscudos(bwi);
++              },
++              bwi))
++          .SetActionId(kActionRumbaEscudos)
++          .Build());
 +
    root_action_item_->AddChild(
        actions::ActionItem::Builder(
            base::BindRepeating(
 diff --git a/chrome/browser/ui/browser_command_controller.cc b/chrome/browser/ui/browser_command_controller.cc
-index d9c2776a57..10d093788d 100644
+index d9c2776a57..09e23f50dc 100644
 --- a/chrome/browser/ui/browser_command_controller.cc
 +++ b/chrome/browser/ui/browser_command_controller.cc
-@@ -694,6 +694,9 @@ void BrowserCommandController::InitCommandState() {
+@@ -694,6 +694,10 @@ void BrowserCommandController::InitCommandState() {
    command_updater_->UpdateCommandEnabled(IDC_ADD_NEW_TAB_TO_GROUP, true);
    command_updater_->UpdateCommandEnabled(IDC_CREATE_NEW_TAB_GROUP, true);
    command_updater_->UpdateCommandEnabled(IDC_FOCUS_NEXT_TAB_GROUP, true);
 +  // Rumba
 +  command_updater_->UpdateCommandEnabled(IDC_RUMBA_MODO_OSCURO, true);
 +  command_updater_->UpdateCommandEnabled(IDC_RUMBA_MODO_OSCURO_TODAS, true);
++  command_updater_->UpdateCommandEnabled(IDC_RUMBA_ESCUDOS, true);
    command_updater_->UpdateCommandEnabled(IDC_FOCUS_PREV_TAB_GROUP, true);
    command_updater_->UpdateCommandEnabled(IDC_CLOSE_TAB_GROUP, true);
    command_updater_->UpdateCommandEnabled(IDC_GROUP_UNGROUPED_TABS, true);
 diff --git a/chrome/browser/ui/browser_commands.cc b/chrome/browser/ui/browser_commands.cc
-index 9d29638d02..c80ef8346c 100644
+index 9d29638d02..e4daf54a13 100644
 --- a/chrome/browser/ui/browser_commands.cc
 +++ b/chrome/browser/ui/browser_commands.cc
 @@ -127,6 +127,8 @@
@@ -180,7 +192,7 @@ index 9d29638d02..c80ef8346c 100644
  #include "chrome/browser/ui/tabs/tab_strip_model_selection_state.h"
  #include "chrome/browser/ui/tabs/tab_strip_user_gesture_details.h"
  #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
-@@ -2858,6 +2860,42 @@ void OpenReportUnsafeSiteDialog(BrowserWindowInterface* browser) {
+@@ -2858,6 +2860,64 @@ void OpenReportUnsafeSiteDialog(BrowserWindowInterface* browser) {
  }
  #endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
  
@@ -220,20 +232,45 @@ index 9d29638d02..c80ef8346c 100644
 +  }
 +}
 +
++void RumbaAlternarEscudos(BrowserWindowInterface* browser) {
++  content::WebContents* web_contents =
++      browser->GetTabStripModel()->GetActiveWebContents();
++  if (!web_contents) {
++    return;
++  }
++  const GURL url = web_contents->GetLastCommittedURL();
++  if (!url.SchemeIsHTTPOrHTTPS()) {
++    return;
++  }
++  // Los escudos usan el ajuste «Anuncios»: Permitir los quita en esa web.
++  HostContentSettingsMap* mapa =
++      HostContentSettingsMapFactory::GetForProfile(browser->GetProfile());
++  const bool quitados =
++      mapa->GetContentSetting(url, GURL(), ContentSettingsType::ADS) ==
++      CONTENT_SETTING_ALLOW;
++  mapa->SetContentSettingDefaultScope(
++      url, GURL(), ContentSettingsType::ADS,
++      quitados ? CONTENT_SETTING_DEFAULT : CONTENT_SETTING_ALLOW);
++  web_contents->GetController().Reload(content::ReloadType::NORMAL, true);
++}
++
  void ToggleBookmarkBar(BrowserWindowInterface* browser) {
    base::RecordAction(UserMetricsAction("ShowBookmarksBar"));
    ToggleBookmarkBarWhenVisible(browser->GetProfile());
 diff --git a/chrome/browser/ui/browser_commands.h b/chrome/browser/ui/browser_commands.h
-index f2b0eab4ce..e65d5242f5 100644
+index f2b0eab4ce..f7fd19d35a 100644
 --- a/chrome/browser/ui/browser_commands.h
 +++ b/chrome/browser/ui/browser_commands.h
-@@ -357,6 +357,9 @@ void OpenMoveWindow(BrowserWindowInterface* browser);
+@@ -357,6 +357,12 @@ void OpenMoveWindow(BrowserWindowInterface* browser);
  void OpenSizeWindow(BrowserWindowInterface* browser);
  #endif  // BUILDFLAG(IS_WIN)
  void ToggleBookmarkBar(BrowserWindowInterface* browser);
 +// Rumba: modo oscuro para la web de la pestaña activa o, con `todas`, para
 +// todas las webs. Ver docs/modo-oscuro.md.
 +void RumbaAlternarModoOscuroWeb(BrowserWindowInterface* browser, bool todas);
++// Rumba: quitar o poner los escudos en la web de la pestaña activa. Ver
++// docs/escudos.md.
++void RumbaAlternarEscudos(BrowserWindowInterface* browser);
  void SetBookmarkBarVisibilityState(BrowserWindowInterface* browser,
                                     bookmarks::BookmarkBarVisibilityState state);
  void ToggleShowFullURLs(BrowserWindowInterface* browser);
@@ -275,18 +312,31 @@ index 02afcf24ad..1e139cc5aa 100644
  BASE_FEATURE_PARAM(bool, kTabGroupsFocusFreezing, &kTabGroupsFocusing, true);
  
 diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
-index c5d86ed076..6b415beeb9 100644
+index c5d86ed076..a1dc14bfa6 100644
 --- a/chrome/browser/ui/views/frame/BUILD.gn
 +++ b/chrome/browser/ui/views/frame/BUILD.gn
-@@ -759,6 +759,7 @@ source_set("browser_view") {
-   sources = [ "browser_view.cc" ]
+@@ -756,9 +756,19 @@ source_set("browser_view_header") {
+ }
+ 
+ source_set("browser_view") {
+-  sources = [ "browser_view.cc" ]
++  sources = [
++    "browser_view.cc",
++
++    # Rumba: barra de comandos (Ctrl+T). Se compila aquí para usar el
++    # autocompletado sin dependencias circulares.
++    "//rumba/barra_comandos/barra_comandos.cc",
++    "//rumba/barra_comandos/barra_comandos.h",
++  ]
    public_deps = [ ":browser_view_header" ]
    deps = [
++    "//chrome/browser/autocomplete",  # Rumba
 +    "//rumba/barra_lateral",  # Rumba
++    "//third_party/metrics_proto",  # Rumba
      ":app_menu_button",
      ":browser_frame_view",
      ":browser_native_widget",
-@@ -1242,6 +1243,7 @@ source_set("themed_background_impl") {
+@@ -1242,6 +1252,7 @@ source_set("themed_background_impl") {
    deps = [
      ":top_container_view",
      "//base",
@@ -294,7 +344,7 @@ index c5d86ed076..6b415beeb9 100644
      "//chrome/app/theme:theme_resources",
      "//chrome/browser/themes",
      "//chrome/browser/ui/color:color_headers",
-@@ -3122,6 +3124,7 @@ source_set("browser_view_tabbed_layout_impl") {
+@@ -3122,6 +3133,7 @@ source_set("browser_view_tabbed_layout_impl") {
      "//base",
      "//build:buildflag_header_h",
      "//chrome/browser/ui:layout_constants",
@@ -303,23 +353,38 @@ index c5d86ed076..6b415beeb9 100644
      "//chrome/browser/ui/browser_window",
      "//chrome/browser/ui/color:color_headers",
 diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/views/frame/browser_view.cc
-index 12c6d09eab..5cc4cdb5f8 100644
+index 12c6d09eab..4c529754a7 100644
 --- a/chrome/browser/ui/views/frame/browser_view.cc
 +++ b/chrome/browser/ui/views/frame/browser_view.cc
-@@ -4,6 +4,8 @@
+@@ -4,6 +4,9 @@
  
  #include "chrome/browser/ui/views/frame/browser_view.h"
  
++#include "rumba/barra_comandos/barra_comandos.h"  // Rumba
 +#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
 +
  #include <stdint.h>
  
  #include <algorithm>
-@@ -5172,6 +5174,12 @@ bool BrowserView::AcceleratorPressed(const ui::Accelerator& accelerator) {
+@@ -5172,6 +5175,26 @@ bool BrowserView::AcceleratorPressed(const ui::Accelerator& accelerator) {
  
    UpdateAcceleratorMetrics(accelerator, command_id);
  
 +  // Rumba: ocultar o mostrar la barra lateral.
++  // Rumba: Ctrl+T abre la barra de comandos centrada, como en Arc.
++  if (command_id == IDC_NEW_TAB && rumba::BarraLateralActiva() &&
++      GetActiveContentsWebView()) {
++    rumba::AbrirBarraComandos(
++        GetActiveContentsWebView(), browser(),
++        base::BindRepeating(
++            [](base::WeakPtr<BrowserView> vista) {
++              if (vista) {
++                rumba::AlternarBarraOculta(vista.get());
++              }
++            },
++            GetAsWeakPtr()));
++    return true;
++  }
 +  if (command_id == IDC_RUMBA_OCULTAR_BARRA) {
 +    rumba::AlternarBarraOculta(this);
 +    return true;
@@ -892,7 +957,7 @@ index babf845b41..dccc2fc389 100644
      "//cc/paint",
      "//chrome/app:branded_strings",
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-index 6c8c3d3fb1..e90252740c 100644
+index 6c8c3d3fb1..dcebc12d2e 100644
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
 @@ -4,6 +4,11 @@
@@ -907,7 +972,7 @@ index 6c8c3d3fb1..e90252740c 100644
  #include <algorithm>
  #include <memory>
  #include <utility>
-@@ -475,6 +480,21 @@ void ToolbarView::Init() {
+@@ -475,6 +480,34 @@ void ToolbarView::Init() {
      location_bar_ = toolbar_webview_->GetLocationBar();
    }
  
@@ -924,12 +989,25 @@ index 6c8c3d3fb1..e90252740c 100644
 +    oscuro->SetTooltipText(texto);
 +    oscuro->GetViewAccessibility().SetName(texto);
 +    rumba_oscuro_ = AddChildView(std::move(oscuro));
++
++    auto escudos = std::make_unique<ToolbarButton>(
++        base::BindRepeating(callback, browser_, IDC_RUMBA_ESCUDOS));
++    escudos->SetVectorIcons(rumba::kIconoEscudo, rumba::kIconoEscudo);
++    const std::u16string texto_escudos =
++        base::StartsWith(g_browser_process->GetApplicationLocale(), "es")
++            ? u"Escudos: quitar o poner el bloqueo de anuncios y "
++              u"rastreadores en esta web"
++            : u"Shields: turn ad and tracker blocking off or on for this "
++              u"website";
++    escudos->SetTooltipText(texto_escudos);
++    escudos->GetViewAccessibility().SetName(texto_escudos);
++    rumba_escudos_ = AddChildView(std::move(escudos));
 +  }
 +
    if (features::IsWebUIGlicButtonEnabled() && toolbar_webview_ &&
        glic::GlicEnabling::IsProfileEligible(browser_view_->GetProfile()) &&
        base::FeatureList::IsEnabled(features::kGlicActorUi) &&
-@@ -1482,6 +1502,12 @@ gfx::Size ToolbarView::CalculatePreferredSize(
+@@ -1482,6 +1515,12 @@ gfx::Size ToolbarView::CalculatePreferredSize(
        size = location_bar_->PreferredSize();
        break;
      case DisplayMode::kNormal:
@@ -942,7 +1020,7 @@ index 6c8c3d3fb1..e90252740c 100644
        size = AccessiblePaneView::CalculatePreferredSize(available_size);
        // Because there are odd cases where something causes one of the views in
        // the toolbar to report an unreasonable height (see crbug.com/41471763),
-@@ -1577,6 +1603,15 @@ void ToolbarView::Layout(PassKey) {
+@@ -1577,6 +1616,16 @@ void ToolbarView::Layout(PassKey) {
    // Call super implementation to ensure layout manager and child layouts
    // happen.
    LayoutSuperclass<AccessiblePaneView>(this);
@@ -953,21 +1031,24 @@ index 6c8c3d3fb1..e90252740c 100644
 +    rumba::ColocarEnDosFilas(
 +        this, location_bar_view_, {back_.get(), forward_.get(), reload_.get()},
 +        {app_menu_button_.get(), extensions_container_.get(),
-+         rumba_oscuro_.get(), pinned_toolbar_actions_container_.get()});
++         rumba_escudos_.get(), rumba_oscuro_.get(),
++         pinned_toolbar_actions_container_.get()});
 +  }
  }
  
  void ToolbarView::OnThemeChanged() {
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.h b/chrome/browser/ui/views/toolbar/toolbar_view.h
-index 53351cbd5d..2701a37b24 100644
+index 53351cbd5d..452c9cf01e 100644
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.h
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.h
-@@ -403,6 +403,8 @@ class ToolbarView : public views::AccessiblePaneView,
+@@ -403,6 +403,10 @@ class ToolbarView : public views::AccessiblePaneView,
    raw_ptr<ReloadButton> reload_ = nullptr;
    raw_ptr<WebUIToolbarWebView> toolbar_webview_ = nullptr;
    raw_ptr<HomeButton> home_ = nullptr;
 +  // Rumba: modo oscuro para la web actual.
 +  raw_ptr<ToolbarButton> rumba_oscuro_ = nullptr;
++  // Rumba: escudos (anuncios y rastreadores) para la web actual.
++  raw_ptr<ToolbarButton> rumba_escudos_ = nullptr;
    raw_ptr<SplitTabsToolbarButton> split_tabs_ = nullptr;
    raw_ptr<CustomTabBarView> custom_tab_bar_ = nullptr;
    raw_ptr<LocationBarView> location_bar_view_ = nullptr;
