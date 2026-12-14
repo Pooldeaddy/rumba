@@ -75,8 +75,13 @@ void BarraSuperior::SetActiva(bool activa) {
 }
 
 std::string BarraSuperior::Clave(const views::View* vista) {
-  return std::string(vista->GetClassName()) + ":" +
-         base::NumberToString(vista->GetID());
+  std::string clase(vista->GetClassName());
+  // El botón de los escudos era un ToolbarButton cualquiera: se guarda con
+  // ese nombre para no perder el orden guardado antes.
+  if (clase == "BotonEscudos") {
+    clase = "ToolbarButton";
+  }
+  return clase + ":" + base::NumberToString(vista->GetID());
 }
 
 std::vector<views::View*> BarraSuperior::Unidades() const {

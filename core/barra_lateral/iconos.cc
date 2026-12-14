@@ -26,12 +26,50 @@ constexpr gfx::PathElement kEscudo[] = {
     V_LINE_TO, 4.5f,
     CLOSE};
 
+// Escudo solo con el contorno, para páginas donde los escudos no actúan
+// (las internas de Rumba, archivos locales…).
+constexpr gfx::PathElement kEscudoContorno[] = {
+    CANVAS_DIMENSIONS, 20,
+    STROKE, 1.5f,
+    MOVE_TO, 10, 2.8f,
+    LINE_TO, 15.75f, 5,
+    V_LINE_TO, 9.5f,
+    CUBIC_TO, 15.75f, 13, 13.3f, 15.7f, 10, 17.2f,
+    CUBIC_TO, 6.7f, 15.7f, 4.25f, 13, 4.25f, 9.5f,
+    V_LINE_TO, 5,
+    CLOSE};
+
+// Escudo en contorno y tachado: escudos quitados en esta web.
+constexpr gfx::PathElement kEscudoApagado[] = {
+    CANVAS_DIMENSIONS, 20,
+    STROKE, 1.5f,
+    MOVE_TO, 10, 2.8f,
+    LINE_TO, 15.75f, 5,
+    V_LINE_TO, 9.5f,
+    CUBIC_TO, 15.75f, 13, 13.3f, 15.7f, 10, 17.2f,
+    CUBIC_TO, 6.7f, 15.7f, 4.25f, 13, 4.25f, 9.5f,
+    V_LINE_TO, 5,
+    CLOSE,
+    NEW_PATH,
+    STROKE, 1.5f,
+    CAP_SQUARE,
+    MOVE_TO, 3, 3,
+    LINE_TO, 17, 17};
+
 constexpr gfx::VectorIconRep kLunaRep[] = {{kLuna}};
 constexpr gfx::VectorIconRep kEscudoRep[] = {{kEscudo}};
+constexpr gfx::VectorIconRep kEscudoContornoRep[] = {{kEscudoContorno}};
+constexpr gfx::VectorIconRep kEscudoApagadoRep[] = {{kEscudoApagado}};
 
 }  // namespace
 
 constexpr gfx::VectorIcon kIconoLuna(kLunaRep, 1, "rumba::kIconoLuna");
 constexpr gfx::VectorIcon kIconoEscudo(kEscudoRep, 1, "rumba::kIconoEscudo");
+constexpr gfx::VectorIcon kIconoEscudoContorno(kEscudoContornoRep,
+                                               1,
+                                               "rumba::kIconoEscudoContorno");
+constexpr gfx::VectorIcon kIconoEscudoApagado(kEscudoApagadoRep,
+                                              1,
+                                              "rumba::kIconoEscudoApagado");
 
 }  // namespace rumba

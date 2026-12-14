@@ -9,9 +9,12 @@
 #include "base/functional/callback.h"
 #include "base/i18n/case_conversion.h"
 #include "base/memory/raw_ptr.h"
+#include "base/scoped_observation.h"
 #include "base/strings/string_util.h"
 #include "chrome/app/chrome_command_ids.h"
 #include "chrome/browser/autocomplete/autocomplete_classifier_factory.h"
+#include "chrome/browser/autocomplete/chrome_autocomplete_provider_client.h"
+#include "chrome/browser/autocomplete/chrome_autocomplete_scheme_classifier.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser_commands.h"
@@ -19,14 +22,23 @@
 #include "chrome/browser/ui/navigator/browser_navigator.h"
 #include "chrome/browser/ui/navigator/browser_navigator_params.h"
 #include "components/omnibox/browser/autocomplete_classifier.h"
+#include "components/omnibox/browser/autocomplete_controller.h"
+#include "components/omnibox/browser/autocomplete_controller_config.h"
+#include "components/omnibox/browser/autocomplete_input.h"
+#include "components/omnibox/browser/autocomplete_provider.h"
+#include "components/omnibox/browser/autocomplete_result.h"
 #include "components/omnibox/browser/autocomplete_match.h"
 #include "rumba/importar_arc/aviso.h"
 #include "third_party/metrics_proto/omnibox_event.pb.h"
 #include "ui/base/metadata/metadata_header_macros.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
+#include "ui/color/color_id.h"
 #include "ui/base/mojom/window_open_disposition.mojom.h"
+#include "ui/base/models/image_model.h"
 #include "ui/base/page_transition_types.h"
+#include "ui/events/event.h"
 #include "ui/events/keycodes/keyboard_codes.h"
+#include "ui/views/focus/focus_manager.h"
 #include "ui/gfx/geometry/insets.h"
 #include "ui/views/bubble/bubble_border.h"
 #include "ui/views/accessibility/view_accessibility.h"
@@ -80,9 +92,54 @@ constexpr Accion kAcciones[] = {
 };
 
 constexpr size_t kMaxAcciones = 5;
+// Con texto escrito: sugerencias primero y menos acciones.
+constexpr size_t kMaxSugerencias = 6;
+constexpr size_t kMaxAccionesConTexto = 3;
+constexpr int kTamanoIcono = 16;
+
+// De dónde salen las sugerencias: las mismas fuentes que la barra de
+// direcciones, más las pestañas abiertas.
+constexpr int kProveedores =
+    static_cast<int>(AutocompleteProvider::Type::kSearch) |
+    static_cast<int>(AutocompleteProvider::Type::kHistoryQuick) |
+    static_cast<int>(AutocompleteProvider::Type::kHistoryUrl) |
+    static_cast<int>(AutocompleteProvider::Type::kBookmark) |
+    static_cast<int>(AutocompleteProvider::Type::kShortcuts) |
+    static_cast<int>(AutocompleteProvider::Type::kBuiltin) |
+    static_cast<int>(AutocompleteProvider::Type::kOpenTab);
+
+// Una fila de la lista. Con las flechas se pasa a la de arriba o la de abajo.
+class Fila : public views::LabelButton {
+  METADATA_HEADER(Fila, views::LabelButton)
+
+ public:
+  Fila(PressedCallback pulsar, const std::u16string& texto)
+      : views::LabelButton(std::move(pulsar), texto) {
+    SetHorizontalAlignment(gfx::ALIGN_LEFT);
+    SetBorder(nullptr);
+    SetMinSize(gfx::Size(0, 32));
+    SetFocusBehavior(FocusBehavior::ALWAYS);
+    SetImageLabelSpacing(10);
+  }
+
+  bool OnKeyPressed(const ui::KeyEvent& tecla) override {
+    if (tecla.key_code() == ui::VKEY_DOWN || tecla.key_code() == ui::VKEY_UP) {
+      if (views::FocusManager* foco = GetFocusManager()) {
+        foco->AdvanceFocus(/*reverse=*/tecla.key_code() == ui::VKEY_UP);
+      }
+      return true;
+    }
+    return views::LabelButton::OnKeyPressed(tecla);
+  }
+};
+
+BEGIN_METADATA(Fila)
+END_METADATA
 
 // Contenido de la barra: el cuadro de texto y la lista de acciones.
-class BarraComandos : public views::View, public views::TextfieldController {
+class BarraComandos : public views::View,
+                      public views::TextfieldController,
+                      public AutocompleteController::Observer {
   METADATA_HEADER(BarraComandos, views::View)
 
  public:
@@ -106,7 +163,30 @@ class BarraComandos : public views::View, public views::TextfieldController {
     lista_ = AddChildView(std::make_unique<views::View>());
     lista_->SetLayoutManager(std::make_unique<views::BoxLayout>(
         views::BoxLayout::Orientation::kVertical));
+
+    autocompletado_ = std::make_unique<AutocompleteController>(
+        std::make_unique<ChromeAutocompleteProviderClient>(
+            browser_->GetProfile()),
+        AutocompleteControllerConfig{.provider_types = kProveedores,
+                                     .unscoped_open_tab_suggestions = true});
+    observacion_.Observe(autocompletado_.get());
     Filtrar(std::u16string());
+  }
+
+  ~BarraComandos() override {
+    observacion_.Reset();
+    autocompletado_->Stop(AutocompleteStopReason::kInteraction);
+  }
+
+  // AutocompleteController::Observer:
+  void OnResultChanged(AutocompleteController* controlador,
+                       bool default_match_changed) override {
+    // Si ya estás eligiendo en la lista, no se la cambia debajo.
+    if (GetFocusManager() &&
+        lista_->Contains(GetFocusManager()->GetFocusedView())) {
+      return;
+    }
+    Construir(std::u16string(texto_->GetText()));
   }
 
   views::Textfield* texto() { return texto_; }
@@ -123,7 +203,14 @@ class BarraComandos : public views::View, public views::TextfieldController {
       return false;
     }
     if (tecla.key_code() == ui::VKEY_RETURN) {
-      Abrir(std::u16string(texto_->GetText()));
+      // Como en la barra de direcciones: la primera sugerencia, si la hay.
+      const AutocompleteResult& resultado = autocompletado_->result();
+      if (!base::TrimWhitespace(texto_->GetText(), base::TRIM_ALL).empty() &&
+          resultado.default_match()) {
+        AbrirSugerencia(*resultado.default_match());
+      } else {
+        Abrir(std::u16string(texto_->GetText()));
+      }
       return true;
     }
     if (tecla.key_code() == ui::VKEY_DOWN && !lista_->children().empty()) {
@@ -134,12 +221,48 @@ class BarraComandos : public views::View, public views::TextfieldController {
   }
 
  private:
-  void Filtrar(const std::u16string& texto) {
+  // Pide sugerencias para `texto` y rehace la lista. Las sugerencias van
+  // llegando poco a poco por OnResultChanged(), que la vuelve a rehacer.
+  void Filtrar(const std::u16string& texto, bool pedir = true) {
+    if (pedir) {
+      if (base::TrimWhitespace(texto, base::TRIM_ALL).empty()) {
+        autocompletado_->Stop(AutocompleteStopReason::kClobbered);
+      } else {
+        autocompletado_->Start(AutocompleteInput(
+            texto, metrics::OmniboxEventProto::OTHER,
+            ChromeAutocompleteSchemeClassifier(browser_->GetProfile())));
+      }
+    }
+    Construir(texto);
+  }
+
+  // Rehace la lista: sugerencias y después acciones.
+  void Construir(const std::u16string& texto) {
     lista_->RemoveAllChildViews();
-    const std::u16string buscado =
-        base::i18n::ToLower(base::TrimWhitespace(texto, base::TRIM_ALL));
+    const std::u16string limpio =
+        std::u16string(base::TrimWhitespace(texto, base::TRIM_ALL));
+    const std::u16string buscado = base::i18n::ToLower(limpio);
+
+    size_t sugerencias = 0;
+    if (!limpio.empty()) {
+      for (const AutocompleteMatch& coincidencia : autocompletado_->result()) {
+        if (!coincidencia.destination_url.is_valid()) {
+          continue;
+        }
+        PonerSugerencia(coincidencia);
+        if (++sugerencias == kMaxSugerencias) {
+          break;
+        }
+      }
+    }
+
+    const size_t max_acciones =
+        limpio.empty() ? kMaxAcciones : kMaxAccionesConTexto;
     size_t puestas = 0;
     for (const Accion& accion : kAcciones) {
+      if (puestas == max_acciones) {
+        break;
+      }
       const std::u16string nombre = EnEspanol() ? accion.es : accion.en;
       // Sin texto solo se enseñan las primeras; con texto, las que lo
       // contengan.
@@ -147,23 +270,60 @@ class BarraComandos : public views::View, public views::TextfieldController {
           base::i18n::ToLower(nombre).find(buscado) == std::u16string::npos) {
         continue;
       }
-      auto boton = std::make_unique<views::LabelButton>(
+      lista_->AddChildView(std::make_unique<Fila>(
           base::BindRepeating(&BarraComandos::Ejecutar, base::Unretained(this),
                               accion.comando),
-          nombre);
-      boton->SetHorizontalAlignment(gfx::ALIGN_LEFT);
-      boton->SetBorder(nullptr);
-      boton->SetMinSize(gfx::Size(0, 32));
-      boton->SetFocusBehavior(FocusBehavior::ALWAYS);
-      lista_->AddChildView(std::move(boton));
-      if (++puestas == kMaxAcciones) {
-        break;
-      }
+          nombre));
+      ++puestas;
     }
-    lista_->SetVisible(puestas > 0);
+    lista_->SetVisible(sugerencias + puestas > 0);
     if (GetWidget() && GetWidget()->widget_delegate()->AsBubbleDialogDelegate()) {
       GetWidget()->widget_delegate()->AsBubbleDialogDelegate()->SizeToContents();
     }
+  }
+
+  // Una sugerencia: el título (o la dirección) y, si es otra cosa, la
+  // dirección en gris. Las pestañas abiertas dicen «Ir a la pestaña».
+  void PonerSugerencia(const AutocompleteMatch& coincidencia) {
+    const bool pestana =
+        coincidencia.type == omnibox::AutocompleteMatchType::kOpenTab ||
+        coincidencia.has_tab_match.value_or(false);
+    std::u16string texto = coincidencia.description.empty()
+                               ? coincidencia.contents
+                               : coincidencia.description;
+    if (!coincidencia.description.empty() && !coincidencia.contents.empty() &&
+        coincidencia.contents != coincidencia.description) {
+      texto += u"  ·  " + coincidencia.contents;
+    }
+    if (pestana) {
+      texto += EnEspanol() ? u"  ·  Ir a la pestaña" : u"  ·  Switch to tab";
+    }
+    auto fila = std::make_unique<Fila>(
+        base::BindRepeating(&BarraComandos::AbrirSugerencia,
+                            base::Unretained(this), coincidencia),
+        texto);
+    fila->SetImageModel(
+        views::Button::STATE_NORMAL,
+        ui::ImageModel::FromVectorIcon(
+            coincidencia.GetVectorIcon(/*is_bookmark=*/false),
+            ui::kColorIcon, kTamanoIcono));
+    fila->SetElideBehavior(gfx::ELIDE_TAIL);
+    lista_->AddChildView(std::move(fila));
+  }
+
+  // Abre una sugerencia: si ya está abierta en una pestaña, va a ella; si no,
+  // la abre en una pestaña nueva del espacio actual.
+  void AbrirSugerencia(const AutocompleteMatch& coincidencia) {
+    const bool pestana =
+        coincidencia.type == omnibox::AutocompleteMatchType::kOpenTab ||
+        coincidencia.has_tab_match.value_or(false);
+    NavigateParams params(browser_, coincidencia.destination_url,
+                          coincidencia.transition);
+    params.disposition =
+        pestana ? ui::mojom::WindowOpenDisposition::kSwitchToTab
+                : ui::mojom::WindowOpenDisposition::kNewForegroundTab;
+    GetWidget()->Close();
+    Navigate(&params);
   }
 
   void Ejecutar(int comando) {
@@ -205,6 +365,10 @@ class BarraComandos : public views::View, public views::TextfieldController {
   base::RepeatingClosure ocultar_barra_;
   raw_ptr<views::Textfield> texto_ = nullptr;
   raw_ptr<views::View> lista_ = nullptr;
+  std::unique_ptr<AutocompleteController> autocompletado_;
+  base::ScopedObservation<AutocompleteController,
+                          AutocompleteController::Observer>
+      observacion_{this};
 };
 
 BEGIN_METADATA(BarraComandos)

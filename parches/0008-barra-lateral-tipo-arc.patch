@@ -1144,10 +1144,10 @@ index babf845b41..dccc2fc389 100644
      "//cc/paint",
      "//chrome/app:branded_strings",
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-index 6c8c3d3fb1..ee319d096d 100644
+index 6c8c3d3fb1..c0a62a3b4b 100644
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-@@ -4,6 +4,13 @@
+@@ -4,6 +4,17 @@
  
  #include "chrome/browser/ui/views/toolbar/toolbar_view.h"
  
@@ -1157,11 +1157,126 @@ index 6c8c3d3fb1..ee319d096d 100644
 +#include "base/strings/string_util.h"
 +#include "chrome/browser/browser_process.h"
 +#include "rumba/barra_lateral/iconos.h"  // Rumba
++#include "base/scoped_observation.h"  // Rumba
++#include "chrome/browser/content_settings/host_content_settings_map_factory.h"  // Rumba
++#include "components/content_settings/core/browser/content_settings_observer.h"  // Rumba
++#include "components/content_settings/core/browser/host_content_settings_map.h"  // Rumba
 +
  #include <algorithm>
  #include <memory>
  #include <utility>
-@@ -304,6 +311,9 @@ ToolbarView::ToolbarView(BrowserWindowInterface* browser,
+@@ -188,6 +199,110 @@ DEFINE_UI_CLASS_PROPERTY_KEY(ActionItemEngagedIndicatorStyle,
+ 
+ namespace {
+ 
++// Rumba: botón de los escudos. Enseña si protegen la web actual: escudo
++// relleno y de color si están activos, en contorno y tachado si se han
++// quitado en esa web, y solo en contorno donde no actúan.
++class BotonEscudos : public ToolbarButton, public content_settings::Observer {
++  METADATA_HEADER(BotonEscudos, ToolbarButton)
++
++ public:
++  BotonEscudos(PressedCallback pulsar, BrowserWindowInterface* browser)
++      : ToolbarButton(std::move(pulsar)), browser_(browser) {
++    observacion_.Observe(
++        HostContentSettingsMapFactory::GetForProfile(browser_->GetProfile()));
++  }
++
++  // Vuelve a mirar la web de la pestaña activa.
++  void Actualizar() {
++    estado_ = Calcular();
++    const bool es = base::StartsWith(
++        g_browser_process->GetApplicationLocale(), "es");
++    std::u16string texto;
++    switch (estado_) {
++      case Estado::kActivos:
++        texto = es ? u"Escudos activados en esta web: pulsa para quitarlos"
++                   : u"Shields are on for this website: click to turn them "
++                     u"off";
++        break;
++      case Estado::kQuitados:
++        texto = es ? u"Escudos desactivados en esta web: pulsa para "
++                     u"activarlos"
++                   : u"Shields are off for this website: click to turn them "
++                     u"on";
++        break;
++      case Estado::kNoActuan:
++        texto = es ? u"Escudos: no actúan en esta página"
++                   : u"Shields: not used on this page";
++        break;
++    }
++    SetTooltipText(texto);
++    GetViewAccessibility().SetName(texto);
++    if (GetColorProvider()) {
++      UpdateIcon();
++    }
++  }
++
++  // ToolbarButton:
++  void UpdateIcon() override {
++    switch (estado_) {
++      case Estado::kActivos:
++        UpdateIconsWithColors(
++            rumba::kIconoEscudo, rumba::kColorEscudoActivo,
++            rumba::kColorEscudoActivo, rumba::kColorEscudoActivo,
++            GetForegroundColor(ButtonState::STATE_DISABLED));
++        break;
++      case Estado::kQuitados:
++        UpdateIconsWithStandardColors(rumba::kIconoEscudoApagado);
++        break;
++      case Estado::kNoActuan:
++        UpdateIconsWithStandardColors(rumba::kIconoEscudoContorno);
++        break;
++    }
++  }
++
++  // content_settings::Observer:
++  void OnContentSettingChanged(
++      const ContentSettingsPattern& primary_pattern,
++      const ContentSettingsPattern& secondary_pattern,
++      ContentSettingsTypeSet content_type_set) override {
++    if (content_type_set.Contains(ContentSettingsType::ADS)) {
++      Actualizar();
++    }
++  }
++
++ private:
++  enum class Estado { kActivos, kQuitados, kNoActuan };
++
++  Estado Calcular() const {
++    content::WebContents* web =
++        browser_->GetTabStripModel()
++            ? browser_->GetTabStripModel()->GetActiveWebContents()
++            : nullptr;
++    if (!web) {
++      return Estado::kNoActuan;
++    }
++    const GURL url = web->GetLastCommittedURL();
++    if (!url.SchemeIsHTTPOrHTTPS()) {
++      return Estado::kNoActuan;
++    }
++    // Los escudos usan el ajuste «Anuncios»: Permitir los quita en esa web.
++    return HostContentSettingsMapFactory::GetForProfile(browser_->GetProfile())
++                       ->GetContentSetting(url, GURL(),
++                                           ContentSettingsType::ADS) ==
++                   CONTENT_SETTING_ALLOW
++               ? Estado::kQuitados
++               : Estado::kActivos;
++  }
++
++  raw_ptr<BrowserWindowInterface> browser_;
++  Estado estado_ = Estado::kNoActuan;
++  base::ScopedObservation<HostContentSettingsMap, content_settings::Observer>
++      observacion_{this};
++};
++
++BEGIN_METADATA(BotonEscudos)
++END_METADATA
++
+ // Gets the display mode for a given browser.
+ ToolbarView::DisplayMode GetDisplayMode(BrowserWindowInterface* browser) {
+   // Checked in this order because even tabbed PWAs use the CUSTOM_TAB
+@@ -304,6 +419,9 @@ ToolbarView::ToolbarView(BrowserWindowInterface* browser,
  }
  
  ToolbarView::~ToolbarView() {
@@ -1171,7 +1286,7 @@ index 6c8c3d3fb1..ee319d096d 100644
    if (glic_split_button_controller_) {
      glic_split_button_controller_->SetVerticalTabsDelegate(nullptr);
    }
-@@ -475,6 +485,37 @@ void ToolbarView::Init() {
+@@ -475,6 +593,29 @@ void ToolbarView::Init() {
      location_bar_ = toolbar_webview_->GetLocationBar();
    }
  
@@ -1191,17 +1306,9 @@ index 6c8c3d3fb1..ee319d096d 100644
 +    oscuro->SetID(kIdRumbaOscuro);
 +    rumba_oscuro_ = AddChildView(std::move(oscuro));
 +
-+    auto escudos = std::make_unique<ToolbarButton>(
-+        base::BindRepeating(callback, browser_, IDC_RUMBA_ESCUDOS));
-+    escudos->SetVectorIcons(rumba::kIconoEscudo, rumba::kIconoEscudo);
-+    const std::u16string texto_escudos =
-+        base::StartsWith(g_browser_process->GetApplicationLocale(), "es")
-+            ? u"Escudos: quitar o poner el bloqueo de anuncios y "
-+              u"rastreadores en esta web"
-+            : u"Shields: turn ad and tracker blocking off or on for this "
-+              u"website";
-+    escudos->SetTooltipText(texto_escudos);
-+    escudos->GetViewAccessibility().SetName(texto_escudos);
++    auto escudos = std::make_unique<BotonEscudos>(
++        base::BindRepeating(callback, browser_, IDC_RUMBA_ESCUDOS), browser_);
++    escudos->Actualizar();
 +    escudos->SetID(kIdRumbaEscudos);
 +    rumba_escudos_ = AddChildView(std::move(escudos));
 +  }
@@ -1209,7 +1316,7 @@ index 6c8c3d3fb1..ee319d096d 100644
    if (features::IsWebUIGlicButtonEnabled() && toolbar_webview_ &&
        glic::GlicEnabling::IsProfileEligible(browser_view_->GetProfile()) &&
        base::FeatureList::IsEnabled(features::kGlicActorUi) &&
-@@ -686,6 +727,36 @@ void ToolbarView::Init() {
+@@ -686,6 +827,36 @@ void ToolbarView::Init() {
  
    InitLayout();
  
@@ -1246,7 +1353,19 @@ index 6c8c3d3fb1..ee319d096d 100644
    for (auto* button : std::array<views::Button*, 5>{back_, forward_, reload_,
                                                      home_, avatar_}) {
      if (button) {
-@@ -1482,6 +1553,14 @@ gfx::Size ToolbarView::CalculatePreferredSize(
+@@ -1275,6 +1446,11 @@ void ToolbarView::Update(WebContents* tab) {
+     location_bar_->Update(tab);
+   }
+ 
++  // Rumba: el escudo enseña si protege la web de la pestaña activa.
++  if (rumba_escudos_) {
++    static_cast<BotonEscudos*>(rumba_escudos_.get())->Actualizar();
++  }
++
+   if (custom_tab_bar_) {
+     custom_tab_bar_->UpdateContents();
+   }
+@@ -1482,6 +1658,14 @@ gfx::Size ToolbarView::CalculatePreferredSize(
        size = location_bar_->PreferredSize();
        break;
      case DisplayMode::kNormal:
@@ -1261,7 +1380,7 @@ index 6c8c3d3fb1..ee319d096d 100644
        size = AccessiblePaneView::CalculatePreferredSize(available_size);
        // Because there are odd cases where something causes one of the views in
        // the toolbar to report an unreasonable height (see crbug.com/41471763),
-@@ -1557,13 +1636,21 @@ void ToolbarView::Layout(PassKey) {
+@@ -1557,13 +1741,21 @@ void ToolbarView::Layout(PassKey) {
      LayoutCommon();
    }
  
@@ -1284,7 +1403,7 @@ index 6c8c3d3fb1..ee319d096d 100644
      if (was_overflow_button_visible != show_overflow_button) {
        views::ManualLayoutUtil(layout_manager_)
            .SetViewHidden(toolbar_controller_->overflow_button(),
-@@ -1574,6 +1661,13 @@ void ToolbarView::Layout(PassKey) {
+@@ -1574,6 +1766,13 @@ void ToolbarView::Layout(PassKey) {
      }
    }
  

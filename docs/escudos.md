@@ -5,7 +5,10 @@ Rumba bloquea anuncios y rastreadores en todas las webs, sin extensiones, con Ea
 ## Cómo se usa
 
 - Vienen **activados de serie** en todas las webs.
-- **Botón del escudo**, arriba del lateral: quita los escudos en la web actual (por si algo no funciona) y la recarga. Otro clic los vuelve a poner.
+- **Botón del escudo**, en la barra superior: quita los escudos en la web actual (por si algo no funciona) y la recarga. Otro clic los vuelve a poner. El escudo enseña cómo están en la web actual:
+  - relleno y de color coral: activos;
+  - en contorno y tachado: quitados en esta web;
+  - solo en contorno: no actúan en esta página (páginas internas de Rumba, archivos locales…).
 - Las webs sin escudos se ven y se cambian en `chrome://settings/content/ads` («Anuncios»: Permitir).
 - Cuando una web tenía algo bloqueado, la barra de direcciones lo indica con el icono de anuncios bloqueados de Chromium.
 
@@ -26,7 +29,8 @@ Usa el **filtro de subrecursos** de Chromium, el que Chrome usa para quitar anun
 | Cargarla y publicarla | `core/escudos/escudos.cc` |
 | Usarla en lugar del componente de Google | `chrome/browser/component_updater/registration.cc` (parche 0010) |
 | Activar el filtro en todas las webs | `components/subresource_filter/core/browser/subresource_filter_features.cc` (parche 0010) |
-| Botón y comando | `toolbar_view.cc`, `browser_commands.cc` (`RumbaAlternarEscudos`) y `browser_actions.cc` (parche 0008) |
+| Botón y comando | `toolbar_view.cc` (`BotonEscudos`), `browser_commands.cc` (`RumbaAlternarEscudos`) y `browser_actions.cc` (parche 0008) |
+| Iconos del escudo | `core/barra_lateral/iconos.cc` |
 
 ## Actualizar las listas
 
