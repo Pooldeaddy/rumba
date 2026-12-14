@@ -1,5 +1,5 @@
 diff --git a/chrome/app/theme/chromium/BRANDING b/chrome/app/theme/chromium/BRANDING
-index f8363d5b29..9fa1223af7 100644
+index f8363d5b29..b03060c11e 100644
 --- a/chrome/app/theme/chromium/BRANDING
 +++ b/chrome/app/theme/chromium/BRANDING
 @@ -1,10 +1,10 @@
@@ -10,13 +10,13 @@ index f8363d5b29..9fa1223af7 100644
 -PRODUCT_INSTALLER_FULLNAME=Chromium Installer
 -PRODUCT_INSTALLER_SHORTNAME=Chromium Installer
 -COPYRIGHT=Copyright @LASTCHANGE_YEAR@ The Chromium Authors. All rights reserved.
-+COMPANY_FULLNAME=Rumba
-+COMPANY_SHORTNAME=Rumba
++COMPANY_FULLNAME=Codingvibe
++COMPANY_SHORTNAME=Codingvibe
 +PRODUCT_FULLNAME=Rumba
 +PRODUCT_SHORTNAME=Rumba
 +PRODUCT_INSTALLER_FULLNAME=Rumba Installer
 +PRODUCT_INSTALLER_SHORTNAME=Rumba Installer
-+COPYRIGHT=Copyright @LASTCHANGE_YEAR@ The Rumba Authors. Based on Chromium, Copyright The Chromium Authors.
++COPYRIGHT=Copyright @LASTCHANGE_YEAR@ Codingvibe. Based on Chromium, Copyright The Chromium Authors.
  MAC_BUNDLE_ID=org.chromium.Chromium
  MAC_CREATOR_CODE=Cr24
  MAC_TEAM_ID=

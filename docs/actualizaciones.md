@@ -69,7 +69,7 @@ En `branding.gni` hay que cambiar o vaciar todo lo que apunta a Google:
 - `updater_event_logging_url` (registro de eventos);
 - `app_logo_url` y `help_center_url`.
 
-Además hay que generar identificadores propios (`updater_appid`, `browser_appid` y los GUID de COM de Windows) para no chocar con Chromium ni con Chrome instalados en el mismo equipo, y usar identificadores de paquete de Mac propios (`org.rumba…`).
+Además hay que generar identificadores propios (`updater_appid`, `browser_appid` y los GUID de COM de Windows) para no chocar con Chromium ni con Chrome instalados en el mismo equipo, y usar identificadores de paquete de Mac propios: `com.codingvibe.rumba` si Codingvibe tiene el dominio `codingvibe.com`, porque Apple los asocia a un dominio del editor. Hoy `MAC_BUNDLE_ID` aún es el de Chromium.
 
 ## Orden propuesto
 
@@ -82,7 +82,7 @@ Además hay que generar identificadores propios (`updater_appid`, `browser_appid
 
 ## Qué hace falta decidir o contratar
 
-- [ ] Quién publica Rumba: persona o empresa. Aparece en la firma y en el instalador.
+- [x] Quién publica Rumba: **Codingvibe**. Aparece en la firma, en el instalador y en las propiedades del ejecutable (ya en `BRANDING`, parche 0001). Los certificados y la cuenta de Apple van a su nombre.
 - [ ] Certificado de firma para Windows.
 - [ ] Cuenta de Apple Developer.
 - [ ] Un Mac para compilar.
