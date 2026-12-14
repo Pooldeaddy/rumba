@@ -35,7 +35,7 @@ Además, `disable_fieldtrial_testing_config = true` en `args.gn`: sin él, las c
 
 ## Lo que ya venía desactivado en Chromium
 
-Al no ser Google Chrome, Chromium no envía estadísticas de uso ni informes de errores, y las funciones que necesitan claves de Google (sincronización, traducción en la nube, autocompletado en la nube, Safe Browsing) no hacen nada.
+Al no ser Google Chrome, Chromium no envía estadísticas de uso ni informes de errores, y las funciones que necesitan claves de Google (sincronización, traducción en la nube, autocompletado en la nube, Safe Browsing) no hacen nada. Chromium avisa al arrancar de que faltan esas claves; Rumba quita el aviso porque no las lleva a propósito (`chrome/browser/ui/startup/infobar_utils.cc`, parche 0005).
 
 ## Conexiones que se mantienen
 

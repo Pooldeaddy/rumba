@@ -6,6 +6,7 @@
 #include "base/logging.h"
 #include "base/values.h"
 #include "components/prefs/pref_registry.h"
+#include "components/prefs/pref_registry_simple.h"
 #include "components/prefs/pref_store.h"
 
 namespace rumba {
@@ -28,6 +29,10 @@ void CambiarPorDefecto(PrefRegistry* registry,
 }
 
 }  // namespace
+
+void RegistrarPreferenciasDePerfil(PrefRegistrySimple* registry) {
+  registry->RegisterListPref(kOrdenBotonesBarraSuperior);
+}
 
 void CambiarPreferenciasDePerfil(PrefRegistry* registry) {
   // Bloquear las cookies de terceros (CookieControlsMode::kBlockThirdParty).

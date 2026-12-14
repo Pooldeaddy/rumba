@@ -18,6 +18,7 @@
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/browser/ui/ui_features.h"
 #include "chrome/browser/ui/views/frame/browser_view.h"
+#include "chrome/browser/ui/views/tabs/groups/tab_group_editor_bubble_view.h"
 #include "components/tab_groups/tab_group_color.h"
 #include "components/tab_groups/tab_group_visual_data.h"
 #include "components/tabs/public/tab_group.h"
@@ -26,6 +27,7 @@
 #include "rumba/importar_arc/aviso.h"
 #include "rumba/importar_arc/importar_arc.h"
 #include "ui/accessibility/ax_enums.mojom.h"
+#include "ui/events/event.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
 #include "ui/color/color_id.h"
 #include "ui/color/color_provider.h"
@@ -83,6 +85,9 @@ class PuntoEspacio : public views::Button {
                bool activo,
                const std::u16string& nombre)
       : views::Button(std::move(pulsar)), color_(color), activo_(activo) {
+    // Clic derecho: cambiar el nombre y el color del espacio.
+    SetTriggerableEventFlags(ui::EF_LEFT_MOUSE_BUTTON |
+                             ui::EF_RIGHT_MOUSE_BUTTON);
     SetTooltipText(nombre);
     GetViewAccessibility().SetName(nombre);
     GetViewAccessibility().SetRole(ax::mojom::Role::kToggleButton);
@@ -340,6 +345,7 @@ void SelectorEspacios::Reconstruir() {
   if (!modelo_ || !modelo_->SupportsTabGroups()) {
     return;
   }
+  puntos_.clear();
   RemoveAllChildViews();
 
   // Espacios en el orden en que están en la tira.
@@ -370,9 +376,9 @@ void SelectorEspacios::Reconstruir() {
     if (nombre.empty()) {
       nombre = EnEspanol() ? u"Espacio sin nombre" : u"Unnamed space";
     }
-    AddChildView(std::make_unique<PuntoEspacio>(
-        base::BindRepeating(&SelectorEspacios::IrA, base::Unretained(this),
-                            grupo),
+    puntos_[grupo] = AddChildView(std::make_unique<PuntoEspacio>(
+        base::BindRepeating(&SelectorEspacios::PulsarPunto,
+                            base::Unretained(this), grupo),
         datos->color(), activo, nombre));
     if (activo && GetColorProvider()) {
       color_espacio = GetColorProvider()->GetColor(
@@ -412,6 +418,45 @@ void SelectorEspacios::Reconstruir() {
 
   InvalidateLayout();
   SchedulePaint();
+
+  // El editor de un espacio recién creado, junto a su punto.
+  if (editar_al_reconstruir_ && puntos_.contains(*editar_al_reconstruir_)) {
+    base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
+        FROM_HERE, base::BindOnce(&SelectorEspacios::Editar,
+                                  weak_factory_.GetWeakPtr(),
+                                  *editar_al_reconstruir_));
+    editar_al_reconstruir_.reset();
+  }
+}
+
+void SelectorEspacios::PulsarPunto(tab_groups::TabGroupId grupo,
+                                   const ui::Event& evento) {
+  // Clic derecho, o clic en el espacio en el que ya estás: editarlo. Como en
+  // el lateral no hay cabecera del espacio, se hace desde aquí.
+  const bool derecho = evento.IsMouseEvent() &&
+                       evento.AsMouseEvent()->IsRightMouseButton();
+  if (derecho || (modelo_ && modelo_->GetFocusedGroup() == grupo)) {
+    Editar(grupo);
+    return;
+  }
+  IrA(grupo);
+}
+
+void SelectorEspacios::Editar(tab_groups::TabGroupId grupo) {
+  if (!modelo_ || !modelo_->group_model()->ContainsTabGroup(grupo) ||
+      !GetWidget()) {
+    return;
+  }
+  auto punto = puntos_.find(grupo);
+  if (punto == puntos_.end()) {
+    return;
+  }
+  GetWidget()->LayoutRootViewIfNecessary();
+  // Anclado al selector, que no se rehace, y colocado sobre el punto, que sí
+  // (cambiar el nombre o el color vuelve a dibujar los puntos).
+  editor_ = TabGroupEditorBubbleView::Show(
+      browser_, grupo, this, punto->second->GetBoundsInScreen(),
+      /*stop_context_menu_propagation=*/false);
 }
 
 void SelectorEspacios::IrA(tab_groups::TabGroupId grupo) {
@@ -491,7 +536,8 @@ void SelectorEspacios::NuevoEspacio() {
   Nombrar(grupo, tab_groups::TabGroupVisualData(NombrePorDefecto(espacios),
                                                 ColorPorDefecto(espacios)));
   modelo_->EnterFocusMode(grupo);
-  modelo_->OpenTabGroupEditor(grupo);
+  editar_al_reconstruir_ = grupo;
+  Programar();
 }
 
 BEGIN_METADATA(SelectorEspacios)

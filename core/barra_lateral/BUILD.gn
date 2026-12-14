@@ -3,17 +3,24 @@ source_set("barra_lateral") {
   sources = [
     "barra_lateral.cc",
     "barra_lateral.h",
+    "barra_superior.cc",
+    "barra_superior.h",
     "iconos.cc",
     "iconos.h",
   ]
   public_deps = [
     "//skia",
     "//ui/base",
+    "//ui/events",
     "//ui/gfx/geometry",
+    "//ui/menus",
   ]
   deps = [
     "//base",
     "//cc/paint",
+    "//components/prefs",
+    "//rumba/preferencias",
+    "//ui/base/mojom",
     "//ui/gfx",
     "//ui/views",
   ]

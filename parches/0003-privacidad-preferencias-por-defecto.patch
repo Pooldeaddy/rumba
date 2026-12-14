@@ -11,7 +11,7 @@ index 4b2bbf598d..c0c691501c 100644
      "//base:i18n",
      "//build:chromeos_buildflags",
 diff --git a/chrome/browser/profiles/pref_service_builder_utils.cc b/chrome/browser/profiles/pref_service_builder_utils.cc
-index 8986f4d47c..e5920a8fd6 100644
+index 8986f4d47c..28dd93272b 100644
 --- a/chrome/browser/profiles/pref_service_builder_utils.cc
 +++ b/chrome/browser/profiles/pref_service_builder_utils.cc
 @@ -36,6 +36,7 @@
@@ -22,12 +22,14 @@ index 8986f4d47c..e5920a8fd6 100644
  #include "services/preferences/public/mojom/tracked_preference_validation_delegate.mojom.h"
  #include "ui/base/l10n/l10n_util.h"
  
-@@ -77,6 +78,9 @@ void RegisterProfilePrefs(bool is_signin_profile,
+@@ -77,6 +78,11 @@ void RegisterProfilePrefs(bool is_signin_profile,
        pref_registry);
    BrowserContextDependencyManager::GetInstance()
        ->RegisterProfilePrefsForServices(pref_registry);
 +
-+  // Rumba: valores de privacidad por defecto, con todo ya registrado.
++  // Rumba: sus preferencias propias, y los valores de privacidad por
++  // defecto, con todo ya registrado.
++  rumba::RegistrarPreferenciasDePerfil(pref_registry);
 +  rumba::CambiarPreferenciasDePerfil(pref_registry);
  }
  

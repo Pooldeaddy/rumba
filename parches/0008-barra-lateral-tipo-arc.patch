@@ -275,7 +275,7 @@ index f2b0eab4ce..f7fd19d35a 100644
                                     bookmarks::BookmarkBarVisibilityState state);
  void ToggleShowFullURLs(BrowserWindowInterface* browser);
 diff --git a/chrome/browser/ui/layout_constants.cc b/chrome/browser/ui/layout_constants.cc
-index 01c89d9f34..3cb696b5c5 100644
+index 01c89d9f34..a9d857b002 100644
 --- a/chrome/browser/ui/layout_constants.cc
 +++ b/chrome/browser/ui/layout_constants.cc
 @@ -4,6 +4,8 @@
@@ -287,7 +287,28 @@ index 01c89d9f34..3cb696b5c5 100644
  #include "base/notreached.h"
  #include "build/build_config.h"
  #include "chrome/browser/ui/tabs/features.h"
-@@ -166,7 +168,8 @@ int GetLayoutConstant(LayoutConstant constant) {
+@@ -88,6 +90,10 @@ int GetLayoutConstant(LayoutConstant constant) {
+     case LayoutConstant::kLocationBarTrailingDecorationInnerPadding:
+       return touch_ui ? 3 : 8;
+     case LayoutConstant::kLocationBarHeight:
++      // Rumba: más baja, para la barra superior fina.
++      if (!touch_ui && rumba::BarraLateralActiva()) {
++        return rumba::kAltoControlesBarraSuperior;
++      }
+       return touch_ui ? 36 : 34;
+     // LINT.IfChange(LocationBarIconSize)
+     case LayoutConstant::kLocationBarIconSize:
+@@ -133,6 +139,9 @@ int GetLayoutConstant(LayoutConstant constant) {
+     case LayoutConstant::kTabstripToolbarOverlap:
+       return 1;
+     case LayoutConstant::kToolbarButtonHeight:
++      if (!touch_ui && rumba::BarraLateralActiva()) {
++        return rumba::kAltoControlesBarraSuperior;
++      }
+       return touch_ui ? 48 : 34;
+     case LayoutConstant::kToolbarButtonIconSize:
+       return touch_ui ? kDefaultTouchableIconSize
+@@ -166,7 +175,8 @@ int GetLayoutConstant(LayoutConstant constant) {
      case LayoutConstant::kVerticalTabHeight:
        return 30;
      case LayoutConstant::kVerticalTabPinnedHeight:
@@ -353,6 +374,35 @@ index c5d86ed076..fa711aa050 100644
      "//chrome/browser/ui:ui_features",
      "//chrome/browser/ui/browser_window",
      "//chrome/browser/ui/color:color_headers",
+diff --git a/chrome/browser/ui/views/frame/browser_frame_view_win.cc b/chrome/browser/ui/views/frame/browser_frame_view_win.cc
+index 8bcc77c6b9..c2ef009a96 100644
+--- a/chrome/browser/ui/views/frame/browser_frame_view_win.cc
++++ b/chrome/browser/ui/views/frame/browser_frame_view_win.cc
+@@ -60,6 +60,7 @@
+ #include "ui/views/widget/widget_observer.h"
+ #include "ui/views/win/hwnd_util.h"
+ #include "ui/views/window/client_view.h"
++#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
+ 
+ std::array<HICON, BrowserFrameViewWin::kThrobberIconCount>
+     BrowserFrameViewWin::throbber_icons_;
+@@ -734,10 +735,15 @@ void BrowserFrameViewWin::LayoutCaptionButtons() {
+   const gfx::Size preferred_size =
+       caption_button_container_->GetPreferredSize();
+ 
+-  const int height =
++  int height =
+       !GetBrowserView()->GetWebAppFrameToolbarPreferredSize().IsEmpty()
+           ? (TitlebarHeight(false) - WindowTopY())
+           : GetFrameHeight();
++  // Rumba: centrados en su barra superior, que es más fina.
++  if (rumba::BarraLateralActiva() && !browser_widget()->IsFullscreen() &&
++      GetBrowserView()->GetFrameElementInfo().tabstrip_preferred_height == 0) {
++    height = GetTopInset(false) - WindowTopY() + rumba::kAltoBarraSuperior;
++  }
+ 
+   caption_button_container_->SetBounds(width() - preferred_size.width(),
+                                        WindowTopY(), preferred_size.width(),
 diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/views/frame/browser_view.cc
 index 12c6d09eab..4c529754a7 100644
 --- a/chrome/browser/ui/views/frame/browser_view.cc
@@ -395,31 +445,31 @@ index 12c6d09eab..4c529754a7 100644
      views::ElementTrackerViews::GetInstance()->NotifyCustomEvent(
          browsing_data_important_sites_util::
 diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
-index 9a3cbaabc1..5de9f92b85 100644
+index 9a3cbaabc1..6e13c95170 100644
 --- a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
 +++ b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
-@@ -61,6 +61,8 @@
+@@ -61,6 +61,11 @@
  #include "ui/views/view_class_properties.h"
  #include "ui/views/view_utils.h"
  
 +#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
++#include "rumba/barra_lateral/barra_superior.h"  // Rumba
++#include "ui/views/widget/widget.h"  // Rumba
++#include "ui/views/window/non_client_view.h"  // Rumba
 +
  #if BUILDFLAG(IS_MAC)
  #include "chrome/browser/ui/fullscreen_util_mac.h"
  #endif
-@@ -236,6 +238,16 @@ struct BrowserViewTabbedLayoutImpl::TransientLayoutData {
+@@ -236,6 +241,13 @@ struct BrowserViewTabbedLayoutImpl::TransientLayoutData {
    SeparatorInfo separator_info;
    SidePanelContentAnimation side_panel_content_animation;
  
-+  // Rumba: la barra de herramientas va en la barra lateral, encima de las
-+  // pestañas, y la web ocupa toda la altura de la ventana.
++  // Rumba: la ventana de Rumba (pestañas en el lateral): una barra superior
++  // fina a todo lo ancho, con las pestañas y la web debajo y la web en un
++  // recuadro con las esquinas redondeadas.
 +  bool rumba_lateral = false;
 +  // Rumba: barra lateral oculta del todo.
 +  bool rumba_oculta = false;
-+  // Rumba: el lateral se está desplegando o plegando con la barra de
-+  // herramientas dentro, y cuánto está desplegado (0 plegado, 1 desplegado).
-+  bool rumba_animando = false;
-+  double rumba_progreso = 1.0;
 +
    double vertical_tabs_top_corner() const {
      double top_corner = vertical_tab_strip_animation.top_corner;
@@ -445,49 +495,20 @@ index 9a3cbaabc1..5de9f92b85 100644
        if (vertical_tab_strip_animation.top_offset > 0) {
          collapsed_vertical_tab_strip_adjustment =
              horizontal_layout.vertical_tab_strip_width;
-@@ -950,6 +965,41 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -950,6 +965,12 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
              gfx::Insets::TLBR(views::Separator::kThickness, 0, 0, 0));
        }
  
-+      // Rumba: cuánto está desplegado el lateral, para que la barra de
-+      // herramientas y la web acompañen a la animación.
-+      if (layout_data_->rumba_animando) {
-+        const int plegado = tabs::kVerticalTabStripCollapsedWidth;
-+        const int desplegado =
-+            views().vertical_tab_strip_region_view->uncollapsed_width();
-+        layout_data_->rumba_progreso =
-+            desplegado > plegado
-+                ? std::clamp(static_cast<double>(vertical_tab_strip_width -
-+                                                 plegado) /
-+                                 (desplegado - plegado),
-+                             0.0, 1.0)
-+                : 1.0;
-+      } else {
-+        layout_data_->rumba_progreso = 1.0;
-+      }
-+
-+      // Rumba: las pestañas empiezan debajo de la barra de herramientas.
++      // Rumba: las pestañas empiezan debajo de la barra superior.
 +      if (layout_data_->rumba_lateral) {
-+        // Con el ancho que tendrá la barra (ver más abajo), que decide en
-+        // cuántas filas van los botones.
-+        const int ancho_barra =
-+            layout_data_->rumba_animando
-+                ? std::max(vertical_tab_strip_bounds.width(),
-+                           views()
-+                               .vertical_tab_strip_region_view
-+                               ->uncollapsed_width())
-+                : vertical_tab_strip_bounds.width();
-+        vertical_tab_strip_bounds.Inset(gfx::Insets::TLBR(
-+            views()
-+                .toolbar->GetPreferredSize(views::SizeBounds(ancho_barra, {}))
-+                .height(),
-+            0, 0, 0));
++        vertical_tab_strip_bounds.Inset(
++            gfx::Insets::TLBR(rumba::kAltoBarraSuperior, 0, 0, 0));
 +      }
 +
        views().vertical_tab_strip_region_view->SetOrganizerPanelShowPercent(
            layout_data_->organizer_panel_animation.location ==
                        OrganizerPanelLocation::kVerticalTabStrip ||
-@@ -986,7 +1036,8 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -986,7 +1007,8 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
      }
      layout.AddChild(views().vertical_tab_strip_region_view,
                      vertical_tab_strip_bounds,
@@ -497,7 +518,7 @@ index 9a3cbaabc1..5de9f92b85 100644
    }
  
    if (IsParentedTo(views().vertical_tab_strip_background_blur_backdrop,
-@@ -1005,6 +1056,7 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1005,6 +1027,7 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
      gfx::Rect corner_bounds;
      const double top_corner = layout_data_->vertical_tabs_top_corner();
      const bool top_corner_visible =
@@ -505,7 +526,7 @@ index 9a3cbaabc1..5de9f92b85 100644
          layout_data_->tab_strip_type == TabStripType::kVertical &&
          top_corner > 0.0;
  
-@@ -1028,6 +1080,7 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1028,6 +1051,7 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
      gfx::Rect corner_bounds;
      const double bottom_corner = layout_data_->vertical_tabs_bottom_corner();
      const bool bottom_corner_visible =
@@ -513,38 +534,34 @@ index 9a3cbaabc1..5de9f92b85 100644
          layout_data_->tab_strip_type == TabStripType::kVertical &&
          bottom_corner > 0.0;
      if (bottom_corner_visible) {
-@@ -1045,6 +1098,50 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1045,6 +1069,40 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
                      bottom_corner_visible);
    }
  
-+  // Rumba: la barra de herramientas, en la parte alta del lateral. A la
-+  // derecha solo queda la franja de los botones de la ventana.
++  // Rumba: la barra superior, fina y a todo lo ancho, entre los botones de
++  // la ventana (a la derecha en Windows, a la izquierda en Mac).
 +  int rumba_arriba = params.visual_client_area.y();
 +  if (layout_data_->rumba_lateral &&
 +      IsParentedTo(views().top_container, views().browser_view)) {
-+    // Mientras el lateral se despliega o se pliega, la barra conserva el
-+    // ancho del lateral desplegado y el borde del lateral la va descubriendo
-+    // o tapando, como a las pestañas, sin recolocarse a cada paso.
-+    const int ancho =
-+        layout_data_->rumba_animando
-+            ? std::max(
-+                  vertical_tab_strip_bounds.width(),
-+                  views().vertical_tab_strip_region_view->uncollapsed_width())
-+            : vertical_tab_strip_bounds.width();
-+    const int alto =
-+        views()
-+            .toolbar->GetPreferredSize(views::SizeBounds(ancho, {}))
-+            .height();
++    // Toda la ventana, también encima del lateral (`params` ya no lo
++    // incluye).
++    const BrowserLayoutParams& ventana = layout_data_->revised_params;
++    const gfx::Rect zona = ventana.visual_client_area;
++    const int alto = rumba::kAltoBarraSuperior;
 +    auto& top_container_layout = layout.AddChild(
 +        views().top_container,
-+        gfx::Rect(vertical_tab_strip_bounds.x(),
-+                  vertical_tab_strip_bounds.y() - alto,
-+                  vertical_tab_strip_bounds.width(), alto));
++        gfx::Rect(zona.x(), zona.y(), zona.width(), alto));
 +    if (IsParentedTo(views().toolbar, views().top_container)) {
-+      top_container_layout.AddChild(views().toolbar,
-+                                    gfx::Rect(0, 0, ancho, alto));
++      const int izquierda = base::ClampCeil(
++          ventana.leading_exclusion.ContentWithPadding().width());
++      const int derecha = base::ClampCeil(
++          ventana.trailing_exclusion.ContentWithPadding().width());
++      top_container_layout.AddChild(
++          views().toolbar,
++          gfx::Rect(izquierda, 0,
++                    std::max(0, zona.width() - izquierda - derecha), alto));
 +    }
-+    // Sin barra de marcadores ni separador en el lateral.
++    // Sin barra de marcadores ni separador.
 +    for (views::View* otra : std::initializer_list<views::View*>{
 +             views().bookmark_bar.get(),
 +             views().top_container_separator.get()}) {
@@ -552,19 +569,13 @@ index 9a3cbaabc1..5de9f92b85 100644
 +        top_container_layout.AddChild(otra, gfx::Rect(), false);
 +      }
 +    }
-+    const int franja = std::max(
-+        rumba::kMargenContenido,
-+        base::ClampCeil(params.trailing_exclusion.ContentWithPadding().height()));
-+    // La web sube (al desplegar) o baja (al plegar) poco a poco desde donde
-+    // la deja la barra de herramientas arriba, en vez de saltar.
-+    params.SetTop(params.visual_client_area.y() +
-+                  gfx::Tween::IntValueBetween(layout_data_->rumba_progreso,
-+                                              rumba_alto_arriba_, franja));
++    rumba_arriba = zona.y() + alto;
++    params.SetTop(std::max(params.visual_client_area.y(), rumba_arriba));
 +  } else
    // When the tabstrip isn't at the top or in constrained widths, the top
    // container is laid out before all side panels.
    if (horizontal_layout.force_top_container_to_top &&
-@@ -1081,7 +1178,12 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1081,7 +1139,12 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
    ProposedLayout* main_background_layout = nullptr;
    if (IsParentedTo(views().main_background_region, views().browser_view)) {
      gfx::Rect main_background_bounds;
@@ -578,7 +589,7 @@ index 9a3cbaabc1..5de9f92b85 100644
        // In the future this should just be a 1px shim to avoid covering
        // transparency in the frame/tab strip, instead of extending the entire
        // background to the window edge.
-@@ -1092,12 +1194,22 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1092,12 +1155,23 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
      } else {
        main_background_bounds = params.visual_client_area;
      }
@@ -590,19 +601,31 @@ index 9a3cbaabc1..5de9f92b85 100644
                           main_background_visibility);
    }
  
-+  // Rumba: la web, separada del borde derecho e inferior de la ventana. El
-+  // margen crece y mengua con la animación del lateral.
++  // Rumba: la web, separada de los bordes de la ventana (por la izquierda,
++  // del lateral, salvo que esté oculto).
 +  if (layout_data_->rumba_lateral) {
-+    const int margen = gfx::Tween::IntValueBetween(
-+        layout_data_->rumba_progreso, 0, rumba::kMargenContenido);
-+    params.Inset(gfx::Insets::TLBR(0, GetVerticalTabStripContentOverlap(),
-+                                   margen, margen));
++    const int izquierda = layout_data_->rumba_oculta
++                              ? rumba::kMargenContenido
++                              : GetVerticalTabStripContentOverlap();
++    params.Inset(gfx::Insets::TLBR(0, izquierda, rumba::kMargenContenido,
++                                   rumba::kMargenContenido));
 +  }
 +
    // Lay out toolbar-height side panel.
    bool side_panel_leading = false;
    const double side_panel_reveal_amount =
-@@ -1348,7 +1460,10 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1183,7 +1257,9 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+   // Lay out top container. The top container is laid out after the
+   // toolbar-height side panel with a horizontal tabstrip if the browser is wide
+   // enough.
+-  if (!horizontal_layout.force_top_container_to_top &&
++  // Rumba: con su barra superior ya está colocado más arriba.
++  if (!layout_data_->rumba_lateral &&
++      !horizontal_layout.force_top_container_to_top &&
+       IsParentedTo(views().top_container, views().browser_view)) {
+     auto& top_container_layout =
+         layout.AddChild(views().top_container, gfx::Rect());
+@@ -1348,7 +1424,10 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
      int caption_button_width = 0;
  
      // If the toolbar is not in the browser, then the exclusion isn't either.
@@ -614,7 +637,7 @@ index 9a3cbaabc1..5de9f92b85 100644
        // Calculate the toolbar height adjacent to the tabstrip. This will be
        // zero if the toolbar is in e.g. an immersive mode overlay, or is not
        // aligned with the tabstrip (which can happen in collapsed mode with
-@@ -1514,7 +1629,10 @@ void BrowserViewTabbedLayoutImpl::ConfigureTopContainerBackground(
+@@ -1514,7 +1593,10 @@ void BrowserViewTabbedLayoutImpl::ConfigureTopContainerBackground(
    // parented to the `top_container()` and the frame header is not visible.
    // In these cases, the top container's background color should match the
    // frame color to ensure visual consistency.
@@ -626,7 +649,7 @@ index 9a3cbaabc1..5de9f92b85 100644
        IsParentedTo(views().horizontal_tab_strip_region_view,
                     views().top_container)) {
      background->SetPrimaryColor(ui::kColorFrameActive);
-@@ -1575,6 +1693,9 @@ void BrowserViewTabbedLayoutImpl::DoPreLayoutComputations(
+@@ -1575,6 +1657,9 @@ void BrowserViewTabbedLayoutImpl::DoPreLayoutComputations(
    layout_data_->window_state = delegate().GetBrowserWindowState();
    layout_data_->tab_strip_type = delegate().GetTabStripType();
    layout_data_->organizer_panel_animation = CalculateOrganizerPanelAnimation();
@@ -636,53 +659,53 @@ index 9a3cbaabc1..5de9f92b85 100644
    layout_data_->horizontal_layout =
        CalculateHorizontalLayout(layout_data_->revised_params);
    layout_data_->vertical_tab_strip_animation =
-@@ -1582,6 +1703,45 @@ void BrowserViewTabbedLayoutImpl::DoPreLayoutComputations(
+@@ -1582,6 +1667,45 @@ void BrowserViewTabbedLayoutImpl::DoPreLayoutComputations(
    layout_data_->separator_info = CalculateSeparatorInfo();
    layout_data_->side_panel_content_animation =
        CalculateSidePanelContentAnimation();
 +
-+  // Rumba: solo con las pestañas en el lateral, desplegado (o desplegándose o
-+  // plegándose) y sin pantalla completa. Plegado, la barra de herramientas
-+  // vuelve arriba.
-+  const auto estado =
-+      layout_data_->horizontal_layout.vertical_tab_strip_collapsed_state;
-+  const auto& animacion = layout_data_->vertical_tab_strip_animation;
-+  const bool puede_ir_al_lateral =
-+      rumba::BarraLateralActiva() && !layout_data_->rumba_oculta &&
-+      views().toolbar &&
++  // Rumba: con las pestañas en el lateral (desplegado, plegado u oculto) y
++  // sin pantalla completa.
++  layout_data_->rumba_lateral =
++      rumba::BarraLateralActiva() && views().toolbar &&
 +      layout_data_->tab_strip_type == TabStripType::kVertical &&
 +      (layout_data_->window_state == WindowState::kNormal ||
 +       layout_data_->window_state == WindowState::kMaximized);
-+  layout_data_->rumba_animando =
-+      puede_ir_al_lateral && animacion.is_expanding_or_collapsing() &&
-+      estado != VerticalTabStripCollapsedState::kCollapsed;
-+  layout_data_->rumba_lateral =
-+      puede_ir_al_lateral &&
-+      ((estado == VerticalTabStripCollapsedState::kExpanded &&
-+        !animacion.current_motion) ||
-+       layout_data_->rumba_animando);
-+  // Altura de la barra de herramientas arriba, para que la web parta de ahí
-+  // al desplegar el lateral y vuelva ahí al plegarlo.
-+  if (views().toolbar && !layout_data_->rumba_lateral &&
-+      !views().toolbar->GetProperty(rumba::kBarraEnLateral)) {
-+    rumba_alto_arriba_ = views().toolbar->GetPreferredSize().height();
-+  } else if (rumba_alto_arriba_ == 0) {
-+    // Aún no ha estado arriba (Rumba arrancó con el lateral desplegado):
-+    // una fila de botones con sus márgenes.
-+    rumba_alto_arriba_ =
-+        GetLayoutConstant(LayoutConstant::kToolbarButtonHeight) +
-+        GetLayoutInsets(LayoutInset::TOOLBAR_INTERIOR_MARGIN).height();
++  // Sin la línea de separación encima de la web: con las esquinas
++  // redondeadas se veía recta por encima de la curva.
++  if (layout_data_->rumba_lateral) {
++    layout_data_->separator_info.multi_contents_separator = false;
++    layout_data_->separator_info.top_container_separator = false;
++  }
++  // Los botones de la barra superior caben en el ancho del lateral
++  // desplegado (menos los botones de la ventana, en Mac).
++  if (layout_data_->rumba_lateral) {
++    const int zona = std::max(
++        0, views().vertical_tab_strip_region_view->uncollapsed_width() -
++               base::ClampCeil(layout_data_->revised_params.leading_exclusion
++                                   .ContentWithPadding()
++                                   .width()));
++    if (views().toolbar->GetProperty(rumba::kAnchoZonaBotones) != zona) {
++      views().toolbar->SetProperty(rumba::kAnchoZonaBotones, zona);
++      views().toolbar->InvalidateLayout();
++    }
 +  }
 +  if (views().toolbar && views().toolbar->GetProperty(rumba::kBarraEnLateral) !=
 +                             layout_data_->rumba_lateral) {
 +    views().toolbar->SetProperty(rumba::kBarraEnLateral,
 +                                 layout_data_->rumba_lateral);
 +    views().toolbar->InvalidateLayout();
++    // Los botones de la ventana dependen de la altura de la barra superior.
++    if (auto* widget = views().browser_view->GetWidget();
++        widget && widget->non_client_view() &&
++        widget->non_client_view()->frame_view()) {
++      widget->non_client_view()->frame_view()->InvalidateLayout();
++    }
 +  }
  }
  
  void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
-@@ -1603,6 +1763,12 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1603,6 +1727,12 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
        }
      }
      views().multi_contents_view->SetBackgroundRadii(content_corners);
@@ -695,7 +718,7 @@ index 9a3cbaabc1..5de9f92b85 100644
    }
  
    // Want to cut the vertical tabstrip and its decorations out of the top
-@@ -1652,7 +1818,9 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1652,7 +1782,9 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
      // Ensure that corners of the window remain rounded.
      CustomCornersBackground::Corners vertical_tabs_corners;
      if (layout_data_->window_state == WindowState::kNormal) {
@@ -706,7 +729,7 @@ index 9a3cbaabc1..5de9f92b85 100644
          vertical_tabs_corners[CornerOrientation::kTopLeading] =
              vertical_tabs_background->GetWindowCorner(/*upper=*/true);
        }
-@@ -1710,7 +1878,8 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1710,7 +1842,8 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
                                            vertical_tabs_bottom_corner_amount),
      };
      // Vertical tab strip always draws trailing edge.
@@ -716,7 +739,7 @@ index 9a3cbaabc1..5de9f92b85 100644
      // Top edge is drawn when the tabstrip is not flush with the edge of the
      // screen, or with a visual element that provides a natural border.
      if (animation.expand_on_hover_width > 0.0 || top_corner < 0.0 ||
-@@ -1900,6 +2069,13 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1900,6 +2033,13 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
    }
    toolbar_background->SetCorners(toolbar_corners);
  
@@ -730,7 +753,7 @@ index 9a3cbaabc1..5de9f92b85 100644
    auto* const top_container_background =
        views().top_container->background()->AsA<CustomCornersBackground>();
    CHECK(top_container_background)
-@@ -1997,6 +2173,13 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1997,6 +2137,13 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
        main_background->SetCornerColor(frame_color);
      }
  
@@ -744,19 +767,6 @@ index 9a3cbaabc1..5de9f92b85 100644
      CustomCornersBackground::Corners main_background_corners;
  
      // Frame-colored corners are shown at the top in horizontal tabstrip mode.
-diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.h b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.h
-index 462a89218b..37593bf2d2 100644
---- a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.h
-+++ b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.h
-@@ -98,6 +98,8 @@ class BrowserViewTabbedLayoutImpl : public BrowserViewLayoutImpl {
- 
-   // Ensure that the tab strip width changes monotonically when expanding.
-   mutable int last_vertical_tab_strip_width_ = 0;
-+  // Rumba: altura de la barra de herramientas cuando va arriba.
-+  int rumba_alto_arriba_ = 0;
- };
- 
- #endif  // CHROME_BROWSER_UI_VIEWS_FRAME_LAYOUT_BROWSER_VIEW_TABBED_LAYOUT_IMPL_H_
 diff --git a/chrome/browser/ui/views/frame/themed_background.cc b/chrome/browser/ui/views/frame/themed_background.cc
 index 169aee34fb..ff060619f9 100644
 --- a/chrome/browser/ui/views/frame/themed_background.cc
@@ -790,6 +800,22 @@ index 169aee34fb..ff060619f9 100644
    if (!painted) {
      canvas->DrawColor(view->GetColorProvider()->GetColor(
          GetThemeChoiceInfo(theme_choice, view).second));
+diff --git a/chrome/browser/ui/views/tabs/browser_tab_strip_controller.cc b/chrome/browser/ui/views/tabs/browser_tab_strip_controller.cc
+index 713e4da14a..ae57113823 100644
+--- a/chrome/browser/ui/views/tabs/browser_tab_strip_controller.cc
++++ b/chrome/browser/ui/views/tabs/browser_tab_strip_controller.cc
+@@ -822,6 +822,11 @@ void BrowserTabStripController::UpdateFocusModeTheme(
+     }
+   }
+ 
++  // Rumba: los espacios son grupos enfocados. Su color ya tiñe el lateral
++  // (rumba::PintarDegradado); el resto de la ventana sigue el color elegido en
++  // Personalizar > Aspecto, que el del grupo taparía.
++  color = std::nullopt;
++
+   if (browser_view_ && browser_view_->browser_widget()) {
+     browser_view_->browser_widget()->SetUserColorOverride(color);
+   }
 diff --git a/chrome/browser/ui/views/tabs/common/BUILD.gn b/chrome/browser/ui/views/tabs/common/BUILD.gn
 index 6a7c53b785..8d85f7d1ad 100644
 --- a/chrome/browser/ui/views/tabs/common/BUILD.gn
@@ -911,6 +937,47 @@ index 66a4e8ee69..bf61d8874a 100644
    return IsGroupFocused() ||
           GetFocusTransitionRole() != FocusTransitionRole::kNone;
  }
+diff --git a/chrome/browser/ui/views/tabs/common/tab_group_view_vertical_layout.cc b/chrome/browser/ui/views/tabs/common/tab_group_view_vertical_layout.cc
+index 85c7771c57..25904185c5 100644
+--- a/chrome/browser/ui/views/tabs/common/tab_group_view_vertical_layout.cc
++++ b/chrome/browser/ui/views/tabs/common/tab_group_view_vertical_layout.cc
+@@ -9,6 +9,7 @@
+ #include "chrome/browser/ui/layout_constants.h"
+ #include "chrome/browser/ui/views/tabs/common/tab_collection_node.h"
+ #include "chrome/browser/ui/views/tabs/common/tab_group_header_view.h"
++#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
+ #include "chrome/browser/ui/views/tabs/common/tab_group_line_view.h"
+ #include "chrome/browser/ui/views/tabs/common/tab_group_unfocus_button.h"
+ #include "chrome/browser/ui/views/tabs/common/tab_group_view.h"
+@@ -85,6 +86,12 @@ views::ProposedLayout TabGroupViewVerticalLayout::CalculateProposedLayout(
+ 
+   header_bounds.set_y(height);
+   header_bounds.set_height(scale_for_ephemeral(kGroupHeaderHeight));
++  // Rumba: el grupo enfocado es el espacio actual, que ya se ve en los puntos
++  // de abajo del lateral; sin cabecera. Se edita desde su punto.
++  if (rumba::BarraLateralActiva() && !TabGroupView().is_ephemeral() &&
++      TabGroupView().IsGroupFocused()) {
++    header_bounds.set_height(0);
++  }
+   // If width is bounded, the group header should respect the width constraints
+   // and take up the available width excluding trailing horizontal padding.
+   if (size_bounds.width().is_bounded()) {
+diff --git a/chrome/browser/ui/views/tabs/common/tab_strip_collection_controller.cc b/chrome/browser/ui/views/tabs/common/tab_strip_collection_controller.cc
+index 613d9b9633..0f7d60166c 100644
+--- a/chrome/browser/ui/views/tabs/common/tab_strip_collection_controller.cc
++++ b/chrome/browser/ui/views/tabs/common/tab_strip_collection_controller.cc
+@@ -763,6 +763,11 @@ void TabStripCollectionController::UpdateFocusModeTheme(
+     }
+   }
+ 
++  // Rumba: los espacios son grupos enfocados. Su color ya tiñe el lateral
++  // (rumba::PintarDegradado); el resto de la ventana sigue el color elegido en
++  // Personalizar > Aspecto, que el del grupo taparía.
++  color = std::nullopt;
++
+   if (browser_view_ && browser_view_->browser_widget()) {
+     browser_view_->browser_widget()->SetUserColorOverride(color);
+   }
 diff --git a/chrome/browser/ui/views/tabs/vertical/BUILD.gn b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
 index f641b90561..68266a7503 100644
 --- a/chrome/browser/ui/views/tabs/vertical/BUILD.gn
@@ -1077,14 +1144,16 @@ index babf845b41..dccc2fc389 100644
      "//cc/paint",
      "//chrome/app:branded_strings",
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-index 6c8c3d3fb1..4af50e1935 100644
+index 6c8c3d3fb1..ee319d096d 100644
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-@@ -4,6 +4,11 @@
+@@ -4,6 +4,13 @@
  
  #include "chrome/browser/ui/views/toolbar/toolbar_view.h"
  
 +#include "rumba/barra_lateral/barra_lateral.h"
++#include "rumba/barra_lateral/barra_superior.h"
++#include "chrome/app/vector_icons/vector_icons.h"  // Rumba
 +#include "base/strings/string_util.h"
 +#include "chrome/browser/browser_process.h"
 +#include "rumba/barra_lateral/iconos.h"  // Rumba
@@ -1092,7 +1161,17 @@ index 6c8c3d3fb1..4af50e1935 100644
  #include <algorithm>
  #include <memory>
  #include <utility>
-@@ -475,6 +480,34 @@ void ToolbarView::Init() {
+@@ -304,6 +311,9 @@ ToolbarView::ToolbarView(BrowserWindowInterface* browser,
+ }
+ 
+ ToolbarView::~ToolbarView() {
++  if (rumba_barra_) {
++    RemovePreTargetHandler(rumba_barra_.get());
++  }
+   if (glic_split_button_controller_) {
+     glic_split_button_controller_->SetVerticalTabsDelegate(nullptr);
+   }
+@@ -475,6 +485,37 @@ void ToolbarView::Init() {
      location_bar_ = toolbar_webview_->GetLocationBar();
    }
  
@@ -1108,6 +1187,8 @@ index 6c8c3d3fb1..4af50e1935 100644
 +            : u"Dark mode for this website";
 +    oscuro->SetTooltipText(texto);
 +    oscuro->GetViewAccessibility().SetName(texto);
++    // Un identificador propio, para guardar su sitio en la barra superior.
++    oscuro->SetID(kIdRumbaOscuro);
 +    rumba_oscuro_ = AddChildView(std::move(oscuro));
 +
 +    auto escudos = std::make_unique<ToolbarButton>(
@@ -1121,38 +1202,76 @@ index 6c8c3d3fb1..4af50e1935 100644
 +              u"website";
 +    escudos->SetTooltipText(texto_escudos);
 +    escudos->GetViewAccessibility().SetName(texto_escudos);
++    escudos->SetID(kIdRumbaEscudos);
 +    rumba_escudos_ = AddChildView(std::move(escudos));
 +  }
 +
    if (features::IsWebUIGlicButtonEnabled() && toolbar_webview_ &&
        glic::GlicEnabling::IsProfileEligible(browser_view_->GetProfile()) &&
        base::FeatureList::IsEnabled(features::kGlicActorUi) &&
-@@ -1482,6 +1515,17 @@ gfx::Size ToolbarView::CalculatePreferredSize(
+@@ -686,6 +727,36 @@ void ToolbarView::Init() {
+ 
+   InitLayout();
+ 
++  // Rumba: la barra superior (botones en el orden del usuario, «»» para los
++  // que no caben y la barra de direcciones centrada).
++  if (rumba::BarraLateralActiva() && location_bar_view_) {
++    auto desborde = std::make_unique<ToolbarButton>(base::BindRepeating(
++        [](ToolbarView* barra) {
++          if (barra->rumba_barra_) {
++            barra->rumba_barra_->MostrarDesborde();
++          }
++        },
++        base::Unretained(this)));
++    desborde->SetVectorIcons(kKeyboardDoubleArrowRightIcon,
++                             kKeyboardDoubleArrowRightIcon);
++    const std::u16string texto_desborde =
++        base::StartsWith(g_browser_process->GetApplicationLocale(), "es")
++            ? u"Más botones"
++            : u"More buttons";
++    desborde->SetTooltipText(texto_desborde);
++    desborde->GetViewAccessibility().SetName(texto_desborde);
++    desborde->SetProperty(views::kViewIgnoredByLayoutKey, true);
++    desborde->SetVisible(false);
++    rumba_desborde_ = AddChildView(std::move(desborde));
++    rumba_barra_ = std::make_unique<rumba::BarraSuperior>(
++        this, location_bar_view_, app_menu_button_, rumba_desborde_,
++        std::vector<views::View*>{custom_tab_bar_, toolbar_divider_,
++                                  glic_button_divider_, overflow_button_,
++                                  toolbar_webview_},
++        layout_manager_, browser_->GetProfile()->GetPrefs());
++    AddPreTargetHandler(rumba_barra_.get());
++  }
++
+   for (auto* button : std::array<views::Button*, 5>{back_, forward_, reload_,
+                                                     home_, avatar_}) {
+     if (button) {
+@@ -1482,6 +1553,14 @@ gfx::Size ToolbarView::CalculatePreferredSize(
        size = location_bar_->PreferredSize();
        break;
      case DisplayMode::kNormal:
-+      // Rumba: en la barra lateral, los botones en filas y la barra de
-+      // direcciones debajo.
++      // Rumba: la barra superior, fina.
 +      if (GetProperty(rumba::kBarraEnLateral)) {
-+        size = rumba::TamanoEnFilas(
-+            this,
-+            available_size.width().is_bounded()
-+                ? available_size.width().value()
-+                : width(),
-+            location_bar_view_, layout_manager_);
++        size = gfx::Size(available_size.width().is_bounded()
++                             ? available_size.width().value()
++                             : width(),
++                         rumba::kAltoBarraSuperior);
 +        break;
 +      }
        size = AccessiblePaneView::CalculatePreferredSize(available_size);
        // Because there are odd cases where something causes one of the views in
        // the toolbar to report an unreasonable height (see crbug.com/41471763),
-@@ -1557,13 +1601,18 @@ void ToolbarView::Layout(PassKey) {
+@@ -1557,13 +1636,21 @@ void ToolbarView::Layout(PassKey) {
      LayoutCommon();
    }
  
-+  // Rumba: en la barra lateral, los botones van en filas (ver abajo) y no
-+  // se ocultan en el menú de los que no caben.
++  // Rumba: en la barra superior, los botones que no caben van a su propio
++  // menú «»», no al de Chromium.
 +  const bool en_lateral = display_mode_ == DisplayMode::kNormal &&
-+                          GetProperty(rumba::kBarraEnLateral);
++                          GetProperty(rumba::kBarraEnLateral) && rumba_barra_;
++  if (rumba_barra_) {
++    rumba_barra_->SetActiva(en_lateral);
++  }
 +
    if (toolbar_controller_) {
      // Need to determine whether the overflow button should be visible, and only
@@ -1165,15 +1284,14 @@ index 6c8c3d3fb1..4af50e1935 100644
      if (was_overflow_button_visible != show_overflow_button) {
        views::ManualLayoutUtil(layout_manager_)
            .SetViewHidden(toolbar_controller_->overflow_button(),
-@@ -1574,6 +1623,14 @@ void ToolbarView::Layout(PassKey) {
+@@ -1574,6 +1661,13 @@ void ToolbarView::Layout(PassKey) {
      }
    }
  
-+  // Rumba: en la barra lateral, todo en filas, sin el reparto en una sola
-+  // fila de Chromium, que ocultaría los botones que no caben (adelante,
-+  // página principal, acciones fijadas...).
++  // Rumba: la barra superior se coloca a su manera, sin el reparto en una
++  // sola fila de Chromium.
 +  if (en_lateral) {
-+    rumba::ColocarEnFilas(this, location_bar_view_, layout_manager_);
++    rumba_barra_->Colocar();
 +    return;
 +  }
 +
@@ -1181,10 +1299,21 @@ index 6c8c3d3fb1..4af50e1935 100644
    // happen.
    LayoutSuperclass<AccessiblePaneView>(this);
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.h b/chrome/browser/ui/views/toolbar/toolbar_view.h
-index 53351cbd5d..452c9cf01e 100644
+index 53351cbd5d..84a8ec4362 100644
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.h
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.h
-@@ -403,6 +403,10 @@ class ToolbarView : public views::AccessiblePaneView,
+@@ -75,6 +75,10 @@ class FlexLayout;
+ class LabelButton;
+ }  // namespace views
+ 
++namespace rumba {
++class BarraSuperior;
++}  // namespace rumba
++
+ namespace glic {
+ class ToolbarGlicButton;
+ class ToolbarGlicButtonInterface;
+@@ -403,6 +407,15 @@ class ToolbarView : public views::AccessiblePaneView,
    raw_ptr<ReloadButton> reload_ = nullptr;
    raw_ptr<WebUIToolbarWebView> toolbar_webview_ = nullptr;
    raw_ptr<HomeButton> home_ = nullptr;
@@ -1192,6 +1321,11 @@ index 53351cbd5d..452c9cf01e 100644
 +  raw_ptr<ToolbarButton> rumba_oscuro_ = nullptr;
 +  // Rumba: escudos (anuncios y rastreadores) para la web actual.
 +  raw_ptr<ToolbarButton> rumba_escudos_ = nullptr;
++  // Rumba: barra superior y su botón «»» de los botones que no caben.
++  static constexpr int kIdRumbaOscuro = 9001;
++  static constexpr int kIdRumbaEscudos = 9002;
++  raw_ptr<ToolbarButton> rumba_desborde_ = nullptr;
++  std::unique_ptr<rumba::BarraSuperior> rumba_barra_;
    raw_ptr<SplitTabsToolbarButton> split_tabs_ = nullptr;
    raw_ptr<CustomTabBarView> custom_tab_bar_ = nullptr;
    raw_ptr<LocationBarView> location_bar_view_ = nullptr;
@@ -1220,35 +1354,3 @@ index a49200fbeb..f62fbfb255 100644
  #if BUILDFLAG(USE_BLINK)
                 | WebsiteSettingsRegistry::PLATFORM_IOS
  #endif
-diff --git a/chrome/browser/ui/views/tabs/browser_tab_strip_controller.cc b/chrome/browser/ui/views/tabs/browser_tab_strip_controller.cc
-index 713e4da14a..ae57113823 100644
---- a/chrome/browser/ui/views/tabs/browser_tab_strip_controller.cc
-+++ b/chrome/browser/ui/views/tabs/browser_tab_strip_controller.cc
-@@ -822,6 +822,11 @@ void BrowserTabStripController::UpdateFocusModeTheme(
-     }
-   }
- 
-+  // Rumba: los espacios son grupos enfocados. Su color ya tiñe el lateral
-+  // (rumba::PintarDegradado); el resto de la ventana sigue el color elegido en
-+  // Personalizar > Aspecto, que el del grupo taparía.
-+  color = std::nullopt;
-+
-   if (browser_view_ && browser_view_->browser_widget()) {
-     browser_view_->browser_widget()->SetUserColorOverride(color);
-   }
-diff --git a/chrome/browser/ui/views/tabs/common/tab_strip_collection_controller.cc b/chrome/browser/ui/views/tabs/common/tab_strip_collection_controller.cc
-index 613d9b9633..0f7d60166c 100644
---- a/chrome/browser/ui/views/tabs/common/tab_strip_collection_controller.cc
-+++ b/chrome/browser/ui/views/tabs/common/tab_strip_collection_controller.cc
-@@ -763,6 +763,11 @@ void TabStripCollectionController::UpdateFocusModeTheme(
-     }
-   }
- 
-+  // Rumba: los espacios son grupos enfocados. Su color ya tiñe el lateral
-+  // (rumba::PintarDegradado); el resto de la ventana sigue el color elegido en
-+  // Personalizar > Aspecto, que el del grupo taparía.
-+  color = std::nullopt;
-+
-   if (browser_view_ && browser_view_->browser_widget()) {
-     browser_view_->browser_widget()->SetUserColorOverride(color);
-   }

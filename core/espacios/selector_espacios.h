@@ -2,6 +2,7 @@
 #define RUMBA_ESPACIOS_SELECTOR_ESPACIOS_H_
 
 #include <map>
+#include <memory>
 #include <optional>
 
 #include "base/callback_list.h"
@@ -15,6 +16,12 @@
 #include "ui/views/view.h"
 
 class BrowserWindowInterface;
+namespace ui {
+class Event;
+}
+namespace views {
+class Widget;
+}
 class TabStripModel;
 
 // Espacios de Rumba, como los de Arc. Ver docs/espacios.md.
@@ -61,6 +68,11 @@ class SelectorEspacios : public views::View, public TabStripModelObserver {
   void Asegurar();
   void Reconstruir();
   void IrA(tab_groups::TabGroupId grupo);
+  // Clic en un punto: ir al espacio o, con el botón derecho o en el espacio
+  // activo, editarlo.
+  void PulsarPunto(tab_groups::TabGroupId grupo, const ui::Event& evento);
+  // Editor de nombre y color del espacio, junto a su punto.
+  void Editar(tab_groups::TabGroupId grupo);
   void NuevoEspacio();
   // Cierra las demás pestañas del espacio activo.
   void Limpiar();
@@ -79,6 +91,10 @@ class SelectorEspacios : public views::View, public TabStripModelObserver {
   std::map<tab_groups::TabGroupId, tab_groups::TabGroupVisualData>
       pendientes_;
   bool programado_ = false;
+  // Punto de cada espacio, para colocar el editor.
+  std::map<tab_groups::TabGroupId, raw_ptr<views::View>> puntos_;
+  std::optional<tab_groups::TabGroupId> editar_al_reconstruir_;
+  std::unique_ptr<views::Widget> editor_;
   base::WeakPtrFactory<SelectorEspacios> weak_factory_{this};
 };
 

@@ -10,8 +10,20 @@
 #define RUMBA_PREFERENCIAS_PREFERENCIAS_H_
 
 class PrefRegistry;
+class PrefRegistrySimple;
 
 namespace rumba {
+
+// Preferencias propias de Rumba en cada perfil.
+//
+// Orden de los botones de la barra superior (lista de claves; ver
+// rumba/barra_lateral/barra_superior.h).
+inline constexpr char kOrdenBotonesBarraSuperior[] =
+    "rumba.barra_superior.orden";
+
+// Registra las preferencias propias de cada perfil. Se llama desde el mismo
+// sitio que CambiarPreferenciasDePerfil(), justo antes.
+void RegistrarPreferenciasDePerfil(PrefRegistrySimple* registry);
 
 // Preferencias de cada perfil.
 void CambiarPreferenciasDePerfil(PrefRegistry* registry);

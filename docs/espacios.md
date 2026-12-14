@@ -5,9 +5,9 @@ Como en Arc, las pestañas se reparten en espacios: Personal, Trabajo, Estudio�
 ## Cómo se usa
 
 - **Puntos abajo del lateral.** Un punto por espacio, con su color; el del espacio actual es más grande y lleva un aro. Clic para cambiar de espacio. Al volver a un espacio se abre la última pestaña que usaste en él.
-- **«+» a la derecha** crea un espacio nuevo (Personal, Trabajo, Estudio y después «Espacio N», cada uno de un color) con una pestaña nueva, y abre el editor para cambiarle el nombre o el color.
+- **«+» a la derecha** crea un espacio nuevo (Personal, Trabajo, Estudio y después «Espacio N», cada uno de un color) con una pestaña nueva, y abre el editor junto a su punto para cambiarle el nombre o el color.
 - **Icono de archivar a la izquierda («Limpiar»)** cierra todas las pestañas del espacio menos la actual. Se pueden recuperar con Ctrl+Mayús+T o desde el historial.
-- **Cambiar el nombre o el color**: clic en la cabecera del espacio, arriba de sus pestañas.
+- **Cambiar el nombre o el color**: clic derecho en el punto del espacio, o clic en el punto del espacio en el que ya estás. Se abre el editor de Chromium junto al punto. No hay cabecera encima de las pestañas: el punto marcado ya dice en qué espacio estás.
 
 Al abrir Rumba por primera vez, las pestañas sueltas se meten en un espacio «Personal» naranja. Las pestañas nuevas siempre van al espacio actual.
 
@@ -29,13 +29,14 @@ Rumba añade el selector de abajo (`core/espacios/selector_espacios.cc`), que ad
 - mete en el espacio actual cualquier pestaña suelta que no esté fijada;
 - crea «Personal» si no hay ningún espacio;
 - vuelve a poner el nombre y el color de un espacio recién creado durante 5 s, porque el servicio de grupos guardados de Chromium los pisa justo después de crearlo;
-- oculta el botón «Quitar enfoque» de la cabecera, porque en Rumba siempre hay un espacio activo.
+- oculta la cabecera del espacio actual encima de sus pestañas (alto 0 en `tab_group_view_vertical_layout.cc`, parche 0008), y con ella el botón «Quitar enfoque», porque en Rumba siempre hay un espacio activo.
 
 Chromium tiñe además toda la ventana con el color del grupo enfocado, por encima del color elegido en Personalizar > Aspecto. Rumba lo quita (`UpdateFocusModeTheme` en `browser_tab_strip_controller.cc` y `tab_strip_collection_controller.cc`, parche 0008): el color del espacio solo tiñe el degradado del lateral, y el resto de la ventana sigue el color que elijas.
 
 | Qué | Dónde |
 | --- | --- |
-| Selector, «Limpiar», crear espacios | `core/espacios/selector_espacios.cc` |
+| Selector, «Limpiar», crear y editar espacios | `core/espacios/selector_espacios.cc` |
+| Ocultar la cabecera del espacio actual | `chrome/browser/ui/views/tabs/common/tab_group_view_vertical_layout.cc` (parche 0008) |
 | Activar los grupos enfocados de serie | `chrome/browser/ui/ui_features.cc` (parche 0008) |
 | Poner el selector bajo las pestañas | `chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc` (parche 0008) |
 | Ocultar «Quitar enfoque» | `chrome/browser/ui/views/tabs/common/tab_group_view.cc` (parche 0008) |
