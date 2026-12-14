@@ -21,7 +21,7 @@ Usa el **filtro de subrecursos** de Chromium, el que Chrome usa para quitar anun
 
 - **Listas: EasyList + EasyPrivacy + la de Rumba**, unas 138 000 reglas de bloqueo de peticiones, incluidas en Rumba (`core/escudos/listas/`; origen y licencia en su `LEEME.md`). Se convierten al formato del filtro con `ruleset_converter` y se copian junto al ejecutable como `rumba_escudos.dat` (4 MB).
 - **Al arrancar**, el filtro la indexa una vez por versión (la versión es una huella del archivo) y guarda el índice en el perfil (unos 8 MB). Las páginas que abres tú no se filtran; solo lo que piden.
-- **Sin descargas al usar Rumba**: sustituye al componente de Google, que descargaba su lista de gstatic.com. Las listas se actualizan con cada versión de Rumba.
+- **Sin Google**: sustituye al componente de Google, que descargaba su lista de gstatic.com. Las listas vienen con cada versión de Rumba y, entre versiones, se bajan del servidor de Rumba (ver «Listas al día»).
 - **Respaldo**: si falta `rumba_escudos.dat`, se usa la lista corta de `core/escudos/escudos.cc` (la misma que `listas/rumba.txt`).
 - **Activo en todas las webs**: configuración `ALL_SITES` con prioridad 600. Tiene que ganar a la prueba de Chromium en modo «solo medir» en todas las webs (500), que si no deja el filtro sin bloquear nada. Las de suplantación (1000) y anuncios abusivos (800) siguen mandando cuando coinciden.
 
@@ -39,6 +39,7 @@ Usa el **filtro de subrecursos** de Chromium, el que Chrome usa para quitar anun
 | Avisar de cada bloqueo (no solo del primero) | `components/subresource_filter/content/` (parche 0018) |
 | Webs peligrosas: la lista y el aviso | `core/escudos/peligrosas.cc`, enganchado en `ChromeContentBrowserClient::CreateThrottlesForNavigation` (parche 0008); lista en `listas/peligrosas.txt`, junto al ejecutable como `rumba_peligrosas.txt` |
 | Textos de los escudos en ajustes y avisos | `ESCUDOS` en `core/herramientas/marca.py`; mensajes de la consola en `subresource_filter_constants.h` y sin «Más información» de Google en `content_setting_bubble_model.cc` (parche 0018) |
+| Listas al día por la red | `core/escudos/actualizar_listas.cc` (lo arranca `PublicarListaEscudos`); en el servidor, `scripts/windows/publicar-listas.ps1` y `/listas/` en el `Caddyfile` |
 | Meter las listas en el instalador | `chrome/installer/mini_installer/` (parche 0012) |
 
 ### Ocultar los huecos
@@ -58,6 +59,21 @@ No se usan las reglas extendidas (`#?#`, `#$#`, `#%#`, scriptlets).
 La lista se carga del disco en segundo plano en la primera navegación; si una navegación llega antes, espera a que esté. Ocupa poco: los dominios van en una sola cadena ordenada y se buscan por bisección.
 
 Para probarlo: `http://peligrosa.rumba.invalid/` (dominio de prueba que va en la lista).
+
+### Listas al día
+
+Las listas van con Rumba, pero las de webs peligrosas cambian cada día. A los 2 minutos de arrancar y luego cada 6 horas, Rumba pide `<servidor>/listas/indice.json` (el mismo servidor de las actualizaciones, `rumba_servidor_actualizaciones`). Es una petición GET sin cookies ni identificadores. El índice dice la huella SHA-256 de cada lista:
+
+```json
+{"formato": "rumba-listas", "version": "202612142300",
+ "archivos": {"rumba_peligrosas.txt": {"sha256": "…", "tamano": 123}, …}}
+```
+
+Rumba baja solo las que no coinciden con las que usa, comprueba la huella y las deja en `<perfil>/Rumba Escudos/descargadas/`. Se usan al momento, sin reiniciar: el filtro vuelve a indexar, y las reglas de ocultar y la lista de webs peligrosas se releen (si la nueva no se puede leer, sigue la anterior). Solo se aceptan los tres nombres conocidos, de 64 MB como mucho.
+
+Las descargadas valen solo para la versión de Rumba que las bajó (`version.txt`). Al actualizar Rumba se borran y se usan las que trae la versión nueva hasta la siguiente comprobación.
+
+En el servidor, `publicar-listas.ps1 -Servidor usuario@servidor` rehace las listas y las sube; conviene hacerlo a diario. Con el servidor de prueba (`*.invalid`) no se pide nada. Para probar con uno local: `--rumba-servidor-listas=http://127.0.0.1:8766`.
 
 ### El contador
 
@@ -82,7 +98,7 @@ Cosas que conviene saber:
 ## Pendiente
 
 - Descargar las listas de webs peligrosas (`actualizar_escudos.ps1`; ahora solo va la web de prueba) y comprobar sus condiciones de uso.
-- Actualizar las listas por la red, sin esperar a una versión nueva de Rumba (las de webs peligrosas cambian cada día).
+- Programar `publicar-listas.ps1` a diario cuando el servidor esté en marcha.
 - Traducir los textos de los escudos a más idiomas.
 
 ## Cómo probarlo

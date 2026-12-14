@@ -18,6 +18,9 @@ namespace rumba::escudos {
 // ChromeContentBrowserClient::CreateThrottlesForNavigation (parche 0008).
 void AvisarDeWebsPeligrosas(content::NavigationThrottleRegistry& registro);
 
+// Vuelve a leer la lista (tras descargar una nueva).
+void RecargarPeligrosas();
+
 }  // namespace rumba::escudos
 
 #endif  // RUMBA_ESCUDOS_PELIGROSAS_H_

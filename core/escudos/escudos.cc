@@ -11,6 +11,7 @@
 #include "base/task/thread_pool.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/common/chrome_paths.h"
+#include "rumba/escudos/actualizar_listas.h"
 #include "components/subresource_filter/content/browser/ruleset_service.h"
 #include "components/subresource_filter/core/browser/ruleset_version.h"
 #include "components/subresource_filter/core/common/unindexed_ruleset.h"
@@ -108,9 +109,9 @@ struct Lista {
 // solo se vuelve a indexar cuando cambia. Sin ella (por ejemplo, en una
 // compilación a medias) se usa la lista corta.
 Lista BuscarLista() {
-  base::FilePath carpeta;
-  if (base::PathService::Get(base::DIR_MODULE, &carpeta)) {
-    const base::FilePath incluida = carpeta.AppendASCII("rumba_escudos.dat");
+  // La descargada (actualizar_listas.cc) o la que va junto al ejecutable.
+  const base::FilePath incluida = escudos::RutaLista("rumba_escudos.dat");
+  if (!incluida.empty()) {
     std::string datos;
     if (base::ReadFileToString(incluida, &datos) && !datos.empty()) {
       return {incluida,
@@ -141,6 +142,7 @@ void PublicarListaEscudos() {
   base::ThreadPool::PostTaskAndReplyWithResult(
       FROM_HERE, {base::MayBlock(), base::TaskPriority::BEST_EFFORT},
       base::BindOnce(&BuscarLista), base::BindOnce(&Publicar));
+  escudos::ProgramarActualizacionListas();
 }
 
 }  // namespace rumba

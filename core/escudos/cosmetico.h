@@ -20,6 +20,9 @@ namespace rumba::escudos {
 
 void AdjuntarCosmetico(content::WebContents* web_contents);
 
+// Vuelve a leer las reglas (tras descargar una lista nueva).
+void RecargarCosmetico();
+
 // Contador de los escudos: peticiones y marcos bloqueados en la página actual
 // de la pestaña (se pone a cero al cambiar de página).
 int BloqueadosEn(content::WebContents* web_contents);

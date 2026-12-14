@@ -2,6 +2,8 @@
 
 #include "rumba/escudos/peligrosas.h"
 
+#include "rumba/escudos/actualizar_listas.h"
+
 #include <algorithm>
 #include <memory>
 #include <set>
@@ -40,9 +42,6 @@ namespace rumba::escudos {
 
 namespace {
 
-constexpr base::FilePath::CharType kArchivo[] =
-    FILE_PATH_LITERAL("rumba_peligrosas.txt");
-
 // La lista: dominios ordenados, uno por línea, en una sola cadena (menos
 // memoria que un conjunto de cadenas: unos 50 000 dominios ocupan ~1 MB).
 struct Datos {
@@ -54,10 +53,9 @@ struct Datos {
 // También admite el formato hosts («0.0.0.0 dominio»).
 Datos Leer() {
   Datos datos;
-  base::FilePath dir;
+  const base::FilePath ruta = RutaLista("rumba_peligrosas.txt");
   std::string contenido;
-  if (!base::PathService::Get(base::DIR_MODULE, &dir) ||
-      !base::ReadFileToString(dir.Append(kArchivo), &contenido)) {
+  if (ruta.empty() || !base::ReadFileToString(ruta, &contenido)) {
     LOG(WARNING) << "Escudos: no se ha podido leer rumba_peligrosas.txt";
     return datos;
   }
@@ -99,7 +97,14 @@ class Lista {
   bool cargada() const { return cargada_; }
 
   void CargarSiHaceFalta() {
-    if (cargando_ || cargada_) {
+    if (!cargada_) {
+      Recargar();
+    }
+  }
+
+  // También tras descargar una lista nueva: la anterior vale mientras tanto.
+  void Recargar() {
+    if (cargando_) {
       return;
     }
     cargando_ = true;
@@ -163,7 +168,10 @@ class Lista {
   }
 
   void AlLeer(Datos datos) {
-    datos_ = std::move(datos);
+    // Si una lista nueva no se puede leer, sigue la anterior.
+    if (!datos.inicios.empty() || !cargada_) {
+      datos_ = std::move(datos);
+    }
     cargada_ = true;
     cargando_ = false;
     std::vector<base::OnceClosure> esperando;
@@ -313,6 +321,10 @@ class Aviso : public content::NavigationThrottle {
 };
 
 }  // namespace
+
+void RecargarPeligrosas() {
+  Lista::Get().Recargar();
+}
 
 void AvisarDeWebsPeligrosas(content::NavigationThrottleRegistry& registro) {
   Lista::Get().CargarSiHaceFalta();

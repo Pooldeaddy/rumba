@@ -1,5 +1,7 @@
 #include "rumba/escudos/cosmetico.h"
 
+#include "rumba/escudos/actualizar_listas.h"
+
 #include <map>
 #include <memory>
 #include <optional>
@@ -69,13 +71,9 @@ std::set<std::string> Conjunto(const base::ListValue* lista) {
 
 // En segundo plano: lee y prepara rumba_cosmetico.json.
 std::unique_ptr<Reglas> Cargar() {
-  base::FilePath carpeta;
-  if (!base::PathService::Get(base::DIR_MODULE, &carpeta)) {
-    return nullptr;
-  }
+  const base::FilePath ruta = RutaLista("rumba_cosmetico.json");
   std::string texto;
-  if (!base::ReadFileToString(carpeta.AppendASCII("rumba_cosmetico.json"),
-                              &texto)) {
+  if (ruta.empty() || !base::ReadFileToString(ruta, &texto)) {
     return nullptr;
   }
   std::optional<base::DictValue> datos = base::JSONReader::ReadDict(
@@ -147,11 +145,20 @@ class Almacen {
         base::BindOnce(&Cargar),
         base::BindOnce(
             [](std::unique_ptr<Reglas> reglas) {
-              Almacen::Get().reglas_ = std::move(reglas);
+              // Si una lista nueva no se puede leer, sigue la anterior.
+              if (reglas || !Almacen::Get().reglas_) {
+                Almacen::Get().reglas_ = std::move(reglas);
+              }
             }));
   }
 
   const Reglas* reglas() const { return reglas_.get(); }
+
+  // Lista nueva: se cambia al terminar de leerla.
+  void Recargar() {
+    pedidas_ = false;
+    CargarSiHaceFalta();
+  }
 
  private:
   bool pedidas_ = false;
@@ -360,6 +367,10 @@ void AdjuntarCosmetico(content::WebContents* web_contents) {
   }
   Almacen::Get().CargarSiHaceFalta();
   Cosmetico::CreateForWebContents(web_contents);
+}
+
+void RecargarCosmetico() {
+  Almacen::Get().Recargar();
 }
 
 int BloqueadosEn(content::WebContents* web_contents) {

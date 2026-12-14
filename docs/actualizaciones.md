@@ -99,6 +99,8 @@ Hace falta un VPS pequeño en Europa con Ubuntu 26.04 o Debian 13, que traen Pyt
 6. Comprueba que responde: `https://DOMINIO/salud` tiene que devolver `{"ok":true}`.
 7. En `chromium\src\out\Release\args.gn`, pon `rumba_servidor_actualizaciones = "https://DOMINIO"` y vuelve a compilar. Esa dirección va dentro de Rumba y del actualizador.
 
+El mismo servidor sirve las listas de los escudos en `/listas/` (las sube `scripts/windows/publicar-listas.ps1`; ver docs/escudos.md, «Listas al día»).
+
 El servidor no guarda nada de las peticiones: no tiene registros, y Caddy tampoco (`log { output discard }`). Solo lee `publicaciones.json` y responde.
 
 ### Probar el servidor en local

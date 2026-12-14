@@ -1,2 +1,4 @@
 # Paquetes e instaladores: se suben al servidor, no se versionan.
 /descargas/
+# Listas de los escudos: se rehacen y se suben con publicar-listas.ps1.
+/listas/
