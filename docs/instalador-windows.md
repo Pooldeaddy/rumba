@@ -57,6 +57,5 @@ Ojo con las terminales aisladas: algunas herramientas (como la app de escritorio
 
 - **Firma de código.** Sin un certificado de Codingvibe, Windows SmartScreen avisa de que el programa es de un editor desconocido. Para quitar ese aviso hace falta firmar `rumba.exe`, `setup.exe`, las DLL y `mini_installer.exe`.
 - **Actualizaciones.** Una versión instalada no se actualiza sola. El plan está en [actualizaciones.md](actualizaciones.md).
-- **Códecs H.264 y AAC.** La compilación usa los códecs libres de Chromium. Muchos vídeos (incluidos algunos de redes sociales) necesitan H.264 y AAC (`proprietary_codecs = true`, `ffmpeg_branding = "Chrome"`), que tienen patentes y licencia propia.
-- **Widevine** (vídeo protegido: Netflix, Disney+, Spotify web). Requiere un acuerdo con Google para distribuirlo.
+- **Vídeo.** Las versiones de distribución llevan H.264, AAC y Widevine. Ver [codecs.md](codecs.md). Falta la firma VMP de Widevine (castLabs), que va con la firma de código.
 - **Instalación para todos los usuarios** (en `Program Files`, con permisos de administrador): `mini_installer.exe --system-level`. Funciona pero todavía no la hemos probado.

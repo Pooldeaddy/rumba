@@ -76,6 +76,25 @@ try {
         'disable_fieldtrial_testing_config' = 'disable_fieldtrial_testing_config = true   # sin experimentos de prueba de Google'
     }
 
+    # Ajustes de las versiones de distribución: vídeo con H.264 y AAC y vídeo
+    # protegido (Widevine). Cambian mucho código, así que solo se ponen al
+    # compilar con -Distribucion (docs/codecs.md).
+    $distribucion = [ordered]@{
+        'proprietary_codecs' = 'proprietary_codecs = true   # H.264, AAC y MP4 (docs/codecs.md)'
+        'ffmpeg_branding'    = 'ffmpeg_branding = "Chrome"  # incluye los decodificadores de H.264 y AAC en ffmpeg'
+        'enable_widevine'    = 'enable_widevine = true      # vídeo protegido (Netflix, Disney+…); el módulo llega por el actualizador de componentes'
+    }
+
+    if ($Distribucion -and (Test-Path $argsGn)) {
+        $actual = Get-Content $argsGn
+        $faltan = @($distribucion.Keys | Where-Object { $n = $_; -not ($actual -match "^\s*$n\s*=") })
+        if ($faltan.Count -gt 0) {
+            $nuevas = @($actual) + @('', '# Vídeo') + @($faltan | ForEach-Object { $distribucion[$_] })
+            [IO.File]::WriteAllLines($argsGn, [string[]]$nuevas, $sinBom)
+            Write-Host "Añadidos $($faltan.Count) ajustes de vídeo a args.gn (recompila buena parte de Chromium)." -ForegroundColor Green
+        }
+    }
+
     if ($Distribucion -and -not (Test-Path $argsGn)) {
         New-Item -ItemType Directory -Force -Path $out | Out-Null
         $lineas = @(
@@ -87,7 +106,7 @@ try {
             'v8_symbol_level = 0'
             ''
             '# Comportamiento de Rumba'
-        ) + @($obligatorios.Values)
+        ) + @($obligatorios.Values) + @('', '# Vídeo') + @($distribucion.Values)
         [IO.File]::WriteAllLines($argsGn, [string[]]$lineas, $sinBom)
         Write-Host "Configuración de distribución creada: $argsGn" -ForegroundColor Green
     } elseif (-not (Test-Path $argsGn)) {
