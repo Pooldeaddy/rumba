@@ -9,6 +9,7 @@
 
 #include "base/memory/raw_ptr.h"
 #include "components/tabs/public/tab_interface.h"
+#include "rumba/carpetas/carpetas.h"
 #include "ui/menus/simple_menu_model.h"
 
 class TabStripModel;
@@ -38,7 +39,7 @@ class MenuCarpetas : public ui::SimpleMenuModel,
  private:
   const raw_ptr<TabStripModel> modelo_;
   const std::vector<tabs::TabHandle> pestanas_;
-  std::vector<std::string> carpetas_;
+  std::vector<carpetas::EnLista> carpetas_;
   // La carpeta en la que ya están todas, si es la misma.
   std::string comun_;
 };

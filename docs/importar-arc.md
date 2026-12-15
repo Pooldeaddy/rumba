@@ -47,12 +47,12 @@ Lo escribe Swift, así que los diccionarios son **listas que alternan clave y va
 
 | Arc | Rumba |
 | --- | --- |
-| Favoritos (arriba, en cuadrícula) | Pestañas fijadas de Rumba, en el mismo orden. Ya se ven en cuadrícula. |
+| Favoritos (arriba, en cuadrícula) | Favoritos de Rumba, en el mismo orden. También se ven en cuadrícula. |
 | Espacio | Espacio de Rumba (grupo de pestañas), con su nombre y su emoji delante («😁 Espacio 3»). Al color de Arc (`midTone`) se le asigna el más parecido de los 9 colores de grupo de Chromium; sin tema propio, el siguiente libre. |
-| Pestañas fijadas del espacio | Pestañas del espacio, al principio y en orden. |
-| Carpetas | Se crean en el lateral con su nombre, cerradas (ver [carpetas.md](carpetas.md)). Rumba no anida carpetas: lo que haya en una de dentro pasa a la de fuera, y en ese caso la estructura completa se guarda además en Marcadores → «Otros marcadores» → «Arc» → espacio → carpeta. Las carpetas vacías se descartan. Si se importa otra vez, las carpetas que ya están con el mismo nombre se completan. |
+| Pestañas fijadas del espacio | Webs fijadas del espacio, en el mismo orden (ver [carpetas.md](carpetas.md)). |
+| Carpetas | Iguales, con su nombre, cerradas, unas dentro de otras y también las vacías. Si se importa otra vez, las que ya están con el mismo nombre en el mismo sitio se completan. |
 | Vista dividida | Vista dividida de Rumba con sus dos primeras pestañas. Chromium solo junta dos; si Arc tenía tres o cuatro, las demás quedan detrás, sueltas. |
-| Pestañas de «hoy» | Pestañas del espacio, después de las fijadas. |
+| Pestañas de «hoy» | Pestañas del día, debajo de la línea. |
 | Espacio activo (`StorableWindows.json`) | Espacio activo al terminar. |
 | Historial (`User Data/<perfil>/History`, SQLite de Chromium) | Historial de Rumba, hasta 50 000 páginas http y https entre todos los perfiles, las más recientes, con `HistoryService::AddPagesWithDetails`. Chromium no tiene un origen «importado» genérico; se usa el de Safari. |
 | Contraseñas | No se leen. La bienvenida explica cómo exportarlas desde Arc a CSV e importarlas en Configuración → Contraseñas. Así Rumba nunca toca el cifrado de otro programa. |

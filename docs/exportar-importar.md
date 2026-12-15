@@ -31,11 +31,15 @@ Es el mismo código que importa desde Arc: el archivo usa las mismas estructuras
       "titulo": "😁 Trabajo",
       "color": "#CC5C33",
       "activo": true,
-      "fijadas": [],
+      "fijadas": [
+        {"titulo": "Lecturas", "plegada": true, "carpeta": [
+          {"url": "https://c.example/"},
+          {"titulo": "Para luego", "carpeta": []}
+        ]}
+      ],
       "abiertas": [
         {"titulo": "Agenda", "url": "https://agenda.example/"},
-        {"dividida": [{"url": "https://a.example/"}, {"url": "https://b.example/"}]},
-        {"titulo": "Lecturas", "carpeta": [{"url": "https://c.example/"}], "plegada": true}
+        {"dividida": [{"url": "https://a.example/"}, {"url": "https://b.example/"}]}
       ]
     }
   ]
@@ -43,6 +47,8 @@ Es el mismo código que importa desde Arc: el archivo usa las mismas estructuras
 ```
 
 - Solo se importan direcciones http, https y file.
+- De una web fijada se guarda la página con la que se fijó, no la que se esté viendo.
+- Los archivos de las primeras versiones traen las carpetas en «abiertas»: se importan como fijadas.
 - Un archivo con una `version` mayor que la que entiende este Rumba se rechaza.
 
 ## Dónde está

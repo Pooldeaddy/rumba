@@ -62,7 +62,7 @@ void Revisar(TabStripModel* modelo, const Ultimas& ultimas) {
     tabs::TabInterface* const pestana = modelo->GetTabAtIndex(i);
     const std::optional<tab_groups::TabGroupId> espacio = pestana->GetGroup();
     if (!espacio || pestana->IsPinned() || pestana->IsSplit() ||
-        i == modelo->active_index() || !carpetas::IdEn(modelo, i).empty()) {
+        i == modelo->active_index() || carpetas::FijadaEn(modelo, i)) {
       continue;
     }
     // Un espacio sin pestañas desaparece: siempre se queda una.

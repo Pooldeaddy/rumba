@@ -114,50 +114,6 @@ void Aplanar(const std::vector<Elemento>& elementos,
   }
 }
 
-// Una pestaña de un espacio y, si estaba en una vista dividida, su número.
-struct EnEspacio {
-  raw_ptr<const Elemento> pestana;
-  int vista = -1;
-  // Su carpeta. Rumba no anida carpetas: lo que haya en una de dentro va a la
-  // de fuera.
-  raw_ptr<const Elemento> carpeta = nullptr;
-};
-
-// Como Aplanar, pero recordando qué pestañas iban juntas en una vista
-// dividida y en qué carpeta.
-void AplanarConVistas(const std::vector<Elemento>& elementos,
-                      std::vector<EnEspacio>& destino,
-                      int& siguiente_vista,
-                      int vista = -1,
-                      const Elemento* carpeta = nullptr) {
-  for (const Elemento& e : elementos) {
-    if (e.tipo == Elemento::Tipo::kPestana) {
-      destino.push_back({&e, vista, carpeta});
-    } else if (e.tipo == Elemento::Tipo::kDividida && vista < 0) {
-      const int nueva = siguiente_vista++;
-      AplanarConVistas(e.hijos, destino, siguiente_vista, nueva, carpeta);
-    } else {
-      const bool de_fuera =
-          e.tipo == Elemento::Tipo::kCarpeta && carpeta == nullptr;
-      AplanarConVistas(e.hijos, destino, siguiente_vista, vista,
-                       de_fuera ? &e : carpeta);
-    }
-  }
-}
-
-// ¿Hay carpetas dentro de otras? Es lo que Rumba no puede repetir en el
-// lateral.
-bool TieneAnidadas(const std::vector<Elemento>& elementos,
-                   bool dentro = false) {
-  for (const Elemento& e : elementos) {
-    const bool carpeta = e.tipo == Elemento::Tipo::kCarpeta;
-    if ((carpeta && dentro) || TieneAnidadas(e.hijos, dentro || carpeta)) {
-      return true;
-    }
-  }
-  return false;
-}
-
 // De los 9 colores de grupo de Chromium, el más parecido por tono.
 TabGroupColorId ColorParecido(SkColor color) {
   color_utils::HSL hsl;
@@ -299,19 +255,16 @@ class GuardaAspecto : public TabStripModelObserver {
   base::WeakPtrFactory<GuardaAspecto> weak_factory_{this};
 };
 
-// Copia las carpetas de Arc en Marcadores → «Arc» → espacio → carpeta cuando
-// había unas dentro de otras, para no perder su estructura. Espera a que los
-// marcadores estén cargados.
+// Deja en Marcadores → «Arc» → «Extensiones» un enlace a cada extensión que
+// había en Arc. Espera a que los marcadores estén cargados.
 class Marcadores : public bookmarks::BookmarkModelObserver {
  public:
   static void Guardar(bookmarks::BookmarkModel* modelo,
-                      arc::Datos datos,
                       std::vector<arc::Extension> extensiones) {
-    if (!modelo) {
+    if (!modelo || extensiones.empty()) {
       return;
     }
-    auto* m =
-        new Marcadores(modelo, std::move(datos), std::move(extensiones));
+    auto* m = new Marcadores(modelo, std::move(extensiones));
     if (modelo->loaded()) {
       m->Escribir();
     }
@@ -350,11 +303,8 @@ class Marcadores : public bookmarks::BookmarkModelObserver {
 
  private:
   Marcadores(bookmarks::BookmarkModel* modelo,
-             arc::Datos datos,
              std::vector<arc::Extension> extensiones)
-      : modelo_(modelo),
-        datos_(std::move(datos)),
-        extensiones_(std::move(extensiones)) {
+      : modelo_(modelo), extensiones_(std::move(extensiones)) {
     modelo_->AddObserver(this);
   }
   void Escribir() {
@@ -362,31 +312,16 @@ class Marcadores : public bookmarks::BookmarkModelObserver {
       return;
     }
     escrito_ = true;
-    const bookmarks::BookmarkNode* raiz = nullptr;
-    for (const arc::Espacio& espacio : datos_.espacios) {
-      if (!TieneAnidadas(espacio.fijadas)) {
-        continue;
-      }
-      if (!raiz) {
-        raiz = Carpeta(modelo_->other_node(), "Arc");
-      }
-      const bookmarks::BookmarkNode* carpeta = Carpeta(raiz, espacio.titulo);
-      Copiar(espacio.fijadas, carpeta);
-    }
-    // Extensiones de Arc: enlaces a su página de la Chrome Web Store, para
-    // volver a instalarlas con un clic.
-    if (!extensiones_.empty()) {
-      if (!raiz) {
-        raiz = Carpeta(modelo_->other_node(), "Arc");
-      }
-      const bookmarks::BookmarkNode* carpeta = Carpeta(raiz, "Extensiones");
-      for (const arc::Extension& extension : extensiones_) {
-        const GURL url("https://chromewebstore.google.com/detail/" +
-                       extension.id);
-        if (!Contiene(carpeta, url)) {
-          modelo_->AddURL(carpeta, carpeta->children().size(),
-                          base::UTF8ToUTF16(extension.nombre), url);
-        }
+    // Enlaces a su página de la Chrome Web Store, para volver a instalarlas
+    // con un clic.
+    const bookmarks::BookmarkNode* carpeta =
+        Carpeta(Carpeta(modelo_->other_node(), "Arc"), "Extensiones");
+    for (const arc::Extension& extension : extensiones_) {
+      const GURL url("https://chromewebstore.google.com/detail/" +
+                     extension.id);
+      if (!Contiene(carpeta, url)) {
+        modelo_->AddURL(carpeta, carpeta->children().size(),
+                        base::UTF8ToUTF16(extension.nombre), url);
       }
     }
     // Se borra fuera del aviso del modelo.
@@ -416,28 +351,7 @@ class Marcadores : public bookmarks::BookmarkModelObserver {
     return false;
   }
 
-  void Copiar(const std::vector<Elemento>& elementos,
-              const bookmarks::BookmarkNode* destino) {
-    for (const Elemento& e : elementos) {
-      if (e.tipo == Elemento::Tipo::kPestana) {
-        if (Contiene(destino, e.url)) {
-          continue;
-        }
-        modelo_->AddURL(destino, destino->children().size(),
-                        base::UTF8ToUTF16(e.titulo.empty() ? e.url.spec()
-                                                           : e.titulo),
-                        e.url);
-      } else if (e.tipo == Elemento::Tipo::kCarpeta) {
-        Copiar(e.hijos, Carpeta(destino, e.titulo.empty() ? "Carpeta"
-                                                           : e.titulo));
-      } else {
-        Copiar(e.hijos, destino);
-      }
-    }
-  }
-
   raw_ptr<bookmarks::BookmarkModel> modelo_;
-  arc::Datos datos_;
   std::vector<arc::Extension> extensiones_;
   bool escrito_ = false;
 };
@@ -472,6 +386,130 @@ bool EsNuevaPestana(content::WebContents* contenido) {
          url == GURL(chrome::kChromeUINewTabPageURL) ||
          url.spec() == "about:blank";
 }
+
+// Pone en un espacio lo que tenía en Arc.
+class RellenarEspacio {
+ public:
+  RellenarEspacio(BrowserWindowInterface* ventana,
+                  const tab_groups::TabGroupId& grupo)
+      : ventana_(ventana),
+        modelo_(ventana->GetTabStripModel()),
+        grupo_(grupo) {
+    // Si el espacio ya existe (se importa otra vez), no se repiten las
+    // pestañas que ya tiene.
+    if (modelo_->group_model()->ContainsTabGroup(grupo_)) {
+      const gfx::Range rango =
+          modelo_->group_model()->GetTabGroup(grupo_)->ListTabs();
+      for (size_t i = rango.start(); i < rango.end(); ++i) {
+        const int indice = static_cast<int>(i);
+        const tabs::TabHandle pestana =
+            modelo_->GetTabAtIndex(indice)->GetHandle();
+        content::WebContents* const contenido =
+            modelo_->GetWebContentsAt(indice);
+        ya_.emplace(carpetas::PaginaFijada(contenido).url, pestana);
+        ya_.emplace(contenido->GetVisibleURL(), pestana);
+      }
+    }
+  }
+
+  // Las webs fijadas, con sus carpetas.
+  std::vector<carpetas::Rama> Fijadas(const std::vector<Elemento>& elementos) {
+    std::vector<carpetas::Rama> ramas;
+    for (const Elemento& e : elementos) {
+      if (e.tipo == Elemento::Tipo::kCarpeta) {
+        carpetas::Rama carpeta;
+        carpeta.nombre =
+            base::UTF8ToUTF16(e.titulo.empty() ? "Carpeta" : e.titulo);
+        carpeta.plegada = e.plegada;
+        carpeta.hijos = Fijadas(e.hijos);
+        ramas.push_back(std::move(carpeta));
+        continue;
+      }
+      for (const tabs::TabHandle& pestana : Pestanas(e)) {
+        carpetas::Rama rama;
+        rama.pestana = pestana;
+        ramas.push_back(std::move(rama));
+      }
+    }
+    return ramas;
+  }
+
+  // Las de «hoy», sin fijar. Los archivos de las primeras versiones de Rumba
+  // traen aquí también las carpetas: esas sí quedan fijadas, en `fijadas`.
+  void Abiertas(const std::vector<Elemento>& elementos,
+                std::vector<carpetas::Rama>& fijadas) {
+    for (const Elemento& e : elementos) {
+      if (e.tipo == Elemento::Tipo::kCarpeta) {
+        for (carpetas::Rama& rama : Fijadas({e})) {
+          fijadas.push_back(std::move(rama));
+        }
+      } else {
+        Pestanas(e);
+      }
+    }
+  }
+
+ private:
+  // Una pestaña, o las de una vista dividida.
+  std::vector<tabs::TabHandle> Pestanas(const Elemento& elemento) {
+    if (elemento.tipo == Elemento::Tipo::kPestana) {
+      const std::optional<tabs::TabHandle> pestana = Poner(elemento);
+      return pestana ? std::vector<tabs::TabHandle>{*pestana}
+                     : std::vector<tabs::TabHandle>();
+    }
+    std::vector<const Elemento*> dentro;
+    Aplanar(elemento.hijos, dentro);
+    std::vector<tabs::TabHandle> pestanas;
+    for (const Elemento* e : dentro) {
+      if (const std::optional<tabs::TabHandle> pestana = Poner(*e)) {
+        pestanas.push_back(*pestana);
+      }
+    }
+    // Las vistas divididas de Arc pasan a ser vistas divididas de Rumba.
+    // Chromium junta dos pestañas en cada una; si Arc tenía más, las demás
+    // quedan detrás, sueltas.
+    if (pestanas.size() >= 2 && !EnVista(pestanas[0]) &&
+        !EnVista(pestanas[1])) {
+      modelo_->AddToNewSplit({pestanas[0], pestanas[1]},
+                             split_tabs::SplitTabVisualData(
+                                 split_tabs::SplitTabLayout::kSideBySide),
+                             split_tabs::SplitTabCreatedSource::kTabContextMenu);
+    }
+    return pestanas;
+  }
+
+  bool EnVista(const tabs::TabHandle& pestana) const {
+    return modelo_->GetSplitForTab(modelo_->GetIndexOfTab(pestana)).has_value();
+  }
+
+  // Nada si esa página ya ha salido en el espacio.
+  std::optional<tabs::TabHandle> Poner(const Elemento& e) {
+    if (!puestas_.insert(e.url).second) {
+      return std::nullopt;
+    }
+    if (const auto it = ya_.find(e.url); it != ya_.end()) {
+      return it->second;
+    }
+    TabGroupModel* const grupos = modelo_->group_model();
+    const int indice =
+        grupos->ContainsTabGroup(grupo_)
+            ? static_cast<int>(grupos->GetTabGroup(grupo_)->ListTabs().end())
+            : modelo_->count();
+    content::WebContents* const contenido = AnadirPestana(
+        ventana_, e.url, e.titulo, indice, grupo_, /*fijar=*/false);
+    const int en = contenido ? modelo_->GetIndexOfWebContents(contenido)
+                             : TabStripModel::kNoTab;
+    return en == TabStripModel::kNoTab
+               ? std::nullopt
+               : std::make_optional(modelo_->GetTabAtIndex(en)->GetHandle());
+  }
+
+  const raw_ptr<BrowserWindowInterface> ventana_;
+  const raw_ptr<TabStripModel> modelo_;
+  const tab_groups::TabGroupId grupo_;
+  std::map<GURL, tabs::TabHandle> ya_;
+  std::set<GURL> puestas_;
+};
 
 void Aplicar(base::WeakPtr<BrowserWindowInterface> ventana, Lectura lectura) {
   if (!ventana || !lectura.datos) {
@@ -527,109 +565,38 @@ void Aplicar(base::WeakPtr<BrowserWindowInterface> ventana, Lectura lectura) {
         espacio.emoji.empty() ? espacio.titulo
                               : espacio.emoji + " " + espacio.titulo);
 
-    std::vector<EnEspacio> pestanas;
-    int vistas_leidas = 0;
+    // Un espacio con el mismo nombre (el «Personal» del primer arranque) se
+    // completa en vez de repetirse.
+    auto existente = existentes.find(titulo);
+    const bool nuevo = existente == existentes.end();
+    const tab_groups::TabGroupId grupo =
+        nuevo ? tab_groups::TabGroupId::GenerateNew() : existente->second;
+
+    RellenarEspacio rellenar(ventana.get(), grupo);
+    std::vector<carpetas::Rama> webs_fijadas;
     // Los favoritos de otro perfil de Arc van al principio de su primer
     // espacio: los favoritos de Rumba son los del perfil por defecto.
     if (!espacio.perfil.empty() &&
         perfiles_con_favoritos.insert(espacio.perfil).second) {
       auto favoritos_perfil = datos.favoritos_otros.find(espacio.perfil);
       if (favoritos_perfil != datos.favoritos_otros.end()) {
-        AplanarConVistas(favoritos_perfil->second, pestanas, vistas_leidas);
+        webs_fijadas = rellenar.Fijadas(favoritos_perfil->second);
       }
     }
-    AplanarConVistas(espacio.fijadas, pestanas, vistas_leidas);
-    AplanarConVistas(espacio.abiertas, pestanas, vistas_leidas);
-    // Pestañas de cada vista dividida, para unirlas al final.
-    std::map<int, std::vector<tabs::TabHandle>> vistas;
-    // Y las de cada carpeta, en orden.
-    std::vector<std::pair<const Elemento*, std::vector<tabs::TabHandle>>>
-        carpetas_nuevas;
-
-    // Un espacio con el mismo nombre (el «Personal» del primer arranque) se
-    // completa en vez de repetirse.
-    auto existente = existentes.find(titulo);
-    tab_groups::TabGroupId grupo = existente != existentes.end()
-                                       ? existente->second
-                                       : tab_groups::TabGroupId::GenerateNew();
-    const bool nuevo = existente == existentes.end();
-    if (pestanas.empty() && nuevo) {
+    std::vector<carpetas::Rama> suyas = rellenar.Fijadas(espacio.fijadas);
+    std::move(suyas.begin(), suyas.end(), std::back_inserter(webs_fijadas));
+    rellenar.Abiertas(espacio.abiertas, webs_fijadas);
+    if (!grupos->ContainsTabGroup(grupo)) {
       // Los grupos de Chromium no pueden estar vacíos.
       AnadirPestana(ventana.get(), GURL(chrome::kChromeUINewTabURL),
                     std::string(), modelo->count(), grupo, /*fijar=*/false);
     }
-    // Si el espacio ya existe (se importa otra vez), no se repiten las
-    // pestañas que ya tiene.
-    std::set<GURL> ya;
-    if (!nuevo) {
-      const gfx::Range rango = grupos->GetTabGroup(grupo)->ListTabs();
-      for (size_t i = rango.start(); i < rango.end(); ++i) {
-        ya.insert(modelo->GetWebContentsAt(static_cast<int>(i))->GetVisibleURL());
-      }
-    }
-    for (const EnEspacio& p : pestanas) {
-      if (!ya.insert(p.pestana->url).second) {
-        continue;
-      }
-      int indice = modelo->count();
-      if (!nuevo) {
-        indice = static_cast<int>(
-            grupos->GetTabGroup(grupo)->ListTabs().end());
-      }
-      content::WebContents* contenido =
-          AnadirPestana(ventana.get(), p.pestana->url, p.pestana->titulo,
-                        indice, grupo, /*fijar=*/false);
-      const int en = contenido ? modelo->GetIndexOfWebContents(contenido)
-                               : TabStripModel::kNoTab;
-      if (p.vista >= 0 && en != TabStripModel::kNoTab) {
-        vistas[p.vista].push_back(modelo->GetTabAtIndex(en)->GetHandle());
-      }
-      if (p.carpeta && en != TabStripModel::kNoTab) {
-        if (carpetas_nuevas.empty() ||
-            carpetas_nuevas.back().first != p.carpeta) {
-          carpetas_nuevas.emplace_back(p.carpeta.get(),
-                                       std::vector<tabs::TabHandle>());
-        }
-        carpetas_nuevas.back().second.push_back(
-            modelo->GetTabAtIndex(en)->GetHandle());
-      }
-    }
-    // Las vistas divididas de Arc pasan a ser vistas divididas de Rumba.
-    // Chromium junta dos pestañas en cada una; si Arc tenía más, las demás
-    // quedan detrás, sueltas.
-    for (auto& [numero, juntas] : vistas) {
-      if (juntas.size() < 2) {
-        continue;
-      }
-      juntas.resize(2);
-      modelo->AddToNewSplit(
-          juntas,
-          split_tabs::SplitTabVisualData(split_tabs::SplitTabLayout::kSideBySide),
-          split_tabs::SplitTabCreatedSource::kTabContextMenu);
-    }
     if (!grupos->ContainsTabGroup(grupo)) {
       continue;
     }
-    // Las carpetas. Si el espacio ya tenía una con el mismo nombre, se
-    // completa.
-    for (const auto& [carpeta, pestanas_carpeta] : carpetas_nuevas) {
-      const std::u16string nombre = base::UTF8ToUTF16(
-          carpeta->titulo.empty() ? std::string("Carpeta") : carpeta->titulo);
-      std::string id;
-      for (const std::string& otra : carpetas::Lista(modelo, grupo)) {
-        if (carpetas::Buscar(otra).nombre == nombre) {
-          id = otra;
-          break;
-        }
-      }
-      if (!id.empty()) {
-        carpetas::Meter(modelo, pestanas_carpeta, id);
-      } else {
-        carpetas::AsignarSinMover(
-            pestanas_carpeta,
-            carpetas::Nueva({.nombre = nombre, .plegada = carpeta->plegada}));
-      }
-    }
+    // Si el espacio ya tenía una carpeta con el mismo nombre en el mismo
+    // sitio, se completa.
+    carpetas::Anadir(modelo, grupo, webs_fijadas);
 
     if (nuevo) {
       const TabGroupColorId color = espacio.color
@@ -664,7 +631,7 @@ void Aplicar(base::WeakPtr<BrowserWindowInterface> ventana, Lectura lectura) {
 
   Profile* perfil = ventana->GetProfile();
   Marcadores::Guardar(BookmarkModelFactory::GetForBrowserContext(perfil),
-                      datos, std::move(lectura.extensiones));
+                      std::move(lectura.extensiones));
   GuardarHistorial(perfil, lectura.historial);
 }
 
@@ -681,48 +648,72 @@ arc::Datos DatosDeVentana(BrowserWindowInterface* ventana) {
   TabStripModel* modelo = ventana->GetTabStripModel();
   TabGroupModel* grupos = modelo->group_model();
 
+  // De una web fijada, la página con la que se fijó.
   auto pestana = [&](int indice) {
     content::WebContents* contenido = modelo->GetWebContentsAt(indice);
+    const carpetas::Pagina pagina = carpetas::PaginaFijada(contenido);
+    const bool fijada =
+        carpetas::EsFijada(contenido) && pagina.url.is_valid();
     Elemento e;
     e.tipo = Elemento::Tipo::kPestana;
-    e.url = contenido->GetVisibleURL();
-    e.titulo = base::UTF16ToUTF8(contenido->GetTitle());
+    e.url = fijada ? pagina.url : contenido->GetVisibleURL();
+    e.titulo = base::UTF16ToUTF8(fijada && !pagina.titulo.empty()
+                                     ? pagina.titulo
+                                     : contenido->GetTitle());
     return e;
   };
-  // Las pestañas de [inicio, fin), con las vistas divididas juntas y dentro
-  // de sus carpetas.
+  // La de `indice` o, si está en una vista dividida, todas las de la vista.
+  auto pestana_o_vista = [&](int indice) {
+    const std::optional<split_tabs::SplitTabId> vista =
+        modelo->GetSplitForTab(indice);
+    if (!vista) {
+      return pestana(indice);
+    }
+    Elemento dividida;
+    dividida.tipo = Elemento::Tipo::kDividida;
+    for (int i = indice;
+         i < modelo->count() && modelo->GetSplitForTab(i) == vista; ++i) {
+      dividida.hijos.push_back(pestana(i));
+    }
+    return dividida;
+  };
+  // Las pestañas de [inicio, fin) que no están fijadas en su espacio.
   auto pestanas = [&](int inicio, int fin) {
     std::vector<Elemento> todas;
-    std::string id_carpeta;
     for (int i = inicio; i < fin; ++i) {
-      const std::string id = carpetas::IdEn(modelo, i);
-      if (!id.empty() && id != id_carpeta) {
-        const carpetas::Carpeta datos_carpeta = carpetas::Buscar(id);
-        Elemento carpeta;
-        carpeta.tipo = Elemento::Tipo::kCarpeta;
-        carpeta.titulo = base::UTF16ToUTF8(datos_carpeta.nombre);
-        carpeta.plegada = datos_carpeta.plegada;
-        todas.push_back(std::move(carpeta));
+      if (!carpetas::FijadaEn(modelo, i)) {
+        todas.push_back(pestana_o_vista(i));
+        if (todas.back().tipo == Elemento::Tipo::kDividida) {
+          i += static_cast<int>(todas.back().hijos.size()) - 1;
+        }
       }
-      id_carpeta = id;
-      std::vector<Elemento>& lista = id.empty() ? todas : todas.back().hijos;
-      const std::optional<split_tabs::SplitTabId> vista =
-          modelo->GetSplitForTab(i);
-      if (!vista) {
-        lista.push_back(pestana(i));
-        continue;
-      }
-      Elemento dividida;
-      dividida.tipo = Elemento::Tipo::kDividida;
-      while (i < fin && modelo->GetSplitForTab(i) == vista) {
-        dividida.hijos.push_back(pestana(i));
-        ++i;
-      }
-      --i;
-      lista.push_back(std::move(dividida));
     }
     return todas;
   };
+  // Las fijadas, con sus carpetas.
+  auto fijadas = [&](auto&& esta, const carpetas::Arbol& arbol)
+      -> std::vector<Elemento> {
+    std::vector<Elemento> elementos;
+    for (const carpetas::Nodo& nodo : arbol) {
+      if (!nodo.clave.es_carpeta()) {
+        const int indice =
+            modelo->GetIndexOfTab(tabs::TabHandle(nodo.clave.pestana));
+        if (indice != TabStripModel::kNoTab) {
+          elementos.push_back(pestana_o_vista(indice));
+        }
+        continue;
+      }
+      const carpetas::Carpeta suya = carpetas::Buscar(nodo.clave.carpeta);
+      Elemento carpeta;
+      carpeta.tipo = Elemento::Tipo::kCarpeta;
+      carpeta.titulo = base::UTF16ToUTF8(suya.nombre);
+      carpeta.plegada = suya.plegada;
+      carpeta.hijos = esta(esta, nodo.hijos);
+      elementos.push_back(std::move(carpeta));
+    }
+    return elementos;
+  };
+  carpetas::Normalizar(modelo);
 
   datos.favoritos = pestanas(0, modelo->IndexOfFirstNonPinnedTab());
 
@@ -746,6 +737,7 @@ arc::Datos DatosDeVentana(BrowserWindowInterface* ventana) {
     espacio.titulo = base::UTF16ToUTF8(grupo->visual_data()->title());
     espacio.color = ColorDe(grupo->visual_data()->color());
     const gfx::Range rango = grupo->ListTabs();
+    espacio.fijadas = fijadas(fijadas, carpetas::ArbolDe(g));
     espacio.abiertas = pestanas(static_cast<int>(rango.start()),
                                 static_cast<int>(rango.end()));
     if (activo == g) {

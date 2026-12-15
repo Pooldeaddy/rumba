@@ -1,12 +1,12 @@
 # Espacios
 
-Como en Arc, las pestañas se reparten en espacios: Personal, Trabajo, Estudio… Cada espacio tiene su color, y al cambiar de espacio el lateral solo enseña sus pestañas y el fondo toma su color. Las pestañas fijadas (favoritos) son comunes a todos.
+Como en Arc, las pestañas se reparten en espacios: Personal, Trabajo, Estudio… Cada espacio tiene su color, y al cambiar de espacio el lateral solo enseña sus pestañas y el fondo toma su color. Los favoritos (arriba, en cuadrícula) son comunes a todos; cada espacio tiene además sus [webs fijadas y carpetas](carpetas.md).
 
 ## Cómo se usa
 
 - **Puntos abajo del lateral.** Un punto por espacio, con su color; el del espacio actual es más grande y lleva un aro. Clic para cambiar de espacio. Al volver a un espacio se abre la última pestaña que usaste en él.
 - **«+» a la derecha** crea un espacio nuevo (Personal, Trabajo, Estudio y después «Espacio N»; toma el primer nombre y el primer color que no use ya otro) al final, con una pestaña nueva, y abre el editor junto a su punto para cambiarle el nombre o el color.
-- **Icono de archivar a la izquierda («Limpiar»)** cierra todas las pestañas del espacio menos la actual y las que están en [carpetas](carpetas.md), y las deja en la lista de [pestañas archivadas](archivo.md). También vuelven con Ctrl+Mayús+T.
+- **Icono de archivar a la izquierda («Limpiar»)** archiva las pestañas del espacio menos la actual y las [fijadas](carpetas.md), y las deja en la lista de [pestañas archivadas](archivo.md). También vuelven con Ctrl+Mayús+T.
 - **Cambiar el nombre o el color**: clic derecho en el punto del espacio, o clic en el punto del espacio en el que ya estás. Se abre un menú junto al punto, con el nombre, el color y: abrir una pestaña en el espacio, moverlo a una ventana nueva, ir a su [sesión propia](sesiones-por-espacio.md) y sus [enlaces](enlaces.md), y eliminarlo (pregunta antes). No hay cabecera encima de las pestañas: el punto marcado ya dice en qué espacio estás.
 
 Cerrar la última pestaña de un espacio no lo quita: se abre otra en su lugar. Para quitarlo, «Eliminar el espacio».
@@ -28,7 +28,7 @@ Cada espacio es un grupo de pestañas de Chromium, y el espacio actual es el gru
 
 Rumba añade el selector de abajo (`core/espacios/selector_espacios.cc`), que además:
 
-- mete en el espacio actual cualquier pestaña suelta que no esté fijada;
+- mete en el espacio actual cualquier pestaña suelta que no sea un favorito;
 - crea «Personal» si no hay ningún espacio;
 - vuelve a poner el nombre y el color de un espacio recién creado durante 5 s, porque el servicio de grupos guardados de Chromium los pisa justo después de crearlo;
 - oculta la cabecera del espacio actual encima de sus pestañas (alto 0 en `tab_group_view_vertical_layout.cc`, parche 0008), y con ella el botón «Quitar enfoque», porque en Rumba siempre hay un espacio activo.

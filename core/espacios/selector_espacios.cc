@@ -165,10 +165,9 @@ class BotonLimpiar : public views::Button {
     SetTriggerableEventFlags(ui::EF_LEFT_MOUSE_BUTTON |
                              ui::EF_RIGHT_MOUSE_BUTTON);
     const std::u16string texto =
-        EnEspanol() ? u"Limpiar: archivar las demás pestañas (menos las de "
-                      u"carpetas). Clic derecho: más"
-                    : u"Clean up: archive the other tabs (except those in "
-                      u"folders). Right-click: more";
+        EnEspanol() ? u"Limpiar: archivar las pestañas sin fijar. Clic "
+                      u"derecho: más"
+                    : u"Clean up: archive unpinned tabs. Right-click: more";
     SetTooltipText(texto);
     GetViewAccessibility().SetName(texto);
   }
@@ -236,12 +235,33 @@ SelectorEspacios::SelectorEspacios(BrowserWindowInterface* browser)
   modelo_->AddObserver(this);
   aviso_arc_ = importar_arc::AlPedir(base::BindRepeating(
       &SelectorEspacios::Programar, weak_factory_.GetWeakPtr()));
+  aviso_lateral_ = carpetas::AlPedir(base::BindRepeating(
+      &SelectorEspacios::Atender, base::Unretained(this)));
   reloj_archivo_.Start(FROM_HERE, base::Minutes(10), this,
                        &SelectorEspacios::RevisarArchivo);
   Programar();
 }
 
 SelectorEspacios::~SelectorEspacios() = default;
+
+void SelectorEspacios::Atender(const tab_groups::TabGroupId& grupo,
+                               carpetas::Peticion peticion) {
+  // Llega a todas las ventanas: solo responde la del espacio.
+  if (!modelo_ || !modelo_->group_model()->ContainsTabGroup(grupo)) {
+    return;
+  }
+  switch (peticion) {
+    case carpetas::Peticion::kEditarEspacio:
+      Editar(grupo);
+      break;
+    case carpetas::Peticion::kLimpiar:
+      Limpiar();
+      break;
+    case carpetas::Peticion::kNuevoEspacio:
+      NuevoEspacio();
+      break;
+  }
+}
 
 // static
 bool SelectorEspacios::Disponibles() {
@@ -540,11 +560,13 @@ bool SelectorEspacios::Limpiar() {
   }
   const int antes = modelo_->count();
   // De atrás adelante, para que no cambien los índices que faltan. Quedan en
-  // el archivo y se pueden recuperar también con Ctrl+Mayús+T. Lo guardado en
-  // carpetas no se toca.
+  // el archivo y se pueden recuperar también con Ctrl+Mayús+T. Las webs
+  // fijadas no se tocan.
   for (int i = modelo_->count() - 1; i >= 0; --i) {
     if (i != activa && modelo_->GetTabGroupForTab(i) == foco &&
-        carpetas::IdEn(modelo_, i).empty()) {
+        !carpetas::FijadaEn(modelo_, i) &&
+        // Un espacio sin pestañas desaparece: siempre se queda una.
+        modelo_->group_model()->GetTabGroup(*foco)->tab_count() > 1) {
       archivo::Archivar(modelo_, i, /*recuperable=*/true);
     }
   }

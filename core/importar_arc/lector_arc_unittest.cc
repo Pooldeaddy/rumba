@@ -151,8 +151,10 @@ TEST(LectorArcTest, LeeEspaciosFavoritosYCarpetas) {
   EXPECT_EQ(trabajo.emoji, "😁");
   ASSERT_TRUE(trabajo.color);
   EXPECT_EQ(*trabajo.color, SkColorSetRGB(217, 124, 125));
-  // Una carpeta que se queda vacía no se importa.
-  EXPECT_TRUE(trabajo.fijadas.empty());
+  // Las carpetas vacías también se traen.
+  ASSERT_EQ(trabajo.fijadas.size(), 1u);
+  EXPECT_EQ(trabajo.fijadas[0].titulo, "Vacía");
+  EXPECT_TRUE(trabajo.fijadas[0].hijos.empty());
 
   // Sin nombre: «Espacio N». Emoji solo con el número de Unicode.
   const Espacio& tercero = datos->espacios[2];
@@ -197,6 +199,11 @@ TEST(LectorArcTest, ArchivoDeRumbaIdaYVuelta) {
   EXPECT_EQ(carpeta.hijos[2].tipo, Tipo::kDividida);
   EXPECT_EQ(carpeta.hijos[2].hijos[1].url, GURL("https://d.example/"));
   EXPECT_TRUE(carpeta.plegada);
+  // Las de dentro y las vacías, también.
+  EXPECT_EQ(carpeta.hijos[1].tipo, Tipo::kCarpeta);
+  ASSERT_EQ(leido->espacios[1].fijadas.size(), 1u);
+  EXPECT_EQ(leido->espacios[1].fijadas[0].tipo, Tipo::kCarpeta);
+  EXPECT_TRUE(leido->espacios[1].fijadas[0].hijos.empty());
 }
 
 TEST(LectorArcTest, ArchivoDeRumbaRechazaOtrosFormatos) {

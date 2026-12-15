@@ -1,6 +1,7 @@
-// Las carpetas de un espacio dentro de su vista en el lateral (TabGroupView):
-// crea sus cabeceras, dice al reparto dónde van y decide qué pasa al
-// arrastrar pestañas sobre ellas.
+// La zona fijada de un espacio dentro de su vista en el lateral
+// (TabGroupView): su nombre, las cabeceras de sus carpetas y la línea que la
+// separa de las pestañas del día. Dice al reparto dónde va cada cosa y decide
+// dónde cae lo que se arrastra.
 
 #ifndef RUMBA_CARPETAS_CARPETAS_EN_GRUPO_H_
 #define RUMBA_CARPETAS_CARPETAS_EN_GRUPO_H_
@@ -17,8 +18,11 @@
 #include "base/memory/weak_ptr.h"
 #include "base/timer/timer.h"
 #include "chrome/browser/ui/tabs/tab_strip_model_observer.h"
+#include "components/tab_groups/tab_group_id.h"
 #include "components/tabs/public/tab_interface.h"
+#include "rumba/carpetas/arbol.h"
 #include "rumba/carpetas/cabecera_carpeta.h"
+#include "ui/gfx/geometry/point.h"
 
 class BrowserWindowInterface;
 class TabCollectionNode;
@@ -35,8 +39,8 @@ class View;
 
 namespace rumba {
 
-// Lo que se mete hacia dentro una pestaña de una carpeta.
-inline constexpr int kSangriaCarpeta = 14;
+class CabeceraEspacio;
+class LineaEspacio;
 
 class CarpetasEnGrupo : public TabStripModelObserver,
                         public CabeceraCarpeta::Delegado {
@@ -45,6 +49,7 @@ class CarpetasEnGrupo : public TabStripModelObserver,
   CarpetasEnGrupo(
       views::View* vista,
       const TabCollectionNode* nodo,
+      const tab_groups::TabGroupId& espacio,
       TabStripModel* modelo,
       BrowserWindowInterface* ventana,
       base::RepeatingCallback<const views::ProposedLayout&()> reparto);
@@ -52,37 +57,59 @@ class CarpetasEnGrupo : public TabStripModelObserver,
   CarpetasEnGrupo& operator=(const CarpetasEnGrupo&) = delete;
   ~CarpetasEnGrupo() override;
 
-  // Para el reparto: dónde está una pestaña (o vista dividida) del espacio.
-  struct Sitio {
-    // Cabecera de su carpeta, si está en una.
-    raw_ptr<views::View> cabecera = nullptr;
-    // No se ve: su carpeta está plegada y no es la pestaña activa.
-    bool oculta = false;
-  };
-  Sitio SitioDe(const TabCollectionNode& hijo) const;
-  std::vector<views::View*> Cabeceras() const;
+  // Una fila del espacio, de arriba abajo.
+  struct FilaVista {
+    FilaVista();
+    FilaVista(const FilaVista&);
+    FilaVista& operator=(const FilaVista&);
+    ~FilaVista();
 
-  // Para el arrastre de pestañas: soltar encima de una cabecera es soltar
-  // encima de la primera pestaña de la carpeta.
-  const TabCollectionNode* NodoDeCabecera(
-      const views::View& vista,
-      base::FunctionRef<bool(const views::View&)> arrastrada) const;
-  // Las pestañas arrastradas ocupan `bloque`: entran en una carpeta o salen
-  // de la suya según dónde estén.
-  void AlArrastrar(const gfx::Rect& bloque,
-                   base::FunctionRef<bool(const views::View&)> arrastrada);
+    raw_ptr<views::View> vista = nullptr;
+    // Lo que se mete hacia dentro.
+    int sangria = 0;
+    bool visible = true;
+    // Alto, si no es una pestaña: esas dicen el suyo.
+    std::optional<int> alto;
+    // Vacío en el nombre del espacio.
+    std::optional<carpetas::Fila> fila;
+  };
+  // Con el lateral encogido no hay sitio para carpetas: solo las pestañas.
+  // `con_nombre`: el espacio es el que se está viendo.
+  std::vector<FilaVista> Filas(bool desplegado, bool con_nombre) const;
+
+  // Las vistas que pone esta clase.
+  std::vector<views::View*> Propias() const;
+
+  // Las pestañas arrastradas ocupan `bloque`. Las coloca en su carpeta, o
+  // entre las del día, y devuelve el nodo que les queda detrás (o nulo).
+  const TabCollectionNode* AlArrastrar(
+      const gfx::Rect& bloque,
+      base::FunctionRef<bool(const views::View&)> arrastrada);
   void AlTerminarArrastre();
+  // Lo que se arrastra no tapa el nombre del espacio.
+  std::optional<int> Tope() const;
+
+  // Se arrastran pestañas con el ratón en `punto` de la pantalla: si ya está al
+  // otro lado (del espacio a los favoritos o al revés), el nombre del espacio
+  // avisa de lo que pasa al soltar. Sin punto, se quita el aviso.
+  bool AlCruzar(const std::optional<gfx::Point>& punto, bool favoritas);
+  // Lo que hay que hacer al soltar ahí, cuando acabe el arrastre.
+  base::OnceClosure AlSoltarCruzando(const gfx::Point& punto,
+                                     bool favoritas,
+                                     std::vector<tabs::TabHandle> pestanas);
 
   // TabStripModelObserver:
   void OnTabStripModelChanged(
       TabStripModel* modelo,
       const TabStripModelChange& cambio,
       const TabStripSelectionChange& seleccion) override;
+  void OnTabGroupChanged(const TabGroupChange& cambio) override;
   void TabGroupedStateChanged(
       TabStripModel* modelo,
       std::optional<tab_groups::TabGroupId> anterior,
       std::optional<tab_groups::TabGroupId> nuevo,
       tabs::TabHandle pestana) override;
+  void OnTabPinnedStateChanged(tabs::TabHandle pestana) override;
   void OnTabStripModelDestroyed(TabStripModel* modelo) override;
 
   // CabeceraCarpeta::Delegado:
@@ -90,6 +117,7 @@ class CarpetasEnGrupo : public TabStripModelObserver,
   void RenombrarCarpeta(const std::string& id,
                         const std::u16string& nombre) override;
   void NuevaPestanaEnCarpeta(const std::string& id) override;
+  void NuevaCarpetaEnCarpeta(const std::string& id) override;
   void DeshacerCarpeta(const std::string& id) override;
   void CerrarCarpeta(const std::string& id) override;
   void ArrastrarCarpeta(const std::string& id, int y) override;
@@ -101,16 +129,35 @@ class CarpetasEnGrupo : public TabStripModelObserver,
   void Ordenar();
   void AbrirPlegada();
   void EditarNombre(const std::string& id);
+  void Limpiar();
+  // Dónde caería un favorito soltado en ese punto.
+  carpetas::Destino DestinoEn(const gfx::Point& punto) const;
+  void Cruzar(std::vector<tabs::TabHandle> pestanas,
+              std::optional<carpetas::Destino> destino);
+
+  // Las filas que se ven, sin lo que se arrastra y como si no estuviera.
+  std::vector<carpetas::Fila> FilasSin(
+      base::FunctionRef<bool(const FilaVista&)> arrastrada) const;
+  // Al parar un momento sobre una carpeta plegada, se abre.
+  void MirarPlegadas(const std::vector<carpetas::Fila>& filas,
+                     int arriba,
+                     int alto);
 
   const raw_ptr<views::View> vista_;
   const raw_ptr<const TabCollectionNode> nodo_;
+  const tab_groups::TabGroupId espacio_;
   raw_ptr<TabStripModel> modelo_;
   const raw_ptr<BrowserWindowInterface> ventana_;
   base::RepeatingCallback<const views::ProposedLayout&()> reparto_;
+  raw_ptr<CabeceraEspacio> nombre_ = nullptr;
+  raw_ptr<LineaEspacio> linea_ = nullptr;
   std::map<std::string, raw_ptr<CabeceraCarpeta>> cabeceras_;
   bool programado_ = false;
 
-  // Al parar un momento sobre una carpeta plegada, se abre.
+  // Mientras se arrastran pestañas sobre este espacio.
+  bool arrastrando_ = false;
+  std::optional<carpetas::Destino> destino_;
+
   std::string por_abrir_;
   base::OneShotTimer abrir_;
 

@@ -25,16 +25,18 @@ Para verla: cierra Rumba y ábrelo una vez con `rumba.exe --user-data-dir=%TEMP%
 9. Ctrl+T abre la barra de comandos: escribe una web, una búsqueda, el nombre de una pestaña abierta («Ir a la pestaña») y acciones («oscuro», «dividida», «exportar»…).
 10. `rumba://history`, `rumba://downloads` y `rumba://extensions` se abren y la barra de direcciones los enseña como `rumba://`.
 
-10a. Clic derecho en una pestaña → «Mover a una carpeta» → «Nueva carpeta»: aparece la carpeta en el lateral con el nombre listo para escribir. Clic la cierra y la abre.
-10b. Arrastra pestañas dentro y fuera de la carpeta, y la cabecera arriba y abajo. Suelta una pestaña sobre una carpeta cerrada: se abre al parar un momento.
-10c. Cierra Rumba y ábrelo: las carpetas siguen, con su nombre y abiertas o cerradas como estaban.
+10a. Clic derecho en un sitio vacío del lateral → «Nueva carpeta»: aparece con el nombre listo para escribir. Clic derecho en ella → «Nueva carpeta dentro». Un clic la cierra y la abre.
+10b. Arrastra pestañas dentro y fuera de las carpetas, y unas carpetas dentro de otras. Para un momento sobre una carpeta cerrada: se abre.
+10b2. Clic derecho en una pestaña → «Fijar en el espacio»: sube por encima de la línea. Navega a otra página dentro de ella y ciérrala con la ×: sigue ahí, apagada, y al pulsarla vuelve a la página con la que la fijaste.
+10b3. Arrastra una web por encima del nombre del espacio: pasa a favoritos. Arrastra un favorito hacia abajo, hasta una carpeta: entra en ella.
+10c. Cierra Rumba y ábrelo: las webs fijadas y las carpetas siguen igual, también las vacías.
 10d. Configuración → Aspecto: cambia paleta, intensidad y material. La ventana cambia al momento, en claro y en oscuro.
 
 10e. Clic derecho en el punto de un espacio: sale su menú, con el nombre, el color, «Sesión propia y enlaces…» y «Eliminar el espacio» (pregunta antes).
 
 ## 3 bis. Archivo, notas, sesiones y enlaces
 
-A1. La caja de abajo a la izquierda archiva las demás pestañas del espacio, menos las de carpetas. Otro clic abre la lista; un clic en una pestaña la recupera en su espacio.
+A1. La caja de abajo a la izquierda archiva las demás pestañas del espacio, menos las fijadas. Otro clic abre la lista; un clic en una pestaña la recupera en su espacio.
 A2. En la lista, «Archivar las pestañas que no uses» está en «Al día». Mañana, las que no hayas tocado estarán allí.
 A3. Ctrl+T → «Notas»: crea una, cierra Rumba y ábrelo: sigue ahí. «Guardar como archivo» la baja.
 A4. Biblioteca → «Espacios y enlaces»: enciende la sesión propia de un espacio y entra con **otra cuenta** de una web que ya uses (correo, redes). Las dos cuentas quedan abiertas a la vez, cada una en su espacio, también al cerrar y abrir Rumba.

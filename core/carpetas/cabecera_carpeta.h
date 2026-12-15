@@ -9,6 +9,7 @@
 #include <memory>
 #include <string>
 
+#include "base/callback_list.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "ui/base/metadata/metadata_header_macros.h"
@@ -39,6 +40,7 @@ class CabeceraCarpeta : public views::View,
     virtual void RenombrarCarpeta(const std::string& id,
                                   const std::u16string& nombre) = 0;
     virtual void NuevaPestanaEnCarpeta(const std::string& id) = 0;
+    virtual void NuevaCarpetaEnCarpeta(const std::string& id) = 0;
     virtual void DeshacerCarpeta(const std::string& id) = 0;
     virtual void CerrarCarpeta(const std::string& id) = 0;
     // El ratón está en `y`, en coordenadas de la vista que contiene la
@@ -64,6 +66,8 @@ class CabeceraCarpeta : public views::View,
   // views::View:
   void Layout(PassKey) override;
   void OnPaint(gfx::Canvas* lienzo) override;
+  void AddedToWidget() override;
+  void RemovedFromWidget() override;
   void OnThemeChanged() override;
   void OnMouseEntered(const ui::MouseEvent& evento) override;
   void OnMouseExited(const ui::MouseEvent& evento) override;
@@ -102,6 +106,8 @@ class CabeceraCarpeta : public views::View,
   int y_pulsado_ = 0;
   std::unique_ptr<ui::SimpleMenuModel> menu_;
   std::unique_ptr<views::MenuRunner> menu_abierto_;
+  // Con la ventana en segundo plano, los colores son más suaves.
+  base::CallbackListSubscription aviso_activa_;
   base::WeakPtrFactory<CabeceraCarpeta> weak_factory_{this};
 };
 

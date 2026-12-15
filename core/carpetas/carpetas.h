@@ -1,14 +1,18 @@
-// Operaciones con las carpetas de una ventana. Mantienen juntas las pestañas
-// de cada carpeta, dentro de su espacio, y lo guardan con la sesión.
+// Operaciones con las webs fijadas y las carpetas de una ventana. El árbol de
+// cada espacio (arbol.h) dice el orden; aquí se lleva a las pestañas, que en
+// la tira van siempre así: las fijadas del espacio, en el orden del árbol, y
+// detrás las del día. Todo se guarda con la sesión.
 
 #ifndef RUMBA_CARPETAS_CARPETAS_H_
 #define RUMBA_CARPETAS_CARPETAS_H_
 
+#include <optional>
 #include <string>
 #include <vector>
 
 #include "components/tab_groups/tab_group_id.h"
 #include "components/tabs/public/tab_interface.h"
+#include "rumba/carpetas/arbol.h"
 #include "rumba/carpetas/datos_carpeta.h"
 
 class TabStripModel;
@@ -18,56 +22,102 @@ namespace rumba::carpetas {
 bool EnEspanol();
 
 std::string IdEn(const TabStripModel* modelo, int indice);
+// Está en la zona fijada de su espacio. Los favoritos no cuentan.
+bool FijadaEn(const TabStripModel* modelo, int indice);
 
-// Las carpetas de un espacio, en orden.
-std::vector<std::string> Lista(const TabStripModel* modelo,
-                               const tab_groups::TabGroupId& espacio);
+// Las carpetas de un espacio, con las de dentro detrás de la suya.
+struct EnLista {
+  std::string id;
+  int nivel = 0;
+};
+std::vector<EnLista> Lista(const tab_groups::TabGroupId& espacio);
 
-// Una carpeta nueva con esas pestañas, donde esté la primera. Sin nombre, se
-// llama «Carpeta nueva».
+// Las pestañas de la carpeta y de las que tiene dentro.
+std::vector<tabs::TabHandle> PestanasDe(const std::string& id);
+
+// Una carpeta nueva con esas pestañas, donde esté la primera si ya está
+// fijada; si no, al final de la zona fijada. Sin nombre, «Carpeta nueva».
 std::string Crear(TabStripModel* modelo,
                   const std::vector<tabs::TabHandle>& pestanas,
                   const std::u16string& nombre = std::u16string());
+// Una vacía, al final de `padre` o de la zona fijada.
+std::string CrearVacia(TabStripModel* modelo,
+                       const tab_groups::TabGroupId& espacio,
+                       const std::string& padre = std::string());
 
 // Lleva las pestañas al final de la carpeta.
 void Meter(TabStripModel* modelo,
            const std::vector<tabs::TabHandle>& pestanas,
            const std::string& id);
+// Saca las pestañas de su carpeta y las deja justo debajo, fijadas.
+void Sacar(TabStripModel* modelo, const std::vector<tabs::TabHandle>& pestanas);
 
-// Saca las pestañas de su carpeta y las deja justo debajo.
-void Sacar(TabStripModel* modelo,
-           const std::vector<tabs::TabHandle>& pestanas);
+// Las fija al final de la zona fijada del espacio, o las devuelve a las del
+// día.
+void Fijar(TabStripModel* modelo,
+           const std::vector<tabs::TabHandle>& pestanas,
+           bool fijar);
 
-// Cambia la carpeta de las pestañas sin moverlas (al arrastrarlas, el sitio
-// ya lo ha puesto el arrastre).
-void AsignarSinMover(const std::vector<tabs::TabHandle>& pestanas,
-                     const std::string& id);
+// Las lleva a ese sitio del espacio, estén donde estén.
+void Llevar(TabStripModel* modelo,
+            const std::vector<tabs::TabHandle>& pestanas,
+            const tab_groups::TabGroupId& espacio,
+            const Destino& destino);
+// Las hace favoritas. El espacio no se queda sin pestañas: desaparecería.
+void HacerFavoritas(TabStripModel* modelo,
+                    const std::vector<tabs::TabHandle>& pestanas);
+
+// Mientras se arrastran: las pone en su sitio del árbol, sin mover la tira.
+// Devuelve la pestaña que les queda detrás, si hay.
+std::optional<tabs::TabHandle> Soltar(
+    TabStripModel* modelo,
+    const tab_groups::TabGroupId& espacio,
+    const std::vector<tabs::TabHandle>& pestanas,
+    const Destino& destino);
 
 void Renombrar(TabStripModel* modelo,
                const std::string& id,
                const std::u16string& nombre);
 void Plegar(TabStripModel* modelo, const std::string& id, bool plegada);
 
-// Quita la carpeta y deja sus pestañas donde están.
+// Quita la carpeta y deja lo que tenía en su sitio.
 void Deshacer(TabStripModel* modelo, const std::string& id);
-
-// Cierra la carpeta con sus pestañas. Se recuperan con Ctrl+Mayús+T.
+// Cierra la carpeta con todo lo que tiene dentro. Las pestañas se recuperan
+// con Ctrl+Mayús+T.
 void Cerrar(TabStripModel* modelo, const std::string& id);
 
-// Sube o baja la carpeta entera un puesto dentro de su espacio.
-bool Mover(TabStripModel* modelo, const std::string& id, bool arriba);
+// Lleva la carpeta, con todo, a otro sitio de la zona fijada.
+void MoverCarpeta(TabStripModel* modelo,
+                  const std::string& id,
+                  const Destino& destino);
 
-// Pestañas de la carpeta, por índices: [primera, primera + cuantas).
-struct Tramo {
-  int primera = -1;
-  int cuantas = 0;
+// Lo que se añade de golpe al importar: una pestaña o una carpeta.
+struct Rama {
+  Rama();
+  Rama(const Rama&);
+  Rama(Rama&&);
+  Rama& operator=(const Rama&);
+  Rama& operator=(Rama&&);
+  ~Rama();
+
+  std::optional<tabs::TabHandle> pestana;
+  // Solo en las carpetas.
+  std::u16string nombre;
+  bool plegada = false;
+  std::vector<Rama> hijos;
 };
-Tramo TramoDe(const TabStripModel* modelo, const std::string& id);
+// Al final de la zona fijada. Las carpetas que ya estén, con el mismo nombre y
+// en el mismo sitio, se completan.
+void Anadir(TabStripModel* modelo,
+            const tab_groups::TabGroupId& espacio,
+            const std::vector<Rama>& nuevas);
 
-// Deja las carpetas en orden después de cambios que no pasan por aquí: una
-// pestaña abierta en medio de una carpeta entra en ella, y una que se ha
-// quedado lejos, fijada o en otro espacio, sale.
+// Pone las pestañas y las carpetas de acuerdo después de cambios que no pasan
+// por aquí, y lo guarda con la sesión.
 void Normalizar(TabStripModel* modelo);
+
+// Cambia la página de una web fijada, y lo guarda.
+void GuardarPagina(content::WebContents* contenido, const Pagina& pagina);
 
 // Mientras se arrastran pestañas, Normalizar() no hace nada.
 void PonerArrastre(bool en_curso);

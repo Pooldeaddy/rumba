@@ -584,7 +584,7 @@ index 721cb586c2..aab9b8b6e0 100644
      key.custom_theme->AddColorMixers(provider, key);
    }
 diff --git a/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.cc b/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.cc
-index 234e7a390a..1ea553589c 100644
+index 234e7a390a..fc6989a1ec 100644
 --- a/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.cc
 +++ b/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.cc
 @@ -4,6 +4,7 @@
@@ -640,7 +640,37 @@ index 234e7a390a..1ea553589c 100644
  }
  
  void BrowserDesktopWindowTreeHostWin::Show(
-@@ -543,8 +575,22 @@ bool BrowserDesktopWindowTreeHostWin::ShouldUseNativeFrame() const {
+@@ -431,6 +463,29 @@ bool BrowserDesktopWindowTreeHostWin::PreHandleMSG(UINT message,
+       // We always return true to indicate the message was handled,
+       // regardless of the base class result.
+       return true;
++    // Rumba: clic derecho en un sitio vacío del lateral. Para Windows es la
++    // barra de título; sin esto saldría el menú de la ventana.
++    case WM_NCRBUTTONDOWN:
++      rumba_right_press_on_caption_ = w_param == HTCAPTION;
++      break;
++    case WM_RBUTTONUP:
++      if (std::exchange(rumba_right_press_on_caption_, false)) {
++        POINT screen_point = CR_POINT_INITIALIZER_FROM_LPARAM(l_param);
++        ::MapWindowPoints(GetHWND(), HWND_DESKTOP, &screen_point, 1);
++        if (::SendMessage(GetHWND(), WM_NCHITTEST, 0,
++                          MAKELPARAM(screen_point.x, screen_point.y)) ==
++            HTCAPTION) {
++          const gfx::Point dip_point =
++              gfx::ToFlooredPoint(display::win::GetScreenWin()->ScreenToDIPPoint(
++                  gfx::PointF(gfx::Point(screen_point))));
++          ::ReleaseCapture();
++          if (browser_widget_->ShowRumbaSidebarMenu(dip_point)) {
++            *result = 0;
++            return true;
++          }
++        }
++      }
++      break;
+     case WM_SYSCOMMAND:
+       if ((w_param & 0xFFF0) == SC_KEYMENU && l_param == ' ') {
+         if (!UsesNativeSystemMenu()) {
+@@ -543,8 +598,22 @@ bool BrowserDesktopWindowTreeHostWin::ShouldUseNativeFrame() const {
  
  bool BrowserDesktopWindowTreeHostWin::ShouldWindowContentsBeTransparent()
      const {
@@ -666,7 +696,7 @@ index 234e7a390a..1ea553589c 100644
  
  void BrowserDesktopWindowTreeHostWin::ClientDestroyedWidget() {
 diff --git a/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.h b/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.h
-index 2f5e7d43e3..f39997d953 100644
+index 2f5e7d43e3..55c663a130 100644
 --- a/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.h
 +++ b/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.h
 @@ -75,6 +75,7 @@ class BrowserDesktopWindowTreeHostWin
@@ -687,6 +717,16 @@ index 2f5e7d43e3..f39997d953 100644
    // Kicks off an asynchronous update of |workspace_|, and notifies
    // WindowTreeHost of its value.
    void UpdateWorkspace();
+@@ -96,6 +100,9 @@ class BrowserDesktopWindowTreeHostWin
+   raw_ptr<BrowserView> browser_view_;
+   raw_ptr<BrowserWidget> browser_widget_;
+ 
++  // Rumba: el botón derecho se pulsó en la barra de título o en el lateral.
++  bool rumba_right_press_on_caption_ = false;
++
+   std::unique_ptr<BrowserWindowPropertyManager>
+       browser_window_property_manager_;
+ 
 diff --git a/chrome/browser/ui/views/frame/browser_frame_view_mac.mm b/chrome/browser/ui/views/frame/browser_frame_view_mac.mm
 index 0a99f10090..fe878284fd 100644
 --- a/chrome/browser/ui/views/frame/browser_frame_view_mac.mm

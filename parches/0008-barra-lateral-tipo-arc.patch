@@ -137,7 +137,7 @@ index 3e90c02af7..a50d8ce9ca 100644
    // No need to actually reverse-rewrite the URL, but return true to update the
    // displayed URL when rewriting chrome://settings/certificates to
 diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
-index 3dacee3a72..3170a922ae 100644
+index 3dacee3a72..f1a1956204 100644
 --- a/chrome/browser/ui/BUILD.gn
 +++ b/chrome/browser/ui/BUILD.gn
 @@ -476,6 +476,8 @@ if (!is_android) {
@@ -158,15 +158,16 @@ index 3dacee3a72..3170a922ae 100644
        ":browser_commands",
        ":browser_init_state",
        ":browser_tab_strip",
-@@ -776,6 +780,7 @@ if (!is_android) {
+@@ -776,6 +780,8 @@ if (!is_android) {
      sources = [ "browser_commands.cc" ]
      public_deps = [ ":browser_commands" ]
      deps = [
++      "//rumba/carpetas",  # Rumba
 +      "//rumba/escudos:excepciones",  # Rumba
        ":accelerator_utils_headers",
        ":browser_command_controller",
        ":browser_element_identifiers",
-@@ -1457,6 +1462,7 @@ source_set("layout_constants") {
+@@ -1457,6 +1463,7 @@ source_set("layout_constants") {
      "//base",
      "//chrome/common:chrome_features",
      "//components/omnibox/common",
@@ -281,20 +282,35 @@ index d9c2776a57..09e23f50dc 100644
    command_updater_->UpdateCommandEnabled(IDC_CLOSE_TAB_GROUP, true);
    command_updater_->UpdateCommandEnabled(IDC_GROUP_UNGROUPED_TABS, true);
 diff --git a/chrome/browser/ui/browser_commands.cc b/chrome/browser/ui/browser_commands.cc
-index 9d29638d02..ae8b252c63 100644
+index 9d29638d02..d862a39407 100644
 --- a/chrome/browser/ui/browser_commands.cc
 +++ b/chrome/browser/ui/browser_commands.cc
-@@ -127,6 +127,9 @@
+@@ -127,6 +127,10 @@
  #include "chrome/browser/ui/tabs/tab_enums.h"
  #include "chrome/browser/ui/tabs/tab_group_model.h"
  #include "chrome/browser/ui/tabs/tab_strip_model.h"
 +#include "chrome/browser/content_settings/host_content_settings_map_factory.h"  // Rumba
 +#include "components/content_settings/core/browser/host_content_settings_map.h"  // Rumba
++#include "rumba/carpetas/cerrar_fijada.h"  // Rumba
 +#include "rumba/escudos/excepciones.h"  // Rumba
  #include "chrome/browser/ui/tabs/tab_strip_model_selection_state.h"
  #include "chrome/browser/ui/tabs/tab_strip_user_gesture_details.h"
  #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
-@@ -2858,6 +2861,62 @@ void OpenReportUnsafeSiteDialog(BrowserWindowInterface* browser) {
+@@ -1534,6 +1538,13 @@ void CloseTab(BrowserWindowInterface* browser) {
+     return;
+   }
+ 
++  // Rumba: una web fijada no se va; vuelve a su página y se apaga.
++  if (browser->GetTabStripModel()->selection_model().size() == 1 &&
++      rumba::carpetas::CerrarFijada(browser->GetTabStripModel(),
++                                    active_tab->GetHandle())) {
++    return;
++  }
++
+ #if !BUILDFLAG(IS_ANDROID)
+   if (base::FeatureList::IsEnabled(
+           contextual_tasks::kContextualTasksCloseTabExpandsSidePanel)) {
+@@ -2858,6 +2869,62 @@ void OpenReportUnsafeSiteDialog(BrowserWindowInterface* browser) {
  }
  #endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
  
@@ -445,7 +461,7 @@ index 02afcf24ad..1e139cc5aa 100644
  BASE_FEATURE_PARAM(bool, kTabGroupsFocusFreezing, &kTabGroupsFocusing, true);
  
 diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
-index c5d86ed076..adedb1b41b 100644
+index c5d86ed076..7d2bbfb7cc 100644
 --- a/chrome/browser/ui/views/frame/BUILD.gn
 +++ b/chrome/browser/ui/views/frame/BUILD.gn
 @@ -621,6 +621,7 @@ source_set("glass_frame_service") {
@@ -547,6 +563,25 @@ index c5d86ed076..adedb1b41b 100644
      "//chrome/browser/ui:ui_features",
      "//chrome/browser/ui/browser_window",
      "//chrome/browser/ui/color:color_headers",
+@@ -3370,6 +3404,7 @@ source_set("top_container_view_impl") {
+ source_set("browser_widget") {
+   public = [ "browser_widget.h" ]
+   public_deps = [
++    "//ui/menus",  # Rumba
+     "//base",
+     "//build:buildflag_header_h",
+     "//content/public/browser",
+@@ -3383,6 +3418,10 @@ source_set("browser_widget_impl") {
+   sources = [ "browser_widget.cc" ]
+   public_deps = [ ":browser_widget" ]
+   deps = [
++    "//chrome/browser/ui/tabs:tab_strip",  # Rumba
++    "//rumba/barra_lateral",  # Rumba
++    "//rumba/carpetas",  # Rumba
++    "//ui/menus",  # Rumba
+     ":browser_frame_view",
+     ":browser_native_widget",
+     ":browser_native_widget_factory",
 diff --git a/chrome/browser/ui/views/frame/browser_frame_view_win.cc b/chrome/browser/ui/views/frame/browser_frame_view_win.cc
 index 8bcc77c6b9..e86d3efd77 100644
 --- a/chrome/browser/ui/views/frame/browser_frame_view_win.cc
@@ -1061,22 +1096,24 @@ index 713e4da14a..ae57113823 100644
      browser_view_->browser_widget()->SetUserColorOverride(color);
    }
 diff --git a/chrome/browser/ui/views/tabs/common/BUILD.gn b/chrome/browser/ui/views/tabs/common/BUILD.gn
-index 6a7c53b785..f22f31b709 100644
+index 6a7c53b785..de4b88e959 100644
 --- a/chrome/browser/ui/views/tabs/common/BUILD.gn
 +++ b/chrome/browser/ui/views/tabs/common/BUILD.gn
-@@ -49,6 +49,11 @@ source_set("common") {
+@@ -49,6 +49,13 @@ source_set("common") {
  
  source_set("impl") {
    sources = [
 +    # Rumba: carpetas de pestañas.
 +    "//rumba/carpetas/cabecera_carpeta.cc",
 +    "//rumba/carpetas/cabecera_carpeta.h",
++    "//rumba/carpetas/cabecera_espacio.cc",
++    "//rumba/carpetas/cabecera_espacio.h",
 +    "//rumba/carpetas/carpetas_en_grupo.cc",
 +    "//rumba/carpetas/carpetas_en_grupo.h",
      "child_view_targeter_delegate.cc",
      "child_view_targeter_delegate.h",
      "dragged_tabs_container.cc",
-@@ -104,6 +109,12 @@ source_set("impl") {
+@@ -104,6 +111,12 @@ source_set("impl") {
    deps = [
      "//base:i18n",
      "//cc/paint",
@@ -1173,7 +1210,7 @@ index b026f1a766..353f691922 100644
          x = 0;
        }
 diff --git a/chrome/browser/ui/views/tabs/common/tab_group_view.cc b/chrome/browser/ui/views/tabs/common/tab_group_view.cc
-index 66a4e8ee69..7934a00e02 100644
+index 66a4e8ee69..e0fc940a32 100644
 --- a/chrome/browser/ui/views/tabs/common/tab_group_view.cc
 +++ b/chrome/browser/ui/views/tabs/common/tab_group_view.cc
 @@ -4,6 +4,9 @@
@@ -1186,7 +1223,7 @@ index 66a4e8ee69..7934a00e02 100644
  #include "chrome/browser/ui/animation/browser_animation_controller.h"
  #include "chrome/browser/ui/animation/browser_animation_types.h"
  #include "chrome/browser/ui/browser_commands.h"
-@@ -162,6 +165,18 @@ TabGroupView::TabGroupView(TabCollectionNode* collection_node)
+@@ -162,6 +165,19 @@ TabGroupView::TabGroupView(TabCollectionNode* collection_node)
            base::BindRepeating(&TabGroupView::OnDataChanged,
                                base::Unretained(this)));
    OnDataChanged();
@@ -1197,7 +1234,8 @@ index 66a4e8ee69..7934a00e02 100644
 +  if (orientation_ == TabStripOrientation::kVertical && !is_ephemeral_ &&
 +      browser_view && rumba::BarraLateralActiva()) {
 +    carpetas_rumba_ = std::make_unique<rumba::CarpetasEnGrupo>(
-+        this, collection_node_, browser_view->browser()->GetTabStripModel(),
++        this, collection_node_, GetTabGroupFromNode(collection_node_)->id(),
++        browser_view->browser()->GetTabStripModel(),
 +        browser_view->browser(),
 +        base::BindRepeating(&TabGroupView::GetLayoutForDrag,
 +                            base::Unretained(this)));
@@ -1205,7 +1243,7 @@ index 66a4e8ee69..7934a00e02 100644
  }
  
  TabGroupView::~TabGroupView() = default;
-@@ -365,6 +380,7 @@ void TabGroupView::ResetCollectionNode() {
+@@ -365,6 +381,7 @@ void TabGroupView::ResetCollectionNode() {
    collapsed_state_changed_subscription_ = {};
    tab_group_data_changed_subscription_ = {};
    tab_group_data_observer_.reset();
@@ -1213,25 +1251,40 @@ index 66a4e8ee69..7934a00e02 100644
    collection_node_ = nullptr;
  }
  
-@@ -594,10 +610,29 @@ const TabCollectionNode* TabGroupView::GetCollectionNodeFromView(
-     return tab_view->collection_node();
-   } else if (auto* split_tab_view = views::AsViewClass<SplitTabView>(&view)) {
-     return split_tab_view->collection_node();
-+  } else if (carpetas_rumba_) {
-+    // Rumba: la cabecera de una carpeta vale por su primera pestaña.
-+    return carpetas_rumba_->NodoDeCabecera(view, [this](const views::View& v) {
-+      return GetVisualDataForDraggedView(v).has_value();
-+    });
-   }
+@@ -598,6 +615,44 @@ const TabCollectionNode* TabGroupView::GetCollectionNodeFromView(
    return nullptr;
  }
  
-+void TabGroupView::RumbaAlArrastrar(const gfx::Rect& bounds) {
-+  if (carpetas_rumba_) {
-+    carpetas_rumba_->AlArrastrar(bounds, [this](const views::View& v) {
-+      return GetVisualDataForDraggedView(v).has_value();
-+    });
++std::optional<const TabCollectionNode*> TabGroupView::RumbaAlArrastrar(
++    const gfx::Rect& bounds) {
++  if (!carpetas_rumba_ || GetTabStripCollapseState() !=
++                              tabs::VerticalTabStripCollapseState::kExpanded) {
++    return std::nullopt;
 +  }
++  return carpetas_rumba_->AlArrastrar(bounds, [this](const views::View& v) {
++    return GetVisualDataForDraggedView(v).has_value();
++  });
++}
++
++bool TabGroupView::RumbaAlCruzar(
++    const std::optional<gfx::Point>& point_in_screen,
++    bool pinned) {
++  return carpetas_rumba_ && carpetas_rumba_->AlCruzar(point_in_screen, pinned);
++}
++
++base::OnceClosure TabGroupView::RumbaAlSoltarCruzando(
++    const gfx::Point& point_in_screen,
++    bool pinned,
++    std::vector<tabs::TabHandle> tabs) {
++  return carpetas_rumba_ ? carpetas_rumba_->AlSoltarCruzando(
++                               point_in_screen, pinned, std::move(tabs))
++                         : base::OnceClosure();
++}
++
++int TabGroupView::RumbaTopeAlArrastrar() const {
++  const std::optional<int> tope =
++      carpetas_rumba_ ? carpetas_rumba_->Tope() : std::nullopt;
++  return tope.value_or(DraggedTabsContainer::RumbaTopeAlArrastrar());
 +}
 +
 +void TabGroupView::RumbaAlTerminarArrastre() {
@@ -1243,7 +1296,7 @@ index 66a4e8ee69..7934a00e02 100644
  std::optional<BrowserRootView::DropIndex> TabGroupView::GetLinkDropIndex(
      const gfx::Point& loc_in_group) {
    if (!collection_node_) {
-@@ -799,6 +834,12 @@ bool TabGroupView::ShouldShowGroupLine() const {
+@@ -799,6 +854,12 @@ bool TabGroupView::ShouldShowGroupLine() const {
  }
  
  bool TabGroupView::ShouldShowUnfocusButton() const {
@@ -1257,24 +1310,28 @@ index 66a4e8ee69..7934a00e02 100644
           GetFocusTransitionRole() != FocusTransitionRole::kNone;
  }
 diff --git a/chrome/browser/ui/views/tabs/common/tab_group_view_vertical_layout.cc b/chrome/browser/ui/views/tabs/common/tab_group_view_vertical_layout.cc
-index 85c7771c57..95a33e6c59 100644
+index 85c7771c57..d145fe1dd8 100644
 --- a/chrome/browser/ui/views/tabs/common/tab_group_view_vertical_layout.cc
 +++ b/chrome/browser/ui/views/tabs/common/tab_group_view_vertical_layout.cc
-@@ -5,10 +5,13 @@
+@@ -5,6 +5,8 @@
  #include "chrome/browser/ui/views/tabs/common/tab_group_view_vertical_layout.h"
  
  #include <algorithm>
++#include <optional>
 +#include <vector>
  
  #include "chrome/browser/ui/layout_constants.h"
  #include "chrome/browser/ui/views/tabs/common/tab_collection_node.h"
- #include "chrome/browser/ui/views/tabs/common/tab_group_header_view.h"
-+#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
-+#include "rumba/carpetas/carpetas_en_grupo.h"  // Rumba
+@@ -12,6 +14,8 @@
  #include "chrome/browser/ui/views/tabs/common/tab_group_line_view.h"
  #include "chrome/browser/ui/views/tabs/common/tab_group_unfocus_button.h"
  #include "chrome/browser/ui/views/tabs/common/tab_group_view.h"
-@@ -85,6 +88,12 @@ views::ProposedLayout TabGroupViewVerticalLayout::CalculateProposedLayout(
++#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
++#include "rumba/carpetas/carpetas_en_grupo.h"  // Rumba
+ #include "ui/gfx/animation/tween.h"
+ #include "ui/gfx/geometry/rect.h"
+ #include "ui/gfx/geometry/size.h"
+@@ -85,6 +89,12 @@ views::ProposedLayout TabGroupViewVerticalLayout::CalculateProposedLayout(
  
    header_bounds.set_y(height);
    header_bounds.set_height(scale_for_ephemeral(kGroupHeaderHeight));
@@ -1287,87 +1344,116 @@ index 85c7771c57..95a33e6c59 100644
    // If width is bounded, the group header should respect the width constraints
    // and take up the available width excluding trailing horizontal padding.
    if (size_bounds.width().is_bounded()) {
-@@ -132,22 +141,71 @@ views::ProposedLayout TabGroupViewVerticalLayout::CalculateProposedLayout(
+@@ -125,33 +135,72 @@ views::ProposedLayout TabGroupViewVerticalLayout::CalculateProposedLayout(
+     group_line_bounds.set_y(height);
+   }
  
+-  const auto children =
+-      TabGroupView().collection_node_
+-          ? TabGroupView().collection_node_->GetDirectChildren()
+-          : TabCollectionNode::ChildViews();
+-
    // Layout children in order. Children will have their preferred height and
    // fill available width.
 -  for (auto* child : children) {
-+  // Rumba: antes de la primera pestaña de cada carpeta va su cabecera, y las
-+  // de las carpetas plegadas no se ven. Con el lateral encogido no hay sitio
-+  // para carpetas: se ven todas las pestañas seguidas.
+-    gfx::Rect bounds = gfx::Rect(child->GetPreferredSize(size_bounds));
++  // Rumba: en un espacio, las filas las dice CarpetasEnGrupo: su nombre, las
++  // webs fijadas con sus carpetas, la línea y las pestañas del día. Plegado el
++  // grupo entero (los espacios no se pliegan), manda Chromium.
++  using FilaVista = rumba::CarpetasEnGrupo::FilaVista;
 +  const rumba::CarpetasEnGrupo* const carpetas =
 +      TabGroupView().carpetas_rumba();
-+  const bool con_carpetas =
-+      carpetas && tab_strip_collapse_state ==
-+                      tabs::VerticalTabStripCollapseState::kExpanded;
-+  // Plegado el grupo entero (los espacios no se pliegan), manda Chromium.
-+  const bool is_group_collapsed_rumba = TabGroupView().is_collapsed();
-+  std::vector<views::View*> cabeceras_puestas;
-+  for (size_t i = 0; i < children.size(); ++i) {
-+    views::View* const child = children[i];
-+    int sangria = 0;
-+    bool visible = child->GetVisible();
-+    if (carpetas && !is_group_collapsed_rumba) {
-+      rumba::CarpetasEnGrupo::Sitio sitio;
-+      if (con_carpetas) {
-+        sitio = carpetas->SitioDe(
-+            *TabGroupView().collection_node_->children()[i]);
-+      }
-+      if (sitio.cabecera) {
-+        sangria = rumba::kSangriaCarpeta;
-+        if (!std::ranges::contains(cabeceras_puestas, sitio.cabecera.get())) {
-+          cabeceras_puestas.push_back(sitio.cabecera);
-+          gfx::Rect cabecera(
-+              child_x, height, 0,
-+              GetLayoutConstant(LayoutConstant::kVerticalTabHeight));
-+          if (size_bounds.width().is_bounded()) {
-+            cabecera.set_width(size_bounds.width().value() - base_child_x);
-+          }
-+          layouts.child_layouts.emplace_back(sitio.cabecera.get(), true,
-+                                             cabecera);
-+          height += cabecera.height() + kTabVerticalPadding;
-+        }
-+      }
-+      visible = !sitio.oculta;
-+      if (sitio.oculta) {
-+        layouts.child_layouts.emplace_back(
-+            child, false, gfx::Rect(child_x + sangria, height, 0, 0));
-+        continue;
++  std::vector<FilaVista> filas;
++  if (carpetas && TabGroupView().collection_node_ &&
++      !TabGroupView().is_collapsed()) {
++    filas = carpetas->Filas(
++        /*desplegado=*/tab_strip_collapse_state ==
++            tabs::VerticalTabStripCollapseState::kExpanded,
++        /*con_nombre=*/!header_visible);
++  } else if (TabGroupView().collection_node_) {
++    for (views::View* child :
++         TabGroupView().collection_node_->GetDirectChildren()) {
++      FilaVista fila;
++      fila.vista = child;
++      fila.visible = child->GetVisible();
++      filas.push_back(fila);
++    }
++    if (carpetas) {
++      for (views::View* propia : carpetas->Propias()) {
++        FilaVista fila;
++        fila.vista = propia;
++        fila.visible = false;
++        fila.alto = 0;
++        filas.push_back(fila);
 +      }
 +    }
-     gfx::Rect bounds = gfx::Rect(child->GetPreferredSize(size_bounds));
++  }
++
++  for (const FilaVista& fila : filas) {
++    views::View* const child = fila.vista;
++    if (!fila.visible &&
++        (fila.alto || (carpetas && !TabGroupView().is_collapsed()))) {
++      layouts.child_layouts.emplace_back(
++          child, false, gfx::Rect(child_x + fila.sangria, height, 0, 0));
++      continue;
++    }
++    gfx::Rect bounds = fila.alto
++                           ? gfx::Rect(0, *fila.alto)
++                           : gfx::Rect(child->GetPreferredSize(size_bounds));
  
-     auto drag_data = TabGroupView().GetVisualDataForDraggedView(*child);
+-    auto drag_data = TabGroupView().GetVisualDataForDraggedView(*child);
++    auto drag_data = fila.alto ? std::nullopt
++                               : TabGroupView().GetVisualDataForDraggedView(
++                                     *child);
      CHECK(!drag_data || !drag_data->should_hide);
      bounds.set_y(drag_data ? drag_data->offset.y() : height);
 -    bounds.set_x(child_x);
-+    bounds.set_x(child_x + sangria);
++    bounds.set_x(child_x + fila.sangria);
      // If width is bounded, child views should respect the width constraints
      // and take up the available width excluding trailing horizontal padding.
      if (size_bounds.width().is_bounded()) {
 -      bounds.set_width(size_bounds.width().value() - base_child_x);
-+      bounds.set_width(size_bounds.width().value() - base_child_x - sangria);
++      bounds.set_width(size_bounds.width().value() - base_child_x -
++                       fila.sangria);
      }
 -    layouts.child_layouts.emplace_back(child, child->GetVisible(), bounds);
-+    layouts.child_layouts.emplace_back(child, visible, bounds);
++    layouts.child_layouts.emplace_back(child, fila.visible, bounds);
      height += bounds.height() + kTabVerticalPadding;
      width = std::max(width, bounds.width() + base_child_x);
    }
-+  if (carpetas) {
-+    for (views::View* cabecera : carpetas->Cabeceras()) {
-+      if (!std::ranges::contains(cabeceras_puestas, cabecera)) {
-+        layouts.child_layouts.emplace_back(cabecera, false, gfx::Rect());
-+      }
-+    }
-+  }
    // Remove excess padding.
    height -= kTabVerticalPadding;
  
+-  if (!children.empty()) {
++  if (!filas.empty()) {
+     group_line_bounds.set_height(height - group_line_bounds.y());
+   }
+   const bool show_group_line = TabGroupView().ShouldShowGroupLine();
 diff --git a/chrome/browser/ui/views/tabs/common/tab_strip_collection_controller.cc b/chrome/browser/ui/views/tabs/common/tab_strip_collection_controller.cc
-index 613d9b9633..0f7d60166c 100644
+index 613d9b9633..2c5ef144ec 100644
 --- a/chrome/browser/ui/views/tabs/common/tab_strip_collection_controller.cc
 +++ b/chrome/browser/ui/views/tabs/common/tab_strip_collection_controller.cc
-@@ -763,6 +763,11 @@ void TabStripCollectionController::UpdateFocusModeTheme(
+@@ -54,6 +54,7 @@
+ #include "chrome/grit/generated_resources.h"
+ #include "components/tab_groups/tab_group_id.h"
+ #include "components/tabs/public/tab_collection_types.h"
++#include "rumba/carpetas/cerrar_fijada.h"  // Rumba
+ #include "components/tabs/public/tab_context_menu_command.h"
+ #include "components/tabs/public/tab_group.h"
+ #include "components/tabs/public/tab_interface.h"
+@@ -367,6 +368,11 @@ void TabStripCollectionController::SelectTab(
+ void TabStripCollectionController::CloseTab(
+     const tabs::TabInterface* tab_interface,
+     CloseTabSource source) {
++  // Rumba: una web fijada no se va; vuelve a su página y se apaga.
++  if (tab_interface && rumba::carpetas::CerrarFijada(
++                           model_, tab_interface->GetHandle())) {
++    return;
++  }
+   base::OnceCallback<void(CloseTabSource)> on_approved =
+       tab_closing_helper_
+           ? base::BindOnce(
+@@ -763,6 +769,11 @@ void TabStripCollectionController::UpdateFocusModeTheme(
      }
    }
  

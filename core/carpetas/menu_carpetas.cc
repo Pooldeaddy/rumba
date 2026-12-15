@@ -5,7 +5,6 @@
 
 #include "chrome/browser/ui/tabs/tab_group_model.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
-#include "rumba/carpetas/carpetas.h"
 
 namespace rumba {
 namespace {
@@ -39,7 +38,7 @@ MenuCarpetas::MenuCarpetas(TabStripModel* modelo,
     : ui::SimpleMenuModel(this),
       modelo_(modelo),
       pestanas_(std::move(pestanas)),
-      carpetas_(carpetas::Lista(modelo, *modelo->GetFocusedGroup())) {
+      carpetas_(carpetas::Lista(*modelo->GetFocusedGroup())) {
   auto id_de = [&](const tabs::TabHandle& pestana) {
     return carpetas::IdEn(modelo_, modelo_->GetIndexOfTab(pestana));
   };
@@ -57,7 +56,9 @@ MenuCarpetas::MenuCarpetas(TabStripModel* modelo,
     AddSeparator(ui::NORMAL_SEPARATOR);
     for (size_t i = 0; i < carpetas_.size(); ++i) {
       AddCheckItem(kPrimera + static_cast<int>(i),
-                   carpetas::Buscar(carpetas_[i]).nombre);
+                   // Las de dentro, más a la derecha.
+                   std::u16string(carpetas_[i].nivel * 4, u' ') +
+                       carpetas::Buscar(carpetas_[i].id).nombre);
     }
   }
   if (alguna) {
@@ -75,7 +76,7 @@ std::u16string MenuCarpetas::Titulo() {
 
 bool MenuCarpetas::IsCommandIdChecked(int comando) const {
   return comando >= kPrimera && !comun_.empty() &&
-         carpetas_[comando - kPrimera] == comun_;
+         carpetas_[comando - kPrimera].id == comun_;
 }
 
 void MenuCarpetas::ExecuteCommand(int comando, int event_flags) {
@@ -87,7 +88,7 @@ void MenuCarpetas::ExecuteCommand(int comando, int event_flags) {
   } else if (comando == kSacar) {
     carpetas::Sacar(modelo_, pestanas_);
   } else {
-    carpetas::Meter(modelo_, pestanas_, carpetas_[comando - kPrimera]);
+    carpetas::Meter(modelo_, pestanas_, carpetas_[comando - kPrimera].id);
   }
 }
 

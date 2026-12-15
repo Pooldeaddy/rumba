@@ -215,7 +215,8 @@ class Interprete {
       e.titulo = *titulo;
     }
     e.hijos = Hijos(id, profundidad);
-    if (!e.hijos.empty()) {
+    // Las carpetas vacías también se traen.
+    if (carpeta || !e.hijos.empty()) {
       destino.push_back(std::move(e));
     }
   }
@@ -709,7 +710,7 @@ std::vector<Elemento> ElementosDeJson(const base::ListValue* lista,
     } else {
       continue;
     }
-    if (e.tipo != Elemento::Tipo::kPestana && e.hijos.empty()) {
+    if (e.tipo == Elemento::Tipo::kDividida && e.hijos.empty()) {
       continue;
     }
     elementos.push_back(std::move(e));

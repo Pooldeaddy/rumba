@@ -13,6 +13,7 @@
 #include "components/tab_groups/tab_group_id.h"
 #include "components/tab_groups/tab_group_visual_data.h"
 #include "components/tabs/public/tab_interface.h"
+#include "rumba/carpetas/datos_carpeta.h"
 #include "ui/base/metadata/metadata_header_macros.h"
 #include "ui/menus/simple_menu_model.h"
 #include "ui/views/view.h"
@@ -82,6 +83,9 @@ class SelectorEspacios : public views::View,
   // Editor de nombre y color del espacio, junto a su punto.
   void Editar(tab_groups::TabGroupId grupo);
   void NuevoEspacio();
+  // Lo que se pide desde el nombre del espacio o el menú del lateral.
+  void Atender(const tab_groups::TabGroupId& grupo,
+               carpetas::Peticion peticion);
   // Archiva las demás pestañas del espacio activo.
   bool Limpiar();
   // La caja de archivo: con el botón izquierdo, limpiar; con el derecho, menú.
@@ -97,6 +101,7 @@ class SelectorEspacios : public views::View,
   raw_ptr<BrowserWindowInterface> browser_;
   // Peticiones de importar desde Arc (rumba/importar_arc/aviso.h).
   base::CallbackListSubscription aviso_arc_;
+  base::CallbackListSubscription aviso_lateral_;
   raw_ptr<TabStripModel> modelo_;
   // Última pestaña activa de cada espacio, para volver a ella.
   std::map<tab_groups::TabGroupId, tabs::TabHandle> ultima_;

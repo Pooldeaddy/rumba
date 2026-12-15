@@ -105,6 +105,8 @@ constexpr int kEspaciosYEnlaces = -14;
 constexpr int kSesionPropia = -15;
 constexpr int kAsistente = -16;
 constexpr int kResumir = -17;
+constexpr int kCarpetaVacia = -18;
+constexpr int kFijar = -19;
 
 constexpr Accion kAcciones[] = {
     {u"Modo oscuro para esta web", u"Dark mode for this website",
@@ -121,6 +123,9 @@ constexpr Accion kAcciones[] = {
     {u"Separar la vista dividida", u"Separate split view", kSepararVista},
     {u"Intercambiar los lados de la vista dividida", u"Swap split view sides",
      kIntercambiarVista},
+    {u"Fijar esta pestaña en el espacio (o dejar de fijarla)",
+     u"Pin this tab to the space (or unpin it)", kFijar},
+    {u"Nueva carpeta", u"New folder", kCarpetaVacia},
     {u"Nueva carpeta con esta pestaña", u"New folder with this tab",
      kNuevaCarpeta},
     {u"Resumir esta página", u"Summarize this page", kResumir},
@@ -499,6 +504,19 @@ class BarraComandos : public views::View,
         const std::string id = carpetas::Crear(modelo, {activa->GetHandle()});
         carpetas::PedirNombre(id);
         carpetas::Avisar();
+      }
+    } else if (comando == kCarpetaVacia) {
+      TabStripModel* modelo = browser->GetTabStripModel();
+      if (const auto espacio = modelo->GetFocusedGroup()) {
+        carpetas::PedirNombre(carpetas::CrearVacia(modelo, *espacio));
+        carpetas::Avisar();
+      }
+    } else if (comando == kFijar) {
+      TabStripModel* modelo = browser->GetTabStripModel();
+      tabs::TabInterface* activa = modelo->GetActiveTab();
+      if (activa && !activa->IsPinned()) {
+        carpetas::Fijar(modelo, {activa->GetHandle()},
+                        !carpetas::FijadaEn(modelo, modelo->active_index()));
       }
     } else if (comando == kExportarEspacios) {
       importar_arc::ExportarArchivo(browser);

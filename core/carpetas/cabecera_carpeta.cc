@@ -43,7 +43,7 @@ constexpr int kFlecha = 14;
 // Lo que hay que mover el ratón para que cuente como arrastre.
 constexpr int kUmbralArrastre = 5;
 
-enum Comando { kRenombrar, kNuevaPestana, kDeshacer, kCerrar };
+enum Comando { kRenombrar, kNuevaPestana, kNuevaCarpeta, kDeshacer, kCerrar };
 
 // Avisa al perder el foco, que es cuando se da por bueno el nombre.
 class Casilla : public views::Textfield {
@@ -202,12 +202,25 @@ void CabeceraCarpeta::OnPaint(gfx::Canvas* lienzo) {
   }
 }
 
+void CabeceraCarpeta::AddedToWidget() {
+  aviso_activa_ = GetWidget()->RegisterPaintAsActiveChangedCallback(
+      base::BindRepeating(&CabeceraCarpeta::OnThemeChanged,
+                          base::Unretained(this)));
+}
+
+void CabeceraCarpeta::RemovedFromWidget() {
+  aviso_activa_ = {};
+}
+
 void CabeceraCarpeta::OnThemeChanged() {
   views::View::OnThemeChanged();
   if (const ui::ColorProvider* colores = GetColorProvider()) {
-    nombre_->SetEnabledColor(
-        colores->GetColor(kColorTabForegroundInactiveFrameActive));
+    nombre_->SetEnabledColor(colores->GetColor(
+        GetWidget()->ShouldPaintAsActive()
+            ? kColorTabForegroundInactiveFrameActive
+            : kColorTabForegroundInactiveFrameInactive));
   }
+  SchedulePaint();
 }
 
 void CabeceraCarpeta::OnMouseEntered(const ui::MouseEvent& evento) {
@@ -324,12 +337,18 @@ void CabeceraCarpeta::ShowContextMenuForViewImpl(
   menu_ = std::make_unique<ui::SimpleMenuModel>(this);
   menu_->AddItem(kNuevaPestana, es ? u"Nueva pestaña en la carpeta"
                                    : u"New tab in folder");
+  menu_->AddItem(kNuevaCarpeta, es ? u"Nueva carpeta dentro"
+                                   : u"New folder inside");
   menu_->AddItem(kRenombrar, es ? u"Cambiar el nombre" : u"Rename");
   menu_->AddSeparator(ui::NORMAL_SEPARATOR);
-  menu_->AddItem(kDeshacer, es ? u"Deshacer la carpeta (deja las pestañas)"
-                               : u"Ungroup folder (keep tabs)");
-  menu_->AddItem(kCerrar, es ? u"Cerrar la carpeta y sus pestañas"
-                             : u"Close folder and its tabs");
+  if (pestanas_ > 0) {
+    menu_->AddItem(kDeshacer, es ? u"Deshacer la carpeta (deja las pestañas)"
+                                 : u"Ungroup folder (keep tabs)");
+    menu_->AddItem(kCerrar, es ? u"Cerrar la carpeta y sus pestañas"
+                               : u"Close folder and its tabs");
+  } else {
+    menu_->AddItem(kCerrar, es ? u"Eliminar la carpeta" : u"Delete folder");
+  }
   menu_abierto_ = std::make_unique<views::MenuRunner>(
       menu_.get(),
       views::MenuRunner::HAS_MNEMONICS | views::MenuRunner::CONTEXT_MENU);
@@ -350,6 +369,9 @@ void CabeceraCarpeta::ExecuteCommand(int comando, int event_flags) {
       break;
     case kNuevaPestana:
       delegado_->NuevaPestanaEnCarpeta(id_);
+      break;
+    case kNuevaCarpeta:
+      delegado_->NuevaCarpetaEnCarpeta(id_);
       break;
     case kDeshacer:
       delegado_->DeshacerCarpeta(id_);

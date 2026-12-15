@@ -2,36 +2,50 @@
 
 #include <algorithm>
 #include <cstdlib>
-#include <iterator>
 #include <memory>
 #include <optional>
+#include <set>
 #include <utility>
 #include <variant>
 
 #include "base/functional/bind.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
+#include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser_tabstrip.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+#include "chrome/browser/ui/layout_constants.h"
+#include "chrome/browser/ui/tabs/tab_group_model.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/browser/ui/views/tabs/common/tab_collection_node.h"
+#include "components/tab_groups/tab_group_visual_data.h"
 #include "components/tabs/public/tab_collection.h"
+#include "components/tabs/public/tab_group.h"
 #include "components/tabs/public/tab_interface.h"
 #include "content/public/browser/web_contents.h"
+#include "rumba/carpetas/cabecera_espacio.h"
 #include "rumba/carpetas/carpetas.h"
 #include "ui/gfx/geometry/rect.h"
+#include "ui/gfx/range/range.h"
 #include "ui/views/layout/proposed_layout.h"
 #include "ui/views/view.h"
-#include "ui/views/widget/widget.h"
 #include "url/gurl.h"
 
 namespace rumba {
 namespace {
 
-// Separación entre pestañas en el lateral (kTabVerticalPadding de
+// Separación entre filas en el lateral (kTabVerticalPadding de
 // tab_group_view_vertical_layout.cc).
 constexpr int kSeparacion = 2;
+// Lo que se mete hacia dentro cada nivel, hasta un tope: muy adentro no
+// quedaría sitio para el título.
+constexpr int kSangria = 14;
+constexpr int kNivelesConSangria = 6;
 constexpr base::TimeDelta kEsperaParaAbrir = base::Milliseconds(600);
+
+int SangriaDe(int nivel) {
+  return std::min(nivel, kNivelesConSangria) * kSangria;
+}
 
 // Las pestañas de un hijo del espacio: una, o las de una vista dividida.
 std::vector<const tabs::TabInterface*> PestanasDe(
@@ -53,28 +67,46 @@ std::vector<const tabs::TabInterface*> PestanasDe(
   return pestanas;
 }
 
-std::string IdDeNodo(const TabCollectionNode& nodo) {
-  for (const tabs::TabInterface* pestana : PestanasDe(nodo)) {
-    if (pestana) {
-      return carpetas::IdDe(pestana->GetContents());
-    }
-  }
-  return std::string();
+// El número con el que está en el árbol.
+int NumeroDe(const TabCollectionNode& nodo) {
+  const std::vector<const tabs::TabInterface*> pestanas = PestanasDe(nodo);
+  return pestanas.empty() ? 0 : pestanas.front()->GetHandle().raw_value();
+}
+
+bool EstaActiva(const TabCollectionNode& nodo) {
+  return std::ranges::any_of(PestanasDe(nodo),
+                             [](const tabs::TabInterface* pestana) {
+                               return pestana->IsActivated();
+                             });
 }
 
 }  // namespace
 
+CarpetasEnGrupo::FilaVista::FilaVista() = default;
+CarpetasEnGrupo::FilaVista::FilaVista(const FilaVista&) = default;
+CarpetasEnGrupo::FilaVista& CarpetasEnGrupo::FilaVista::operator=(
+    const FilaVista&) = default;
+CarpetasEnGrupo::FilaVista::~FilaVista() = default;
+
 CarpetasEnGrupo::CarpetasEnGrupo(
     views::View* vista,
     const TabCollectionNode* nodo,
+    const tab_groups::TabGroupId& espacio,
     TabStripModel* modelo,
     BrowserWindowInterface* ventana,
     base::RepeatingCallback<const views::ProposedLayout&()> reparto)
     : vista_(vista),
       nodo_(nodo),
+      espacio_(espacio),
       modelo_(modelo),
       ventana_(ventana),
       reparto_(std::move(reparto)) {
+  nombre_ = vista_->AddChildView(std::make_unique<CabeceraEspacio>(modelo));
+  linea_ = vista_->AddChildView(std::make_unique<LineaEspacio>(
+      modelo->profile()->IsOffTheRecord()
+          ? base::RepeatingClosure()
+          : base::BindRepeating(&CarpetasEnGrupo::Limpiar,
+                                weak_factory_.GetWeakPtr())));
   modelo_->AddObserver(this);
   aviso_ = carpetas::AlCambiar(base::BindRepeating(
       &CarpetasEnGrupo::Sincronizar, base::Unretained(this)));
@@ -85,174 +117,226 @@ CarpetasEnGrupo::~CarpetasEnGrupo() {
   if (modelo_) {
     modelo_->RemoveObserver(this);
   }
+  nombre_->Soltar();
 }
 
-CarpetasEnGrupo::Sitio CarpetasEnGrupo::SitioDe(
-    const TabCollectionNode& hijo) const {
-  Sitio sitio;
-  const std::string id = IdDeNodo(hijo);
-  const auto it = cabeceras_.find(id);
-  if (id.empty() || it == cabeceras_.end()) {
-    return sitio;
+std::vector<CarpetasEnGrupo::FilaVista> CarpetasEnGrupo::Filas(
+    bool desplegado,
+    bool con_nombre) const {
+  using Tipo = carpetas::Fila::Tipo;
+  std::vector<FilaVista> filas;
+  std::set<const TabCollectionNode*> puestas;
+  std::set<const views::View*> cabeceras_puestas;
+
+  auto poner_pestana = [&](const TabCollectionNode& nodo, Tipo tipo,
+                           const std::string& padre, int nivel, bool visible) {
+    puestas.insert(&nodo);
+    FilaVista fila;
+    fila.vista = nodo.view();
+    fila.sangria = SangriaDe(nivel);
+    fila.visible = visible;
+    fila.fila = {.tipo = tipo,
+                 .clave = {.pestana = NumeroDe(nodo)},
+                 .padre = padre};
+    filas.push_back(fila);
+  };
+
+  if (desplegado) {
+    FilaVista nombre;
+    nombre.vista = nombre_;
+    nombre.visible = con_nombre;
+    nombre.alto = CabeceraEspacio::kAlto;
+    filas.push_back(nombre);
+
+    std::map<int, const TabCollectionNode*> nodos;
+    for (const auto& hijo : nodo_->children()) {
+      nodos[NumeroDe(*hijo)] = hijo.get();
+    }
+    const std::vector<carpetas::Plano> planos =
+        carpetas::Aplanar(carpetas::ArbolDe(espacio_));
+    // La carpeta plegada más de fuera que se está recorriendo.
+    const carpetas::Plano* plegada = nullptr;
+    for (const carpetas::Plano& plano : planos) {
+      if (plegada && plano.nivel <= plegada->nivel) {
+        plegada = nullptr;
+      }
+      if (!plano.clave.es_carpeta()) {
+        const auto it = nodos.find(plano.clave.pestana);
+        if (it == nodos.end()) {
+          continue;
+        }
+        // En una plegada solo se ve la pestaña activa.
+        poner_pestana(*it->second, Tipo::kPestana,
+                      plegada ? plegada->clave.carpeta : plano.padre,
+                      plegada ? plegada->nivel + 1 : plano.nivel,
+                      !plegada || EstaActiva(*it->second));
+        continue;
+      }
+      const auto it = cabeceras_.find(plano.clave.carpeta);
+      if (it == cabeceras_.end()) {
+        continue;
+      }
+      const bool cerrada = carpetas::Buscar(plano.clave.carpeta).plegada;
+      FilaVista fila;
+      fila.vista = it->second.get();
+      fila.sangria = SangriaDe(plano.nivel);
+      fila.visible = !plegada;
+      fila.alto = GetLayoutConstant(LayoutConstant::kVerticalTabHeight);
+      fila.fila = {.tipo = Tipo::kCarpeta,
+                   .clave = plano.clave,
+                   .padre = plano.padre,
+                   .plegada = cerrada};
+      filas.push_back(fila);
+      cabeceras_puestas.insert(it->second.get());
+      if (cerrada && !plegada) {
+        plegada = &plano;
+      }
+    }
+
+    // Sin nada fijado, la línea solo hace falta para arrastrar por encima.
+    FilaVista linea;
+    linea.vista = linea_;
+    linea.visible = !planos.empty() || arrastrando_;
+    linea.alto = LineaEspacio::kAlto;
+    linea.fila = {.tipo = Tipo::kLinea};
+    filas.push_back(linea);
   }
-  sitio.cabecera = it->second.get();
-  if (carpetas::Buscar(id).plegada) {
-    sitio.oculta = std::ranges::none_of(
-        PestanasDe(hijo), [](const tabs::TabInterface* pestana) {
-          return pestana && pestana->IsActivated();
-        });
+
+  for (const auto& hijo : nodo_->children()) {
+    if (!puestas.contains(hijo.get())) {
+      poner_pestana(*hijo, Tipo::kDia, std::string(), 0, true);
+    }
   }
-  return sitio;
+
+  // Todas las vistas tienen que estar, aunque no se vean.
+  auto esconder = [&](views::View* vista) {
+    FilaVista fila;
+    fila.vista = vista;
+    fila.visible = false;
+    fila.alto = 0;
+    filas.push_back(fila);
+  };
+  if (!desplegado) {
+    esconder(nombre_);
+    esconder(linea_);
+  }
+  for (const auto& [id, cabecera] : cabeceras_) {
+    if (!cabeceras_puestas.contains(cabecera.get())) {
+      esconder(cabecera.get());
+    }
+  }
+  return filas;
 }
 
-std::vector<views::View*> CarpetasEnGrupo::Cabeceras() const {
-  std::vector<views::View*> vistas;
+std::vector<views::View*> CarpetasEnGrupo::Propias() const {
+  std::vector<views::View*> vistas = {nombre_, linea_};
   for (const auto& [id, cabecera] : cabeceras_) {
     vistas.push_back(cabecera.get());
   }
   return vistas;
 }
 
-const TabCollectionNode* CarpetasEnGrupo::NodoDeCabecera(
-    const views::View& vista,
-    base::FunctionRef<bool(const views::View&)> arrastrada) const {
-  for (const auto& [id, cabecera] : cabeceras_) {
-    if (cabecera.get() != &vista) {
+std::vector<carpetas::Fila> CarpetasEnGrupo::FilasSin(
+    base::FunctionRef<bool(const FilaVista&)> arrastrada) const {
+  // Del reparto solo valen los altos y dónde empieza todo: si el último cambio
+  // aún no se ha colocado, lo demás está sin actualizar.
+  std::map<const views::View*, int> altos;
+  int y = 0;
+  for (const views::ChildLayout& puesto : reparto_.Run().child_layouts) {
+    if (puesto.visible) {
+      altos[puesto.child_view.get()] = puesto.bounds.height();
+      if (puesto.child_view.get() == nombre_) {
+        y = puesto.bounds.y();
+      }
+    }
+  }
+  std::vector<carpetas::Fila> filas;
+  for (const FilaVista& vista : Filas(/*desplegado=*/true,
+                                      /*con_nombre=*/true)) {
+    if (!vista.visible || (vista.fila && arrastrada(vista))) {
       continue;
     }
+    const auto it = altos.find(vista.vista.get());
+    const int alto =
+        vista.alto.value_or(it != altos.end() ? it->second
+                                              : vista.vista->height());
+    if (vista.fila) {
+      carpetas::Fila fila = *vista.fila;
+      fila.y = y;
+      fila.alto = alto;
+      filas.push_back(fila);
+    }
+    y += alto + kSeparacion;
+  }
+  return filas;
+}
+
+void CarpetasEnGrupo::MirarPlegadas(const std::vector<carpetas::Fila>& filas,
+                                    int arriba,
+                                    int alto) {
+  std::string plegada;
+  for (const carpetas::Fila& fila : filas) {
+    if (fila.tipo == carpetas::Fila::Tipo::kCarpeta && fila.plegada &&
+        std::abs(arriba - fila.centro()) <= alto / 2) {
+      plegada = fila.clave.carpeta;
+    }
+  }
+  if (plegada == por_abrir_) {
+    return;
+  }
+  por_abrir_ = plegada;
+  abrir_.Stop();
+  if (!plegada.empty()) {
+    abrir_.Start(FROM_HERE, kEsperaParaAbrir,
+                 base::BindOnce(&CarpetasEnGrupo::AbrirPlegada,
+                                base::Unretained(this)));
+  }
+}
+
+const TabCollectionNode* CarpetasEnGrupo::AlArrastrar(
+    const gfx::Rect& bloque,
+    base::FunctionRef<bool(const views::View&)> arrastrada) {
+  carpetas::PonerArrastre(true);
+
+  std::vector<tabs::TabHandle> movidas;
+  for (const auto& hijo : nodo_->children()) {
+    if (hijo->view() && arrastrada(*hijo->view())) {
+      for (const tabs::TabInterface* pestana : PestanasDe(*hijo)) {
+        movidas.push_back(pestana->GetHandle());
+      }
+    }
+  }
+  if (movidas.empty() || !modelo_) {
+    return nullptr;
+  }
+  if (!arrastrando_) {
+    arrastrando_ = true;
+    // De dónde sale.
+    const std::optional<std::string> padre = carpetas::PadreDe(
+        carpetas::ArbolDe(espacio_), {.pestana = movidas.front().raw_value()});
+    destino_ = carpetas::Destino{.fijada = padre.has_value(),
+                                 .padre = padre.value_or(std::string())};
+  }
+
+  const std::vector<carpetas::Fila> filas = FilasSin(
+      [&](const FilaVista& fila) { return arrastrada(*fila.vista); });
+  MirarPlegadas(filas, bloque.y(), bloque.height());
+  const carpetas::Destino destino =
+      carpetas::ElegirDestino(filas, bloque.y(), destino_);
+  if (destino != destino_) {
+    destino_ = destino;
+    vista_->InvalidateLayout();
+  }
+  const std::optional<tabs::TabHandle> detras =
+      carpetas::Soltar(modelo_, espacio_, movidas, destino);
+  if (detras) {
     for (const auto& hijo : nodo_->children()) {
-      if (IdDeNodo(*hijo) == id && !arrastrada(*hijo->view())) {
+      if (NumeroDe(*hijo) == detras->raw_value()) {
         return hijo.get();
       }
     }
   }
   return nullptr;
-}
-
-void CarpetasEnGrupo::AlArrastrar(
-    const gfx::Rect& bloque,
-    base::FunctionRef<bool(const views::View&)> arrastrada) {
-  carpetas::PonerArrastre(true);
-
-  // Lo arrastrado y sus vecinas, en el orden del modelo.
-  const TabCollectionNode* anterior = nullptr;
-  const TabCollectionNode* siguiente = nullptr;
-  std::vector<tabs::TabHandle> movidas;
-  std::string actual;
-  for (const auto& hijo : nodo_->children()) {
-    if (arrastrada(*hijo->view())) {
-      if (movidas.empty()) {
-        actual = IdDeNodo(*hijo);
-      }
-      for (const tabs::TabInterface* pestana : PestanasDe(*hijo)) {
-        movidas.push_back(pestana->GetHandle());
-      }
-      siguiente = nullptr;
-    } else if (movidas.empty()) {
-      anterior = hijo.get();
-    } else if (!siguiente) {
-      siguiente = hijo.get();
-    }
-  }
-  if (movidas.empty()) {
-    return;
-  }
-
-  // Dónde estaría cada vista si no estuviera lo arrastrado.
-  std::map<const views::View*, gfx::Rect> sitios;
-  int hueco = 0;
-  for (const views::ChildLayout& puesto : reparto_.Run().child_layouts) {
-    if (!puesto.visible) {
-      continue;
-    }
-    if (arrastrada(*puesto.child_view)) {
-      hueco += puesto.bounds.height() + kSeparacion;
-      continue;
-    }
-    gfx::Rect sitio = puesto.bounds;
-    sitio.Offset(0, -hueco);
-    sitios[puesto.child_view.get()] = sitio;
-  }
-  auto sitio_de = [&](const views::View* vista) -> std::optional<gfx::Rect> {
-    const auto it = sitios.find(vista);
-    return it != sitios.end() ? std::make_optional(it->second) : std::nullopt;
-  };
-  auto cabecera_de = [&](const std::string& id) -> std::optional<gfx::Rect> {
-    const auto it = cabeceras_.find(id);
-    return it != cabeceras_.end() ? sitio_de(it->second.get()) : std::nullopt;
-  };
-
-  const int centro = bloque.CenterPoint().y();
-  const int medio = bloque.height() / 2;
-  // Lo que hay que pasarse del sitio para cambiar de carpeta: lo que ya está
-  // dentro tarda en salir, y lo de fuera en entrar, así no parpadea.
-  const int holgura = bloque.height() / 3;
-  const std::string id_anterior =
-      anterior ? IdDeNodo(*anterior) : std::string();
-  const std::string id_siguiente =
-      siguiente ? IdDeNodo(*siguiente) : std::string();
-
-  // ¿Está por debajo de la cabecera de `id`?
-  auto bajo_cabecera = [&](const std::string& id) {
-    const std::optional<gfx::Rect> sitio = cabecera_de(id);
-    return sitio && centro >= sitio->CenterPoint().y() + medio;
-  };
-  // ¿Está pegado a lo que acaba en `fin`?
-  auto pegado_a = [&](int fin, bool dentro) {
-    return centro <= fin + kSeparacion + medio + (dentro ? holgura : -holgura);
-  };
-  // En una carpeta plegada no se entra: antes hay que abrirla.
-  auto se_puede = [&](const std::string& id) {
-    return !id.empty() && (id == actual || !carpetas::Buscar(id).plegada);
-  };
-
-  std::string destino;
-  if (!id_anterior.empty() && id_anterior == id_siguiente) {
-    destino = id_anterior;
-  } else if (se_puede(id_siguiente) && bajo_cabecera(id_siguiente)) {
-    destino = id_siguiente;
-  } else if (se_puede(id_anterior)) {
-    std::optional<gfx::Rect> sitio = sitio_de(anterior->view());
-    if (!sitio) {
-      sitio = cabecera_de(id_anterior);
-    }
-    if (sitio && pegado_a(sitio->bottom(), id_anterior == actual)) {
-      destino = id_anterior;
-    }
-  } else if (!actual.empty() && actual != id_anterior &&
-             actual != id_siguiente) {
-    // La carpeta entera va en el arrastre: se deshace si se aleja de ella.
-    const std::optional<gfx::Rect> sitio = cabecera_de(actual);
-    if (sitio && centro >= sitio->CenterPoint().y() &&
-        pegado_a(sitio->bottom(), /*dentro=*/true)) {
-      destino = actual;
-    }
-  }
-
-  // Parado sobre una carpeta plegada: se abre, para poder soltar dentro.
-  std::string plegada;
-  if (destino.empty()) {
-    for (const auto& [id, cabecera] : cabeceras_) {
-      const std::optional<gfx::Rect> sitio = sitio_de(cabecera.get());
-      if (sitio && carpetas::Buscar(id).plegada &&
-          std::abs(centro - sitio->CenterPoint().y() - medio) <= medio) {
-        plegada = id;
-      }
-    }
-  }
-  if (plegada != por_abrir_) {
-    por_abrir_ = plegada;
-    abrir_.Stop();
-    if (!plegada.empty()) {
-      abrir_.Start(FROM_HERE, kEsperaParaAbrir,
-                   base::BindOnce(&CarpetasEnGrupo::AbrirPlegada,
-                                  base::Unretained(this)));
-    }
-  }
-
-  if (destino != actual) {
-    carpetas::AsignarSinMover(movidas, destino);
-  }
 }
 
 void CarpetasEnGrupo::AbrirPlegada() {
@@ -263,10 +347,88 @@ void CarpetasEnGrupo::AbrirPlegada() {
 }
 
 void CarpetasEnGrupo::AlTerminarArrastre() {
+  arrastrando_ = false;
+  destino_.reset();
   abrir_.Stop();
   por_abrir_.clear();
   carpetas::PonerArrastre(false);
   ProgramarSincronizar();
+}
+
+std::optional<int> CarpetasEnGrupo::Tope() const {
+  return nombre_->GetVisible() ? std::make_optional(nombre_->bounds().bottom())
+                               : std::nullopt;
+}
+
+carpetas::Destino CarpetasEnGrupo::DestinoEn(const gfx::Point& punto) const {
+  gfx::Point aqui = punto;
+  views::View::ConvertPointFromScreen(vista_, &aqui);
+  std::vector<carpetas::Fila> filas =
+      FilasSin([](const FilaVista&) { return false; });
+  // Sin nada fijado no hay línea: está delante de las del día.
+  if (!filas.empty() &&
+      filas.front().tipo == carpetas::Fila::Tipo::kDia) {
+    filas.insert(filas.begin(), {.tipo = carpetas::Fila::Tipo::kLinea,
+                                 .y = filas.front().y});
+  }
+  // Como si el ratón llevara la fila por el centro.
+  const int alto = GetLayoutConstant(LayoutConstant::kVerticalTabHeight);
+  return carpetas::ElegirDestino(filas, aqui.y() - alto / 2, std::nullopt);
+}
+
+bool CarpetasEnGrupo::AlCruzar(const std::optional<gfx::Point>& punto,
+                               bool favoritas) {
+  if (!punto || !modelo_ || !nombre_->GetVisible()) {
+    nombre_->Avisar(std::u16string());
+    return false;
+  }
+  const gfx::Rect sitio = nombre_->GetBoundsInScreen();
+  const bool dentro = punto->y() >= sitio.CenterPoint().y();
+  if (punto->x() < sitio.x() || punto->x() >= sitio.right() ||
+      dentro != favoritas) {
+    nombre_->Avisar(std::u16string());
+    return false;
+  }
+  const bool es = carpetas::EnEspanol();
+  if (!favoritas) {
+    nombre_->Avisar(es ? u"Suelta para añadir a favoritos"
+                       : u"Drop to add to favorites");
+    return true;
+  }
+  const carpetas::Destino destino = DestinoEn(*punto);
+  if (!destino.fijada) {
+    nombre_->Avisar(es ? u"Suelta para dejarla en el espacio"
+                       : u"Drop to keep it in the space");
+  } else if (destino.padre.empty()) {
+    nombre_->Avisar(es ? u"Suelta para fijarla en el espacio"
+                       : u"Drop to pin it in the space");
+  } else {
+    nombre_->Avisar((es ? u"Suelta para meterla en " : u"Drop to move it to ") +
+                    carpetas::Buscar(destino.padre).nombre);
+  }
+  return true;
+}
+
+base::OnceClosure CarpetasEnGrupo::AlSoltarCruzando(
+    const gfx::Point& punto,
+    bool favoritas,
+    std::vector<tabs::TabHandle> pestanas) {
+  return base::BindOnce(
+      &CarpetasEnGrupo::Cruzar, weak_factory_.GetWeakPtr(),
+      std::move(pestanas),
+      favoritas ? std::make_optional(DestinoEn(punto)) : std::nullopt);
+}
+
+void CarpetasEnGrupo::Cruzar(std::vector<tabs::TabHandle> pestanas,
+                             std::optional<carpetas::Destino> destino) {
+  if (!modelo_) {
+    return;
+  }
+  if (destino) {
+    carpetas::Llevar(modelo_, pestanas, espacio_, *destino);
+  } else {
+    carpetas::HacerFavoritas(modelo_, pestanas);
+  }
 }
 
 void CarpetasEnGrupo::OnTabStripModelChanged(
@@ -274,12 +436,11 @@ void CarpetasEnGrupo::OnTabStripModelChanged(
     const TabStripModelChange& cambio,
     const TabStripSelectionChange& seleccion) {
   if (cambio.type() == TabStripModelChange::kReplaced) {
-    // Chromium puede cambiar el contenido de una pestaña descartada: la
-    // carpeta sigue con ella.
+    // Chromium puede cambiar el contenido de una pestaña descartada: la marca
+    // sigue con ella.
     const auto* reemplazo = cambio.GetReplace();
-    const std::string id = carpetas::IdDe(reemplazo->old_contents);
-    if (!id.empty()) {
-      carpetas::Asignar(reemplazo->new_contents, id);
+    if (!carpetas::EsFijada(reemplazo->new_contents)) {
+      carpetas::Copiar(reemplazo->old_contents, reemplazo->new_contents);
     }
   }
   // También al cambiar de pestaña: en una carpeta plegada solo se ve la
@@ -291,6 +452,13 @@ void CarpetasEnGrupo::OnTabStripModelChanged(
   }
 }
 
+void CarpetasEnGrupo::OnTabGroupChanged(const TabGroupChange& cambio) {
+  if (cambio.group == espacio_ &&
+      cambio.type == TabGroupChange::kVisualsChanged) {
+    ProgramarSincronizar();
+  }
+}
+
 void CarpetasEnGrupo::TabGroupedStateChanged(
     TabStripModel* modelo,
     std::optional<tab_groups::TabGroupId> anterior,
@@ -299,8 +467,13 @@ void CarpetasEnGrupo::TabGroupedStateChanged(
   ProgramarSincronizar();
 }
 
+void CarpetasEnGrupo::OnTabPinnedStateChanged(tabs::TabHandle pestana) {
+  ProgramarSincronizar();
+}
+
 void CarpetasEnGrupo::OnTabStripModelDestroyed(TabStripModel* modelo) {
   modelo_ = nullptr;
+  nombre_->Soltar();
 }
 
 void CarpetasEnGrupo::AlternarCarpeta(const std::string& id) {
@@ -320,16 +493,17 @@ void CarpetasEnGrupo::NuevaPestanaEnCarpeta(const std::string& id) {
   if (!modelo_) {
     return;
   }
-  const carpetas::Tramo tramo = carpetas::TramoDe(modelo_, id);
-  if (tramo.primera < 0) {
-    return;
-  }
   carpetas::Plegar(modelo_, id, false);
-  chrome::AddTabAt(ventana_, GURL(), tramo.primera + tramo.cuantas,
-                   /*foreground=*/true,
-                   modelo_->GetTabGroupForTab(tramo.primera));
+  chrome::AddTabAt(ventana_, GURL(), -1, /*foreground=*/true, espacio_);
   if (tabs::TabInterface* nueva = modelo_->GetActiveTab()) {
     carpetas::Meter(modelo_, {nueva->GetHandle()}, id);
+  }
+}
+
+void CarpetasEnGrupo::NuevaCarpetaEnCarpeta(const std::string& id) {
+  if (modelo_) {
+    carpetas::PedirNombre(carpetas::CrearVacia(modelo_, espacio_, id));
+    carpetas::Avisar();
   }
 }
 
@@ -346,57 +520,55 @@ void CarpetasEnGrupo::CerrarCarpeta(const std::string& id) {
 }
 
 void CarpetasEnGrupo::ArrastrarCarpeta(const std::string& id, int y) {
-  const auto it = cabeceras_.find(id);
-  if (!modelo_ || it == cabeceras_.end() || !vista_->GetWidget()) {
+  const auto cabecera = cabeceras_.find(id);
+  if (!modelo_ || cabecera == cabeceras_.end()) {
     return;
   }
-  // El reparto de ahora, por si el último cambio aún no se ha colocado.
-  vista_->GetWidget()->LayoutRootViewIfNecessary();
-
-  // Alto de cada bloque del espacio: una pestaña suelta o una carpeta entera.
-  const views::ProposedLayout& reparto = reparto_.Run();
-  auto sitio_de = [&](const views::View* vista) {
-    const auto puesto = std::ranges::find_if(
-        reparto.child_layouts, [&](const views::ChildLayout& p) {
-          return p.child_view == vista && p.visible;
-        });
-    return puesto != reparto.child_layouts.end() ? puesto->bounds
-                                                 : gfx::Rect();
-  };
-  struct Bloque {
-    std::string id;
-    int alto = 0;
-  };
-  std::vector<Bloque> bloques;
-  for (const auto& hijo : nodo_->children()) {
-    const std::string suya = IdDeNodo(*hijo);
-    if (suya.empty() || bloques.empty() || bloques.back().id != suya) {
-      bloques.push_back({suya, 0});
-      const auto cabecera = cabeceras_.find(suya);
-      if (cabecera != cabeceras_.end()) {
-        bloques.back().alto +=
-            sitio_de(cabecera->second.get()).height() + kSeparacion;
-      }
-    }
-    const gfx::Rect sitio = sitio_de(hijo->view());
-    if (!sitio.IsEmpty()) {
-      bloques.back().alto += sitio.height() + kSeparacion;
-    }
-  }
-  const auto propio = std::ranges::find(bloques, id, &Bloque::id);
-  if (propio == bloques.end()) {
+  // Lo que se mueve con ella.
+  const carpetas::Arbol& arbol = carpetas::ArbolDe(espacio_);
+  const carpetas::Clave clave{.carpeta = id};
+  const carpetas::Nodo* const nodo = carpetas::Encontrar(arbol, clave);
+  if (!nodo) {
     return;
   }
-
-  // Al bajar, solo si la cabecera sigue quedando por encima del ratón: así no
-  // va y viene.
-  const gfx::Rect cabecera = sitio_de(it->second.get());
-  const auto abajo = std::next(propio);
-  if (y < cabecera.y() && propio != bloques.begin()) {
-    carpetas::Mover(modelo_, id, /*arriba=*/true);
-  } else if (abajo != bloques.end() && y >= cabecera.y() + abajo->alto) {
-    carpetas::Mover(modelo_, id, /*arriba=*/false);
+  std::vector<carpetas::Clave> suyas = {clave};
+  for (const carpetas::Plano& plano : carpetas::Aplanar(nodo->hijos)) {
+    suyas.push_back(plano.clave);
   }
+  const std::vector<carpetas::Fila> filas =
+      FilasSin([&](const FilaVista& fila) {
+        return std::ranges::contains(suyas, fila.fila->clave);
+      });
+
+  // Dónde está ahora: con qué padre y delante de qué.
+  carpetas::Destino ahora{.fijada = true,
+                          .padre = carpetas::Buscar(id).padre};
+  const std::vector<carpetas::Plano> planos = carpetas::Aplanar(arbol);
+  bool pasada = false;
+  for (const carpetas::Plano& plano : planos) {
+    if (plano.clave == clave) {
+      pasada = true;
+    } else if (pasada && plano.padre == ahora.padre) {
+      ahora.antes_de = plano.clave;
+      break;
+    }
+  }
+
+  const int alto = cabecera->second->height();
+  const int arriba = y - alto / 2;
+  MirarPlegadas(filas, arriba, alto);
+  carpetas::Destino destino = carpetas::ElegirDestino(filas, arriba, ahora);
+  if (!destino.fijada) {
+    // Entre las del día no hay carpetas: la última de las fijadas.
+    destino = {.fijada = true};
+  }
+  if (destino != ahora) {
+    carpetas::MoverCarpeta(modelo_, id, destino);
+  }
+}
+
+void CarpetasEnGrupo::Limpiar() {
+  carpetas::Pedir(espacio_, carpetas::Peticion::kLimpiar);
 }
 
 void CarpetasEnGrupo::ProgramarSincronizar() {
@@ -418,17 +590,25 @@ void CarpetasEnGrupo::Ordenar() {
 }
 
 void CarpetasEnGrupo::Sincronizar() {
-  std::map<std::string, int> cuantas;
-  for (const auto& hijo : nodo_->children()) {
-    const std::string id = IdDeNodo(*hijo);
-    if (!id.empty()) {
-      cuantas[id] += static_cast<int>(PestanasDe(*hijo).size());
+  if (modelo_ && modelo_->group_model() &&
+      modelo_->group_model()->ContainsTabGroup(espacio_)) {
+    nombre_->Poner(modelo_->group_model()
+                       ->GetTabGroup(espacio_)
+                       ->visual_data()
+                       ->title());
+    const gfx::Range rango =
+        modelo_->group_model()->GetTabGroup(espacio_)->ListTabs();
+    bool hay_del_dia = false;
+    for (size_t i = rango.start(); i < rango.end() && !hay_del_dia; ++i) {
+      hay_del_dia = !carpetas::EsFijada(modelo_->GetWebContentsAt(i));
     }
+    linea_->SetEnabled(hay_del_dia);
+    linea_->SchedulePaint();
   }
 
-  bool cambios = false;
+  const std::vector<carpetas::EnLista> lista = carpetas::Lista(espacio_);
   for (auto it = cabeceras_.begin(); it != cabeceras_.end();) {
-    if (cuantas.contains(it->first)) {
+    if (std::ranges::contains(lista, it->first, &carpetas::EnLista::id)) {
       ++it;
       continue;
     }
@@ -437,26 +617,23 @@ void CarpetasEnGrupo::Sincronizar() {
     // La cabecera puede ser quien ha pedido el cambio: se borra después.
     base::SingleThreadTaskRunner::GetCurrentDefault()->DeleteSoon(
         FROM_HERE, vista_->RemoveChildViewT(cabecera));
-    cambios = true;
   }
-  for (const auto& [id, pestanas] : cuantas) {
-    raw_ptr<CabeceraCarpeta>& cabecera = cabeceras_[id];
+  for (const carpetas::EnLista& una : lista) {
+    raw_ptr<CabeceraCarpeta>& cabecera = cabeceras_[una.id];
     if (!cabecera) {
       cabecera = vista_->AddChildView(std::make_unique<CabeceraCarpeta>(
-          id, weak_factory_.GetWeakPtr()));
-      cambios = true;
+          una.id, weak_factory_.GetWeakPtr()));
     }
-    const carpetas::Carpeta carpeta = carpetas::Buscar(id);
-    cabecera->Poner(carpeta.nombre, carpeta.plegada, pestanas);
-    if (carpetas::TomarPeticionDeNombre(id)) {
+    const carpetas::Carpeta carpeta = carpetas::Buscar(una.id);
+    cabecera->Poner(carpeta.nombre, carpeta.plegada,
+                    static_cast<int>(carpetas::PestanasDe(una.id).size()));
+    if (carpetas::TomarPeticionDeNombre(una.id)) {
       base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
           FROM_HERE, base::BindOnce(&CarpetasEnGrupo::EditarNombre,
-                                    weak_factory_.GetWeakPtr(), id));
+                                    weak_factory_.GetWeakPtr(), una.id));
     }
   }
-  if (cambios || !cuantas.empty()) {
-    vista_->InvalidateLayout();
-  }
+  vista_->InvalidateLayout();
 }
 
 void CarpetasEnGrupo::EditarNombre(const std::string& id) {

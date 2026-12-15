@@ -92,6 +92,91 @@ index 72ea77b511..cf5440617b 100644
    switch (dialog_metadata.type) {
      case DeletionDialogController::DialogType::DeleteSingle: {
        return DialogText{
+diff --git a/chrome/browser/ui/views/frame/browser_widget.cc b/chrome/browser/ui/views/frame/browser_widget.cc
+index 9cf7eea938..240f365021 100644
+--- a/chrome/browser/ui/views/frame/browser_widget.cc
++++ b/chrome/browser/ui/views/frame/browser_widget.cc
+@@ -35,6 +35,8 @@
+ #include "chrome/browser/ui/views/frame/top_container_view.h"
+ #include "chrome/browser/ui/web_applications/app_browser_controller.h"
+ #include "chrome/common/chrome_switches.h"
++#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
++#include "rumba/carpetas/menu_lateral.h"  // Rumba
+ #include "ui/base/hit_test.h"
+ #include "ui/base/mojom/menu_source_type.mojom-shared.h"
+ #include "ui/base/mojom/window_show_state.mojom.h"
+@@ -438,6 +440,29 @@ void BrowserWidget::OnNativeWidgetDestroyed() {
+   BrowserManagerService::SynchronouslyDestroyBrowser(browser);
+ }
+ 
++bool BrowserWidget::ShowRumbaSidebarMenu(const gfx::Point& point) {
++  views::View* const lateral = browser_view_->tab_strip_view();
++  if (!rumba::BarraLateralActiva() || tab_drag_kind_ != TabDragKind::kNone ||
++      !lateral || !lateral->GetVisible() ||
++      !lateral->GetBoundsInScreen().Contains(point)) {
++    return false;
++  }
++  std::unique_ptr<ui::SimpleMenuModel> menu =
++      rumba::MenuLateral::Crear(browser_view_->browser()->GetTabStripModel());
++  if (!menu) {
++    return false;
++  }
++  menu_runner_.reset();
++  menu_rumba_ = std::move(menu);
++  menu_runner_ = std::make_unique<views::MenuRunner>(
++      menu_rumba_.get(),
++      views::MenuRunner::HAS_MNEMONICS | views::MenuRunner::CONTEXT_MENU);
++  menu_runner_->RunMenuAt(this, nullptr, gfx::Rect(point, gfx::Size()),
++                          views::MenuAnchorPosition::kTopLeft,
++                          ui::mojom::MenuSourceType::kMouse);
++  return true;
++}
++
+ void BrowserWidget::ShowContextMenuForViewImpl(
+     views::View* source,
+     const gfx::Point& p,
+@@ -467,6 +492,10 @@ void BrowserWidget::ShowContextMenuForViewImpl(
+   int hit_test = non_client_view()->NonClientHitTest(point_in_view_coords);
+   if (source_type == ui::mojom::MenuSourceType::kKeyboard ||
+       hit_test == HTCAPTION || hit_test == HTNOWHERE) {
++    if (source_type != ui::mojom::MenuSourceType::kKeyboard &&
++        ShowRumbaSidebarMenu(p)) {
++      return;
++    }
+     menu_runner_ = std::make_unique<views::MenuRunner>(
+         GetSystemMenuModel(),
+         views::MenuRunner::HAS_MNEMONICS | views::MenuRunner::CONTEXT_MENU,
+diff --git a/chrome/browser/ui/views/frame/browser_widget.h b/chrome/browser/ui/views/frame/browser_widget.h
+index e983c603c2..bd3d78e575 100644
+--- a/chrome/browser/ui/views/frame/browser_widget.h
++++ b/chrome/browser/ui/views/frame/browser_widget.h
+@@ -15,6 +15,7 @@
+ #include "ui/base/mojom/window_show_state.mojom-forward.h"
+ #include "ui/base/pointer/touch_ui_controller.h"
+ #include "ui/gfx/geometry/insets.h"
++#include "ui/menus/simple_menu_model.h"  // Rumba
+ #include "ui/views/context_menu_controller.h"
+ #include "ui/views/widget/widget.h"
+ 
+@@ -111,6 +112,10 @@ class BrowserWidget : public views::Widget,
+   void OnNativeWidgetWorkspaceChanged() override;
+   void OnNativeWidgetDestroyed() override;
+ 
++  // Rumba: si `point` (en pantalla) es un sitio vacío del lateral, abre su
++  // menú y devuelve true.
++  bool ShowRumbaSidebarMenu(const gfx::Point& point);
++
+   // views::ContextMenuController:
+   void ShowContextMenuForViewImpl(
+       views::View* source,
+@@ -202,6 +207,7 @@ class BrowserWidget : public views::Widget,
+ 
+   // Used to show the system menu. Only used if
+   // BrowserNativeWidget::UsesNativeSystemMenu() returns false.
++  std::unique_ptr<ui::SimpleMenuModel> menu_rumba_;  // Rumba
+   std::unique_ptr<views::MenuRunner> menu_runner_;
+ 
+   base::CallbackListSubscription subscription_ =
 diff --git a/chrome/browser/ui/views/side_panel/BUILD.gn b/chrome/browser/ui/views/side_panel/BUILD.gn
 index 7c55c0b486..1d2bc106ee 100644
 --- a/chrome/browser/ui/views/side_panel/BUILD.gn
@@ -116,6 +201,128 @@ index 7c55c0b486..1d2bc106ee 100644
      "//chrome/browser/ui/webui/top_chrome",
      "//chrome/browser/ui/webui_browser:headers",
      "//chrome/common",
+diff --git a/chrome/browser/ui/views/tabs/common/tab_drag_handler.cc b/chrome/browser/ui/views/tabs/common/tab_drag_handler.cc
+index c47ed8f5e6..8bb1d578c4 100644
+--- a/chrome/browser/ui/views/tabs/common/tab_drag_handler.cc
++++ b/chrome/browser/ui/views/tabs/common/tab_drag_handler.cc
+@@ -11,6 +11,7 @@
+ #include "base/check_deref.h"
+ #include "base/functional/bind.h"
+ #include "base/notreached.h"
++#include "base/task/single_thread_task_runner.h"
+ #include "base/types/to_address.h"
+ #include "chrome/browser/ui/tabs/tab_group_model.h"
+ #include "chrome/browser/ui/tabs/tab_strip_model.h"
+@@ -329,9 +330,30 @@ bool TabDragHandler::ContinueDrag(views::View& event_source_view,
+     ResetDragState();
+     return false;
+   }
++  RumbaUpdateCrossing(screen_location);  // Rumba
+   return true;
+ }
+ 
++TabGroupView* TabDragHandler::RumbaGetSpaceView() {
++  const std::optional<tab_groups::TabGroupId> group =
++      tab_strip_model_->group_model() ? tab_strip_model_->GetFocusedGroup()
++                                      : std::nullopt;
++  TabCollectionNode* const node =
++      group ? GetNodeForTabGroup(*group) : nullptr;
++  return node ? views::AsViewClass<TabGroupView>(node->view()) : nullptr;
++}
++
++void TabDragHandler::RumbaUpdateCrossing(
++    const std::optional<gfx::Point>& point_in_screen) {
++  const std::optional<gfx::Point> point =
++      IsDragging() && !IsDraggingGroups() ? point_in_screen : std::nullopt;
++  TabGroupView* const space = RumbaGetSpaceView();
++  rumba_crossing_point_ =
++      space && space->RumbaAlCruzar(point, IsDraggingPinnedTabs())
++          ? point
++          : std::nullopt;
++}
++
+ void TabDragHandler::EndDrag(EndDragReason reason) {
+   // Note: we avoid ending the SystemDnD if the `EndDragReason` is "capture
+   // lost" because some window managers on Wayland don't send exit events to tab
+@@ -344,6 +366,29 @@ void TabDragHandler::EndDrag(EndDragReason reason) {
+     return;
+   }
+ 
++  // Rumba: se hace cuando el arrastre ya ha terminado.
++  base::OnceClosure rumba_drop;
++  if (TabGroupView* const space = RumbaGetSpaceView()) {
++    if (rumba_crossing_point_ && reason == EndDragReason::kComplete &&
++        IsDragging()) {
++      std::vector<tabs::TabHandle> tabs;
++      for (const TabDragData& data :
++           drag_controller_->GetSessionData().tab_drag_data_) {
++        if (data.contents) {
++          tabs.push_back(tabs::TabInterface::GetFromContents(data.contents)
++                             ->GetHandle());
++        }
++      }
++      rumba_drop = space->RumbaAlSoltarCruzando(
++          *rumba_crossing_point_, IsDraggingPinnedTabs(), std::move(tabs));
++    }
++  }
++  RumbaUpdateCrossing(std::nullopt);
++  if (rumba_drop) {
++    base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
++        FROM_HERE, std::move(rumba_drop));
++  }
++
+   // Let TabDragController decide whether this reason should actually end the
+   // drag (e.g. capture loss while dragging a detached window) and destroy
+   // itself when appropriate.
+@@ -856,12 +901,14 @@ void TabDragHandler::StartedDragging(const std::vector<views::View*>& views) {
+ }
+ 
+ void TabDragHandler::DraggedTabsDetached() {
++  RumbaUpdateCrossing(std::nullopt);  // Rumba
+   expand_on_hover_lock_.reset();
+   scroll_synchronizers_.clear();
+   detached_drag_range_ = gfx::Range();
+ }
+ 
+ void TabDragHandler::StoppedDragging() {
++  RumbaUpdateCrossing(std::nullopt);  // Rumba
+   expand_on_hover_lock_.reset();
+   scroll_synchronizers_.clear();
+ 
+diff --git a/chrome/browser/ui/views/tabs/common/tab_drag_handler.h b/chrome/browser/ui/views/tabs/common/tab_drag_handler.h
+index 6d3d6c6ded..bc70f590dd 100644
+--- a/chrome/browser/ui/views/tabs/common/tab_drag_handler.h
++++ b/chrome/browser/ui/views/tabs/common/tab_drag_handler.h
+@@ -30,6 +30,7 @@
+ 
+ class RootTabCollectionNode;
+ class TabCollectionNode;
++class TabGroupView;  // Rumba
+ class TabStripModel;
+ class TabLinkDropHandler;
+ class TabStripRegionView;
+@@ -210,6 +211,11 @@ class TabDragHandler : public TabDragContext,
+   // Invalidates the pinned and unpinned container layouts.
+   void InvalidateContainerLayouts();
+ 
++  // Rumba: en el lateral, las pestañas pasan de los favoritos al espacio y al
++  // revés arrastrándolas. Se decide por dónde va el ratón y se hace al soltar.
++  TabGroupView* RumbaGetSpaceView();
++  void RumbaUpdateCrossing(const std::optional<gfx::Point>& point_in_screen);
++
+   const raw_ref<TabStripModel> tab_strip_model_;
+   const raw_ref<RootTabCollectionNode> root_node_;
+   const raw_ref<TabStripRegionView> tab_strip_region_view_;
+@@ -230,6 +236,9 @@ class TabDragHandler : public TabDragContext,
+   // detached window.
+   gfx::Range detached_drag_range_;
+ 
++  // Rumba: dónde está el ratón, si ya ha cruzado.
++  std::optional<gfx::Point> rumba_crossing_point_;
++
+   base::WeakPtrFactory<TabDragHandler> weak_factory_{this};
+ };
+ 
 diff --git a/chrome/browser/ui/views/tabs/groups/BUILD.gn b/chrome/browser/ui/views/tabs/groups/BUILD.gn
 index 84246339f5..81b90064af 100644
 --- a/chrome/browser/ui/views/tabs/groups/BUILD.gn

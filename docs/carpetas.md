@@ -1,35 +1,62 @@
-# Carpetas de pestañas
+# Webs fijadas y carpetas
 
-Dentro de cada espacio, las pestañas se pueden guardar en carpetas, como en Arc.
+Como en Arc, cada espacio tiene en el lateral, de arriba abajo:
+
+1. los **favoritos**, en cuadrícula, que son los mismos en todos los espacios;
+2. el **nombre del espacio**, en pequeño;
+3. sus **webs fijadas y carpetas**, que se quedan hasta que las quites;
+4. una línea y, debajo, las **pestañas del día**, que se archivan solas (ver [archivo.md](archivo.md)).
 
 ## Cómo se usa
 
-- **Crear una**: clic derecho en una pestaña (o en varias elegidas con Ctrl o Mayús) → «Mover a una carpeta» → «Nueva carpeta». El nombre se escribe en el propio lateral. También con Ctrl+T → «Nueva carpeta con esta pestaña».
-- **Abrir y cerrar**: clic en la cabecera. Cerrada, enseña cuántas pestañas guarda; si la pestaña que estás viendo está dentro, esa sigue a la vista.
-- **Meter y sacar pestañas**: arrastrándolas, o con el mismo menú («Sacar de la carpeta»). Al parar un momento con la pestaña sobre una carpeta cerrada, se abre.
-- **Cambiar el nombre**: doble clic en la cabecera, F2 o clic derecho.
-- **Cambiarla de sitio**: arrastrando la cabecera.
-- **Clic derecho en la cabecera**: nueva pestaña en la carpeta, cambiar el nombre, deshacer la carpeta (las pestañas se quedan) o cerrarla con sus pestañas (se recuperan con Ctrl+Mayús+T).
-- **«Limpiar»** no cierra las pestañas que están en carpetas.
+- **Fijar una web**: arrástrala por encima de la línea, o clic derecho en la pestaña → «Fijar en el espacio». También con Ctrl+T → «Fijar esta pestaña». «Dejar de fijar» la devuelve a las del día.
+- **Añadir a favoritos**: clic derecho → «Añadir a favoritos», o arrástrala por encima del nombre del espacio: ahí pone «Suelta para añadir a favoritos». Un favorito se saca igual, arrastrándolo hacia abajo: el nombre del espacio dice dónde va a caer.
+- **Crear una carpeta**: clic derecho en un sitio vacío del lateral o en el nombre del espacio → «Nueva carpeta». El nombre se escribe en el propio lateral. También desde el menú de una pestaña («Mover a una carpeta» → «Nueva carpeta») y con Ctrl+T → «Nueva carpeta».
+- **Carpetas dentro de carpetas**: clic derecho en una carpeta → «Nueva carpeta dentro», o arrastra una sobre otra.
+- **Meter y sacar**: arrastrando. Al parar un momento sobre una carpeta cerrada, se abre. Justo debajo de una carpeta abierta, cuanto más bajes más afuera cae.
+- **Abrir y cerrar una carpeta**: clic en ella. Cerrada, enseña cuántas pestañas guarda; si la que estás viendo está dentro, sigue a la vista.
+- **Cambiar el nombre**: doble clic, F2 o clic derecho.
+- **Quitar una carpeta**: clic derecho → «Deshacer la carpeta» (las pestañas se quedan) o «Cerrar la carpeta y sus pestañas» (vuelven con Ctrl+Mayús+T). Si está vacía, «Eliminar la carpeta».
+- **«Limpiar»**: a la derecha de la línea, si hay pestañas del día. Archiva las pestañas del día menos la que estás viendo.
 
-Una carpeta sin pestañas desaparece. No hay carpetas dentro de carpetas, y los favoritos (pestañas fijadas) no van en carpetas. Con el lateral encogido a iconos, las pestañas se ven seguidas, sin cabeceras.
+### Cerrar una web fijada
 
-Las carpetas vuelven al abrir Rumba y también al recuperar una pestaña cerrada. Se traen de Arc (ver [importar-arc.md](importar-arc.md)) y van en el archivo de espacios (ver [exportar-importar.md](exportar-importar.md)).
+La ×, Ctrl+W o la rueda del ratón en una web fijada o en un favorito **no la quitan**: vuelve a la página con la que se fijó y se apaga, sin gastar memoria, hasta que la pulses. Si ya estaba apagada, entonces sí se quita. «Cerrar y quitar», en su menú, la quita siempre.
+
+Si la web avisaría al cerrarse por tener algo sin guardar, no se apaga: solo se pasa a otra pestaña.
+
+Si has navegado a otra página dentro de una web fijada, su menú tiene «Volver a la página fijada» y «Cambiar la página fijada por esta».
+
+### Lo que hay que saber
+
+- Las pestañas nuevas y los enlaces van siempre a las del día.
+- Una carpeta vacía se queda hasta que la elimines.
+- Con el lateral encogido a iconos, las pestañas se ven seguidas, sin carpetas.
+- Todo vuelve al abrir Rumba y al recuperar una ventana cerrada. Se trae de Arc (ver [importar-arc.md](importar-arc.md)) y va en el archivo de espacios (ver [exportar-importar.md](exportar-importar.md)).
 
 ## Cómo está hecho
 
-Los espacios ya usan los grupos de pestañas de Chromium, y un grupo no puede llevar otro dentro. Por eso una carpeta no es un objeto de Chromium: son **las pestañas seguidas de un espacio que llevan el mismo identificador**.
+Los espacios ya usan los grupos de pestañas de Chromium, y un grupo no puede llevar otro dentro. Por eso la zona fijada no es un objeto de Chromium: es **un árbol por espacio**, con sus webs fijadas y sus carpetas.
 
-- **Datos**: cada pestaña guarda el identificador de su carpeta, y con la sesión va además el nombre y si está cerrada (clave `rumba_carpeta` de los datos extra de la pestaña, en JSON). Los nombres que se han cambiado con Rumba abierto mandan sobre los guardados.
-- **Orden**: `Normalizar()` corrige lo que no pasa por nuestras funciones. Una pestaña abierta en medio de una carpeta entra en ella; una que se ha quedado lejos, se ha fijado o está en otro espacio, sale.
-- **Dibujo**: la vista del grupo (`TabGroupView`) lleva una cabecera por carpeta. El reparto vertical la pone delante de su primera pestaña, mete las demás 14 px hacia dentro y esconde las de las carpetas cerradas.
-- **Arrastrar pestañas**: Chromium decide el hueco; después, Rumba mira dónde está la pestaña respecto a las cabeceras y a sus vecinas, y la mete o la saca en el momento, con un margen para que no parpadee.
+- **El árbol** (`arbol.h`) no sabe nada de la interfaz y tiene sus pruebas. Dice el orden, y las pestañas de Chromium se ponen de acuerdo con él: primero las fijadas, en el orden del árbol; detrás, las del día.
+- **La sesión**: cada pestaña guarda si está fijada, con qué página y en qué carpetas (clave `rumba_carpeta` de los datos extra de la pestaña, en JSON). La primera pestaña de cada espacio lleva además la lista de todas sus carpetas (`rumba_arbol`): es lo que hace que vuelvan las vacías.
+- **Orden**: `Normalizar()` corrige lo que no pasa por nuestras funciones, como una pestaña que cambia de espacio.
+- **Dibujo**: `CarpetasEnGrupo` da a la vista del grupo (`TabGroupView`) la lista de filas, con el nombre del espacio, las carpetas y la línea. Cada nivel se mete 14 px hacia dentro, hasta seis niveles.
+- **Arrastrar**: `ElegirDestino()` decide dónde cae, con un margen para que no parpadee. Chromium solo mueve la pestaña delante de la que se le dice.
+- **Entre favoritos y espacio**: Chromium no deja que una pestaña cruce mientras se arrastra. `TabDragHandler` mira por dónde va el ratón y el cambio se hace al soltar (`HacerFavoritas()` o `Llevar()`).
+- **Apagar**: se cambia el contenido de la pestaña por otro sin cargar que solo tiene su página, como hace Chromium al descartar una pestaña para ahorrar memoria.
 
 | Qué | Dónde |
 | --- | --- |
-| Qué carpeta tiene cada pestaña y cómo se guarda | `core/carpetas/datos_carpeta.cc` |
-| Crear, mover, deshacer, normalizar | `core/carpetas/carpetas.cc` |
-| Submenú de la pestaña | `core/carpetas/menu_carpetas.cc` |
-| Cabecera | `core/carpetas/cabecera_carpeta.cc` |
-| Cabeceras de un espacio y arrastre | `core/carpetas/carpetas_en_grupo.cc` |
-| Enganches: reparto, arrastre, menú, sesión y pestañas cerradas | parche 0022 |
+| El árbol y dónde cae lo que se arrastra | `core/carpetas/arbol.cc`, con pruebas en `arbol_unittest.cc` |
+| Qué sabe cada pestaña y cómo se guarda | `core/carpetas/datos_carpeta.cc` |
+| Fijar, crear, mover, deshacer, normalizar | `core/carpetas/carpetas.cc` |
+| Cerrar una web fijada y volver a su página | `core/carpetas/cerrar_fijada.cc` |
+| Submenú de la pestaña; menú del lateral | `core/carpetas/menu_carpetas.cc`; `menu_lateral.cc` |
+| Cabecera de carpeta; nombre del espacio y línea | `core/carpetas/cabecera_carpeta.cc`; `cabecera_espacio.cc` |
+| Filas de un espacio y arrastre | `core/carpetas/carpetas_en_grupo.cc` |
+| Enganches: reparto, arrastre, cierre, menús y sesión | parches 0022 y 0025 |
+
+```powershell
+& .\scripts\windows\compilar-chromium.ps1 -Objetivo rumba_carpetas_unittests
+```

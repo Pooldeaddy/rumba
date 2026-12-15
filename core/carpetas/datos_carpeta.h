@@ -1,19 +1,25 @@
-// Carpetas de pestañas del lateral: qué carpeta tiene cada pestaña.
+// Webs fijadas y carpetas del lateral: lo que sabe cada pestaña y lo que se
+// guarda con la sesión.
 //
-// Una carpeta no es un objeto aparte: son las pestañas seguidas de un espacio
-// que llevan el mismo identificador. Cada pestaña lo guarda con la sesión
-// (junto al nombre de la carpeta y si está plegada), así que las carpetas
-// vuelven al abrir Rumba y al recuperar una pestaña cerrada. Ver
+// Cada pestaña lleva su marca: si está fijada en su espacio, con qué página y
+// en qué carpeta. Las carpetas de un espacio, con su orden, sus subcarpetas y
+// las que están vacías, se guardan aparte, en la primera pestaña del espacio:
+// así vuelven al abrir Rumba y al recuperar una ventana cerrada. Ver
 // docs/carpetas.md.
 
 #ifndef RUMBA_CARPETAS_DATOS_CARPETA_H_
 #define RUMBA_CARPETAS_DATOS_CARPETA_H_
 
 #include <map>
+#include <optional>
 #include <string>
+#include <vector>
 
 #include "base/callback_list.h"
 #include "base/functional/callback_forward.h"
+#include "components/tab_groups/tab_group_id.h"
+#include "rumba/carpetas/arbol.h"
+#include "url/gurl.h"
 
 namespace content {
 class WebContents;
@@ -24,10 +30,17 @@ namespace rumba::carpetas {
 struct Carpeta {
   std::u16string nombre;
   bool plegada = false;
+  // La carpeta que la contiene, o vacío.
+  std::string padre;
+  // El espacio en el que está. Sin valor hasta que se sabe.
+  std::optional<tab_groups::TabGroupId> espacio;
+  // Ver CarpetaDelArbol::antes.
+  int antes = -1;
 };
 
-// Clave de los datos de una pestaña en la sesión.
+// Claves de los datos de una pestaña en la sesión.
 inline constexpr char kClaveSesion[] = "rumba_carpeta";
+inline constexpr char kClaveArbol[] = "rumba_arbol";
 
 // Identificador de la carpeta de una pestaña, o vacío si no está en ninguna.
 std::string IdDe(const content::WebContents* contenido);
@@ -36,21 +49,66 @@ std::string IdDe(const content::WebContents* contenido);
 // cambia de sitio: ver carpetas.h.
 void Asignar(content::WebContents* contenido, const std::string& id);
 
+// Fijada en su espacio (las de las carpetas siempre lo están) o, si es un
+// favorito, con su página recordada.
+bool EsFijada(const content::WebContents* contenido);
+void PonerFijada(content::WebContents* contenido, bool fijada);
+
+// La página a la que vuelve una web fijada al cerrarla. Vacía si aún no tiene.
+struct Pagina {
+  GURL url;
+  std::u16string titulo;
+};
+Pagina PaginaFijada(const content::WebContents* contenido);
+void PonerPaginaFijada(content::WebContents* contenido, const Pagina& pagina);
+
+// Toda la marca, a la pestaña que sustituye a otra.
+void Copiar(const content::WebContents* de, content::WebContents* a);
+
 // Nombre y estado de una carpeta. Sin nombre si no se conoce.
 Carpeta Buscar(const std::string& id);
+bool Existe(const std::string& id);
 void Guardar(const std::string& id, const Carpeta& carpeta);
-
 // Una carpeta nueva, sin pestañas. Devuelve su identificador.
 std::string Nueva(const Carpeta& carpeta);
+// Solo la carpeta: lo que tenga dentro se queda sin ella.
+void Borrar(const std::string& id);
+// Las de un espacio, en el orden en que se crearon.
+std::vector<CarpetaDelArbol> DeEspacio(const tab_groups::TabGroupId& espacio);
 
-// Lo que se guarda con la sesión: texto JSON, o vacío si no está en ninguna.
+// El orden de la zona fijada de cada espacio.
+Arbol& ArbolDe(const tab_groups::TabGroupId& espacio);
+
+// Lo que se guarda con la sesión: texto JSON, o vacío si no hay nada.
 std::string ParaSesion(const content::WebContents* contenido);
+// Las carpetas del espacio, si esta pestaña es la que las lleva.
+std::string ArbolParaSesion(const content::WebContents* contenido);
+// Pone o quita ese encargo. Dice si ha cambiado algo.
+bool EncargarArbol(content::WebContents* contenido, const std::string& texto);
+std::string EscribirArbol(const Arbol& arbol);
+
 void RestaurarDeSesion(content::WebContents* contenido,
                        const std::map<std::string, std::string>& datos);
+
+// Las carpetas que traía la pestaña de la sesión guardada. Solo la primera
+// vez; las que se han borrado desde entonces no vuelven.
+struct Leida {
+  std::string id;
+  Carpeta carpeta;
+};
+std::vector<Leida> TomarArbolLeido(content::WebContents* contenido);
 
 // Avisa al lateral de todas las ventanas de que ha cambiado alguna carpeta.
 base::CallbackListSubscription AlCambiar(base::RepeatingClosure aviso);
 void Avisar();
+
+// Lo que el lateral le pide al selector de espacios de su ventana
+// (rumba/espacios/selector_espacios.h).
+enum class Peticion { kEditarEspacio, kLimpiar, kNuevoEspacio };
+using AvisoPeticion =
+    base::RepeatingCallback<void(const tab_groups::TabGroupId&, Peticion)>;
+base::CallbackListSubscription AlPedir(AvisoPeticion aviso);
+void Pedir(const tab_groups::TabGroupId& espacio, Peticion peticion);
 
 }  // namespace rumba::carpetas
 
