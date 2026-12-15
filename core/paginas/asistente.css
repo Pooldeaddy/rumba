@@ -340,6 +340,62 @@ td {
   margin: 0 0 12px -14px;
 }
 
+/* Preparar Ollama. */
+#ollama label > span {
+  display: block;
+  font-size: 13px;
+  font-weight: 550;
+  margin-bottom: 4px;
+}
+
+#ollama select,
+#ollama-preparar {
+  width: 100%;
+}
+
+#ollama-preparar {
+  margin: 12px 0 8px;
+  padding: 9px 14px;
+}
+
+#ollama-progreso {
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: 12px;
+  margin-bottom: 12px;
+  padding: 12px 14px 8px;
+}
+
+#ajustes #ollama-paso {
+  color: inherit;
+  font-weight: 550;
+  margin: 0 0 8px;
+}
+
+#ollama-barra {
+  accent-color: var(--violeta);
+  display: block;
+  height: 8px;
+  width: 100%;
+}
+
+#ollama-progreso .fila {
+  color: var(--suave);
+  font-size: 13px;
+  justify-content: space-between;
+  margin-top: 4px;
+  min-height: 35px;
+}
+
+#ollama-cancelar {
+  margin-inline-end: -10px;
+}
+
+#ollama .enlace {
+  display: block;
+  margin-bottom: 0;
+}
+
 #motores {
   display: grid;
   gap: 6px;

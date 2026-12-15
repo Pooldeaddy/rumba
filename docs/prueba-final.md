@@ -44,6 +44,7 @@ A6. Con Rumba como navegador predeterminado y abierto, pulsa un enlace del corre
 ## 3 ter. Asistente
 
 A7. El botón de la chispa abre el panel. La primera vez pide elegir motor; la clave la escribes tú.
+A7b. Con Ollama elegido, «Preparar todo»: descarga, prepara y queda listo para preguntar sin abrir ninguna ventana (varios GB; enseña cuánto antes de empezar). Prueba a cerrar el panel a mitad y volver a abrirlo.
 A8. En un artículo, Ctrl+T → «Resumir esta página»: abre el panel y lo resume.
 A9. Pídele que pulse un botón o escriba en un buscador: enseña qué va a hacer y espera tu permiso. Con «No» no hace nada.
 A10. En una ventana de incógnito no está ni la chispa ni la caja de archivar.

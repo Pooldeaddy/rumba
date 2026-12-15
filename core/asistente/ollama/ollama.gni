@@ -1,0 +1,6 @@
+declare_args() {
+  # Solo para probar la preparación de Ollama con un servidor de este equipo:
+  # añade las opciones --rumba-ollama-prueba-*. Nunca en una compilación que se
+  # reparte, porque permiten ejecutar otro archivo en lugar de Ollama.
+  rumba_ollama_pruebas = false
+}

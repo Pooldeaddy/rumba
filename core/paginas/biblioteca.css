@@ -269,23 +269,6 @@ small {
   flex: 1;
 }
 
-dialog {
-  background: var(--tarjeta);
-  border: 1px solid var(--borde);
-  border-radius: 16px;
-  color: inherit;
-  max-width: 420px;
-  padding: 22px;
-}
-
-dialog p {
-  margin: 0 0 18px;
-}
-
-dialog::backdrop {
-  background: rgba(0, 0, 0, 0.35);
-}
-
 @media (max-width: 760px) {
   body {
     display: block;

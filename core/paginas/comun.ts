@@ -38,6 +38,18 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   return e;
 }
 
+// Pregunta con el diálogo #confirmar de la página.
+export function confirmar(texto: string, boton: string): Promise<boolean> {
+  const dialogo = $<HTMLDialogElement>('confirmar');
+  $('confirmar-texto').textContent = texto;
+  $('confirmar-si').textContent = boton;
+  dialogo.returnValue = '';
+  dialogo.showModal();
+  return new Promise(listo => {
+    dialogo.onclose = () => listo(dialogo.returnValue === 'si');
+  });
+}
+
 export function dominio(url: string): string {
   try {
     return new URL(url).hostname.replace(/^www\./, '');

@@ -8,6 +8,7 @@ import {$, dominio, el, t, traducir} from './comun.js';
 import {darFormato} from './formato.js';
 import {errorDe, esLocal, formatoDe, listaDeModelos, MOTORES} from './motores.js';
 import type {Herramienta, Lector, Llamada, Mensaje, Preparado} from './motores.js';
+import {abrirOllama, cerrarOllama, iniciarOllama, letrasQueCaben, loPreparaRumba} from './ollama.js';
 
 const {handler: navegador, callbackRouter: avisos} =
     browserProxyFactory.getInstance();
@@ -138,7 +139,8 @@ function sinEtiquetas(texto: string): string {
 
 function recortar(texto: string): string {
   const motor = motorActual();
-  const maximo = motor && esLocal(motor.url) ? LETRAS_LOCAL : LETRAS_NUBE;
+  const maximo = letrasQueCaben(motor) ||
+      (motor && esLocal(motor.url) ? LETRAS_LOCAL : LETRAS_NUBE);
   return texto.length <= maximo ?
       texto :
       texto.slice(0, maximo) +
@@ -722,8 +724,23 @@ function pintarMotores() {
 function elegirPreparado(motor: Preparado) {
   preparado = motor;
   pintarMotores();
+  if (motor.id === 'ollama') {
+    abrirOllama(ajustes.motores.find(m => m.id === motor.id));
+  } else {
+    cerrarOllama();
+  }
+  pintarConexion();
+}
+
+// Los campos para conectar con el motor elegido.
+function pintarConexion() {
+  const motor = preparado;
   const guardado = ajustes.motores.find(m => m.id === motor.id);
-  $('fila-url').hidden = !motor.local && motor.id !== 'otro';
+  // Si Ollama lo prepara Rumba, no hay nada que rellenar.
+  const solo = motor.id === 'ollama' && loPreparaRumba();
+  $('aviso-motor').hidden = solo;
+  $('conectar').hidden = solo;
+  $('fila-url').hidden = solo || (!motor.local && motor.id !== 'otro');
   $<HTMLInputElement>('url').value = guardado?.url || motor.url;
   $('fila-clave').hidden = motor.local;
   const clave = $<HTMLInputElement>('clave');
@@ -743,13 +760,13 @@ function elegirPreparado(motor: Preparado) {
             'stored encrypted on this computer.') +
           (motor.aviso ? ` ${motor.aviso}` : '');
   const conseguir = $('conseguir');
-  conseguir.hidden = !motor.web;
+  conseguir.hidden = solo || !motor.web;
   conseguir.textContent = motor.local ?
       t(`Conseguir ${motor.nombre}`, `Get ${motor.nombre}`) :
       t('Conseguir una clave', 'Get a key');
   $('error-motor').textContent = '';
   $('fila-modelo').hidden = true;
-  $('olvidar').hidden = !guardado;
+  $('olvidar').hidden = solo || !guardado;
   $('conectar').textContent = t('Conectar', 'Connect');
 }
 
@@ -837,6 +854,21 @@ async function cargarAjustes() {
   ajustes = (await navegador.obtenerAjustes()).ajustes;
 }
 
+// Ollama acaba de quedar listo (o se ha elegido el que ya había, sin modelo).
+async function empezarConOllama(modelo: string|null) {
+  const antes = motorActual();
+  await cargarAjustes();
+  const ahora = motorActual();
+  if (antes && mensajes.length &&
+      (antes.id !== ahora?.id || antes.modelo !== ahora?.modelo)) {
+    nuevaConversacion();
+  }
+  // Si mientras tanto el usuario está en otra cosa del panel, no se le mueve.
+  if (ahora && (modelo === null || preparado.id === 'ollama')) {
+    mostrar(true);
+  }
+}
+
 // --- Arranque ---
 
 async function empezar() {
@@ -920,6 +952,12 @@ async function empezar() {
   resumen = (await navegador.obtenerResumen()).resumen;
   pintarPagina();
   await cargarAjustes();
+  await iniciarOllama(empezarConOllama, async () => {
+    await cargarAjustes();
+    if (preparado.id === 'ollama') {
+      pintarConexion();
+    }
+  });
   if (motorActual()) {
     mostrar(true);
   } else {

@@ -1,0 +1,64 @@
+# Ollama preparado por Rumba: descarga, comprobación, arranque y modelo. Ver
+# docs/asistente.md.
+
+import("//build/buildflag_header.gni")
+import("//rumba/asistente/ollama/ollama.gni")
+import("//testing/test.gni")
+
+buildflag_header("buildflags") {
+  header = "buildflags.h"
+  flags = [ "RUMBA_OLLAMA_PRUEBAS=$rumba_ollama_pruebas" ]
+}
+
+# Lo que toca el disco y el sistema; todo va en segundo plano.
+source_set("disco") {
+  sources = [
+    "disco.cc",
+    "disco.h",
+    "version.h",
+  ]
+  public_deps = [
+    "//base",
+    "//crypto",
+  ]
+  deps = [ "//third_party/zlib/google:zip" ]
+  if (is_win) {
+    libs = [ "dxgi.lib" ]
+  }
+}
+
+source_set("ollama") {
+  sources = [
+    "ollama.cc",
+    "ollama.h",
+  ]
+  public_deps = [
+    ":disco",
+    "//base",
+    "//services/network/public/cpp",
+  ]
+  deps = [
+    ":buildflags",
+    "//chrome/browser:browser_process",
+    "//chrome/common:constants",
+    "//net",
+    "//net/traffic_annotation",
+    "//rumba/asistente:conexion",
+    "//services/network/public/mojom",
+    "//url",
+  ]
+}
+
+# autoninja -C out\Release rumba_ollama_unittests
+test("rumba_ollama_unittests") {
+  sources = [ "disco_unittest.cc" ]
+  deps = [
+    ":disco",
+    "//base",
+    "//base/test:run_all_unittests",
+    "//base/test:test_support",
+    "//crypto",
+    "//testing/gtest",
+    "//third_party/zlib/google:zip",
+  ]
+}

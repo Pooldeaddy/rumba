@@ -33,6 +33,7 @@
 #include "mojo/public/cpp/bindings/remote.h"
 #include "rumba/asistente/ajustes.h"
 #include "rumba/asistente/conexion.h"
+#include "rumba/asistente/ollama/ollama.h"
 #include "rumba/asistente/pagina.h"
 #include "rumba/biblioteca/abrir.h"
 #include "rumba/grit/rumba_paginas_resources.h"
@@ -50,9 +51,45 @@ namespace mojom = asistente::mojom;
 
 namespace {
 
+constexpr char kMotorOllama[] = "ollama";
+
 std::string Texto(const base::DictValue& datos, const char* clave) {
   const std::string* texto = datos.FindString(clave);
   return texto ? *texto : std::string();
+}
+
+mojom::EstadoOllamaPtr EstadoOllama() {
+  using Fase = asistente::Ollama::Fase;
+  using FaseMojo = mojom::FaseOllama;
+  const asistente::Ollama::Estado& e = asistente::Ollama::Unico().estado();
+  FaseMojo fase = FaseMojo::kNada;
+  switch (e.fase) {
+    case Fase::kNada:
+      break;
+    case Fase::kDescargando:
+      fase = FaseMojo::kDescargando;
+      break;
+    case Fase::kPreparando:
+      fase = FaseMojo::kPreparando;
+      break;
+    case Fase::kArrancando:
+      fase = FaseMojo::kArrancando;
+      break;
+    case Fase::kModelo:
+      fase = FaseMojo::kModelo;
+      break;
+    case Fase::kQuitando:
+      fase = FaseMojo::kQuitando;
+      break;
+    case Fase::kListo:
+      fase = FaseMojo::kListo;
+      break;
+    case Fase::kError:
+      fase = FaseMojo::kError;
+      break;
+  }
+  return mojom::EstadoOllama::New(fase, e.error, e.detalle, e.hecho, e.total,
+                                  e.modelo);
 }
 
 }  // namespace
@@ -73,6 +110,9 @@ class AsistenteHandler : public mojom::PageHandler,
           &AsistenteHandler::AlCambiarPestana, base::Unretained(this)));
       AlCambiarPestana(ventana);
     }
+    aviso_ollama_ = asistente::Ollama::Unico().AlCambiar(base::BindRepeating(
+        [](AsistenteHandler* yo) { yo->page_->CambioOllama(EstadoOllama()); },
+        base::Unretained(this)));
   }
   AsistenteHandler(const AsistenteHandler&) = delete;
   AsistenteHandler& operator=(const AsistenteHandler&) = delete;
@@ -177,6 +217,64 @@ class AsistenteHandler : public mojom::PageHandler,
                  },
                  base::Unretained(this)),
              &modelos_, &turno_modelos_);
+  }
+
+  void ObtenerOllama(ObtenerOllamaCallback callback) override {
+    asistente::Ollama::Unico().Mirar(base::BindOnce(
+        [](ObtenerOllamaCallback callback, const asistente::Equipo& e) {
+          auto equipo = mojom::EquipoOllama::New();
+          equipo->disponible = asistente::Ollama::Disponible();
+          for (const asistente::Modelo& m : asistente::Modelos()) {
+            equipo->modelos.push_back(
+                mojom::ModeloOllama::New(m.id, m.nombre, m.bytes));
+          }
+          equipo->recomendado = asistente::ModeloPara(e.grafica, e.memoria).id;
+          equipo->bytes_programa =
+              e.al_dia || (e.nuestro.empty() && !e.suyo.empty())
+                  ? 0
+                  : asistente::Ollama::BytesPrograma() - e.a_medias;
+          equipo->ocupa = e.ocupa;
+          equipo->a_medias = e.a_medias > 0;
+          equipo->hay_version_nueva = !e.nuestro.empty() && !e.al_dia;
+          equipo->contexto = asistente::ContextoPara(e.grafica);
+          std::move(callback).Run(std::move(equipo), EstadoOllama());
+        },
+        mojo::WrapCallbackWithDefaultInvokeIfNotRun(
+            std::move(callback), mojom::EquipoOllama::New(), EstadoOllama())));
+  }
+
+  void PrepararOllama(const std::string& modelo) override {
+    Profile* const perfil = Perfil();
+    if (!perfil) {
+      return;
+    }
+    // Puede acabar mucho después, con el panel o la ventana cerrados.
+    asistente::Ollama::Unico().Preparar(
+        modelo, base::BindOnce(
+                    [](base::WeakPtr<Profile> perfil, const std::string& modelo,
+                       const std::string& url) {
+                      if (!perfil) {
+                        return;
+                      }
+                      asistente::GuardarMotor(
+                          perfil->GetPrefs(),
+                          {.id = kMotorOllama, .url = url, .modelo = modelo});
+                      asistente::ElegirMotor(perfil->GetPrefs(), kMotorOllama);
+                    },
+                    perfil->GetWeakPtr(), modelo));
+  }
+
+  void CancelarOllama() override { asistente::Ollama::Unico().Cancelar(); }
+
+  void QuitarOllama() override {
+    if (PrefService* p = Preferencias()) {
+      const std::optional<asistente::Motor> motor =
+          asistente::MotorPorId(p, kMotorOllama);
+      if (motor && asistente::Ollama::EsNuestro(motor->url)) {
+        asistente::BorrarMotor(p, kMotorOllama);
+      }
+    }
+    asistente::Ollama::Unico().Quitar();
   }
 
   void Preguntar(int32_t peticion,
@@ -364,10 +462,18 @@ class AsistenteHandler : public mojom::PageHandler,
     }
     // `destino` y `turno` son miembros de este objeto, que el puntero débil
     // protege.
-    g_browser_process->os_crypt_async()->GetInstance(base::BindOnce(
+    auto conectar = base::BindOnce(
         &AsistenteHandler::ConectarConClave, weak_factory_.GetWeakPtr(),
         *motor, ruta, cuerpo, std::move(al_llegar), std::move(al_acabar),
-        base::Unretained(destino), base::Unretained(turno), *turno));
+        base::Unretained(destino), base::Unretained(turno), *turno);
+    // Ollama solo está en marcha cuando hace falta.
+    asistente::Ollama::Unico().Arrancar(
+        motor->url, base::BindOnce(
+                        [](decltype(conectar) conectar) {
+                          g_browser_process->os_crypt_async()->GetInstance(
+                              std::move(conectar));
+                        },
+                        std::move(conectar)));
   }
 
   void ConectarConClave(const asistente::Motor& motor,
@@ -421,6 +527,7 @@ class AsistenteHandler : public mojom::PageHandler,
   mojo::Remote<mojom::Page> page_;
   mojo::Receiver<mojom::PageHandler> receiver_;
   base::CallbackListSubscription aviso_pestana_;
+  base::CallbackListSubscription aviso_ollama_;
   asistente::Pagina pagina_;
   std::unique_ptr<asistente::Conexion> conversacion_;
   int turno_conversacion_ = 0;

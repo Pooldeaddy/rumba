@@ -375,7 +375,7 @@ index f2b0eab4ce..f7fd19d35a 100644
                                     bookmarks::BookmarkBarVisibilityState state);
  void ToggleShowFullURLs(BrowserWindowInterface* browser);
 diff --git a/chrome/browser/ui/layout_constants.cc b/chrome/browser/ui/layout_constants.cc
-index 01c89d9f34..a9d857b002 100644
+index 01c89d9f34..945526cdd4 100644
 --- a/chrome/browser/ui/layout_constants.cc
 +++ b/chrome/browser/ui/layout_constants.cc
 @@ -4,6 +4,8 @@
@@ -387,7 +387,19 @@ index 01c89d9f34..a9d857b002 100644
  #include "base/notreached.h"
  #include "build/build_config.h"
  #include "chrome/browser/ui/tabs/features.h"
-@@ -88,6 +90,10 @@ int GetLayoutConstant(LayoutConstant constant) {
+@@ -62,6 +64,11 @@ int GetLayoutConstant(LayoutConstant constant) {
+     case LayoutConstant::kLocationBarElementPadding:
+       return touch_ui ? 3 : 2;
+     case LayoutConstant::kLocationBarPageInfoIconVerticalPadding:
++      // Rumba: con la barra más baja, la burbuja del icono conserva su alto (24)
++      // y el icono queda centrado en ella.
++      if (!touch_ui && rumba::BarraLateralActiva()) {
++        return 2;
++      }
+       return touch_ui ? 3 : 5;
+     case LayoutConstant::kLocationBarPageInfoIconLabelExtraTrailingPadding:
+       return 4;
+@@ -88,6 +95,10 @@ int GetLayoutConstant(LayoutConstant constant) {
      case LayoutConstant::kLocationBarTrailingDecorationInnerPadding:
        return touch_ui ? 3 : 8;
      case LayoutConstant::kLocationBarHeight:
@@ -398,7 +410,7 @@ index 01c89d9f34..a9d857b002 100644
        return touch_ui ? 36 : 34;
      // LINT.IfChange(LocationBarIconSize)
      case LayoutConstant::kLocationBarIconSize:
-@@ -133,6 +139,9 @@ int GetLayoutConstant(LayoutConstant constant) {
+@@ -133,6 +144,9 @@ int GetLayoutConstant(LayoutConstant constant) {
      case LayoutConstant::kTabstripToolbarOverlap:
        return 1;
      case LayoutConstant::kToolbarButtonHeight:
@@ -408,7 +420,7 @@ index 01c89d9f34..a9d857b002 100644
        return touch_ui ? 48 : 34;
      case LayoutConstant::kToolbarButtonIconSize:
        return touch_ui ? kDefaultTouchableIconSize
-@@ -166,7 +175,8 @@ int GetLayoutConstant(LayoutConstant constant) {
+@@ -166,7 +180,8 @@ int GetLayoutConstant(LayoutConstant constant) {
      case LayoutConstant::kVerticalTabHeight:
        return 30;
      case LayoutConstant::kVerticalTabPinnedHeight:

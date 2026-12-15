@@ -33,12 +33,27 @@ source_set("abrir") {
   public_deps = [ "//base" ]
 }
 
+source_set("conexion") {
+  sources = [
+    "conexion.cc",
+    "conexion.h",
+  ]
+  public_deps = [
+    "//base",
+    "//services/network/public/cpp",
+  ]
+  deps = [
+    "//net",
+    "//net/traffic_annotation",
+    "//services/network/public/mojom",
+    "//url",
+  ]
+}
+
 source_set("asistente") {
   sources = [
     "asistente_ui.cc",
     "asistente_ui.h",
-    "conexion.cc",
-    "conexion.h",
     "pagina.cc",
     "pagina.h",
   ]
@@ -55,6 +70,7 @@ source_set("asistente") {
   ]
   deps = [
     ":ajustes",
+    ":conexion",
     "//chrome/browser:browser_process",
     "//chrome/browser/profiles:profile",
     "//chrome/browser/ui:browser_window_header",
@@ -68,11 +84,10 @@ source_set("asistente") {
     "//components/prefs",
     "//components/tabs:public",
     "//net",
-    "//net/traffic_annotation",
+    "//rumba/asistente/ollama",
     "//rumba/biblioteca:abrir",
     "//rumba/notas",
     "//rumba/paginas:resources",
-    "//services/network/public/mojom",
     "//ui/base",
   ]
 }

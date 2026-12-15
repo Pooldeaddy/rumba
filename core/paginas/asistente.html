@@ -36,6 +36,30 @@
     <h1 data-es="Elige qué inteligencia usar" data-en="Choose which AI to use"></h1>
     <p data-es="Rumba no trae ninguna ni manda nada a nadie por su cuenta. Puedes usar una en tu propio equipo, gratis y sin que nada salga de él, o conectar la tuya en la nube con su clave." data-en="Rumba does not bundle one or send anything on its own. You can use one on your own computer, free and fully private, or connect your own in the cloud with its key."></p>
     <div id="motores" role="radiogroup"></div>
+    <!-- Ollama, preparado por Rumba -->
+    <div id="ollama" hidden>
+      <p data-es="Un programa gratuito que funciona en tu equipo: lo que preguntas no sale de él. Rumba lo descarga, lo prepara y lo arranca cuando hace falta." data-en="A free program that runs on your computer: what you ask never leaves it. Rumba downloads it, sets it up and starts it when needed."></p>
+      <div id="ollama-oferta">
+        <label>
+          <span data-es="Modelo" data-en="Model"></span>
+          <select id="ollama-modelo"></select>
+        </label>
+        <button id="ollama-preparar" type="button" class="primario"></button>
+        <p id="ollama-detalle" class="menor"></p>
+      </div>
+      <div id="ollama-progreso" hidden>
+        <p id="ollama-paso" role="status"></p>
+        <progress id="ollama-barra" aria-labelledby="ollama-paso"></progress>
+        <div class="fila">
+          <span id="ollama-cuenta"></span>
+          <button id="ollama-cancelar" type="button" class="plano" data-es="Cancelar" data-en="Cancel"></button>
+        </div>
+      </div>
+      <p id="ollama-error" class="error" role="alert"></p>
+      <button id="ollama-actualizar" type="button" class="plano enlace" data-es="Actualizar Ollama" data-en="Update Ollama" hidden></button>
+      <button id="ollama-quitar" type="button" class="plano enlace" data-es="Quitar Ollama y sus modelos" data-en="Remove Ollama and its models" hidden></button>
+    </div>
+    <button id="ollama-a-mano" type="button" class="plano enlace" hidden></button>
     <label id="fila-url">
       <span data-es="Dirección" data-en="Address"></span>
       <input id="url" type="url" placeholder="https://…/v1" spellcheck="false">
@@ -57,5 +81,15 @@
       <button id="conectar" class="primario"></button>
     </div>
   </form>
+
+  <dialog id="confirmar">
+    <form method="dialog">
+      <p id="confirmar-texto"></p>
+      <div class="fila pie">
+        <button value="no" data-es="Cancelar" data-en="Cancel"></button>
+        <button id="confirmar-si" class="primario" value="si"></button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

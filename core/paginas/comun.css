@@ -161,3 +161,20 @@ input.interruptor:checked::before {
     transition: none !important;
   }
 }
+
+dialog {
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  color: inherit;
+  max-width: min(420px, calc(100% - 24px));
+  padding: 22px;
+}
+
+dialog p {
+  margin: 0 0 18px;
+}
+
+dialog::backdrop {
+  background: rgba(0, 0, 0, 0.35);
+}

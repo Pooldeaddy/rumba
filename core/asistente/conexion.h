@@ -29,14 +29,16 @@ class Conexion : public network::SimpleURLLoaderStreamConsumer {
   using AlAcabar = base::OnceCallback<void(int estado)>;
 
   // `base` y `clave` son los del motor; `ruta`, «/models» o la de conversar.
-  // `cuerpo` vacío: GET.
+  // `cuerpo` vacío: GET. `larga`: puede durar horas y contestar sin límite
+  // (descargar un modelo).
   Conexion(scoped_refptr<network::SharedURLLoaderFactory> red,
            const std::string& base,
            const std::string& ruta,
            const std::string& clave,
            std::string cuerpo,
            AlLlegar al_llegar,
-           AlAcabar al_acabar);
+           AlAcabar al_acabar,
+           bool larga = false);
   Conexion(const Conexion&) = delete;
   Conexion& operator=(const Conexion&) = delete;
   ~Conexion() override;
@@ -53,6 +55,7 @@ class Conexion : public network::SimpleURLLoaderStreamConsumer {
   scoped_refptr<network::SharedURLLoaderFactory> red_;
   std::unique_ptr<network::SimpleURLLoader> cargador_;
   std::string pendiente_;
+  const bool larga_;
   size_t recibido_ = 0;
   AlLlegar al_llegar_;
   AlAcabar al_acabar_;

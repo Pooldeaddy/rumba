@@ -46,6 +46,55 @@ struct Pestana {
   string url;
 };
 
+// Un modelo de los que Rumba sabe descargar para Ollama.
+struct ModeloOllama {
+  string id;
+  string nombre;
+  double bytes;
+};
+
+enum FaseOllama {
+  kNada,
+  kDescargando,
+  kPreparando,
+  kArrancando,
+  kModelo,
+  kQuitando,
+  kListo,
+  kError,
+};
+
+// Cómo va la preparación de Ollama.
+struct EstadoOllama {
+  FaseOllama fase;
+  // Ver Ollama::Estado en ollama/ollama.h.
+  string error;
+  string detalle;
+  double hecho;
+  double total;
+  string modelo;
+};
+
+// Lo que hay en este equipo.
+struct EquipoOllama {
+  // Si Rumba sabe prepararlo en este sistema.
+  bool disponible;
+  // De menor a mayor.
+  array<ModeloOllama> modelos;
+  // El que le va bien a este equipo.
+  string recomendado;
+  // Lo que falta por descargar del programa; 0 si ya está.
+  double bytes_programa;
+  // Lo que ocupa lo que ha descargado Rumba, aunque esté a medias, o 0.
+  double ocupa;
+  // Hay una descarga a medias.
+  bool a_medias;
+  // Está preparado, pero hay versión nueva.
+  bool hay_version_nueva;
+  // El contexto, en «tokens», del Ollama que prepara Rumba.
+  int32 contexto;
+};
+
 interface PageHandlerFactory {
   CreatePageHandler(pending_remote<Page> page,
                     pending_receiver<PageHandler> handler);
@@ -64,6 +113,13 @@ interface PageHandler {
   // Respuesta del servicio a «qué modelos tienes», sin interpretar. `estado`
   // es el código HTTP, o 0 si no ha contestado.
   PedirModelos(string id) => (int32 estado, string cuerpo);
+
+  ObtenerOllama() => (EquipoOllama equipo, EstadoOllama estado);
+  // Lo deja todo listo y elegido como motor, aunque el panel se cierre.
+  PrepararOllama(string modelo);
+  CancelarOllama();
+  // Borra el programa y los modelos que ha preparado Rumba.
+  QuitarOllama();
 
   // Manda `cuerpo` al motor. La respuesta va llegando por Page.Trozo().
   Preguntar(int32 peticion, string motor, string cuerpo);
@@ -89,6 +145,7 @@ interface Page {
   // `estado`: código HTTP, o 0 si no se ha podido conectar.
   Fin(int32 peticion, int32 estado);
   CambioPagina(Resumen resumen);
+  CambioOllama(EstadoOllama estado);
   // Algo pedido desde fuera del panel («resumir»).
   Orden(string orden);
 };

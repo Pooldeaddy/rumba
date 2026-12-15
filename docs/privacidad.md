@@ -46,9 +46,12 @@ Todo se queda en el perfil, en este equipo. En incógnito no se guarda nada de e
 | Pestañas archivadas ([archivo.md](archivo.md)) | `Rumba archivo.json`, sin cifrar, como el historial | Las borra con el historial |
 | Notas ([notas.md](notas.md)) | `Rumba notas.json`, sin cifrar | No las toca |
 | Cookies y datos de los espacios con sesión propia ([sesiones-por-espacio.md](sesiones-por-espacio.md)) | Una carpeta por sesión | Los borra con las cookies |
+| Ollama y sus modelos, si se prepara desde Rumba ([asistente.md](asistente.md)) | Carpeta `Ollama` de los datos de Rumba | No los toca: se borran con «Quitar Ollama y sus modelos» |
 | Claves del asistente ([asistente.md](asistente.md)) | Preferencias, cifradas por el sistema | No las toca: se quitan con «Olvidar» |
 
 El asistente viene apagado. Solo se conecta cuando preguntas, y solo al servicio que hayas elegido y con tu clave, o a un programa de tu propio equipo.
+
+Al pulsar «Preparar todo» con Ollama, Rumba descarga el programa de `github.com` y Ollama descarga el modelo de `registry.ollama.ai`. Esos servidores ven la dirección IP y qué se descarga; no se les manda nada más. Después, lo que preguntas no sale del equipo.
 
 ## Conexiones que se mantienen
 

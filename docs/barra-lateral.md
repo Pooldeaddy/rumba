@@ -10,7 +10,7 @@ Se construye sobre la barra lateral de pestañas nativa de Chromium 160. Es nati
 - **Barra superior fina (34 px).** Va de lado a lado de la ventana, a la altura de los botones de minimizar, maximizar y cerrar, que quedan centrados en ella.
   - A la izquierda, sobre el lateral, van los botones (atrás, adelante, recargar, página principal, vista dividida, extensiones…) y el menú. Caben tantos como permita el ancho del lateral desplegado; los que no caben van al menú «»».
   - Los botones se ordenan arrastrándolos. El orden se guarda en la preferencia `rumba.barra_superior.orden` del perfil.
-  - La barra de direcciones va centrada en el espacio que queda a la derecha, con 720 px como mucho.
+  - La barra de direcciones va centrada en el espacio que queda a la derecha, con 480 px como mucho.
   - Debajo ya no hay fila de herramientas: la web empieza justo bajo la barra, sin línea de separación.
 - **La web en un recuadro.** Separada 8 px de los bordes, con las esquinas redondeadas (10 px). El fondo alrededor es del mismo color que el lateral.
 - **Material y color.** La ventana usa el material del sistema (Mica en Windows 11) con un degradado de la paleta elegida. Con la ventana inactiva, el tinte baja a la mitad. Ver [aspecto.md](aspecto.md).

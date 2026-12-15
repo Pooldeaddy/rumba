@@ -51,8 +51,10 @@ Conexion::Conexion(scoped_refptr<network::SharedURLLoaderFactory> red,
                    const std::string& clave,
                    std::string cuerpo,
                    AlLlegar al_llegar,
-                   AlAcabar al_acabar)
+                   AlAcabar al_acabar,
+                   bool larga)
     : red_(std::move(red)),
+      larga_(larga),
       al_llegar_(std::move(al_llegar)),
       al_acabar_(std::move(al_acabar)) {
   auto peticion = std::make_unique<network::ResourceRequest>();
@@ -74,8 +76,10 @@ Conexion::Conexion(scoped_refptr<network::SharedURLLoaderFactory> red,
   cargador_ = network::SimpleURLLoader::Create(std::move(peticion), kAnotacion);
   cargador_->SetAllowHttpErrorResults(true);
   // Los modelos locales pueden tardar en cargarse antes de contestar.
-  cargador_->SetTimeoutDuration(cuerpo.empty() ? base::Seconds(15)
-                                               : base::Minutes(15));
+  if (!larga_) {
+    cargador_->SetTimeoutDuration(cuerpo.empty() ? base::Seconds(15)
+                                                 : base::Minutes(15));
+  }
   if (!cuerpo.empty()) {
     cargador_->AttachStringForUpload(std::move(cuerpo), "application/json");
   }
@@ -87,7 +91,7 @@ Conexion::~Conexion() = default;
 void Conexion::OnDataReceived(std::string_view datos,
                               base::OnceClosure seguir) {
   recibido_ += datos.size();
-  if (recibido_ > kMaximo) {
+  if (!larga_ && recibido_ > kMaximo) {
     // Sin seguir, la descarga se queda parada: se da por acabada.
     cargador_.reset();
     std::move(al_acabar_).Run(0);

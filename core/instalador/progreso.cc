@@ -120,6 +120,10 @@ class Ventana : public base::SimpleThread {
 
   // base::SimpleThread:
   void Run() override {
+    // setup.exe no declara que sepa dibujar a la escala de cada pantalla, y sin
+    // eso Windows dibuja la ventana a 96 ppp y la estira: borrosa en 4K. Se
+    // pide solo para este hilo, que es el único con ventanas.
+    ::SetThreadDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     Gdiplus::GdiplusStartupInput entrada;
     ULONG_PTR gdi = 0;
     if (Gdiplus::GdiplusStartup(&gdi, &entrada, nullptr) == Gdiplus::Ok) {
@@ -149,27 +153,31 @@ class Ventana : public base::SimpleThread {
     clase.lpfnWndProc = &Ventana::Recibir;
     clase.hInstance = modulo;
     clase.hCursor = ::LoadCursor(nullptr, IDC_ARROW);
-    clase.hIcon = ::LoadIcon(modulo, MAKEINTRESOURCE(icono_));
     clase.lpszClassName = kClase;
     if (!::RegisterClassEx(&clase)) {
       return false;
     }
-    dpi_ = ::GetDpiForSystem();
     const DWORD estilo = WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU;
-    RECT marco = {0, 0, Escalar(kAncho), Escalar(kAlto)};
-    ::AdjustWindowRectExForDpi(&marco, estilo, FALSE, 0, dpi_);
     RECT trabajo = {};
     ::SystemParametersInfo(SPI_GETWORKAREA, 0, &trabajo, 0);
-    const int ancho = marco.right - marco.left;
-    const int alto = marco.bottom - marco.top;
+    // Se crea en la pantalla principal y, ya con su escala, se le da el tamaño.
     hwnd_ = ::CreateWindowEx(
         0, kClase, Elegir(L"Instalar Rumba", L"Install Rumba"), estilo,
-        trabajo.left + (trabajo.right - trabajo.left - ancho) / 2,
-        trabajo.top + (trabajo.bottom - trabajo.top - alto) / 2, ancho, alto,
-        nullptr, nullptr, modulo, this);
+        trabajo.left, trabajo.top, kAncho, kAlto, nullptr, nullptr, modulo,
+        this);
     if (!hwnd_) {
       return false;
     }
+    dpi_ = ::GetDpiForWindow(hwnd_);
+    RECT marco = {0, 0, Escalar(kAncho), Escalar(kAlto)};
+    ::AdjustWindowRectExForDpi(&marco, estilo, FALSE, 0, dpi_);
+    const int ancho = marco.right - marco.left;
+    const int alto = marco.bottom - marco.top;
+    ::SetWindowPos(hwnd_, nullptr,
+                   trabajo.left + (trabajo.right - trabajo.left - ancho) / 2,
+                   trabajo.top + (trabajo.bottom - trabajo.top - alto) / 2,
+                   ancho, alto, SWP_NOZORDER | SWP_NOACTIVATE);
+    PonerIconos();
 
     BOOL oscuro = oscuro_;
     ::DwmSetWindowAttribute(hwnd_, DWMWA_USE_IMMERSIVE_DARK_MODE, &oscuro,
@@ -195,9 +203,25 @@ class Ventana : public base::SimpleThread {
     return true;
   }
 
-  // El icono con su transparencia: Gdiplus::Bitmap::FromHICON la pierde.
+  // Los de la barra de título y la barra de tareas, a la escala de ahora.
+  void PonerIconos() {
+    const HINSTANCE modulo = ::GetModuleHandle(nullptr);
+    const auto poner = [&](WPARAM cual, int medida) {
+      const int lado = ::GetSystemMetricsForDpi(medida, dpi_);
+      if (HANDLE icono = ::LoadImage(modulo, MAKEINTRESOURCE(icono_),
+                                     IMAGE_ICON, lado, lado, LR_SHARED)) {
+        ::SendMessage(hwnd_, WM_SETICON, cual, reinterpret_cast<LPARAM>(icono));
+      }
+    };
+    poner(ICON_SMALL, SM_CXSMICON);
+    poner(ICON_BIG, SM_CXICON);
+  }
+
+  // El icono con su transparencia: Gdiplus::Bitmap::FromHICON la pierde. Se
+  // carga el grande y se reduce al pintar, para que salga nítido a cualquier
+  // escala.
   void CargarIcono(HINSTANCE modulo) {
-    const int lado = Escalar(56);
+    const int lado = 256;
     HICON icono = static_cast<HICON>(::LoadImage(
         modulo, MAKEINTRESOURCE(icono_), IMAGE_ICON, lado, lado, 0));
     if (!icono) {
@@ -250,6 +274,17 @@ class Ventana : public base::SimpleThread {
         Avanzar();
         ::InvalidateRect(hwnd, nullptr, FALSE);
         return 0;
+      case WM_DPICHANGED: {
+        // Se ha movido a una pantalla con otra escala.
+        dpi_ = HIWORD(w);
+        const RECT* const r = reinterpret_cast<const RECT*>(l);
+        ::SetWindowPos(hwnd, nullptr, r->left, r->top, r->right - r->left,
+                       r->bottom - r->top, SWP_NOZORDER | SWP_NOACTIVATE);
+        PonerIconos();
+        ColocarBoton();
+        ::InvalidateRect(hwnd, nullptr, FALSE);
+        return 0;
+      }
       case WM_ERASEBKGND:
         return 1;
       case WM_PAINT:
@@ -282,25 +317,39 @@ class Ventana : public base::SimpleThread {
     ::KillTimer(hwnd_, kReloj);
     ::EnableMenuItem(::GetSystemMenu(hwnd_, FALSE), SC_CLOSE,
                      MF_BYCOMMAND | MF_ENABLED);
-    const int ancho = Escalar(100);
-    const int alto = Escalar(32);
-    HWND boton = ::CreateWindowEx(
+    boton_ = ::CreateWindowEx(
         0, L"BUTTON", Elegir(L"Cerrar", L"Close"),
-        WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_DEFPUSHBUTTON,
-        Escalar(kAncho - 24) - ancho, Escalar(kAlto - 20) - alto, ancho, alto,
+        WS_CHILD | WS_VISIBLE | WS_TABSTOP | BS_DEFPUSHBUTTON, 0, 0, 0, 0,
         hwnd_, reinterpret_cast<HMENU>(static_cast<INT_PTR>(IDCANCEL)),
         ::GetModuleHandle(nullptr), nullptr);
     if (oscuro_) {
-      ::SetWindowTheme(boton, L"DarkMode_Explorer", nullptr);
+      ::SetWindowTheme(boton_, L"DarkMode_Explorer", nullptr);
     }
+    ColocarBoton();
+    ::SetFocus(boton_);
+    ::SetForegroundWindow(hwnd_);
+    ::InvalidateRect(hwnd_, nullptr, FALSE);
+  }
+
+  // El botón «Cerrar», si está, con el sitio y la letra de la escala de ahora.
+  void ColocarBoton() {
+    if (!boton_) {
+      return;
+    }
+    const int ancho = Escalar(100);
+    const int alto = Escalar(32);
+    ::SetWindowPos(boton_, nullptr, Escalar(kAncho - 24) - ancho,
+                   Escalar(kAlto - 20) - alto, ancho, alto,
+                   SWP_NOZORDER | SWP_NOACTIVATE);
     NONCLIENTMETRICS letras = {sizeof(letras)};
     ::SystemParametersInfoForDpi(SPI_GETNONCLIENTMETRICS, sizeof(letras),
                                  &letras, 0, dpi_);
+    const HFONT anterior = letra_;
     letra_ = ::CreateFontIndirect(&letras.lfMessageFont);
-    ::SendMessage(boton, WM_SETFONT, reinterpret_cast<WPARAM>(letra_), TRUE);
-    ::SetFocus(boton);
-    ::SetForegroundWindow(hwnd_);
-    ::InvalidateRect(hwnd_, nullptr, FALSE);
+    ::SendMessage(boton_, WM_SETFONT, reinterpret_cast<WPARAM>(letra_), TRUE);
+    if (anterior) {
+      ::DeleteObject(anterior);
+    }
   }
 
   void Avanzar() {
@@ -366,6 +415,8 @@ class Ventana : public base::SimpleThread {
     g.Clear(fondo);
     g.SetSmoothingMode(Gdiplus::SmoothingModeAntiAlias);
     g.SetTextRenderingHint(Gdiplus::TextRenderingHintAntiAliasGridFit);
+    g.SetInterpolationMode(Gdiplus::InterpolationModeHighQualityBicubic);
+    g.SetPixelOffsetMode(Gdiplus::PixelOffsetModeHighQuality);
 
     const int margen = Escalar(24);
     const int lado = Escalar(56);
@@ -454,6 +505,7 @@ class Ventana : public base::SimpleThread {
   bool material_ = false;
   float progreso_ = 0;
   int final_ = -1;
+  HWND boton_ = nullptr;
   HFONT letra_ = nullptr;
   std::unique_ptr<Gdiplus::Bitmap> imagen_;
 };

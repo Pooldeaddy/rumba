@@ -32,7 +32,7 @@ inline constexpr char kInterruptorBarraClasica[] = "rumba-barra-clasica";
 // de direcciones que van dentro, y el ancho máximo de la barra de direcciones.
 inline constexpr int kAltoBarraSuperior = 34;
 inline constexpr int kAltoControlesBarraSuperior = 28;
-inline constexpr int kAnchoMaximoDirecciones = 720;
+inline constexpr int kAnchoMaximoDirecciones = 480;
 // Altura de la fila de botones propia del lateral (plegar, buscar pestañas).
 inline constexpr int kAlturaFilaPestanas = 36;
 

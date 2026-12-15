@@ -3,23 +3,12 @@
 
 import {browserProxyFactory} from './biblioteca.mojom-webui.js';
 import type {Ajustes, Archivada, Espacio, Nota, Regla} from './biblioteca.mojom-webui.js';
-import {$, dominio, el, enEspanol, sinTildes, t, traducir} from './comun.js';
+import {$, confirmar, dominio, el, enEspanol, sinTildes, t, traducir} from './comun.js';
 
 const {handler: navegador, callbackRouter: avisos} =
     browserProxyFactory.getInstance();
 
 const idioma = enEspanol ? navigator.language : 'en';
-
-function confirmar(texto: string, boton: string): Promise<boolean> {
-  const dialogo = $<HTMLDialogElement>('confirmar');
-  $('confirmar-texto').textContent = texto;
-  $('confirmar-si').textContent = boton;
-  dialogo.returnValue = '';
-  dialogo.showModal();
-  return new Promise(listo => {
-    dialogo.onclose = () => listo(dialogo.returnValue === 'si');
-  });
-}
 
 // --- Pestañas archivadas ---
 
