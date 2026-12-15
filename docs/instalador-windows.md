@@ -18,7 +18,7 @@ Estado: **funciona, sin firmar**. Todavía no está firmado, y para actualizarse
 - Compila en `chromium\src\out\Release`, separada de `out\Default` (la de desarrollo), así que las dos conviven.
 - Ajustes de `args.gn`: `is_official_build = true` (optimización completa con ThinLTO), `chrome_pgo_phase = 0` (no descargamos los perfiles PGO de Google), sin símbolos de depuración y los ajustes obligatorios de Rumba.
 - Objetivo: `mini_installer`. El resultado es `out\Release\mini_installer.exe`, de unos 200 MB.
-- Tiempo en este equipo (24 hilos, 32 GB): unas 2 h 45 min la primera vez. Después solo se recompila lo que cambia; por ejemplo, un cambio en `setup.exe` tarda unos minutos.
+- Tiempo en este equipo (24 hilos, 32 GB): unas 2 h 45 min la primera vez; 43 min al añadir los códecs de vídeo a una compilación que ya existía. Después solo se recompila lo que cambia; por ejemplo, un cambio en `setup.exe` tarda unos minutos.
 
 ## 2. Qué hace al instalar
 

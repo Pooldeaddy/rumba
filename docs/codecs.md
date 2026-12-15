@@ -30,6 +30,14 @@ Para que Netflix y similares den vídeo en alta calidad, Widevine exige que el n
 
 H.264, AAC y HEVC tienen patentes. Los navegadores basados en Chromium que los distribuyen suelen apoyarse en los decodificadores del sistema operativo y en ffmpeg. Antes de publicar conviene que alguien revise las licencias de Via LA (AAC) y Access Advance / Via LA (H.264 y HEVC) para el caso de Codingvibe.
 
+## Comprobado
+
+El 15 de diciembre de 2026, con la compilación de distribución:
+
+- un MP4 de 1280×720 (H.264 con AAC) se reproduce sin perder fotogramas;
+- las webs reciben que H.264, AAC y HEVC están admitidos;
+- Widevine se descarga desde `rumba://components` (4.10.3112.0) y deja abrir una sesión de vídeo protegido. No se ha probado con una cuenta de Netflix o similar.
+
 ## Pendiente
 
 - Firma VMP con castLabs EVS (junto a la firma de código).
