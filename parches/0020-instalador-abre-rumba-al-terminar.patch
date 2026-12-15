@@ -1,0 +1,24 @@
+diff --git a/chrome/installer/setup/setup_main.cc b/chrome/installer/setup/setup_main.cc
+index eff88d9a60..5d0dcae569 100644
+--- a/chrome/installer/setup/setup_main.cc
++++ b/chrome/installer/setup/setup_main.cc
+@@ -1442,6 +1442,19 @@ InstallStatus InstallProductsHelper(InstallationState& original_state,
+         DCHECK_NE(chrome_exe.value(), std::wstring());
+         RemoveChromeLegacyRegistryKeys(chrome_exe);
+       }
++
++      // Rumba: al instalar encima de una versión que ya estaba, Chromium
++      // termina sin abrir nada y parece que el instalador no ha hecho nada.
++      // Las actualizaciones automáticas llevan --do-not-launch-chrome.
++      if (install_status == INSTALL_REPAIRED ||
++          install_status == NEW_VERSION_UPDATED ||
++          install_status == IN_USE_UPDATED) {
++        bool do_not_launch = false;
++        prefs.GetBool(initial_preferences::kDoNotLaunchChrome, &do_not_launch);
++        if (!system_install && !do_not_launch) {
++          LaunchChromeBrowser(installer_state.target_path());
++        }
++      }
+     }
+   }
+ 

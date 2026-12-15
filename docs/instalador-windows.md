@@ -22,7 +22,7 @@ Estado: **funciona, sin firmar**. Todavía no está firmado, y para actualizarse
 
 ## 2. Qué hace al instalar
 
-El instalador no pide permisos de administrador: instala Rumba solo para el usuario que lo ejecuta.
+El instalador no pide permisos de administrador: instala Rumba solo para el usuario que lo ejecuta. No enseña ninguna ventana mientras trabaja y al terminar abre Rumba, también al instalar encima de otra versión (parche 0020; Chromium solo lo abre la primera vez). Las actualizaciones automáticas no lo abren: llevan `--do-not-launch-chrome`.
 
 | Qué | Dónde |
 |---|---|
