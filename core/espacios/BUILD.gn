@@ -1,0 +1,34 @@
+# Consultar los espacios de una ventana sin depender del lateral. El selector
+# (selector_espacios) se compila con el lateral:
+# chrome/browser/ui/views/tabs/vertical/BUILD.gn.
+source_set("modelo") {
+  sources = [
+    "modelo_espacios.cc",
+    "modelo_espacios.h",
+  ]
+  public_deps = [
+    "//base",
+    "//components/tab_groups",
+  ]
+  deps = [
+    "//chrome/browser/ui:browser_window_header",
+    "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/tabs:tab_enums",
+    "//chrome/browser/ui/tabs:tab_group",
+    "//chrome/browser/ui/tabs:tab_strip",
+    "//base:i18n",
+    "//components/tabs:public",
+  ]
+}
+
+# Cómo se llaman las cosas de los espacios.
+source_set("textos") {
+  sources = [
+    "textos.cc",
+    "textos.h",
+  ]
+  deps = [
+    "//base",
+    "//chrome/browser:browser_process",
+  ]
+}

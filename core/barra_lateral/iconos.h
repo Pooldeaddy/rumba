@@ -16,6 +16,8 @@ extern const gfx::VectorIcon kIconoLuna;
 extern const gfx::VectorIcon kIconoEscudo;
 extern const gfx::VectorIcon kIconoEscudoApagado;
 extern const gfx::VectorIcon kIconoEscudoContorno;
+// Chispa: el asistente.
+extern const gfx::VectorIcon kIconoChispa;
 
 // Color del escudo activo: el coral de Rumba.
 inline constexpr SkColor kColorEscudoActivo = SkColorSetRGB(0xFF, 0x6B, 0x57);

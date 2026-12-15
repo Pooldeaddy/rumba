@@ -1,0 +1,163 @@
+/* Rumba · estilo común de la biblioteca y el asistente. Los colores son los de
+ * la bienvenida: coral #FF6B57 y violeta #6E56F7. */
+
+:root {
+  --coral: #FF6B57;
+  --violeta: #6E56F7;
+  --acento: #5B43E0;
+  --fondo: #FBF8F6;
+  --tinta: #1E1B24;
+  --suave: #625C6E;
+  --tarjeta: #FFF;
+  --hover: rgba(30, 27, 36, 0.05);
+  --borde: rgba(30, 27, 36, 0.12);
+  --peligro: #C4302B;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --acento: #A798FF;
+    --fondo: #141218;
+    --tinta: #F4F1F7;
+    --suave: #A9A2B5;
+    --tarjeta: #1E1B24;
+    --hover: rgba(255, 255, 255, 0.07);
+    --borde: rgba(255, 255, 255, 0.13);
+    --peligro: #FF8A80;
+    color-scheme: dark;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  background: var(--fondo);
+  color: var(--tinta);
+  font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system,
+      'Helvetica Neue', sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+  margin: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+select,
+textarea {
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  background: none;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  cursor: pointer;
+  padding: 6px 14px;
+}
+
+button:hover {
+  background: var(--hover);
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+button.primario {
+  background: var(--violeta);
+  border-color: transparent;
+  color: #FFF;
+}
+
+button.primario:hover:not(:disabled) {
+  background: #5F47E8;
+}
+
+button.plano {
+  border-color: transparent;
+}
+
+button.peligro {
+  color: var(--peligro);
+}
+
+input:not([type='checkbox']),
+select,
+textarea {
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  min-width: 0;
+  padding: 7px 12px;
+}
+
+select {
+  padding-inline-end: 6px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--acento);
+  outline-offset: 1px;
+}
+
+a {
+  color: var(--acento);
+}
+
+.corta {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Interruptor. */
+input.interruptor {
+  appearance: none;
+  background: var(--borde);
+  border-radius: 11px;
+  cursor: pointer;
+  flex: none;
+  height: 22px;
+  margin: 0;
+  position: relative;
+  transition: background-color 150ms;
+  width: 38px;
+}
+
+input.interruptor::before {
+  background: #FFF;
+  border-radius: 50%;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  content: '';
+  height: 16px;
+  inset-block-start: 3px;
+  inset-inline-start: 3px;
+  position: absolute;
+  transition: transform 150ms;
+  width: 16px;
+}
+
+input.interruptor:checked {
+  background: var(--violeta);
+}
+
+input.interruptor:checked::before {
+  transform: translateX(16px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

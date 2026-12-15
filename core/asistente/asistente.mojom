@@ -1,0 +1,94 @@
+// Conversación entre el panel del asistente (paginas/asistente.ts) y el
+// navegador (asistente_ui.cc).
+
+module rumba.asistente.mojom;
+
+struct Motor {
+  string id;
+  string url;
+  string modelo;
+  // La clave no sale nunca hacia la página.
+  bool tiene_clave;
+};
+
+struct Ajustes {
+  array<Motor> motores;
+  // El que se usa, o vacío.
+  string elegido;
+};
+
+// La web de la pestaña activa.
+struct Resumen {
+  string titulo;
+  string url;
+  // Si el asistente la puede leer (webs; no páginas internas).
+  bool se_puede_leer;
+};
+
+struct Elemento {
+  int32 id;
+  // «enlace», «botón», «campo»…
+  string tipo;
+  string texto;
+};
+
+struct Pagina {
+  string titulo;
+  string url;
+  string seleccion;
+  string texto;
+  // Con qué se puede interactuar. Sin contraseñas ni tarjetas.
+  array<Elemento> elementos;
+};
+
+struct Pestana {
+  string titulo;
+  string url;
+};
+
+interface PageHandlerFactory {
+  CreatePageHandler(pending_remote<Page> page,
+                    pending_receiver<PageHandler> handler);
+};
+
+interface PageHandler {
+  // La página está lista para enseñarse.
+  Lista();
+
+  ObtenerAjustes() => (Ajustes ajustes);
+  // `clave` nula: se queda la que hubiera. `error`: vacío si se ha guardado.
+  GuardarMotor(string id, string url, string modelo, string? clave)
+      => (string error);
+  BorrarMotor(string id);
+  ElegirMotor(string id);
+  // Respuesta del servicio a «qué modelos tienes», sin interpretar. `estado`
+  // es el código HTTP, o 0 si no ha contestado.
+  PedirModelos(string id) => (int32 estado, string cuerpo);
+
+  // Manda `cuerpo` al motor. La respuesta va llegando por Page.Trozo().
+  Preguntar(int32 peticion, string motor, string cuerpo);
+  Cancelar();
+
+  ObtenerResumen() => (Resumen resumen);
+  LeerPagina() => (Pagina? pagina);
+  // Las tres actúan sobre la última página leída; si ya no es la misma, no
+  // hacen nada. Devuelven lo que ha pasado, para el modelo.
+  Pulsar(int32 elemento) => (string resultado);
+  Escribir(int32 elemento, string texto, bool enviar) => (string resultado);
+  Desplazar(bool abajo) => (string resultado);
+
+  AbrirDireccion(string url);
+  ObtenerPestanas() => (array<Pestana> pestanas);
+  GuardarNota(string titulo, string texto, string url);
+  AbrirNotas();
+};
+
+interface Page {
+  // Líneas completas de la respuesta, según van llegando.
+  Trozo(int32 peticion, string datos);
+  // `estado`: código HTTP, o 0 si no se ha podido conectar.
+  Fin(int32 peticion, int32 estado);
+  CambioPagina(Resumen resumen);
+  // Algo pedido desde fuera del panel («resumir»).
+  Orden(string orden);
+};

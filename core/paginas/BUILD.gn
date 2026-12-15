@@ -1,0 +1,41 @@
+# Páginas de la biblioteca (archivo, notas, espacios) y del asistente: HTML,
+# CSS y TypeScript empaquetados en rumba_paginas_resources.pak (parche 0025).
+
+import("//ui/webui/resources/tools/build_webui.gni")
+
+build_webui("build") {
+  grd_prefix = "rumba_paginas"
+  grit_output_dir = "$root_gen_dir/rumba"
+
+  static_files = [
+    "asistente.css",
+    "asistente.html",
+    "biblioteca.css",
+    "biblioteca.html",
+    "biblioteca.svg",
+    "comun.css",
+  ]
+
+  ts_files = [
+    "asistente.ts",
+    "biblioteca.ts",
+    "comun.ts",
+    "formato.ts",
+    "motores.ts",
+  ]
+
+  mojo_files_deps = [
+    "//rumba/asistente:mojo_bindings_ts__generator",
+    "//rumba/biblioteca:mojo_bindings_ts__generator",
+  ]
+  mojo_files = [
+    "$root_gen_dir/rumba/asistente/asistente.mojom-webui.ts",
+    "$root_gen_dir/rumba/biblioteca/biblioteca.mojom-webui.ts",
+  ]
+
+  ts_deps = [
+    "//ui/webui/resources/js:build_ts",
+    "//ui/webui/resources/mojo:build_ts",
+  ]
+  webui_context_type = "trusted"
+}

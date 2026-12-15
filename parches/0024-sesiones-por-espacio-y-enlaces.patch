@@ -1,0 +1,489 @@
+diff --git a/chrome/browser/browsing_data/BUILD.gn b/chrome/browser/browsing_data/BUILD.gn
+index 5fd679939a..12da8e4a7f 100644
+--- a/chrome/browser/browsing_data/BUILD.gn
++++ b/chrome/browser/browsing_data/BUILD.gn
+@@ -97,6 +97,8 @@ source_set("impl") {
+   }
+ 
+   deps = [
++    "//rumba/archivo",  # Rumba
++    "//rumba/sesiones",  # Rumba
+     ":browsing_data",
+     ":constants",
+     "//chrome/browser:browser_process",
+diff --git a/chrome/browser/browsing_data/chrome_browsing_data_remover_delegate.cc b/chrome/browser/browsing_data/chrome_browsing_data_remover_delegate.cc
+index a09eb48f14..fd3a7fbc23 100644
+--- a/chrome/browser/browsing_data/chrome_browsing_data_remover_delegate.cc
++++ b/chrome/browser/browsing_data/chrome_browsing_data_remover_delegate.cc
+@@ -4,6 +4,9 @@
+ 
+ #include "chrome/browser/browsing_data/chrome_browsing_data_remover_delegate.h"
+ 
++#include "rumba/archivo/archivo.h"  // Rumba
++#include "rumba/sesiones/sesiones.h"  // Rumba
++
+ #include <stdint.h>
+ 
+ #include <algorithm>
+@@ -388,6 +391,18 @@ void ChromeBrowsingDataRemoverDelegate::RemoveEmbedderData(
+   delete_begin_ = delete_begin;
+   delete_end_ = delete_end;
+ 
++  // Rumba: los datos de los espacios con sesión propia, y lo archivado.
++  if (filter_builder->MatchesAllOriginsAndDomains() &&
++      !profile_->IsOffTheRecord()) {
++    rumba::sesiones::BorrarDatos(
++        profile_, profile_->GetPrefs(), remove_mask, delete_begin_,
++        delete_end_,
++        CreateTaskCompletionClosure(TracingDataType::kRumbaSesiones));
++    if (remove_mask & constants::DATA_TYPE_HISTORY) {
++      rumba::archivo::BorrarEntre(profile_, delete_begin_, delete_end_);
++    }
++  }
++
+   failed_data_types_ = 0;
+ 
+   base::RepeatingCallback<bool(const GURL& url)> filter =
+@@ -1685,6 +1700,8 @@ const char* ChromeBrowsingDataRemoverDelegate::GetHistogramSuffix(
+       return "MediaDeviceSalts";
+     case TracingDataType::kPrivateVerificationTokens:
+       return "PrivateVerificationTokens";
++    case TracingDataType::kRumbaSesiones:
++      return "RumbaSesiones";
+   }
+ }
+ // LINT.ThenChange(//tools/metrics/histograms/metadata/history/histograms.xml:History.ClearBrowsingData.Duration.ChromeTask.Task)
+diff --git a/chrome/browser/browsing_data/chrome_browsing_data_remover_delegate.h b/chrome/browser/browsing_data/chrome_browsing_data_remover_delegate.h
+index 8024fdfff0..ff1022276e 100644
+--- a/chrome/browser/browsing_data/chrome_browsing_data_remover_delegate.h
++++ b/chrome/browser/browsing_data/chrome_browsing_data_remover_delegate.h
+@@ -147,8 +147,9 @@ class ChromeBrowsingDataRemoverDelegate
+     // See also kDisableAutoSigninForProfilePasswords.
+     kDisableAutoSigninForAccountPasswords = 46,
+     kPrivateVerificationTokens = 47,
++    kRumbaSesiones = 48,  // Rumba: sesiones por espacio.
+ 
+-    kMaxValue = kPrivateVerificationTokens,
++    kMaxValue = kRumbaSesiones,
+   };
+   // LINT.ThenChange(//tools/metrics/histograms/metadata/history/enums.xml:ChromeBrowsingDataRemoverTasks)
+ 
+diff --git a/chrome/browser/ui/navigator/BUILD.gn b/chrome/browser/ui/navigator/BUILD.gn
+index f94b043006..9ceb269b97 100644
+--- a/chrome/browser/ui/navigator/BUILD.gn
++++ b/chrome/browser/ui/navigator/BUILD.gn
+@@ -99,6 +99,8 @@ source_set("impl") {
+       "//chrome/browser/ui/tabs:features",
+       "//chrome/browser/ui/tabs:tab_strip",
+       "//chrome/browser/ui/waap:window_creation",
++      "//rumba/enlaces",  # Rumba
++      "//rumba/sesiones:ventana",  # Rumba
+       "//chrome/browser/ui/web_applications",
+       "//chrome/browser/ui/web_applications:launch_utils",
+       "//chrome/browser/ui/window_feature_controller",
+diff --git a/chrome/browser/ui/navigator/browser_navigator.cc b/chrome/browser/ui/navigator/browser_navigator.cc
+index a0b70b9569..5a1de835a4 100644
+--- a/chrome/browser/ui/navigator/browser_navigator.cc
++++ b/chrome/browser/ui/navigator/browser_navigator.cc
+@@ -4,6 +4,9 @@
+ 
+ #include "chrome/browser/ui/navigator/browser_navigator.h"
+ 
++#include "rumba/enlaces/enlaces.h"  // Rumba
++#include "rumba/sesiones/sesiones_ventana.h"  // Rumba
++
+ #include <algorithm>
+ #include <memory>
+ #include <optional>
+@@ -1017,6 +1020,34 @@ base::WeakPtr<content::NavigationHandle> NavigateImpl(
+   // Some dispositions need coercion to base types.
+   NormalizeDisposition(params);
+ 
++  // Rumba: un enlace que se abre en otra pestaña va al espacio que diga su
++  // regla (rumba/enlaces/enlaces.h). Las ventanas que una página abre y con las
++  // que sigue hablando se quedan donde están.
++  if (source_browser == params->browser && !params->opener &&
++      (params->disposition ==
++           ui::mojom::WindowOpenDisposition::kNewForegroundTab ||
++       params->disposition ==
++           ui::mojom::WindowOpenDisposition::kNewBackgroundTab) &&
++      ui::PageTransitionCoreTypeIs(params->transition,
++                                   ui::PAGE_TRANSITION_LINK) &&
++      !(params->tabstrip_add_types & AddTabTypes::ADD_PINNED) &&
++      !(params->contents_to_insert && params->contents_to_insert->HasOpener())) {
++    TabStripModel* const modelo = params->browser->GetTabStripModel();
++    const std::optional<tab_groups::TabGroupId> espacio =
++        rumba::enlaces::EspacioPara(params->browser, params->url);
++    if (espacio && espacio != modelo->GetFocusedGroup()) {
++      params->group = espacio;
++      // Al final del espacio, no junto a la pestaña que estaba delante.
++      params->tabstrip_index = -1;
++      params->tabstrip_add_types &= ~AddTabTypes::ADD_INHERIT_OPENER;
++      params->tabstrip_add_types |= AddTabTypes::ADD_FORCE_INDEX;
++      if (params->disposition ==
++          ui::mojom::WindowOpenDisposition::kNewForegroundTab) {
++        modelo->EnterFocusMode(*espacio);
++      }
++    }
++  }
++
+   // If a new window has been created, it needs to be shown.
+   if (params->window_action == NavigateParams::WindowAction::kNoAction &&
+       source_browser != params->browser &&
+@@ -1091,6 +1122,13 @@ base::WeakPtr<content::NavigationHandle> NavigateImpl(
+         }
+         contents_to_navigate_or_insert = tab_to_insert->GetContents();
+ 
++        // Rumba: la sesión de su espacio, antes de cargar nada.
++        if (!(params->tabstrip_add_types & AddTabTypes::ADD_PINNED)) {
++          rumba::sesiones::AlCrearPestana(contents_to_navigate_or_insert,
++                                          params->browser, params->group,
++                                          params->source_contents);
++        }
++
+         apps::SetAppIdForWebContents(params->browser->GetProfile(),
+                                      contents_to_navigate_or_insert,
+                                      params->app_id);
+diff --git a/chrome/browser/ui/startup/BUILD.gn b/chrome/browser/ui/startup/BUILD.gn
+index a3f355e8e3..b5cca1759f 100644
+--- a/chrome/browser/ui/startup/BUILD.gn
++++ b/chrome/browser/ui/startup/BUILD.gn
+@@ -252,6 +252,8 @@ source_set("impl") {
+       "//chrome/browser/ui/navigator",
+       "//chrome/browser/ui/omnibox/omnibox_everywhere",
+       "//chrome/browser/ui/startup/focus",
++      "//rumba/enlaces:externos",  # Rumba
++      "//rumba/espacios:modelo",  # Rumba
+       "//chrome/browser/ui/tabs",
+       "//chrome/browser/ui/tabs:tab_group",
+       "//chrome/browser/ui/tabs:tab_strip",
+diff --git a/chrome/browser/ui/startup/startup_browser_creator_impl.cc b/chrome/browser/ui/startup/startup_browser_creator_impl.cc
+index 23a56131e3..27a1575ec6 100644
+--- a/chrome/browser/ui/startup/startup_browser_creator_impl.cc
++++ b/chrome/browser/ui/startup/startup_browser_creator_impl.cc
+@@ -4,6 +4,9 @@
+ 
+ #include "chrome/browser/ui/startup/startup_browser_creator_impl.h"
+ 
++#include "rumba/enlaces/externos.h"  // Rumba
++#include "rumba/espacios/modelo_espacios.h"  // Rumba
++
+ #include <algorithm>
+ #include <memory>
+ #include <string>
+@@ -336,6 +339,29 @@ BrowserWindowInterface* StartupBrowserCreatorImpl::OpenTabsInBrowser(
+   const bool open_in_background =
+       command_line_->HasSwitch(switches::kOpenInBackground);
+ 
++  // Rumba: un enlace de otra aplicación, con Rumba ya abierto, va al espacio
++  // que diga su regla o a una ventana pequeña (rumba/enlaces/externos.h).
++  if (process_startup == chrome::startup::IsProcessStartup::kNo &&
++      !command_line_->GetArgs().empty() && !open_in_background &&
++      is_active_tab_overwrite == TabOverWrite::kNo &&
++      !command_line_->HasSwitch(switches::kOpenInNewWindow) &&
++      !headless::ShouldProcessHeadlessCommands()) {
++    StartupTabs pendientes;
++    for (const StartupTab& tab : tabs) {
++      if (!rumba::enlaces::AbrirExterno(profile_, tab.url,
++                                        tab.is_untrusted_launch)) {
++        pendientes.push_back(tab);
++      }
++    }
++    if (pendientes.empty()) {
++      return rumba::espacios::UltimaVentana(profile_);
++    }
++    if (pendientes.size() < tabs.size()) {
++      return OpenTabsInBrowser(browser, process_startup, pendientes,
++                               is_active_tab_overwrite);
++    }
++  }
++
+   const bool create_new_browser =
+       !browser ||
+       browser->GetType() != BrowserWindowInterface::Type::TYPE_NORMAL;
+diff --git a/chrome/browser/web_applications/BUILD.gn b/chrome/browser/web_applications/BUILD.gn
+index 50c60e0127..102ed374c5 100644
+--- a/chrome/browser/web_applications/BUILD.gn
++++ b/chrome/browser/web_applications/BUILD.gn
+@@ -490,6 +490,7 @@ source_set("web_applications") {
+   ]
+ 
+   deps = [
++    "//rumba/sesiones",  # Rumba
+     ":features",
+     "//base",
+     "//base:i18n",
+diff --git a/chrome/browser/web_applications/commands/garbage_collect_storage_partitions_command.cc b/chrome/browser/web_applications/commands/garbage_collect_storage_partitions_command.cc
+index d44d0186e9..a260dc8d0d 100644
+--- a/chrome/browser/web_applications/commands/garbage_collect_storage_partitions_command.cc
++++ b/chrome/browser/web_applications/commands/garbage_collect_storage_partitions_command.cc
+@@ -4,6 +4,8 @@
+ 
+ #include "chrome/browser/web_applications/commands/garbage_collect_storage_partitions_command.h"
+ 
++#include "rumba/sesiones/sesiones.h"  // Rumba
++
+ #include <memory>
+ #include <string>
+ #include <unordered_set>
+@@ -74,6 +76,10 @@ void GarbageCollectStoragePartitionsCommand::DoGarbageCollection() {
+   // Get all paths from Web App system.
+   allowlist.merge(lock_->isolation_delegate().GetIsolatedStoragePaths());
+ 
++  // Rumba: las de los espacios con sesión propia.
++  allowlist.merge(
++      rumba::sesiones::Carpetas(profile_, profile_->GetPrefs()));
++
+   base::ListValue* debug_paths =
+       GetMutableDebugValue().EnsureList("allow_list_paths");
+   for (const auto& path : allowlist) {
+diff --git a/content/browser/BUILD.gn b/content/browser/BUILD.gn
+index ff9bdd1d9a..82b634f3de 100644
+--- a/content/browser/BUILD.gn
++++ b/content/browser/BUILD.gn
+@@ -635,6 +635,7 @@ source_set("browser") {
+     "browser_child_process_host_impl.h",
+     "browser_child_process_host_impl_receiver_bindings.cc",
+     "browser_context.cc",
++    "rumba_particion.cc",  # Rumba
+     "browser_context_impl.cc",
+     "browser_context_impl.h",
+     "browser_interface_binders.cc",
+diff --git a/content/browser/browsing_instance.cc b/content/browser/browsing_instance.cc
+index 0ff18d968a..eab3cd50a7 100644
+--- a/content/browser/browsing_instance.cc
++++ b/content/browser/browsing_instance.cc
+@@ -265,6 +265,11 @@ BrowsingInstance::~BrowsingInstance() {
+       isolation_context_.browsing_instance_id());
+ }
+ 
++bool BrowsingInstance::EsOtraParticion(const UrlInfo& url_info) const {
++  return storage_partition_config_ && url_info.storage_partition_config &&
++         *storage_partition_config_ != *url_info.storage_partition_config;
++}
++
+ SiteInfo BrowsingInstance::ComputeSiteInfoForURL(
+     const UrlInfo& url_info) const {
+   // If a StoragePartitionConfig is specified in both `url_info` and this
+diff --git a/content/browser/browsing_instance.h b/content/browser/browsing_instance.h
+index a541a25db9..936aaeb90f 100644
+--- a/content/browser/browsing_instance.h
++++ b/content/browser/browsing_instance.h
+@@ -251,6 +251,9 @@ class CONTENT_EXPORT BrowsingInstance final
+     default_site_instance_group_ = group;
+   }
+ 
++  // Rumba: si una navegación pide otra partición (rumba/sesiones/sesiones.h).
++  bool EsOtraParticion(const UrlInfo& url_info) const;
++
+   // Helper function used by other methods in this class to ensure consistent
+   // mapping between |url_info| and SiteInfo. This method will never return a
+   // SiteInfo for the default SiteInstance. It will always return something
+diff --git a/content/browser/renderer_host/navigation_request.cc b/content/browser/renderer_host/navigation_request.cc
+index ce3662c797..b66edf8c3e 100644
+--- a/content/browser/renderer_host/navigation_request.cc
++++ b/content/browser/renderer_host/navigation_request.cc
+@@ -147,6 +147,7 @@
+ #include "content/public/browser/security_principal.h"
+ #include "content/public/browser/site_isolation_policy.h"
+ #include "content/public/browser/storage_partition.h"
++#include "content/public/browser/rumba_particion.h"  // Rumba
+ #include "content/public/browser/storage_partition_config.h"
+ #include "content/public/browser/tracing_support.h"
+ #include "content/public/browser/visibility.h"
+@@ -5004,6 +5005,50 @@ UrlInfo NavigationRequest::GetUrlInfo() {
+         current_instance->GetSecurityPrincipal().GetStoragePartitionConfig());
+   }
+ 
++  // Rumba: sesiones separadas por espacio (rumba/sesiones/sesiones.h). Las webs
++  // van a la partición de su pestaña. Una pestaña a la que aún no se le ha
++  // puesto ninguna, y lo que se abre desde una página (about:blank, blob:,
++  // data:), siguen en la de quien las abre. Las páginas internas, las
++  // extensiones y los archivos locales van siempre a la normal.
++  if (!GetParentFrameOrOuterDocument() &&
++      !current_instance->IsFixedStoragePartition()) {
++    std::optional<StoragePartitionConfig> heredada;
++    for (SiteInstanceImpl* instancia :
++         {dest_site_instance_.get(), GetSourceSiteInstance(),
++          current_instance}) {
++      if (!instancia) {
++        continue;
++      }
++      const StoragePartitionConfig config =
++          instancia->GetSecurityPrincipal().GetStoragePartitionConfig();
++      if (EsParticionDeRumba(config)) {
++        heredada = config;
++        break;
++      }
++      // Volver atrás: la partición de entonces, aunque sea la normal.
++      if (instancia == dest_site_instance_.get()) {
++        break;
++      }
++    }
++    if (GetURL().SchemeIsHTTPOrHTTPS()) {
++      const std::optional<std::string> propia =
++          dest_site_instance_
++              ? std::nullopt
++              : RumbaParticionDe(frame_tree_node_->frame_tree_node_id());
++      if (propia && !propia->empty()) {
++        url_info_init.WithStoragePartitionConfig(StoragePartitionConfig::Create(
++            frame_tree_node_->navigator().controller().GetBrowserContext(),
++            *propia, /*partition_name=*/std::string(), /*in_memory=*/false));
++      } else if (!propia && heredada) {
++        url_info_init.WithStoragePartitionConfig(heredada);
++      }
++    } else if (heredada && (GetURL().IsAboutBlank() ||
++                            GetURL().SchemeIsBlob() ||
++                            GetURL().SchemeIs(url::kDataScheme))) {
++      url_info_init.WithStoragePartitionConfig(heredada);
++    }
++  }
++
+   // Child frames (including fenced frames) should always use the
+   // same StoragePartition as their parent.
+   RenderFrameHostImpl* parent = GetParentFrameOrOuterDocument();
+diff --git a/content/browser/rumba_particion.cc b/content/browser/rumba_particion.cc
+new file mode 100644
+index 0000000000..bef8e2a5c1
+--- /dev/null
++++ b/content/browser/rumba_particion.cc
+@@ -0,0 +1,43 @@
++#include "content/public/browser/rumba_particion.h"
++
++#include <memory>
++
++#include "base/strings/string_util.h"
++#include "base/supports_user_data.h"
++#include "content/public/browser/storage_partition_config.h"
++#include "content/public/browser/web_contents.h"
++
++namespace content {
++namespace {
++
++constexpr char kClave[] = "rumba.particion";
++
++struct Particion : public base::SupportsUserData::Data {
++  std::string nombre;
++};
++
++}  // namespace
++
++bool EsParticionDeRumba(const StoragePartitionConfig& config) {
++  return base::StartsWith(config.partition_domain(), kRumbaPrefijoParticion);
++}
++
++void RumbaPonerParticion(WebContents* contenido,
++                         const std::string& particion) {
++  auto datos = std::make_unique<Particion>();
++  datos->nombre = particion;
++  contenido->SetUserData(kClave, std::move(datos));
++}
++
++std::optional<std::string> RumbaParticionDe(const WebContents* contenido) {
++  const auto* datos =
++      static_cast<const Particion*>(contenido->GetUserData(kClave));
++  return datos ? std::make_optional(datos->nombre) : std::nullopt;
++}
++
++std::optional<std::string> RumbaParticionDe(FrameTreeNodeId marco) {
++  const WebContents* const contenido = WebContents::FromFrameTreeNodeId(marco);
++  return contenido ? RumbaParticionDe(contenido) : std::nullopt;
++}
++
++}  // namespace content
+diff --git a/content/browser/site_instance_impl.cc b/content/browser/site_instance_impl.cc
+index 63d746920f..8f0ab451d5 100644
+--- a/content/browser/site_instance_impl.cc
++++ b/content/browser/site_instance_impl.cc
+@@ -908,6 +908,12 @@ bool SiteInstanceImpl::IsSuitableForUrlInfo(const UrlInfo& url_info) {
+   if (blink::IsRendererDebugURL(url))
+     return true;
+ 
++  // Rumba: la pestaña ha cambiado de sesión (rumba/sesiones/sesiones.h). Una
++  // BrowsingInstance solo puede tener una partición.
++  if (browsing_instance_->EsOtraParticion(url_info)) {
++    return false;
++  }
++
+   // Any process can host an about:blank URL, except the one used for error
+   // pages, which should not commit successful navigations.  This check avoids a
+   // process transfer for browser-initiated navigations to about:blank in a
+diff --git a/content/browser/web_contents/web_contents_impl.cc b/content/browser/web_contents/web_contents_impl.cc
+index 923a1dccd1..879912f39c 100644
+--- a/content/browser/web_contents/web_contents_impl.cc
++++ b/content/browser/web_contents/web_contents_impl.cc
+@@ -169,6 +169,7 @@
+ #include "content/public/browser/render_widget_host_observer.h"
+ #include "content/public/browser/renderer_preferences_util.h"
+ #include "content/public/browser/restore_type.h"
++#include "content/public/browser/rumba_particion.h"  // Rumba
+ #include "content/public/browser/scoped_accessibility_mode.h"
+ #include "content/public/browser/site_isolation_policy.h"
+ #include "content/public/browser/ssl_status.h"
+@@ -5947,6 +5948,12 @@ FrameTree* WebContentsImpl::CreateNewWindow(
+   }
+ 
+   auto* new_contents_impl = new_contents.get();
++  // Rumba: la ventana es de la misma sesión que la página que la abre.
++  if (!is_guest) {
++    if (const std::optional<std::string> particion = RumbaParticionDe(this)) {
++      RumbaPonerParticion(new_contents_impl, *particion);
++    }
++  }
+   new_contents_impl->is_popup_ =
+       params.disposition == ui::mojom::WindowOpenDisposition::kNewPopup;
+ 
+diff --git a/content/public/browser/BUILD.gn b/content/public/browser/BUILD.gn
+index d4c4e8f164..51b86be39b 100644
+--- a/content/public/browser/BUILD.gn
++++ b/content/public/browser/BUILD.gn
+@@ -451,6 +451,7 @@ source_set("browser_sources") {
+     "storage_notification_service.h",
+     "storage_partition.h",
+     "storage_partition_config.cc",
++    "rumba_particion.h",  # Rumba
+     "storage_partition_config.h",
+     "storage_usage_info.h",
+     "stored_payment_app.cc",
+diff --git a/content/public/browser/rumba_particion.h b/content/public/browser/rumba_particion.h
+new file mode 100644
+index 0000000000..d673b7a332
+--- /dev/null
++++ b/content/public/browser/rumba_particion.h
+@@ -0,0 +1,36 @@
++// Rumba: sesiones separadas por espacio. La pestaña lleva puesto el nombre de
++// su partición de almacenamiento, y las navegaciones de su marco principal a
++// una web la usan. Ver rumba/sesiones/sesiones.h y navigation_request.cc.
++
++#ifndef CONTENT_PUBLIC_BROWSER_RUMBA_PARTICION_H_
++#define CONTENT_PUBLIC_BROWSER_RUMBA_PARTICION_H_
++
++#include <optional>
++#include <string>
++
++#include "content/common/content_export.h"
++#include "content/public/browser/frame_tree_node_id.h"
++
++namespace content {
++
++class StoragePartitionConfig;
++class WebContents;
++
++// Todas las particiones de Rumba empiezan así. Solo letras minúsculas, como
++// pide StoragePartitionConfig::Create().
++inline constexpr char kRumbaPrefijoParticion[] = "rumbasesion";
++
++CONTENT_EXPORT bool EsParticionDeRumba(const StoragePartitionConfig& config);
++
++// Vacía: la partición normal del perfil.
++CONTENT_EXPORT void RumbaPonerParticion(WebContents* contenido,
++                                        const std::string& particion);
++// Sin valor si nadie se la ha puesto.
++CONTENT_EXPORT std::optional<std::string> RumbaParticionDe(
++    const WebContents* contenido);
++// La de la pestaña a la que pertenece un marco.
++std::optional<std::string> RumbaParticionDe(FrameTreeNodeId marco);
++
++}  // namespace content
++
++#endif  // CONTENT_PUBLIC_BROWSER_RUMBA_PARTICION_H_

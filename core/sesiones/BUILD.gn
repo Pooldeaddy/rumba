@@ -1,0 +1,39 @@
+# Sesiones separadas por espacio. Ver docs/sesiones-por-espacio.md.
+
+# Qué sesión tiene cada pestaña y cada espacio, y borrar sus datos.
+source_set("sesiones") {
+  sources = [
+    "sesiones.cc",
+    "sesiones.h",
+  ]
+  public_deps = [
+    "//base",
+    "//components/tab_groups",
+    "//content/public/browser",
+  ]
+  deps = [
+    "//components/prefs",
+    "//ui/base",
+  ]
+}
+
+# Que cada pestaña use la sesión de su espacio.
+source_set("ventana") {
+  sources = [
+    "sesiones_ventana.cc",
+    "sesiones_ventana.h",
+  ]
+  public_deps = [ ":sesiones" ]
+  deps = [
+    "//base",
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/sessions",
+    "//chrome/browser/ui:browser_window_header",
+    "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/tabs:tab_enums",
+    "//chrome/browser/ui/tabs:tab_group",
+    "//chrome/browser/ui/tabs:tab_strip",
+    "//components/sessions",
+    "//content/public/browser",
+  ]
+}

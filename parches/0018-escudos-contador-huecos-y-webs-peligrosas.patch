@@ -1,5 +1,5 @@
 diff --git a/chrome/browser/ui/tabs/BUILD.gn b/chrome/browser/ui/tabs/BUILD.gn
-index 858b071667..edd868daf9 100644
+index 858b071667..c6113ccfa4 100644
 --- a/chrome/browser/ui/tabs/BUILD.gn
 +++ b/chrome/browser/ui/tabs/BUILD.gn
 @@ -174,6 +174,9 @@ if (!is_android) {
@@ -12,7 +12,16 @@ index 858b071667..edd868daf9 100644
        ":tab_menu",
        ":tab_model",
        ":tab_strip",
-@@ -533,6 +536,8 @@ if (!is_android) {
+@@ -240,6 +243,8 @@ if (!is_android) {
+     ]
+ 
+     deps = [
++      "//rumba/barra_lateral",  # Rumba
++      "//rumba/espacios:textos",  # Rumba
+       ":tab_group",
+       ":tab_model",
+       ":tab_strip_model_observer",
+@@ -533,6 +538,8 @@ if (!is_android) {
        "tab_data.cc",
        "tab_dialog_manager.cc",
        "tab_features.cc",
@@ -21,7 +30,7 @@ index 858b071667..edd868daf9 100644
        "tab_group_focus_iph_controller.cc",
        "tab_metrics_provider.cc",
        "tab_strip_focus_announcer.cc",
-@@ -548,6 +553,7 @@ if (!is_android) {
+@@ -548,6 +555,7 @@ if (!is_android) {
        sources += [ "inactive_window_mouse_event_controller.cc" ]
      }
  

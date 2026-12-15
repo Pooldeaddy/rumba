@@ -1,0 +1,40 @@
+# Pestañas archivadas. Ver docs/archivo.md.
+
+# La lista de lo archivado.
+source_set("archivo") {
+  sources = [
+    "archivo.cc",
+    "archivo.h",
+  ]
+  public_deps = [ "//base" ]
+  deps = [
+    "//components/prefs",
+    "//content/public/browser",
+    "//rumba/datos",
+    "//url",
+  ]
+}
+
+# Archivar las pestañas de una ventana.
+source_set("archivador") {
+  sources = [
+    "archivador.cc",
+    "archivador.h",
+  ]
+  public_deps = [
+    ":archivo",
+    "//components/tab_groups",
+    "//components/tabs:public",
+  ]
+  deps = [
+    "//base",
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/ui/tabs:tab_enums",
+    "//chrome/browser/ui/tabs:tab_group",
+    "//chrome/browser/ui/tabs:tab_strip",
+    "//components/prefs",
+    "//content/public/browser",
+    "//rumba/carpetas",
+    "//rumba/espacios:modelo",
+  ]
+}

@@ -1,0 +1,9 @@
+# Listas propias de Rumba guardadas en el perfil (pestañas archivadas, notas).
+source_set("datos") {
+  sources = [
+    "almacen.cc",
+    "almacen.h",
+  ]
+  public_deps = [ "//base" ]
+  deps = [ "//content/public/browser" ]
+}

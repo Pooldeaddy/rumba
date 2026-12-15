@@ -1,0 +1,63 @@
+# Biblioteca de Rumba (chrome://rumba-biblioteca): pestañas archivadas, notas,
+# y los espacios con sus sesiones y sus enlaces. La página está en
+# //rumba/paginas. Ver docs/biblioteca.md.
+
+import("//mojo/public/tools/bindings/mojom.gni")
+
+mojom("mojo_bindings") {
+  sources = [ "biblioteca.mojom" ]
+  webui_module_path = "/"
+}
+
+# Abrirla desde cualquier sitio.
+source_set("abrir") {
+  sources = [
+    "abrir.cc",
+    "abrir.h",
+  ]
+  deps = [
+    "//base",
+    "//chrome/browser/ui:browser_window_header",
+    "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/navigator",
+    "//chrome/browser/ui/tabs:tab_strip",
+    "//content/public/browser",
+    "//ui/base",
+    "//url",
+  ]
+}
+
+source_set("biblioteca") {
+  sources = [
+    "biblioteca_ui.cc",
+    "biblioteca_ui.h",
+  ]
+  public_deps = [
+    ":mojo_bindings",
+    "//base",
+    "//content/public/browser",
+    "//content/public/common",
+    "//mojo/public/cpp/bindings",
+    "//ui/webui",
+  ]
+  deps = [
+    ":abrir",
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/ui:browser_window_header",
+    "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/navigator",
+    "//chrome/browser/ui/tabs:tab_strip",
+    "//components/prefs",
+    "//components/tab_groups",
+    "//components/tabs:public",
+    "//rumba/archivo",
+    "//rumba/asistente:ajustes",
+    "//rumba/enlaces:reglas",
+    "//rumba/espacios:modelo",
+    "//rumba/notas",
+    "//rumba/paginas:resources",
+    "//rumba/sesiones:ventana",
+    "//ui/base",
+    "//url",
+  ]
+}

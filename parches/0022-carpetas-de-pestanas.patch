@@ -1,29 +1,31 @@
 diff --git a/chrome/browser/sessions/BUILD.gn b/chrome/browser/sessions/BUILD.gn
-index 0314f32cc6..1a44e9ca5a 100644
+index 0314f32cc6..f128d5633b 100644
 --- a/chrome/browser/sessions/BUILD.gn
 +++ b/chrome/browser/sessions/BUILD.gn
-@@ -139,6 +139,7 @@ source_set("impl") {
+@@ -139,6 +139,8 @@ source_set("impl") {
      ]
  
      deps += [
 +      "//rumba/carpetas:datos",  # Rumba
++      "//rumba/sesiones",  # Rumba
        "//chrome/browser:after_startup_task_utils",
        "//chrome/browser/content_settings:content_settings_factory",
        "//chrome/browser/devtools",
 diff --git a/chrome/browser/sessions/session_service_base.cc b/chrome/browser/sessions/session_service_base.cc
-index 225084e894..119de8d1ab 100644
+index 225084e894..8b0c045787 100644
 --- a/chrome/browser/sessions/session_service_base.cc
 +++ b/chrome/browser/sessions/session_service_base.cc
-@@ -4,6 +4,8 @@
+@@ -4,6 +4,9 @@
  
  #include "chrome/browser/sessions/session_service_base.h"
  
 +#include "rumba/carpetas/datos_carpeta.h"  // Rumba
++#include "rumba/sesiones/sesiones.h"  // Rumba
 +
  #include <stddef.h>
  
  #include <memory>
-@@ -734,6 +736,14 @@ void SessionServiceBase::BuildCommandsForTab(
+@@ -734,6 +737,21 @@ void SessionServiceBase::BuildCommandsForTab(
          sessions::CreatePinnedStateCommand(session_id, true));
    }
  
@@ -34,24 +36,32 @@ index 225084e894..119de8d1ab 100644
 +        sessions::CreateAddTabExtraDataCommand(
 +            session_id, rumba::carpetas::kClaveSesion, carpeta));
 +  }
++  // Rumba: de qué sesión es, si su espacio tiene una propia.
++  if (const std::string propia = rumba::sesiones::ParaSesion(tab);
++      !propia.empty()) {
++    command_storage_manager()->AppendRebuildCommand(
++        sessions::CreateAddTabExtraDataCommand(
++            session_id, rumba::sesiones::kClaveSesion, propia));
++  }
 +
    // Record the association between the sessionStorage namespace and the tab.
    content::SessionStorageNamespaceHandle* session_storage_namespace =
        tab->GetController().GetDefaultSessionStorageNamespace();
 diff --git a/chrome/browser/ui/browser_live_tab_context.cc b/chrome/browser/ui/browser_live_tab_context.cc
-index 96d3d1acef..3f52203cfe 100644
+index 96d3d1acef..4086bcd694 100644
 --- a/chrome/browser/ui/browser_live_tab_context.cc
 +++ b/chrome/browser/ui/browser_live_tab_context.cc
-@@ -4,6 +4,8 @@
+@@ -4,6 +4,9 @@
  
  #include "chrome/browser/ui/browser_live_tab_context.h"
  
 +#include "rumba/carpetas/datos_carpeta.h"  // Rumba
++#include "rumba/sesiones/sesiones.h"  // Rumba
 +
  #include <algorithm>
  #include <memory>
  #include <numeric>
-@@ -203,6 +205,11 @@ std::map<std::string, std::string> BrowserLiveTabContext::GetExtraDataForTab(
+@@ -203,6 +206,15 @@ std::map<std::string, std::string> BrowserLiveTabContext::GetExtraDataForTab(
    tabs::TabInterface* const tab = tab_strip_model_->GetTabAtIndex(index);
  
    glic::PopulateGlicExtraData(tab, &extra_data);
@@ -60,27 +70,33 @@ index 96d3d1acef..3f52203cfe 100644
 +      !carpeta.empty()) {
 +    extra_data[rumba::carpetas::kClaveSesion] = std::move(carpeta);
 +  }
++  if (std::string propia = rumba::sesiones::ParaSesion(tab->GetContents());
++      !propia.empty()) {
++    extra_data[rumba::sesiones::kClaveSesion] = std::move(propia);
++  }
    if (auto* contextual_tasks_controller =
            contextual_tasks::ContextualTasksPanelController::From(
                &browser_.get())) {
 diff --git a/chrome/browser/ui/browser_tabrestore.cc b/chrome/browser/ui/browser_tabrestore.cc
-index 359b914e32..c518708e89 100644
+index 359b914e32..3e7b1db755 100644
 --- a/chrome/browser/ui/browser_tabrestore.cc
 +++ b/chrome/browser/ui/browser_tabrestore.cc
-@@ -4,6 +4,8 @@
+@@ -4,6 +4,9 @@
  
  #include "chrome/browser/ui/browser_tabrestore.h"
  
 +#include "rumba/carpetas/datos_carpeta.h"  // Rumba
++#include "rumba/sesiones/sesiones.h"  // Rumba
 +
  #include <map>
  #include <memory>
  #include <utility>
-@@ -83,6 +85,7 @@ std::unique_ptr<WebContents> CreateRestoredTab(
+@@ -83,6 +86,8 @@ std::unique_ptr<WebContents> CreateRestoredTab(
    apps::SetAppIdForWebContents(browser->GetProfile(), web_contents.get(),
                                 extension_app_id);
  
 +  rumba::carpetas::RestaurarDeSesion(web_contents.get(), extra_data);  // Rumba
++  rumba::sesiones::RestaurarDeSesion(web_contents.get(), extra_data);  // Rumba
    glic::RestoreGlicStateFromExtraData(web_contents.get(), extra_data);
    contextual_tasks::ContextualTasksTabRestoreData::RestoreFromExtraData(
        web_contents.get(), extra_data);

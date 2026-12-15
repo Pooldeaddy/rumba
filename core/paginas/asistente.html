@@ -1,0 +1,61 @@
+<!doctype html>
+<html dir="ltr" lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="color-scheme" content="light dark">
+  <title>Asistente</title>
+  <link rel="stylesheet" href="comun.css">
+  <link rel="stylesheet" href="asistente.css">
+  <script type="module" src="asistente.js"></script>
+</head>
+<body>
+  <!-- Conversación -->
+  <div id="charla" hidden>
+    <header>
+      <button id="ver-motor" class="plano corta" data-es-title="Cambiar de motor" data-en-title="Change the engine"></button>
+      <button id="nueva" class="plano" data-es="Nueva" data-en="New" data-es-title="Empezar otra conversación" data-en-title="Start another conversation" disabled></button>
+    </header>
+    <div id="mensajes" tabindex="-1">
+      <div id="inicio">
+        <p class="saludo" data-es="¿Qué hacemos con esta página?" data-en="What shall we do with this page?"></p>
+        <div id="propuestas"></div>
+      </div>
+    </div>
+    <form id="caja">
+      <label id="pagina" class="pagina">
+        <input id="incluir" type="checkbox" checked>
+        <span id="nombre-pagina" class="corta"></span>
+      </label>
+      <textarea id="pregunta" rows="1" data-es-placeholder="Pregunta o pide algo" data-en-placeholder="Ask or request something" data-es-aria-label="Mensaje para el asistente" data-en-aria-label="Message for the assistant"></textarea>
+      <button id="enviar" class="primario" disabled></button>
+    </form>
+  </div>
+
+  <!-- Elegir el motor -->
+  <form id="ajustes" hidden>
+    <h1 data-es="Elige qué inteligencia usar" data-en="Choose which AI to use"></h1>
+    <p data-es="Rumba no trae ninguna ni manda nada a nadie por su cuenta. Puedes usar una en tu propio equipo, gratis y sin que nada salga de él, o conectar la tuya en la nube con su clave." data-en="Rumba does not bundle one or send anything on its own. You can use one on your own computer, free and fully private, or connect your own in the cloud with its key."></p>
+    <div id="motores" role="radiogroup"></div>
+    <label id="fila-url">
+      <span data-es="Dirección" data-en="Address"></span>
+      <input id="url" type="url" placeholder="https://…/v1" spellcheck="false">
+    </label>
+    <label id="fila-clave">
+      <span data-es="Clave (API key)" data-en="API key"></span>
+      <input id="clave" type="password" autocomplete="off" spellcheck="false">
+    </label>
+    <p id="aviso-motor" class="menor"></p>
+    <button id="conseguir" type="button" class="plano enlace"></button>
+    <p id="error-motor" class="error" role="alert"></p>
+    <label id="fila-modelo" hidden>
+      <span data-es="Modelo" data-en="Model"></span>
+      <select id="modelo"></select>
+    </label>
+    <div class="fila pie">
+      <button id="olvidar" type="button" class="plano peligro" data-es="Olvidar" data-en="Forget" hidden></button>
+      <button id="volver" type="button" class="plano" data-es="Volver" data-en="Back" hidden></button>
+      <button id="conectar" class="primario"></button>
+    </div>
+  </form>
+</body>
+</html>

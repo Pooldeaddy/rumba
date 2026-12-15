@@ -30,6 +30,24 @@ Para verla: cierra Rumba y ábrelo una vez con `rumba.exe --user-data-dir=%TEMP%
 10c. Cierra Rumba y ábrelo: las carpetas siguen, con su nombre y abiertas o cerradas como estaban.
 10d. Configuración → Aspecto: cambia paleta, intensidad y material. La ventana cambia al momento, en claro y en oscuro.
 
+10e. Clic derecho en el punto de un espacio: sale su menú, con el nombre, el color, «Sesión propia y enlaces…» y «Eliminar el espacio» (pregunta antes).
+
+## 3 bis. Archivo, notas, sesiones y enlaces
+
+A1. La caja de abajo a la izquierda archiva las demás pestañas del espacio, menos las de carpetas. Otro clic abre la lista; un clic en una pestaña la recupera en su espacio.
+A2. En la lista, «Archivar las pestañas que no uses» está en «Al día». Mañana, las que no hayas tocado estarán allí.
+A3. Ctrl+T → «Notas»: crea una, cierra Rumba y ábrelo: sigue ahí. «Guardar como archivo» la baja.
+A4. Biblioteca → «Espacios y enlaces»: enciende la sesión propia de un espacio y entra con **otra cuenta** de una web que ya uses (correo, redes). Las dos cuentas quedan abiertas a la vez, cada una en su espacio, también al cerrar y abrir Rumba.
+A5. En la misma página, añade una regla (por ejemplo `github.com` → Trabajo) y abre un enlace a esa web desde otro espacio en pestaña nueva: va a su espacio.
+A6. Con Rumba como navegador predeterminado y abierto, pulsa un enlace del correo: se abre en una ventana pequeña. «Abrir en…» la pasa al espacio.
+
+## 3 ter. Asistente
+
+A7. El botón de la chispa abre el panel. La primera vez pide elegir motor; la clave la escribes tú.
+A8. En un artículo, Ctrl+T → «Resumir esta página»: abre el panel y lo resume.
+A9. Pídele que pulse un botón o escriba en un buscador: enseña qué va a hacer y espera tu permiso. Con «No» no hace nada.
+A10. En una ventana de incógnito no está ni la chispa ni la caja de archivar.
+
 ## 4. Actualizaciones (sin servidor todavía)
 
 11. Ctrl+T → «Recibir las versiones beta de Rumba»: abre «Información de Rumba». «Volver a las versiones estables» también. (La comprobación de verdad necesita el dominio del servidor.)
@@ -37,7 +55,7 @@ Para verla: cierra Rumba y ábrelo una vez con `rumba.exe --user-data-dir=%TEMP%
 ## 5. Vista dividida, vista previa y modo oscuro
 
 12. Ctrl+Alt+N: vista dividida con una pestaña nueva. Desde Ctrl+T: «Vista dividida con la pestaña siguiente», «Intercambiar los lados», «Separar».
-13. Clic derecho en un enlace → «Vista previa del enlace»: ventana flotante; Ctrl+W la cierra.
+13. Clic derecho en un enlace → «Vista previa del enlace»: ventana flotante; Ctrl+W la cierra y «Abrir en…» la pasa al espacio.
 14. La luna de arriba oscurece la web actual al momento y se acuerda al volver.
 
 ## 6. Escudos

@@ -1,6 +1,6 @@
 # Rumba
 
-Navegador de escritorio para Windows y macOS que continúa el legado de Arc: barra lateral vertical, espacios, pestañas fijadas y barra de comandos. Privacidad por defecto, con bloqueador de anuncios y escudos integrados. Basado en Chromium.
+Navegador de escritorio para Windows y macOS que continúa el legado de Arc: barra lateral vertical, espacios (con sesión propia si se quiere), carpetas, pestañas que se archivan solas, notas, barra de comandos y un asistente que usa el servicio de IA que elijas. Privacidad por defecto, con bloqueador de anuncios y escudos integrados. Basado en Chromium.
 
 ## Estructura
 

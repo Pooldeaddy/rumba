@@ -1,0 +1,83 @@
+// Conversación entre la biblioteca (paginas/biblioteca.ts) y el navegador
+// (biblioteca_ui.cc).
+
+module rumba.biblioteca.mojom;
+
+struct Archivada {
+  string id;
+  string titulo;
+  string url;
+  string espacio;
+  // Milisegundos desde 1970.
+  double fecha;
+};
+
+struct Nota {
+  // Vacío en una nota que aún no se ha guardado.
+  string id;
+  string titulo;
+  string texto;
+  // La página de la que sale, o vacío.
+  string url;
+  double fecha;
+};
+
+struct Espacio {
+  string id;
+  string nombre;
+  // Color de CSS.
+  string color;
+  bool activo;
+  int32 pestanas;
+  bool sesion_propia;
+};
+
+// Las webs de `patron` se abren en el espacio llamado `espacio`.
+struct Regla {
+  string patron;
+  string espacio;
+};
+
+struct Ajustes {
+  // Horas sin usar una pestaña para archivarla; 0, nunca.
+  int32 horas_archivo;
+  // Los enlaces de otras aplicaciones, en una ventana pequeña.
+  bool ventana_pequena;
+  // El botón del asistente en la barra superior.
+  bool boton_asistente;
+};
+
+interface PageHandlerFactory {
+  CreatePageHandler(pending_remote<Page> page,
+                    pending_receiver<PageHandler> handler);
+};
+
+interface PageHandler {
+  ObtenerArchivo() => (array<Archivada> archivadas);
+  // Abre la dirección en una pestaña nueva de su espacio, si existe (si no, en
+  // el activo), y la quita del archivo.
+  Recuperar(string id, string url, string espacio);
+  QuitarArchivadas(array<string> ids);
+  VaciarArchivo();
+
+  ObtenerNotas() => (array<Nota> notas);
+  GuardarNota(Nota nota) => (string id);
+  BorrarNota(string id);
+  AbrirDireccion(string url);
+
+  ObtenerEspacios() => (array<Espacio> espacios);
+  // Al apagarla se borran los datos de esa sesión.
+  PonerSesionPropia(string id, bool propia);
+
+  ObtenerReglas() => (array<Regla> reglas);
+  // Devuelve cómo han quedado, ya limpias.
+  GuardarReglas(array<Regla> reglas) => (array<Regla> reglas);
+
+  ObtenerAjustes() => (Ajustes ajustes);
+  PonerAjustes(Ajustes ajustes);
+};
+
+interface Page {
+  CambioArchivo();
+  CambioNotas();
+};

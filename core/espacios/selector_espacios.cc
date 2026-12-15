@@ -10,6 +10,7 @@
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
 #include "chrome/browser/browser_process.h"
+#include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser_tabstrip.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/tabs/tab_group_model.h"
@@ -23,13 +24,18 @@
 #include "components/tab_groups/tab_group_visual_data.h"
 #include "components/tabs/public/tab_group.h"
 #include "components/vector_icons/vector_icons.h"
+#include "rumba/archivo/archivador.h"
 #include "rumba/barra_lateral/barra_lateral.h"
+#include "rumba/biblioteca/abrir.h"
 #include "rumba/carpetas/carpetas.h"
+#include "rumba/espacios/modelo_espacios.h"
 #include "rumba/importar_arc/aviso.h"
 #include "rumba/importar_arc/importar_arc.h"
+#include "rumba/sesiones/sesiones_ventana.h"
 #include "ui/accessibility/ax_enums.mojom.h"
 #include "ui/events/event.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
+#include "ui/base/mojom/menu_source_type.mojom.h"
 #include "ui/color/color_id.h"
 #include "ui/color/color_provider.h"
 #include "ui/gfx/canvas.h"
@@ -38,6 +44,7 @@
 #include "ui/views/controls/button/button.h"
 #include "ui/views/controls/button/image_button.h"
 #include "ui/views/controls/button/image_button_factory.h"
+#include "ui/views/controls/menu/menu_runner.h"
 #include "ui/views/layout/box_layout.h"
 
 namespace rumba {
@@ -45,6 +52,12 @@ namespace rumba {
 namespace {
 
 constexpr int kTamanoPunto = 28;
+
+// Menú de la caja de archivo.
+constexpr int kMenuLimpiar = 1;
+constexpr int kMenuArchivo = 2;
+constexpr int kMenuNotas = 3;
+constexpr int kMenuEspacios = 4;
 
 bool EnEspanol() {
   return base::StartsWith(g_browser_process->GetApplicationLocale(), "es");
@@ -65,8 +78,10 @@ std::u16string NombrePorDefecto(size_t n) {
   }
 }
 
+constexpr size_t kCuantosColores = 9;
+
 tab_groups::TabGroupColorId ColorPorDefecto(size_t n) {
-  constexpr tab_groups::TabGroupColorId kColores[] = {
+  constexpr tab_groups::TabGroupColorId kColores[kCuantosColores] = {
       tab_groups::TabGroupColorId::kOrange, tab_groups::TabGroupColorId::kBlue,
       tab_groups::TabGroupColorId::kGreen,  tab_groups::TabGroupColorId::kPurple,
       tab_groups::TabGroupColorId::kPink,   tab_groups::TabGroupColorId::kCyan,
@@ -146,9 +161,14 @@ class BotonLimpiar : public views::Button {
  public:
   explicit BotonLimpiar(PressedCallback pulsar)
       : views::Button(std::move(pulsar)) {
+    // Clic derecho: menú con el archivo y las notas.
+    SetTriggerableEventFlags(ui::EF_LEFT_MOUSE_BUTTON |
+                             ui::EF_RIGHT_MOUSE_BUTTON);
     const std::u16string texto =
-        EnEspanol() ? u"Limpiar: cerrar las demás pestañas (menos las de carpetas)"
-                    : u"Clean up: close the other tabs (except those in folders)";
+        EnEspanol() ? u"Limpiar: archivar las demás pestañas (menos las de "
+                      u"carpetas). Clic derecho: más"
+                    : u"Clean up: archive the other tabs (except those in "
+                      u"folders). Right-click: more";
     SetTooltipText(texto);
     GetViewAccessibility().SetName(texto);
   }
@@ -216,6 +236,8 @@ SelectorEspacios::SelectorEspacios(BrowserWindowInterface* browser)
   modelo_->AddObserver(this);
   aviso_arc_ = importar_arc::AlPedir(base::BindRepeating(
       &SelectorEspacios::Programar, weak_factory_.GetWeakPtr()));
+  reloj_archivo_.Start(FROM_HERE, base::Minutes(10), this,
+                       &SelectorEspacios::RevisarArchivo);
   Programar();
 }
 
@@ -243,6 +265,7 @@ void SelectorEspacios::OnTabStripModelChanged(
 
 void SelectorEspacios::OnTabGroupChanged(const TabGroupChange& cambio) {
   if (cambio.type == TabGroupChange::kClosed) {
+    sesiones::OlvidarEspacio(cambio.group);
     ultima_.erase(cambio.group);
     pendientes_.erase(cambio.group);
   }
@@ -343,6 +366,7 @@ void SelectorEspacios::Asegurar() {
   } else if (!sueltas.empty()) {
     modelo_->AddToExistingGroup(sueltas, *foco);
   }
+  sesiones::Sincronizar(modelo_);
   Reconstruir();
 }
 
@@ -351,6 +375,7 @@ void SelectorEspacios::Reconstruir() {
     return;
   }
   puntos_.clear();
+  caja_ = nullptr;
   RemoveAllChildViews();
 
   // Espacios en el orden en que están en la tira.
@@ -368,9 +393,14 @@ void SelectorEspacios::Reconstruir() {
   SkColor color_espacio = SK_ColorTRANSPARENT;
 
   // A la izquierda, «Limpiar»; del mismo ancho que «+», para centrar los
-  // puntos.
-  AddChildView(std::make_unique<BotonLimpiar>(base::BindRepeating(
-      &SelectorEspacios::Limpiar, base::Unretained(this))));
+  // puntos. En incógnito no se guarda nada: solo queda el hueco.
+  if (browser_->GetProfile()->IsOffTheRecord()) {
+    AddChildView(std::make_unique<views::View>())
+        ->SetPreferredSize(gfx::Size(kTamanoPunto, kTamanoPunto));
+  } else {
+    caja_ = AddChildView(std::make_unique<BotonLimpiar>(base::BindRepeating(
+        &SelectorEspacios::PulsarCaja, base::Unretained(this))));
+  }
   auto* hueco_izquierdo = AddChildView(std::make_unique<views::View>());
 
   for (const tab_groups::TabGroupId& grupo : orden) {
@@ -498,38 +528,116 @@ void SelectorEspacios::Nombrar(tab_groups::TabGroupId grupo,
       base::Seconds(5));
 }
 
-void SelectorEspacios::Limpiar() {
+bool SelectorEspacios::Limpiar() {
   if (!modelo_) {
-    return;
+    return false;
   }
   const std::optional<tab_groups::TabGroupId> foco =
       modelo_->GetFocusedGroup();
   const int activa = modelo_->active_index();
   if (!foco || activa == TabStripModel::kNoTab) {
-    return;
+    return false;
   }
-  // De atrás adelante, para que no cambien los índices que faltan. Se pueden
-  // recuperar con Ctrl+Mayús+T. Lo guardado en carpetas no se toca.
+  const int antes = modelo_->count();
+  // De atrás adelante, para que no cambien los índices que faltan. Quedan en
+  // el archivo y se pueden recuperar también con Ctrl+Mayús+T. Lo guardado en
+  // carpetas no se toca.
   for (int i = modelo_->count() - 1; i >= 0; --i) {
     if (i != activa && modelo_->GetTabGroupForTab(i) == foco &&
         carpetas::IdEn(modelo_, i).empty()) {
-      modelo_->CloseWebContentsAt(
-          i, TabCloseTypes::CLOSE_USER_GESTURE |
-                 TabCloseTypes::CLOSE_CREATE_HISTORICAL_TAB);
+      archivo::Archivar(modelo_, i, /*recuperable=*/true);
     }
   }
+  return modelo_->count() != antes;
+}
+
+void SelectorEspacios::PulsarCaja(const ui::Event& evento) {
+  if (!evento.IsMouseEvent() || !evento.AsMouseEvent()->IsRightMouseButton()) {
+    // Si no hay nada que archivar, lo que se busca es la lista.
+    if (!Limpiar()) {
+      biblioteca::Abrir(browser_, biblioteca::kSeccionArchivo);
+    }
+    return;
+  }
+  const bool es = EnEspanol();
+  menu_ = std::make_unique<ui::SimpleMenuModel>(this);
+  menu_->AddItem(kMenuLimpiar, es ? u"Archivar las demás pestañas del espacio"
+                                  : u"Archive the other tabs in this space");
+  menu_->AddSeparator(ui::NORMAL_SEPARATOR);
+  menu_->AddItem(kMenuArchivo, es ? u"Pestañas archivadas" : u"Archived tabs");
+  menu_->AddItem(kMenuNotas, es ? u"Notas" : u"Notes");
+  menu_->AddItem(kMenuEspacios,
+                 es ? u"Espacios, sesiones y enlaces…"
+                    : u"Spaces, sessions and links…");
+  menu_runner_ = std::make_unique<views::MenuRunner>(
+      menu_.get(), views::MenuRunner::CONTEXT_MENU);
+  menu_runner_->RunMenuAt(GetWidget(), nullptr, caja_->GetBoundsInScreen(),
+                          views::MenuAnchorPosition::kBubbleTopRight,
+                          ui::mojom::MenuSourceType::kMouse);
+}
+
+void SelectorEspacios::ExecuteCommand(int id, int event_flags) {
+  switch (id) {
+    case kMenuLimpiar:
+      Limpiar();
+      break;
+    case kMenuArchivo:
+      biblioteca::Abrir(browser_, biblioteca::kSeccionArchivo);
+      break;
+    case kMenuNotas:
+      biblioteca::Abrir(browser_, biblioteca::kSeccionNotas);
+      break;
+    case kMenuEspacios:
+      biblioteca::Abrir(browser_, biblioteca::kSeccionEspacios);
+      break;
+  }
+}
+
+void SelectorEspacios::RevisarArchivo() {
+  Profile* const perfil = browser_->GetProfile();
+  if (!perfil->IsOffTheRecord()) {
+    for (const auto& espacio : espacios::Lista(modelo_)) {
+      std::string sesion;
+      if (sesiones::DeEspacio(espacio.id, &sesion)) {
+        sesiones::MarcarUso(perfil->GetPrefs(), sesion);
+      }
+    }
+    // En la segunda vuelta, cuando ya han pasado por aquí todas las ventanas.
+    if (++vueltas_archivo_ == 2) {
+      sesiones::BorrarAbandonadas(perfil, perfil->GetPrefs());
+    }
+  }
+  archivo::Revisar(modelo_, ultima_);
 }
 
 void SelectorEspacios::NuevoEspacio() {
   if (!modelo_) {
     return;
   }
-  size_t espacios = 0;
+  std::vector<std::u16string> nombres;
+  std::vector<tab_groups::TabGroupColorId> colores;
   for (const tab_groups::TabGroupId& grupo :
        modelo_->group_model()->ListTabGroups()) {
     if (!modelo_->IsEphemeralTabGroup(grupo)) {
-      ++espacios;
+      const tab_groups::TabGroupVisualData* datos =
+          modelo_->group_model()->GetTabGroup(grupo)->visual_data();
+      nombres.push_back(datos->title());
+      colores.push_back(datos->color());
     }
+  }
+  // El primer nombre y el primer color que no tenga ya otro espacio. Los
+  // nombres no se acaban; los colores sí, y entonces se repiten.
+  size_t nombre = 0;
+  while (std::ranges::contains(nombres, NombrePorDefecto(nombre))) {
+    ++nombre;
+  }
+  size_t color = 0;
+  while (color < kCuantosColores &&
+         std::ranges::contains(colores, ColorPorDefecto(color))) {
+    ++color;
+  }
+  if (color == kCuantosColores) {
+    color = colores.size();
   }
   // Una pestaña nueva, sacada a un grupo propio, que pasa a ser el espacio
   // activo. Se abre el editor del grupo para ponerle nombre y color.
@@ -539,9 +647,11 @@ void SelectorEspacios::NuevoEspacio() {
     return;
   }
   const tab_groups::TabGroupId grupo = modelo_->AddToNewGroup({indice});
-  Nombrar(grupo, tab_groups::TabGroupVisualData(NombrePorDefecto(espacios),
-                                                ColorPorDefecto(espacios)));
+  Nombrar(grupo, tab_groups::TabGroupVisualData(NombrePorDefecto(nombre),
+                                                ColorPorDefecto(color)));
   modelo_->EnterFocusMode(grupo);
+  // El espacio nuevo queda el último.
+  modelo_->MoveGroupTo(grupo, modelo_->count() - 1);
   editar_al_reconstruir_ = grupo;
   Programar();
 }

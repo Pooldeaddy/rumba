@@ -56,6 +56,23 @@ constexpr gfx::PathElement kEscudoApagado[] = {
     MOVE_TO, 3, 3,
     LINE_TO, 17, 17};
 
+// Chispa de cuatro puntas, con otra pequeña arriba a la derecha.
+constexpr gfx::PathElement kChispa[] = {
+    CANVAS_DIMENSIONS, 20,
+    MOVE_TO, 8.5f, 4,
+    CUBIC_TO, 9.2f, 8.4f, 10.6f, 9.8f, 15, 10.5f,
+    CUBIC_TO, 10.6f, 11.2f, 9.2f, 12.6f, 8.5f, 17,
+    CUBIC_TO, 7.8f, 12.6f, 6.4f, 11.2f, 2, 10.5f,
+    CUBIC_TO, 6.4f, 9.8f, 7.8f, 8.4f, 8.5f, 4,
+    CLOSE,
+    MOVE_TO, 15.5f, 2,
+    CUBIC_TO, 15.8f, 3.9f, 16.1f, 4.2f, 18, 4.5f,
+    CUBIC_TO, 16.1f, 4.8f, 15.8f, 5.1f, 15.5f, 7,
+    CUBIC_TO, 15.2f, 5.1f, 14.9f, 4.8f, 13, 4.5f,
+    CUBIC_TO, 14.9f, 4.2f, 15.2f, 3.9f, 15.5f, 2,
+    CLOSE};
+
+constexpr gfx::VectorIconRep kChispaRep[] = {{kChispa}};
 constexpr gfx::VectorIconRep kLunaRep[] = {{kLuna}};
 constexpr gfx::VectorIconRep kEscudoRep[] = {{kEscudo}};
 constexpr gfx::VectorIconRep kEscudoContornoRep[] = {{kEscudoContorno}};
@@ -63,6 +80,7 @@ constexpr gfx::VectorIconRep kEscudoApagadoRep[] = {{kEscudoApagado}};
 
 }  // namespace
 
+constexpr gfx::VectorIcon kIconoChispa(kChispaRep, 1, "rumba::kIconoChispa");
 constexpr gfx::VectorIcon kIconoLuna(kLunaRep, 1, "rumba::kIconoLuna");
 constexpr gfx::VectorIcon kIconoEscudo(kEscudoRep, 1, "rumba::kIconoEscudo");
 constexpr gfx::VectorIcon kIconoEscudoContorno(kEscudoContornoRep,

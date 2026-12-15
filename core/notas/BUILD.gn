@@ -1,0 +1,12 @@
+# Notas. Ver docs/notas.md.
+source_set("notas") {
+  sources = [
+    "notas.cc",
+    "notas.h",
+  ]
+  public_deps = [ "//base" ]
+  deps = [
+    "//content/public/browser",
+    "//rumba/datos",
+  ]
+}

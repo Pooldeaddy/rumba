@@ -8,7 +8,11 @@
 #include "components/prefs/pref_registry.h"
 #include "components/prefs/pref_registry_simple.h"
 #include "components/prefs/pref_store.h"
+#include "rumba/archivo/archivo.h"
+#include "rumba/asistente/ajustes.h"
 #include "rumba/aspecto/aspecto.h"
+#include "rumba/enlaces/reglas.h"
+#include "rumba/sesiones/sesiones.h"
 
 namespace rumba {
 namespace {
@@ -34,6 +38,10 @@ void CambiarPorDefecto(PrefRegistry* registry,
 void RegistrarPreferenciasDePerfil(PrefRegistrySimple* registry) {
   registry->RegisterListPref(kOrdenBotonesBarraSuperior);
   RegistrarPreferenciasAspecto(registry);
+  archivo::RegistrarPreferencias(registry);
+  enlaces::RegistrarPreferencias(registry);
+  sesiones::RegistrarPreferencias(registry);
+  asistente::RegistrarPreferencias(registry);
 }
 
 void CambiarPreferenciasDePerfil(PrefRegistry* registry) {

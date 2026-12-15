@@ -7,6 +7,10 @@ source_set("preferencias") {
   deps = [
     "//base",
     "//components/prefs",
+    "//rumba/archivo",
+    "//rumba/asistente:ajustes",
     "//rumba/aspecto",
+    "//rumba/enlaces:reglas",
+    "//rumba/sesiones",
   ]
 }

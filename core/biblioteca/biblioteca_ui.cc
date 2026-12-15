@@ -1,0 +1,294 @@
+#include "rumba/biblioteca/biblioteca_ui.h"
+
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "base/functional/bind.h"
+#include "base/memory/raw_ptr.h"
+#include "base/memory/weak_ptr.h"
+#include "base/strings/utf_string_conversions.h"
+#include "chrome/browser/profiles/profile.h"
+#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+#include "chrome/browser/ui/navigator/browser_navigator.h"
+#include "chrome/browser/ui/navigator/browser_navigator_params.h"
+#include "chrome/browser/ui/tabs/tab_strip_model.h"
+#include "components/prefs/pref_service.h"
+#include "components/tab_groups/tab_group_color.h"
+#include "components/tabs/public/tab_interface.h"
+#include "content/public/browser/web_contents.h"
+#include "content/public/browser/web_ui.h"
+#include "content/public/browser/web_ui_data_source.h"
+#include "mojo/public/cpp/bindings/remote.h"
+#include "rumba/archivo/archivo.h"
+#include "rumba/asistente/ajustes.h"
+#include "rumba/biblioteca/abrir.h"
+#include "rumba/enlaces/reglas.h"
+#include "rumba/espacios/modelo_espacios.h"
+#include "rumba/grit/rumba_paginas_resources.h"
+#include "rumba/grit/rumba_paginas_resources_map.h"
+#include "rumba/notas/notas.h"
+#include "rumba/sesiones/sesiones_ventana.h"
+#include "ui/base/mojom/window_open_disposition.mojom.h"
+#include "ui/base/page_transition_types.h"
+#include "ui/webui/webui_util.h"
+#include "url/gurl.h"
+
+namespace rumba {
+namespace {
+
+namespace mojom = biblioteca::mojom;
+
+std::string ColorCss(tab_groups::TabGroupColorId color) {
+  switch (color) {
+    case tab_groups::TabGroupColorId::kGrey:
+      return "#8A949E";
+    case tab_groups::TabGroupColorId::kBlue:
+      return "#3B82F6";
+    case tab_groups::TabGroupColorId::kRed:
+      return "#E5484D";
+    case tab_groups::TabGroupColorId::kYellow:
+      return "#E2A400";
+    case tab_groups::TabGroupColorId::kGreen:
+      return "#2F9E5F";
+    case tab_groups::TabGroupColorId::kPink:
+      return "#E2559F";
+    case tab_groups::TabGroupColorId::kPurple:
+      return "#8E5CF0";
+    case tab_groups::TabGroupColorId::kCyan:
+      return "#0FA3B1";
+    case tab_groups::TabGroupColorId::kOrange:
+      return "#F27A3A";
+    default:
+      return "#8A949E";
+  }
+}
+
+class BibliotecaHandler : public mojom::PageHandler {
+ public:
+  BibliotecaHandler(mojo::PendingRemote<mojom::Page> page,
+                    mojo::PendingReceiver<mojom::PageHandler> receiver,
+                    content::WebContents* contenido)
+      : page_(std::move(page)),
+        receiver_(this, std::move(receiver)),
+        contenido_(contenido),
+        perfil_(Profile::FromBrowserContext(contenido->GetBrowserContext())) {
+    aviso_archivo_ = archivo::AlCambiar(
+        perfil_, base::BindRepeating(
+                     [](mojo::Remote<mojom::Page>* page) {
+                       (*page)->CambioArchivo();
+                     },
+                     base::Unretained(&page_)));
+    aviso_notas_ = notas::AlCambiar(
+        perfil_, base::BindRepeating(
+                     [](mojo::Remote<mojom::Page>* page) {
+                       (*page)->CambioNotas();
+                     },
+                     base::Unretained(&page_)));
+  }
+  BibliotecaHandler(const BibliotecaHandler&) = delete;
+  BibliotecaHandler& operator=(const BibliotecaHandler&) = delete;
+  ~BibliotecaHandler() override = default;
+
+  // mojom::PageHandler:
+  void ObtenerArchivo(ObtenerArchivoCallback callback) override {
+    archivo::Obtener(
+        perfil_,
+        base::BindOnce(
+            [](ObtenerArchivoCallback callback,
+               std::vector<archivo::Archivada> todas) {
+              std::vector<mojom::ArchivadaPtr> lista;
+              for (archivo::Archivada& a : todas) {
+                lista.push_back(mojom::Archivada::New(
+                    std::move(a.id), std::move(a.titulo), std::move(a.url),
+                    std::move(a.espacio),
+                    a.fecha.InMillisecondsFSinceUnixEpoch()));
+              }
+              std::move(callback).Run(std::move(lista));
+            },
+            std::move(callback)));
+  }
+
+  void Recuperar(const std::string& id,
+                 const std::string& url,
+                 const std::string& espacio) override {
+    if (BrowserWindowInterface* ventana = Ventana()) {
+      TabStripModel* const modelo = ventana->GetTabStripModel();
+      if (const auto destino =
+              espacios::Buscar(modelo, base::UTF8ToUTF16(espacio));
+          destino && destino != modelo->GetFocusedGroup()) {
+        modelo->EnterFocusMode(*destino);
+      }
+      AbrirDireccion(url);
+      archivo::Quitar(perfil_, {id});
+    }
+  }
+
+  void QuitarArchivadas(const std::vector<std::string>& ids) override {
+    archivo::Quitar(perfil_, ids);
+  }
+
+  void VaciarArchivo() override { archivo::Vaciar(perfil_); }
+
+  void ObtenerNotas(ObtenerNotasCallback callback) override {
+    notas::Obtener(
+        perfil_, base::BindOnce(
+                     [](ObtenerNotasCallback callback,
+                        std::vector<notas::Nota> todas) {
+                       std::vector<mojom::NotaPtr> lista;
+                       for (notas::Nota& n : todas) {
+                         lista.push_back(mojom::Nota::New(
+                             std::move(n.id), std::move(n.titulo),
+                             std::move(n.texto), std::move(n.url),
+                             n.fecha.InMillisecondsFSinceUnixEpoch()));
+                       }
+                       std::move(callback).Run(std::move(lista));
+                     },
+                     std::move(callback)));
+  }
+
+  void GuardarNota(mojom::NotaPtr nota,
+                   GuardarNotaCallback callback) override {
+    std::move(callback).Run(notas::Guardar(
+        perfil_, {.id = nota->id,
+                  .titulo = nota->titulo,
+                  .texto = nota->texto,
+                  .url = nota->url}));
+  }
+
+  void BorrarNota(const std::string& id) override {
+    notas::Borrar(perfil_, id);
+  }
+
+  void AbrirDireccion(const std::string& direccion) override {
+    const GURL url(direccion);
+    BrowserWindowInterface* const ventana = Ventana();
+    if (!ventana || !url.SchemeIsHTTPOrHTTPS()) {
+      return;
+    }
+    NavigateParams params(ventana, url, ui::PAGE_TRANSITION_AUTO_BOOKMARK);
+    params.disposition = ui::mojom::WindowOpenDisposition::kNewForegroundTab;
+    Navigate(&params);
+  }
+
+  void ObtenerEspacios(ObtenerEspaciosCallback callback) override {
+    std::vector<mojom::EspacioPtr> lista;
+    if (BrowserWindowInterface* ventana = Ventana()) {
+      for (const espacios::Espacio& e :
+           espacios::Lista(ventana->GetTabStripModel())) {
+        lista.push_back(mojom::Espacio::New(
+            e.id.ToString(), base::UTF16ToUTF8(e.nombre), ColorCss(e.color),
+            e.activo, e.pestanas, sesiones::TieneSesionPropia(e.id)));
+      }
+    }
+    std::move(callback).Run(std::move(lista));
+  }
+
+  void PonerSesionPropia(const std::string& id, bool propia) override {
+    BrowserWindowInterface* const ventana = Ventana();
+    if (!ventana) {
+      return;
+    }
+    TabStripModel* const modelo = ventana->GetTabStripModel();
+    for (const espacios::Espacio& e : espacios::Lista(modelo)) {
+      if (e.id.ToString() == id) {
+        sesiones::PonerSesionPropia(modelo, e.id, propia);
+        return;
+      }
+    }
+  }
+
+  void ObtenerReglas(ObtenerReglasCallback callback) override {
+    std::move(callback).Run(LeerReglas());
+  }
+
+  void GuardarReglas(std::vector<mojom::ReglaPtr> reglas,
+                     GuardarReglasCallback callback) override {
+    std::vector<enlaces::Regla> lista;
+    for (const mojom::ReglaPtr& r : reglas) {
+      lista.push_back({r->patron, base::UTF8ToUTF16(r->espacio)});
+    }
+    enlaces::GuardarReglas(perfil_->GetPrefs(), lista);
+    std::move(callback).Run(LeerReglas());
+  }
+
+  void ObtenerAjustes(ObtenerAjustesCallback callback) override {
+    const PrefService* const p = perfil_->GetPrefs();
+    std::move(callback).Run(mojom::Ajustes::New(
+        p->GetInteger(archivo::kPrefHoras),
+        p->GetBoolean(enlaces::kPrefVentanaPequena),
+        p->GetBoolean(asistente::kPrefBoton)));
+  }
+
+  void PonerAjustes(mojom::AjustesPtr ajustes) override {
+    PrefService* const p = perfil_->GetPrefs();
+    if (p->GetInteger(archivo::kPrefHoras) == 0 && ajustes->horas_archivo > 0) {
+      // Al encenderlo se empieza a contar desde ahora.
+      p->SetTime(archivo::kPrefDesde, base::Time::Now());
+    }
+    p->SetInteger(archivo::kPrefHoras, std::max(0, ajustes->horas_archivo));
+    p->SetBoolean(enlaces::kPrefVentanaPequena, ajustes->ventana_pequena);
+    p->SetBoolean(asistente::kPrefBoton, ajustes->boton_asistente);
+  }
+
+ private:
+  BrowserWindowInterface* Ventana() {
+    tabs::TabInterface* const pestana =
+        tabs::TabInterface::MaybeGetFromContents(contenido_);
+    return pestana ? pestana->GetBrowserWindowInterface() : nullptr;
+  }
+
+  std::vector<mojom::ReglaPtr> LeerReglas() {
+    std::vector<mojom::ReglaPtr> lista;
+    for (const enlaces::Regla& r : enlaces::Reglas(perfil_->GetPrefs())) {
+      lista.push_back(
+          mojom::Regla::New(r.patron, base::UTF16ToUTF8(r.espacio)));
+    }
+    return lista;
+  }
+
+  mojo::Remote<mojom::Page> page_;
+  mojo::Receiver<mojom::PageHandler> receiver_;
+  // La página de la biblioteca, dueña de este objeto a través de BibliotecaUI.
+  const raw_ptr<content::WebContents> contenido_;
+  const raw_ptr<Profile> perfil_;
+  base::CallbackListSubscription aviso_archivo_;
+  base::CallbackListSubscription aviso_notas_;
+};
+
+}  // namespace
+
+BibliotecaUIConfig::BibliotecaUIConfig()
+    : DefaultWebUIConfig(content::kChromeUIScheme, biblioteca::kHost) {}
+
+bool BibliotecaUIConfig::IsWebUIEnabled(content::BrowserContext* contexto) {
+  return !contexto->IsOffTheRecord();
+}
+
+BibliotecaUI::BibliotecaUI(content::WebUI* web_ui)
+    : ui::MojoWebUIController(web_ui, /*enable_chrome_send=*/false) {
+  content::WebUIDataSource* source = content::WebUIDataSource::CreateAndAdd(
+      Profile::FromWebUI(web_ui), biblioteca::kHost);
+  webui::SetupWebUIDataSource(source, kRumbaPaginasResources,
+                              IDR_RUMBA_PAGINAS_BIBLIOTECA_HTML);
+}
+
+BibliotecaUI::~BibliotecaUI() = default;
+
+void BibliotecaUI::BindInterface(
+    mojo::PendingReceiver<biblioteca::mojom::PageHandlerFactory> receiver) {
+  page_factory_receiver_.reset();
+  page_factory_receiver_.Bind(std::move(receiver));
+}
+
+void BibliotecaUI::CreatePageHandler(
+    mojo::PendingRemote<biblioteca::mojom::Page> page,
+    mojo::PendingReceiver<biblioteca::mojom::PageHandler> receiver) {
+  page_handler_ = std::make_unique<BibliotecaHandler>(
+      std::move(page), std::move(receiver), web_ui()->GetWebContents());
+}
+
+WEB_UI_CONTROLLER_TYPE_IMPL(BibliotecaUI)
+
+}  // namespace rumba

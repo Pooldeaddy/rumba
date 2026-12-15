@@ -8,11 +8,13 @@
 #include "base/callback_list.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
+#include "base/timer/timer.h"
 #include "chrome/browser/ui/tabs/tab_strip_model_observer.h"
 #include "components/tab_groups/tab_group_id.h"
 #include "components/tab_groups/tab_group_visual_data.h"
 #include "components/tabs/public/tab_interface.h"
 #include "ui/base/metadata/metadata_header_macros.h"
+#include "ui/menus/simple_menu_model.h"
 #include "ui/views/view.h"
 
 class BrowserWindowInterface;
@@ -20,6 +22,7 @@ namespace ui {
 class Event;
 }
 namespace views {
+class MenuRunner;
 class Widget;
 }
 class TabStripModel;
@@ -36,7 +39,9 @@ class TabStripModel;
 // espacio activo: la primera vez crea «Personal» con las pestañas abiertas.
 namespace rumba {
 
-class SelectorEspacios : public views::View, public TabStripModelObserver {
+class SelectorEspacios : public views::View,
+                         public TabStripModelObserver,
+                         public ui::SimpleMenuModel::Delegate {
   METADATA_HEADER(SelectorEspacios, views::View)
 
  public:
@@ -58,6 +63,9 @@ class SelectorEspacios : public views::View, public TabStripModelObserver {
       std::optional<tab_groups::TabGroupId> nuevo,
       std::optional<tab_groups::TabGroupId> anterior) override;
 
+  // ui::SimpleMenuModel::Delegate:
+  void ExecuteCommand(int id, int event_flags) override;
+
   // views::View:
   void OnThemeChanged() override;
 
@@ -74,8 +82,12 @@ class SelectorEspacios : public views::View, public TabStripModelObserver {
   // Editor de nombre y color del espacio, junto a su punto.
   void Editar(tab_groups::TabGroupId grupo);
   void NuevoEspacio();
-  // Cierra las demás pestañas del espacio activo.
-  void Limpiar();
+  // Archiva las demás pestañas del espacio activo.
+  bool Limpiar();
+  // La caja de archivo: con el botón izquierdo, limpiar; con el derecho, menú.
+  void PulsarCaja(const ui::Event& evento);
+  // Cada pocos minutos: archiva las pestañas que llevan tiempo sin usarse.
+  void RevisarArchivo();
   // Pone nombre y color a un espacio nuevo. El servicio de grupos guardados
   // puede devolverle enseguida su aspecto inicial (sin nombre); durante unos
   // segundos, si pasa, se vuelve a poner.
@@ -95,6 +107,11 @@ class SelectorEspacios : public views::View, public TabStripModelObserver {
   std::map<tab_groups::TabGroupId, raw_ptr<views::View>> puntos_;
   std::optional<tab_groups::TabGroupId> editar_al_reconstruir_;
   std::unique_ptr<views::Widget> editor_;
+  raw_ptr<views::View> caja_ = nullptr;
+  std::unique_ptr<ui::SimpleMenuModel> menu_;
+  std::unique_ptr<views::MenuRunner> menu_runner_;
+  base::RepeatingTimer reloj_archivo_;
+  int vueltas_archivo_ = 0;
   base::WeakPtrFactory<SelectorEspacios> weak_factory_{this};
 };
 

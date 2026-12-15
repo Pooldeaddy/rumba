@@ -35,9 +35,12 @@
 #include "components/omnibox/browser/autocomplete_provider.h"
 #include "components/omnibox/browser/autocomplete_result.h"
 #include "components/omnibox/browser/autocomplete_match.h"
+#include "rumba/asistente/abrir.h"
+#include "rumba/biblioteca/abrir.h"
 #include "rumba/carpetas/carpetas.h"
 #include "rumba/escudos/excepciones.h"
 #include "rumba/importar_arc/aviso.h"
+#include "rumba/sesiones/sesiones_ventana.h"
 
 #if BUILDFLAG(IS_WIN)
 #include "base/task/thread_pool.h"
@@ -96,6 +99,12 @@ constexpr int kCanalEstable = -8;
 constexpr int kWebsSinEscudos = -9;
 constexpr int kAspecto = -10;
 constexpr int kNuevaCarpeta = -11;
+constexpr int kArchivo = -12;
+constexpr int kNotas = -13;
+constexpr int kEspaciosYEnlaces = -14;
+constexpr int kSesionPropia = -15;
+constexpr int kAsistente = -16;
+constexpr int kResumir = -17;
 
 constexpr Accion kAcciones[] = {
     {u"Modo oscuro para esta web", u"Dark mode for this website",
@@ -114,6 +123,14 @@ constexpr Accion kAcciones[] = {
      kIntercambiarVista},
     {u"Nueva carpeta con esta pestaña", u"New folder with this tab",
      kNuevaCarpeta},
+    {u"Resumir esta página", u"Summarize this page", kResumir},
+    {u"Asistente", u"Assistant", kAsistente},
+    {u"Pestañas archivadas", u"Archived tabs", kArchivo},
+    {u"Notas", u"Notes", kNotas},
+    {u"Sesión separada para este espacio (ponerla o quitarla)",
+     u"Separate session for this space (turn it on or off)", kSesionPropia},
+    {u"Espacios, sesiones y reglas de enlaces",
+     u"Spaces, sessions and link rules", kEspaciosYEnlaces},
     {u"Nueva ventana", u"New window", IDC_NEW_WINDOW},
     {u"Nueva ventana de incógnito", u"New incognito window",
      IDC_NEW_INCOGNITO_WINDOW},
@@ -301,15 +318,34 @@ class BarraComandos : public views::View,
     return base::i18n::ToLower(base::TrimWhitespace(texto, base::TRIM_ALL));
   }
 
+  // En incógnito no hay asistente ni se guarda nada: esas acciones no salen.
+  bool Sirve(const Accion& accion) const {
+    if (!browser_->GetProfile()->IsOffTheRecord()) {
+      return true;
+    }
+    switch (accion.comando) {
+      case kArchivo:
+      case kNotas:
+      case kEspaciosYEnlaces:
+      case kSesionPropia:
+      case kAsistente:
+      case kResumir:
+        return false;
+      default:
+        return true;
+    }
+  }
+
   // La acción que se está escribiendo por su nombre («nueva carpeta»,
   // «exportar mis»...), o nulo. Hacen falta dos palabras: con una sola es más
   // probable que se quiera buscar.
-  static const Accion* AccionEscrita(const std::u16string& buscado) {
+  const Accion* AccionEscrita(const std::u16string& buscado) const {
     if (buscado.find(u' ') == std::u16string::npos) {
       return nullptr;
     }
     for (const Accion& accion : kAcciones) {
-      if (base::i18n::ToLower(std::u16string_view(EnEspanol() ? accion.es
+      if (Sirve(accion) &&
+          base::i18n::ToLower(std::u16string_view(EnEspanol() ? accion.es
                                                               : accion.en))
               .starts_with(buscado)) {
         return &accion;
@@ -355,7 +391,7 @@ class BarraComandos : public views::View,
       if (puestas == max_acciones) {
         break;
       }
-      if (&accion == escrita) {
+      if (&accion == escrita || !Sirve(accion)) {
         continue;
       }
       const std::u16string_view nombre = EnEspanol() ? accion.es : accion.en;
@@ -385,7 +421,16 @@ class BarraComandos : public views::View,
                                : coincidencia.description;
     if (!coincidencia.description.empty() && !coincidencia.contents.empty() &&
         coincidencia.contents != coincidencia.description) {
-      texto += u"  ·  " + coincidencia.contents;
+      // Las páginas internas, con su nombre de aquí, como en la barra de
+      // direcciones.
+      const std::u16string_view direccion = coincidencia.contents;
+      texto += u"  ·  ";
+      if (direccion.starts_with(u"chrome://")) {
+        texto += u"rumba";
+        texto += direccion.substr(6);
+      } else {
+        texto += direccion;
+      }
     }
     if (pestana) {
       texto += EnEspanol() ? u"  ·  Ir a la pestaña" : u"  ·  Switch to tab";
@@ -431,6 +476,22 @@ class BarraComandos : public views::View,
       chrome::ShowSettingsSubPage(browser, escudos::kPaginaExcepciones);
     } else if (comando == kAspecto) {
       chrome::ShowSettingsSubPage(browser, "appearance");
+    } else if (comando == kArchivo) {
+      biblioteca::Abrir(browser, biblioteca::kSeccionArchivo);
+    } else if (comando == kNotas) {
+      biblioteca::Abrir(browser, biblioteca::kSeccionNotas);
+    } else if (comando == kEspaciosYEnlaces) {
+      biblioteca::Abrir(browser, biblioteca::kSeccionEspacios);
+    } else if (comando == kAsistente) {
+      asistente::Abrir(browser);
+    } else if (comando == kResumir) {
+      asistente::Abrir(browser, asistente::kOrdenResumir);
+    } else if (comando == kSesionPropia) {
+      TabStripModel* modelo = browser->GetTabStripModel();
+      if (const auto espacio = modelo->GetFocusedGroup()) {
+        sesiones::PonerSesionPropia(modelo, *espacio,
+                                    !sesiones::TieneSesionPropia(*espacio));
+      }
     } else if (comando == kNuevaCarpeta) {
       TabStripModel* modelo = browser->GetTabStripModel();
       tabs::TabInterface* activa = modelo->GetActiveTab();

@@ -1,0 +1,76 @@
+# Enlaces de fuera en una ventana pequeña y reglas de enlace a espacio. Ver
+# docs/enlaces.md.
+
+import("//testing/test.gni")
+
+# Las reglas y sus preferencias.
+source_set("reglas") {
+  sources = [
+    "reglas.cc",
+    "reglas.h",
+  ]
+  public_deps = [
+    "//base",
+    "//url",
+  ]
+  deps = [ "//components/prefs" ]
+}
+
+# autoninja -C out\Default rumba_enlaces_unittests
+test("rumba_enlaces_unittests") {
+  sources = [ "reglas_unittest.cc" ]
+  deps = [
+    ":reglas",
+    "//base",
+    "//base/test:run_all_unittests",
+    "//testing/gtest",
+    "//url",
+  ]
+}
+
+# A qué espacio de una ventana va un enlace.
+source_set("enlaces") {
+  sources = [
+    "enlaces.cc",
+    "enlaces.h",
+  ]
+  public_deps = [
+    ":reglas",
+    "//base",
+    "//components/tab_groups",
+    "//url",
+  ]
+  deps = [
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/ui:browser_window_header",
+    "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/tabs:tab_group",
+    "//chrome/browser/ui/tabs:tab_strip",
+    "//components/prefs",
+    "//rumba/espacios:modelo",
+  ]
+}
+
+# Abrir un enlace que llega de otra aplicación.
+source_set("externos") {
+  sources = [
+    "externos.cc",
+    "externos.h",
+  ]
+  deps = [
+    ":enlaces",
+    "//base",
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/ui:browser_window_header",
+    "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/navigator",
+    "//chrome/browser/ui/tabs:tab_strip",
+    "//components/prefs",
+    "//components/tab_groups",
+    "//rumba/espacios:modelo",
+    "//ui/base",
+    "//ui/display",
+    "//ui/gfx/geometry",
+    "//url",
+  ]
+}

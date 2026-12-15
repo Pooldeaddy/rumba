@@ -137,26 +137,28 @@ index 3e90c02af7..a50d8ce9ca 100644
    // No need to actually reverse-rewrite the URL, but return true to update the
    // displayed URL when rewriting chrome://settings/certificates to
 diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
-index 3dacee3a72..3f55f4be9c 100644
+index 3dacee3a72..3170a922ae 100644
 --- a/chrome/browser/ui/BUILD.gn
 +++ b/chrome/browser/ui/BUILD.gn
-@@ -476,6 +476,7 @@ if (!is_android) {
+@@ -476,6 +476,8 @@ if (!is_android) {
      sources = [ "browser_tabrestore.cc" ]
      public_deps = [ ":browser_tabrestore" ]
      deps = [
 +      "//rumba/carpetas:datos",  # Rumba
++      "//rumba/sesiones",  # Rumba
        ":browser_window_header",
        ":tab_ui_helper",
        "//base",
-@@ -536,6 +537,7 @@ if (!is_android) {
+@@ -536,6 +538,8 @@ if (!is_android) {
      sources = [ "browser_live_tab_context.cc" ]
      public_deps = [ ":browser_live_tab_context" ]
      deps = [
 +      "//rumba/carpetas:datos",  # Rumba
++      "//rumba/sesiones",  # Rumba
        ":browser_commands",
        ":browser_init_state",
        ":browser_tab_strip",
-@@ -776,6 +778,7 @@ if (!is_android) {
+@@ -776,6 +780,7 @@ if (!is_android) {
      sources = [ "browser_commands.cc" ]
      public_deps = [ ":browser_commands" ]
      deps = [
@@ -164,7 +166,7 @@ index 3dacee3a72..3f55f4be9c 100644
        ":accelerator_utils_headers",
        ":browser_command_controller",
        ":browser_element_identifiers",
-@@ -1457,6 +1460,7 @@ source_set("layout_constants") {
+@@ -1457,6 +1462,7 @@ source_set("layout_constants") {
      "//base",
      "//chrome/common:chrome_features",
      "//components/omnibox/common",
@@ -201,10 +203,30 @@ index 9598e87ed0..dac274e101 100644
    E(kActionCloseTabGroup, IDC_CLOSE_TAB_GROUP) \
    E(kActionGroupUngroupedTabs, IDC_GROUP_UNGROUPED_TABS) \
 diff --git a/chrome/browser/ui/browser_actions.cc b/chrome/browser/ui/browser_actions.cc
-index 120fdf2b9c..b1a60a28f4 100644
+index 120fdf2b9c..810006b0e8 100644
 --- a/chrome/browser/ui/browser_actions.cc
 +++ b/chrome/browser/ui/browser_actions.cc
-@@ -3586,6 +3586,38 @@ void BrowserActions::InitializeToolbarAndMiscActions() {
+@@ -207,6 +207,7 @@
+ #include "chrome/grit/generated_resources.h"
+ #include "chrome/grit/theme_resources.h"
+ #include "components/autofill/core/common/autofill_features.h"
++#include "rumba/asistente/asistente_panel.h"  // Rumba
+ #include "components/autofill/core/common/autofill_payments_features.h"
+ #include "components/bookmarks/common/bookmark_bar_visibility_state.h"
+ #include "components/bookmarks/common/bookmark_pref_names.h"
+@@ -588,6 +589,11 @@ void BrowserActions::InitializeSidePanelActions() {
+             .Build());
+   }
+ 
++  // Rumba: el asistente.
++  if (rumba::AsistentePanel::Puede(bwi)) {
++    root_action_item_->AddChild(rumba::CrearAccionAsistente(bwi));
++  }
++
+   ui::Accelerator reading_mode_accelerator;
+   std::u16string reading_mode_shortcut;
+   if (GetAcceleratorForCommandId(IDC_SHOW_READING_MODE_KEYBOARD,
+@@ -3586,6 +3592,38 @@ void BrowserActions::InitializeToolbarAndMiscActions() {
            .SetAccelerator(GetAcceleratorForCommandId(IDC_CREATE_NEW_TAB_GROUP))
            .Build());
  
@@ -411,7 +433,7 @@ index 02afcf24ad..1e139cc5aa 100644
  BASE_FEATURE_PARAM(bool, kTabGroupsFocusFreezing, &kTabGroupsFocusing, true);
  
 diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
-index c5d86ed076..0d66eced8b 100644
+index c5d86ed076..adedb1b41b 100644
 --- a/chrome/browser/ui/views/frame/BUILD.gn
 +++ b/chrome/browser/ui/views/frame/BUILD.gn
 @@ -621,6 +621,7 @@ source_set("glass_frame_service") {
@@ -422,7 +444,7 @@ index c5d86ed076..0d66eced8b 100644
      ":safe_invoke",
      "//base",
      "//chrome/browser:browser_process",
-@@ -756,9 +757,23 @@ source_set("browser_view_header") {
+@@ -756,9 +757,26 @@ source_set("browser_view_header") {
  }
  
  source_set("browser_view") {
@@ -439,7 +461,10 @@ index c5d86ed076..0d66eced8b 100644
    deps = [
 +    "//chrome/browser/autocomplete",  # Rumba
 +    "//rumba/barra_lateral",  # Rumba
++    "//rumba/asistente:abrir",  # Rumba
++    "//rumba/biblioteca:abrir",  # Rumba
 +    "//rumba/carpetas",  # Rumba
++    "//rumba/sesiones:ventana",  # Rumba
 +    "//rumba/escudos:excepciones",  # Rumba
 +    "//rumba/importar_arc:aviso",  # Rumba
 +    "//rumba/actualizador:registro",  # Rumba: canal de actualizaciones
@@ -447,7 +472,7 @@ index c5d86ed076..0d66eced8b 100644
      ":app_menu_button",
      ":browser_frame_view",
      ":browser_native_widget",
-@@ -1242,11 +1257,15 @@ source_set("themed_background_impl") {
+@@ -1242,11 +1260,15 @@ source_set("themed_background_impl") {
    deps = [
      ":top_container_view",
      "//base",
@@ -463,7 +488,7 @@ index c5d86ed076..0d66eced8b 100644
      "//ui/base",
      "//ui/color",
      "//ui/gfx",
-@@ -1299,6 +1318,9 @@ if (is_win) {
+@@ -1299,6 +1321,9 @@ if (is_win) {
      sources = [ "browser_desktop_window_tree_host_win.cc" ]
      public_deps = [ ":browser_desktop_window_tree_host_win" ]
      deps = [
@@ -473,7 +498,7 @@ index c5d86ed076..0d66eced8b 100644
        ":browser_frame_view",
        ":browser_frame_view_win",
        ":browser_widget",
-@@ -1791,6 +1813,8 @@ if (is_win) {
+@@ -1791,6 +1816,8 @@ if (is_win) {
      public_deps = [ ":browser_frame_view_win" ]
  
      deps = [
@@ -482,7 +507,7 @@ index c5d86ed076..0d66eced8b 100644
        ":browser_caption_button_container_win",
        ":browser_view_header",
        ":frame",
-@@ -1937,6 +1961,8 @@ if (is_mac) {
+@@ -1937,6 +1964,8 @@ if (is_mac) {
        "//ui/gfx/geometry",
      ]
      deps = [
@@ -491,7 +516,7 @@ index c5d86ed076..0d66eced8b 100644
        ":browser_native_widget",
        ":browser_view_header",
        ":browser_widget",
-@@ -1994,6 +2020,10 @@ if (is_mac) {
+@@ -1994,6 +2023,10 @@ if (is_mac) {
      sources = [ "browser_native_widget_mac.mm" ]
      public_deps = [ ":browser_native_widget_mac" ]
      deps = [
@@ -502,7 +527,7 @@ index c5d86ed076..0d66eced8b 100644
        ":browser_frame_view",
        ":browser_widget",
        ":glass_frame_service",
-@@ -3122,6 +3152,7 @@ source_set("browser_view_tabbed_layout_impl") {
+@@ -3122,6 +3155,7 @@ source_set("browser_view_tabbed_layout_impl") {
      "//base",
      "//build:buildflag_header_h",
      "//chrome/browser/ui:layout_constants",
@@ -511,7 +536,7 @@ index c5d86ed076..0d66eced8b 100644
      "//chrome/browser/ui/browser_window",
      "//chrome/browser/ui/color:color_headers",
 diff --git a/chrome/browser/ui/views/frame/browser_frame_view_win.cc b/chrome/browser/ui/views/frame/browser_frame_view_win.cc
-index 8bcc77c6b9..995229feda 100644
+index 8bcc77c6b9..e86d3efd77 100644
 --- a/chrome/browser/ui/views/frame/browser_frame_view_win.cc
 +++ b/chrome/browser/ui/views/frame/browser_frame_view_win.cc
 @@ -3,6 +3,8 @@
@@ -544,7 +569,7 @@ index 8bcc77c6b9..995229feda 100644
    PaintTitlebar(canvas);
  }
  
-@@ -734,10 +743,15 @@ void BrowserFrameViewWin::LayoutCaptionButtons() {
+@@ -734,10 +743,16 @@ void BrowserFrameViewWin::LayoutCaptionButtons() {
    const gfx::Size preferred_size =
        caption_button_container_->GetPreferredSize();
  
@@ -554,7 +579,8 @@ index 8bcc77c6b9..995229feda 100644
            ? (TitlebarHeight(false) - WindowTopY())
            : GetFrameHeight();
 +  // Rumba: centrados en su barra superior, que es más fina.
-+  if (rumba::BarraLateralActiva() && !browser_widget()->IsFullscreen() &&
++  if (rumba::BarraLateralActiva() && GetBrowserView()->GetIsNormalType() &&
++      !browser_widget()->IsFullscreen() &&
 +      GetBrowserView()->GetFrameElementInfo().tabstrip_preferred_height == 0) {
 +    height = GetTopInset(false) - WindowTopY() + rumba::kAltoBarraSuperior;
 +  }
@@ -1342,7 +1368,7 @@ index 613d9b9633..0f7d60166c 100644
      browser_view_->browser_widget()->SetUserColorOverride(color);
    }
 diff --git a/chrome/browser/ui/views/tabs/vertical/BUILD.gn b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
-index f641b90561..7812cf507a 100644
+index f641b90561..8443265e54 100644
 --- a/chrome/browser/ui/views/tabs/vertical/BUILD.gn
 +++ b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
 @@ -36,6 +36,13 @@ source_set("vertical") {
@@ -1359,7 +1385,7 @@ index f641b90561..7812cf507a 100644
      "top_container_button.cc",
      "vertical_tab_strip_bottom_container.cc",
      "vertical_tab_strip_expand_on_hover_lock.cc",
-@@ -45,6 +52,16 @@ source_set("impl") {
+@@ -45,6 +52,20 @@ source_set("impl") {
    ]
  
    deps = [
@@ -1370,13 +1396,17 @@ index f641b90561..7812cf507a 100644
 +    "//components/bookmarks/browser",  # Rumba
 +    "//components/history/core/browser",  # Rumba
 +    "//components/sessions",  # Rumba
++    "//rumba/archivo:archivador",  # Rumba
++    "//rumba/biblioteca:abrir",  # Rumba
 +    "//rumba/carpetas",  # Rumba
++    "//rumba/espacios:modelo",  # Rumba
++    "//rumba/sesiones:ventana",  # Rumba
 +    "//rumba/importar_arc:aviso",  # Rumba
 +    "//rumba/importar_arc:lector",  # Rumba
      "//chrome/browser:primitives",
      "//chrome/browser/glic",
      "//chrome/browser/glic/browser_ui:glow",
-@@ -78,6 +95,8 @@ source_set("impl") {
+@@ -78,6 +99,8 @@ source_set("impl") {
      "//components/contextual_tasks/public:feature_list",
      "//components/performance_manager",
      "//components/tab_groups",
@@ -1497,23 +1527,37 @@ index b3583ec76a..e7cd38092c 100644
    base::CallbackListSubscription new_tab_button_pressed_subscription_;
  
 diff --git a/chrome/browser/ui/views/toolbar/BUILD.gn b/chrome/browser/ui/views/toolbar/BUILD.gn
-index babf845b41..dbead3019e 100644
+index babf845b41..743f27ea4c 100644
 --- a/chrome/browser/ui/views/toolbar/BUILD.gn
 +++ b/chrome/browser/ui/views/toolbar/BUILD.gn
-@@ -231,6 +231,8 @@ source_set("impl") {
+@@ -189,6 +189,9 @@ source_set("impl") {
+     "pinned_toolbar_actions_container_layout.cc",
+     "pinned_toolbar_button_status_indicator.cc",
+     "reload_button.cc",
++    # Rumba: «Abrir en…» de las ventanas pequeñas.
++    "//rumba/enlaces/boton_mini.cc",
++    "//rumba/enlaces/boton_mini.h",
+     "split_tabs_button.cc",
+     "toolbar_action_hover_card_bubble_view.cc",
+     "toolbar_action_hover_card_controller.cc",
+@@ -231,6 +234,12 @@ source_set("impl") {
    deps = [
      ":toolbar",
      "//base:i18n",
 +    "//rumba/barra_lateral",  # Rumba
++    "//rumba/asistente:abrir",  # Rumba
++    "//rumba/asistente:ajustes",  # Rumba
++    "//rumba/enlaces",  # Rumba
 +    "//rumba/escudos:excepciones",  # Rumba
++    "//rumba/espacios:modelo",  # Rumba
      "//build:branding_buildflags",
      "//cc/paint",
      "//chrome/app:branded_strings",
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-index 6c8c3d3fb1..e88f31b5d0 100644
+index 6c8c3d3fb1..b51d553eaa 100644
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-@@ -4,6 +4,22 @@
+@@ -4,6 +4,26 @@
  
  #include "chrome/browser/ui/views/toolbar/toolbar_view.h"
  
@@ -1522,7 +1566,11 @@ index 6c8c3d3fb1..e88f31b5d0 100644
 +#include "chrome/app/vector_icons/vector_icons.h"  // Rumba
 +#include "base/strings/string_util.h"
 +#include "chrome/browser/browser_process.h"
++#include "rumba/asistente/abrir.h"  // Rumba
++#include "rumba/asistente/ajustes.h"  // Rumba
 +#include "rumba/barra_lateral/iconos.h"  // Rumba
++#include "rumba/enlaces/boton_mini.h"  // Rumba
++#include "rumba/enlaces/enlaces.h"  // Rumba
 +#include "rumba/escudos/cosmetico.h"  // Rumba: contador de los escudos
 +#include "rumba/escudos/excepciones.h"  // Rumba: webs sin escudos
 +#include "content/public/browser/navigation_controller.h"  // Rumba
@@ -1536,7 +1584,7 @@ index 6c8c3d3fb1..e88f31b5d0 100644
  #include <algorithm>
  #include <memory>
  #include <utility>
-@@ -159,6 +175,9 @@
+@@ -159,6 +179,9 @@
  #include "ui/views/cascading_property.h"
  #include "ui/views/controls/button/label_button.h"
  #include "ui/views/controls/separator.h"
@@ -1546,7 +1594,7 @@ index 6c8c3d3fb1..e88f31b5d0 100644
  #include "ui/views/layout/fill_layout.h"
  #include "ui/views/layout/flex_layout.h"
  #include "ui/views/layout/flex_layout_view.h"
-@@ -188,6 +207,253 @@ DEFINE_UI_CLASS_PROPERTY_KEY(ActionItemEngagedIndicatorStyle,
+@@ -188,6 +211,253 @@ DEFINE_UI_CLASS_PROPERTY_KEY(ActionItemEngagedIndicatorStyle,
  
  namespace {
  
@@ -1800,7 +1848,7 @@ index 6c8c3d3fb1..e88f31b5d0 100644
  // Gets the display mode for a given browser.
  ToolbarView::DisplayMode GetDisplayMode(BrowserWindowInterface* browser) {
    // Checked in this order because even tabbed PWAs use the CUSTOM_TAB
-@@ -304,6 +570,9 @@ ToolbarView::ToolbarView(BrowserWindowInterface* browser,
+@@ -304,6 +574,9 @@ ToolbarView::ToolbarView(BrowserWindowInterface* browser,
  }
  
  ToolbarView::~ToolbarView() {
@@ -1810,7 +1858,30 @@ index 6c8c3d3fb1..e88f31b5d0 100644
    if (glic_split_button_controller_) {
      glic_split_button_controller_->SetVerticalTabsDelegate(nullptr);
    }
-@@ -475,6 +744,29 @@ void ToolbarView::Init() {
+@@ -338,6 +611,9 @@ void ToolbarView::Init() {
+   aura::WindowOcclusionTracker::ScopedPause pause_occlusion;
+ #endif
+ 
++  // Rumba: el botón «Abrir en…» de las ventanas pequeñas.
++  rumba::enlaces::RegistrarBoton(&rumba::enlaces::PonerBotonMini);
++
+   std::unique_ptr<LocationBarView> location_bar_view;
+   std::unique_ptr<WebUILocationBar> webui_location_bar;
+   if (features::IsWebUILocationBarEnabled() &&
+@@ -381,7 +657,11 @@ void ToolbarView::Init() {
+     pinned_toolbar_actions_container_ = AddChildView(
+         std::make_unique<PinnedToolbarActionsContainer>(browser_view_, this));
+     pinned_toolbar_actions_ = pinned_toolbar_actions_container_;
+-    SetBackground(views::CreateSolidBackground(kColorLocationBarBackground));
++    // Rumba: opaco. El de la barra de direcciones es translúcido y aquí no hay
++    // nada debajo: lo nuevo se pintaría encima de lo anterior.
++    SetBackground(views::CreateSolidBackground(
++        rumba::BarraLateralActiva() ? kColorToolbar
++                                    : kColorLocationBarBackground));
+     SetLayoutManager(std::make_unique<views::FlexLayout>())
+         ->SetOrientation(views::LayoutOrientation::kHorizontal)
+         .SetCrossAxisAlignment(views::LayoutAlignment::kCenter)
+@@ -475,6 +755,54 @@ void ToolbarView::Init() {
      location_bar_ = toolbar_webview_->GetLocationBar();
    }
  
@@ -1835,12 +1906,37 @@ index 6c8c3d3fb1..e88f31b5d0 100644
 +    escudos->Actualizar();
 +    escudos->SetID(kIdRumbaEscudos);
 +    rumba_escudos_ = AddChildView(std::move(escudos));
++
++    if (browser_->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL &&
++        !browser_->GetProfile()->IsOffTheRecord()) {
++      auto asistente = std::make_unique<ToolbarButton>(base::BindRepeating(
++          &rumba::asistente::Alternar, base::Unretained(browser_.get())));
++      asistente->SetVectorIcons(rumba::kIconoChispa, rumba::kIconoChispa);
++      const std::u16string texto_asistente =
++          base::StartsWith(g_browser_process->GetApplicationLocale(), "es")
++              ? u"Asistente"
++              : u"Assistant";
++      asistente->SetTooltipText(texto_asistente);
++      asistente->GetViewAccessibility().SetName(texto_asistente);
++      asistente->SetID(kIdRumbaAsistente);
++      rumba_asistente_ = AddChildView(std::move(asistente));
++      rumba_ver_asistente_.Init(
++          rumba::asistente::kPrefBoton, browser_->GetProfile()->GetPrefs(),
++          base::BindRepeating(
++              [](ToolbarView* barra) {
++                barra->rumba_asistente_->SetVisible(
++                    barra->rumba_ver_asistente_.GetValue());
++                barra->InvalidateLayout();
++              },
++              base::Unretained(this)));
++      rumba_asistente_->SetVisible(rumba_ver_asistente_.GetValue());
++    }
 +  }
 +
    if (features::IsWebUIGlicButtonEnabled() && toolbar_webview_ &&
        glic::GlicEnabling::IsProfileEligible(browser_view_->GetProfile()) &&
        base::FeatureList::IsEnabled(features::kGlicActorUi) &&
-@@ -686,6 +978,36 @@ void ToolbarView::Init() {
+@@ -686,6 +1014,36 @@ void ToolbarView::Init() {
  
    InitLayout();
  
@@ -1877,7 +1973,7 @@ index 6c8c3d3fb1..e88f31b5d0 100644
    for (auto* button : std::array<views::Button*, 5>{back_, forward_, reload_,
                                                      home_, avatar_}) {
      if (button) {
-@@ -1275,6 +1597,11 @@ void ToolbarView::Update(WebContents* tab) {
+@@ -1275,6 +1633,11 @@ void ToolbarView::Update(WebContents* tab) {
      location_bar_->Update(tab);
    }
  
@@ -1889,7 +1985,7 @@ index 6c8c3d3fb1..e88f31b5d0 100644
    if (custom_tab_bar_) {
      custom_tab_bar_->UpdateContents();
    }
-@@ -1482,6 +1809,14 @@ gfx::Size ToolbarView::CalculatePreferredSize(
+@@ -1482,6 +1845,14 @@ gfx::Size ToolbarView::CalculatePreferredSize(
        size = location_bar_->PreferredSize();
        break;
      case DisplayMode::kNormal:
@@ -1904,7 +2000,7 @@ index 6c8c3d3fb1..e88f31b5d0 100644
        size = AccessiblePaneView::CalculatePreferredSize(available_size);
        // Because there are odd cases where something causes one of the views in
        // the toolbar to report an unreasonable height (see crbug.com/41471763),
-@@ -1557,13 +1892,21 @@ void ToolbarView::Layout(PassKey) {
+@@ -1557,13 +1928,21 @@ void ToolbarView::Layout(PassKey) {
      LayoutCommon();
    }
  
@@ -1927,7 +2023,7 @@ index 6c8c3d3fb1..e88f31b5d0 100644
      if (was_overflow_button_visible != show_overflow_button) {
        views::ManualLayoutUtil(layout_manager_)
            .SetViewHidden(toolbar_controller_->overflow_button(),
-@@ -1574,6 +1917,13 @@ void ToolbarView::Layout(PassKey) {
+@@ -1574,6 +1953,13 @@ void ToolbarView::Layout(PassKey) {
      }
    }
  
@@ -1942,7 +2038,7 @@ index 6c8c3d3fb1..e88f31b5d0 100644
    // happen.
    LayoutSuperclass<AccessiblePaneView>(this);
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.h b/chrome/browser/ui/views/toolbar/toolbar_view.h
-index 53351cbd5d..84a8ec4362 100644
+index 53351cbd5d..269468c9c8 100644
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.h
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.h
 @@ -75,6 +75,10 @@ class FlexLayout;
@@ -1956,7 +2052,7 @@ index 53351cbd5d..84a8ec4362 100644
  namespace glic {
  class ToolbarGlicButton;
  class ToolbarGlicButtonInterface;
-@@ -403,6 +407,15 @@ class ToolbarView : public views::AccessiblePaneView,
+@@ -403,6 +407,19 @@ class ToolbarView : public views::AccessiblePaneView,
    raw_ptr<ReloadButton> reload_ = nullptr;
    raw_ptr<WebUIToolbarWebView> toolbar_webview_ = nullptr;
    raw_ptr<HomeButton> home_ = nullptr;
@@ -1967,6 +2063,10 @@ index 53351cbd5d..84a8ec4362 100644
 +  // Rumba: barra superior y su botón «»» de los botones que no caben.
 +  static constexpr int kIdRumbaOscuro = 9001;
 +  static constexpr int kIdRumbaEscudos = 9002;
++  static constexpr int kIdRumbaAsistente = 9003;
++  raw_ptr<ToolbarButton> rumba_asistente_ = nullptr;
++  // Rumba: si se enseña el botón del asistente.
++  BooleanPrefMember rumba_ver_asistente_;
 +  raw_ptr<ToolbarButton> rumba_desborde_ = nullptr;
 +  std::unique_ptr<rumba::BarraSuperior> rumba_barra_;
    raw_ptr<SplitTabsToolbarButton> split_tabs_ = nullptr;

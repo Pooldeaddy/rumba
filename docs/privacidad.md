@@ -37,6 +37,19 @@ Además, `disable_fieldtrial_testing_config = true` en `args.gn`: sin él, las c
 
 Al no ser Google Chrome, Chromium no envía estadísticas de uso ni informes de errores, y las funciones que necesitan claves de Google (sincronización, traducción en la nube, autocompletado en la nube, Safe Browsing) no hacen nada. Chromium avisa al arrancar de que faltan esas claves; Rumba quita el aviso porque no las lleva a propósito (`chrome/browser/ui/startup/infobar_utils.cc`, parche 0005).
 
+## Lo que Rumba guarda de más
+
+Todo se queda en el perfil, en este equipo. En incógnito no se guarda nada de esto.
+
+| Qué | Dónde | «Borrar datos de navegación» |
+|---|---|---|
+| Pestañas archivadas ([archivo.md](archivo.md)) | `Rumba archivo.json`, sin cifrar, como el historial | Las borra con el historial |
+| Notas ([notas.md](notas.md)) | `Rumba notas.json`, sin cifrar | No las toca |
+| Cookies y datos de los espacios con sesión propia ([sesiones-por-espacio.md](sesiones-por-espacio.md)) | Una carpeta por sesión | Los borra con las cookies |
+| Claves del asistente ([asistente.md](asistente.md)) | Preferencias, cifradas por el sistema | No las toca: se quitan con «Olvidar» |
+
+El asistente viene apagado. Solo se conecta cuando preguntas, y solo al servicio que hayas elegido y con tu clave, o a un programa de tu propio equipo.
+
 ## Conexiones que se mantienen
 
 Medidas con `--log-net-log` durante un minuto con un perfil nuevo. Antes de estos cambios, la mayor parte iba a Google por su página de nueva pestaña (`www.google.com`, `ogads-pa.clients6.google.com`, `play.google.com`, `gstatic.com`); con DuckDuckGo por defecto, casi todo va a `duckduckgo.com`.

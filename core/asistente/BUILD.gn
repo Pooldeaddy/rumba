@@ -1,0 +1,78 @@
+# Asistente de Rumba: panel lateral con un modelo de IA elegido por el usuario
+# (local o en la nube, con su propia clave). Ver docs/asistente.md.
+
+import("//mojo/public/tools/bindings/mojom.gni")
+
+mojom("mojo_bindings") {
+  sources = [ "asistente.mojom" ]
+  webui_module_path = "/"
+}
+
+# Preferencias y motores guardados.
+source_set("ajustes") {
+  sources = [
+    "ajustes.cc",
+    "ajustes.h",
+  ]
+  public_deps = [
+    "//base",
+    "//url",
+  ]
+  deps = [
+    "//components/prefs",
+    "//net",
+  ]
+}
+
+# Abrir el panel desde cualquier sitio.
+source_set("abrir") {
+  sources = [
+    "abrir.cc",
+    "abrir.h",
+  ]
+  public_deps = [ "//base" ]
+}
+
+source_set("asistente") {
+  sources = [
+    "asistente_ui.cc",
+    "asistente_ui.h",
+    "conexion.cc",
+    "conexion.h",
+    "pagina.cc",
+    "pagina.h",
+  ]
+  public_deps = [
+    ":mojo_bindings",
+    "//base",
+    "//chrome/browser/ui/webui/top_chrome",
+    "//content/public/browser",
+    "//content/public/common",
+    "//mojo/public/cpp/bindings",
+    "//services/network/public/cpp",
+    "//ui/webui",
+    "//url",
+  ]
+  deps = [
+    ":ajustes",
+    "//chrome/browser:browser_process",
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/ui:browser_window_header",
+    "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/navigator",
+    "//chrome/browser/ui/tabs:tab_strip",
+    "//chrome/browser/ui/webui:webui_util",
+    "//chrome/common:non_code_constants",
+    "//components/os_crypt/async/browser",
+    "//components/os_crypt/async/common",
+    "//components/prefs",
+    "//components/tabs:public",
+    "//net",
+    "//net/traffic_annotation",
+    "//rumba/biblioteca:abrir",
+    "//rumba/notas",
+    "//rumba/paginas:resources",
+    "//services/network/public/mojom",
+    "//ui/base",
+  ]
+}
