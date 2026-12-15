@@ -354,6 +354,11 @@ td {
   text-align: start;
 }
 
+/* El recomendado, a lo ancho. */
+#motores button:first-child {
+  grid-column: 1 / -1;
+}
+
 #motores button small {
   color: var(--suave);
   display: block;

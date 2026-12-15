@@ -18,6 +18,7 @@ export interface Preparado {
   aviso?: string;
 }
 
+// El primero es el recomendado: sale marcado y con su aviso.
 export const MOTORES: Preparado[] = [
   {
     id: 'ollama',

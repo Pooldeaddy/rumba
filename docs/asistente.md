@@ -13,6 +13,8 @@ Un panel al lado de la página para preguntar sobre ella, resumirla, traducir lo
 
 ## Motores
 
+La pantalla de elegir motor propone primero Ollama, marcado como recomendado por ser gratis y no sacar nada del equipo. Los demás quedan debajo.
+
 | Motor | Dónde | Coste |
 | --- | --- | --- |
 | Ollama, LM Studio | En tu equipo: no sale nada | Gratis; pide un equipo con memoria y, mejor, tarjeta gráfica |

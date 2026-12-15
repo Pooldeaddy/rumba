@@ -709,7 +709,10 @@ function pintarMotores() {
         },
         m.nombre,
         el('small', {},
-           m.local         ? t('En tu equipo', 'On your computer') :
+           m === MOTORES[0] ?
+               t('Recomendado: gratis y en tu equipo',
+                 'Recommended: free, on your computer') :
+               m.local     ? t('En tu equipo', 'On your computer') :
                m.id === 'otro' ? t('Tu servidor', 'Your server') :
                                  t('Con tu clave', 'With your key')));
     return boton;
