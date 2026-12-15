@@ -24,6 +24,7 @@
 #include "components/tabs/public/tab_group.h"
 #include "components/vector_icons/vector_icons.h"
 #include "rumba/barra_lateral/barra_lateral.h"
+#include "rumba/carpetas/carpetas.h"
 #include "rumba/importar_arc/aviso.h"
 #include "rumba/importar_arc/importar_arc.h"
 #include "ui/accessibility/ax_enums.mojom.h"
@@ -146,8 +147,8 @@ class BotonLimpiar : public views::Button {
   explicit BotonLimpiar(PressedCallback pulsar)
       : views::Button(std::move(pulsar)) {
     const std::u16string texto =
-        EnEspanol() ? u"Limpiar: cerrar las demás pestañas del espacio"
-                    : u"Clean up: close the other tabs in this space";
+        EnEspanol() ? u"Limpiar: cerrar las demás pestañas (menos las de carpetas)"
+                    : u"Clean up: close the other tabs (except those in folders)";
     SetTooltipText(texto);
     GetViewAccessibility().SetName(texto);
   }
@@ -508,9 +509,10 @@ void SelectorEspacios::Limpiar() {
     return;
   }
   // De atrás adelante, para que no cambien los índices que faltan. Se pueden
-  // recuperar con Ctrl+Mayús+T.
+  // recuperar con Ctrl+Mayús+T. Lo guardado en carpetas no se toca.
   for (int i = modelo_->count() - 1; i >= 0; --i) {
-    if (i != activa && modelo_->GetTabGroupForTab(i) == foco) {
+    if (i != activa && modelo_->GetTabGroupForTab(i) == foco &&
+        carpetas::IdEn(modelo_, i).empty()) {
       modelo_->CloseWebContentsAt(
           i, TabCloseTypes::CLOSE_USER_GESTURE |
                  TabCloseTypes::CLOSE_CREATE_HISTORICAL_TAB);

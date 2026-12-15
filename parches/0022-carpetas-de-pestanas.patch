@@ -1,0 +1,294 @@
+diff --git a/chrome/browser/sessions/BUILD.gn b/chrome/browser/sessions/BUILD.gn
+index 0314f32cc6..1a44e9ca5a 100644
+--- a/chrome/browser/sessions/BUILD.gn
++++ b/chrome/browser/sessions/BUILD.gn
+@@ -139,6 +139,7 @@ source_set("impl") {
+     ]
+ 
+     deps += [
++      "//rumba/carpetas:datos",  # Rumba
+       "//chrome/browser:after_startup_task_utils",
+       "//chrome/browser/content_settings:content_settings_factory",
+       "//chrome/browser/devtools",
+diff --git a/chrome/browser/sessions/session_service_base.cc b/chrome/browser/sessions/session_service_base.cc
+index 225084e894..119de8d1ab 100644
+--- a/chrome/browser/sessions/session_service_base.cc
++++ b/chrome/browser/sessions/session_service_base.cc
+@@ -4,6 +4,8 @@
+ 
+ #include "chrome/browser/sessions/session_service_base.h"
+ 
++#include "rumba/carpetas/datos_carpeta.h"  // Rumba
++
+ #include <stddef.h>
+ 
+ #include <memory>
+@@ -734,6 +736,14 @@ void SessionServiceBase::BuildCommandsForTab(
+         sessions::CreatePinnedStateCommand(session_id, true));
+   }
+ 
++  // Rumba: la carpeta de la pestaña.
++  if (const std::string carpeta = rumba::carpetas::ParaSesion(tab);
++      !carpeta.empty()) {
++    command_storage_manager()->AppendRebuildCommand(
++        sessions::CreateAddTabExtraDataCommand(
++            session_id, rumba::carpetas::kClaveSesion, carpeta));
++  }
++
+   // Record the association between the sessionStorage namespace and the tab.
+   content::SessionStorageNamespaceHandle* session_storage_namespace =
+       tab->GetController().GetDefaultSessionStorageNamespace();
+diff --git a/chrome/browser/ui/browser_live_tab_context.cc b/chrome/browser/ui/browser_live_tab_context.cc
+index 96d3d1acef..3f52203cfe 100644
+--- a/chrome/browser/ui/browser_live_tab_context.cc
++++ b/chrome/browser/ui/browser_live_tab_context.cc
+@@ -4,6 +4,8 @@
+ 
+ #include "chrome/browser/ui/browser_live_tab_context.h"
+ 
++#include "rumba/carpetas/datos_carpeta.h"  // Rumba
++
+ #include <algorithm>
+ #include <memory>
+ #include <numeric>
+@@ -203,6 +205,11 @@ std::map<std::string, std::string> BrowserLiveTabContext::GetExtraDataForTab(
+   tabs::TabInterface* const tab = tab_strip_model_->GetTabAtIndex(index);
+ 
+   glic::PopulateGlicExtraData(tab, &extra_data);
++  // Rumba: la carpeta, para recuperarla con la pestaña.
++  if (std::string carpeta = rumba::carpetas::ParaSesion(tab->GetContents());
++      !carpeta.empty()) {
++    extra_data[rumba::carpetas::kClaveSesion] = std::move(carpeta);
++  }
+   if (auto* contextual_tasks_controller =
+           contextual_tasks::ContextualTasksPanelController::From(
+               &browser_.get())) {
+diff --git a/chrome/browser/ui/browser_tabrestore.cc b/chrome/browser/ui/browser_tabrestore.cc
+index 359b914e32..c518708e89 100644
+--- a/chrome/browser/ui/browser_tabrestore.cc
++++ b/chrome/browser/ui/browser_tabrestore.cc
+@@ -4,6 +4,8 @@
+ 
+ #include "chrome/browser/ui/browser_tabrestore.h"
+ 
++#include "rumba/carpetas/datos_carpeta.h"  // Rumba
++
+ #include <map>
+ #include <memory>
+ #include <utility>
+@@ -83,6 +85,7 @@ std::unique_ptr<WebContents> CreateRestoredTab(
+   apps::SetAppIdForWebContents(browser->GetProfile(), web_contents.get(),
+                                extension_app_id);
+ 
++  rumba::carpetas::RestaurarDeSesion(web_contents.get(), extra_data);  // Rumba
+   glic::RestoreGlicStateFromExtraData(web_contents.get(), extra_data);
+   contextual_tasks::ContextualTasksTabRestoreData::RestoreFromExtraData(
+       web_contents.get(), extra_data);
+diff --git a/chrome/browser/ui/tabs/tab_menu_model.cc b/chrome/browser/ui/tabs/tab_menu_model.cc
+index 7dcdbcfdbf..3268b6a466 100644
+--- a/chrome/browser/ui/tabs/tab_menu_model.cc
++++ b/chrome/browser/ui/tabs/tab_menu_model.cc
+@@ -4,6 +4,11 @@
+ 
+ #include "chrome/browser/ui/tabs/tab_menu_model.h"
+ 
++#include "rumba/carpetas/carpetas.h"  // Rumba
++#include "rumba/carpetas/menu_carpetas.h"  // Rumba
++
++#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
++
+ #include <memory>
+ #include <optional>
+ 
+@@ -382,7 +387,22 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
+     SetElementIdentifierAt(GetItemCount() - 1, kArrangeSplitTabsMenuItem);
+   }
+ 
+-  if (tab_strip_->SupportsTabGroups() &&
++  // Rumba: carpetas del espacio. Los grupos de Chromium son los espacios, de
++  // los que no se sale, así que no se ofrece «quitar enfoque».
++  const bool rumba_espacios =
++      showing_vertical_tabs && rumba::BarraLateralActiva();
++  if (rumba_espacios) {
++    rumba_carpetas_submenu_ = rumba::MenuCarpetas::Crear(tab_strip_, tabs);
++    if (rumba_carpetas_submenu_) {
++      AddSubMenuWithIcon(
++          TabStripModel::CommandRumbaCarpeta, rumba::MenuCarpetas::Titulo(),
++          rumba_carpetas_submenu_.get(),
++          ui::ImageModel::FromVectorIcon(vector_icons::kFolderOpenIcon,
++                                         ui::kColorMenuIcon, kTabMenuIconSize));
++    }
++  }
++
++  if (!rumba_espacios && tab_strip_->SupportsTabGroups() &&
+       base::FeatureList::IsEnabled(features::kTabGroupsFocusing) &&
+       std::ranges::none_of(tabs, [](tabs::TabHandle tab) {
+         tabs::TabInterface* t = tab.Get();
+@@ -466,13 +486,27 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
+               ui::kColorMenuIcon, ui::SimpleMenuModel::kDefaultIconSize));
+     }
+   }
++  if (rumba_espacios) {
++    // Rumba: los grupos son los espacios, también en el menú.
++    const bool es = rumba::carpetas::EnEspanol();
++    if (const std::optional<size_t> indice =
++            GetIndexOfCommandId(TabStripModel::CommandAddToExistingGroup)) {
++      SetLabel(*indice, es ? u"Mover a otro espacio" : u"Move to another space");
++      add_to_existing_group_submenu_->SetLabel(
++          0, es ? u"Espacio nuevo" : u"New space");
++    } else if (const std::optional<size_t> nuevo =
++                   GetIndexOfCommandId(TabStripModel::CommandAddToNewGroup)) {
++      SetLabel(*nuevo, es ? u"Mover a un espacio nuevo" : u"Move to a new space");
++    }
++  }
+ 
+   for (tabs::TabHandle tab : tabs) {
+     tabs::TabInterface* t = tab.Get();
+     if (t) {
+       std::optional<tab_groups::TabGroupId> group = t->GetGroup();
+       if (group.has_value() &&
+-          !tab_strip_->IsEphemeralTabGroup(group.value())) {
++          !tab_strip_->IsEphemeralTabGroup(group.value()) &&
++          !rumba_espacios) {
+         AddItemWithStringId(TabStripModel::CommandRemoveFromGroup,
+                             IDS_TAB_CXMENU_REMOVE_TAB_FROM_GROUP);
+         break;
+diff --git a/chrome/browser/ui/tabs/tab_menu_model.h b/chrome/browser/ui/tabs/tab_menu_model.h
+index 4f56e951ba..69dd6771ce 100644
+--- a/chrome/browser/ui/tabs/tab_menu_model.h
++++ b/chrome/browser/ui/tabs/tab_menu_model.h
+@@ -105,6 +105,7 @@ class TabMenuModel : public ui::SimpleMenuModel {
+   std::unique_ptr<ui::SimpleMenuModel> swap_with_split_submenu_;
+   std::unique_ptr<ui::SimpleMenuModel> arrange_split_view_submenu_;
+   std::unique_ptr<ui::SimpleMenuModel> split_mute_submenu_;
++  std::unique_ptr<ui::SimpleMenuModel> rumba_carpetas_submenu_;  // Rumba
+   std::unique_ptr<ui::SimpleMenuModel> glic_tab_sub_menu_model_;
+   std::unique_ptr<ui::SimpleMenuModel> contextual_tasks_tab_sub_menu_model_;
+   std::unique_ptr<ui::SimpleMenuModel> send_tab_to_self_submenu_;
+diff --git a/chrome/browser/ui/tabs/tab_strip_model.cc b/chrome/browser/ui/tabs/tab_strip_model.cc
+index c8c2b057b1..c46b3e3481 100644
+--- a/chrome/browser/ui/tabs/tab_strip_model.cc
++++ b/chrome/browser/ui/tabs/tab_strip_model.cc
+@@ -273,6 +273,7 @@ bool ShouldActivateWindowForContextMenuCommand(
+     case TabStripModel::CommandAiModeUnshare:
+     case TabStripModel::CommandToggleFocusGroup:
+     case TabStripModel::CommandCopyLinks:
++    case TabStripModel::CommandRumbaCarpeta:
+       return true;
+   }
+ }
+@@ -3412,6 +3413,7 @@ bool TabStripModel::IsContextMenuCommandEnabled(
+       return true;
+ 
+     case CommandToggleVertical:
++    case CommandRumbaCarpeta:
+       return true;
+   }
+   SCOPED_CRASH_KEY_NUMBER("TabStripModel", "command_id", command_id);
+@@ -3864,6 +3866,9 @@ void TabStripModel::ExecuteContextMenuCommand(tabs::TabHandle context_tab,
+       break;
+     }
+ 
++    case CommandRumbaCarpeta:  // Solo abre un submenú.
++      break;
++
+     case CommandCopyURL: {
+       base::UmaHistogramCounts1000("Tab.ContextMenu.CopyURL.SelectedTabsCount",
+                                    selection_model_.size());
+diff --git a/chrome/browser/ui/views/tabs/common/dragged_tabs_container.cc b/chrome/browser/ui/views/tabs/common/dragged_tabs_container.cc
+index 647040470b..be7cff6d64 100644
+--- a/chrome/browser/ui/views/tabs/common/dragged_tabs_container.cc
++++ b/chrome/browser/ui/views/tabs/common/dragged_tabs_container.cc
+@@ -525,6 +525,7 @@ void DraggedTabsContainer::ResetDragState() {
+   last_move_drag_x_ = std::nullopt;
+ 
+   on_scrolled_subscription_.reset();
++  RumbaAlTerminarArrastre();  // Rumba: carpetas.
+   // Invalidate layout after clearing `dragging_views_` so views animate to
+   // their final slots.
+   host_view_->InvalidateLayout();
+@@ -789,6 +790,8 @@ void DraggedTabsContainer::HandleTabDragInContainer(
+   } else if (!target) {
+     host_view_->InvalidateLayout();
+   }
++
++  RumbaAlArrastrar(dragged_tab_bounds);
+ }
+ 
+ const TabCollectionNode* DraggedTabsContainer::GetTargetForTabDrag(
+diff --git a/chrome/browser/ui/views/tabs/common/dragged_tabs_container.h b/chrome/browser/ui/views/tabs/common/dragged_tabs_container.h
+index 8a216b6623..a964688044 100644
+--- a/chrome/browser/ui/views/tabs/common/dragged_tabs_container.h
++++ b/chrome/browser/ui/views/tabs/common/dragged_tabs_container.h
+@@ -115,6 +115,11 @@ class DraggedTabsContainer : public TabDragTarget,
+   std::optional<DraggedViewVisualData> GetVisualDataForDraggedView(
+       const views::View& view) const;
+ 
++  // Rumba: las pestañas arrastradas, ya en su sitio del modelo, ocupan
++  // `bounds`; y el arrastre ha salido de aquí o ha terminado.
++  virtual void RumbaAlArrastrar(const gfx::Rect& bounds) {}
++  virtual void RumbaAlTerminarArrastre() {}
++
+   // Returns whether the two rects overlap by at least the provided minimums for
+   // each axis.
+   // E.g, if only `min_x_overlap` is provided, then this will return true
+diff --git a/chrome/browser/ui/views/tabs/common/tab_group_view.h b/chrome/browser/ui/views/tabs/common/tab_group_view.h
+index ee9978a420..7df9882813 100644
+--- a/chrome/browser/ui/views/tabs/common/tab_group_view.h
++++ b/chrome/browser/ui/views/tabs/common/tab_group_view.h
+@@ -30,6 +30,10 @@ namespace tabs {
+ class TabGroupDataObserver;
+ }
+ 
++namespace rumba {
++class CarpetasEnGrupo;
++}
++
+ // The view class for the tab group container. It hosts the group header,
+ // underline and all the tabs within the group, and serves as the drag target
+ // for tab dragging.
+@@ -158,6 +162,12 @@ class TabGroupView : public TabCollectionZOrderManager,
+   // Schedules a repaint of the header's separators in the parent container.
+   void SchedulePaintSeparators();
+ 
++  // Rumba: las carpetas de este espacio, o nulo si no las hay (barra clásica,
++  // pestañas en horizontal).
++  const rumba::CarpetasEnGrupo* carpetas_rumba() const {
++    return carpetas_rumba_.get();
++  }
++
+  private:
+   friend class TabGroupViewVerticalLayout;
+   friend class TabGroupViewHorizontalLayout;
+@@ -169,6 +179,9 @@ class TabGroupView : public TabCollectionZOrderManager,
+   const views::ProposedLayout& GetLayoutForDrag() const override;
+   const TabCollectionNode* GetCollectionNodeFromView(
+       const views::View& view) const override;
++  // Rumba: carpetas.
++  void RumbaAlArrastrar(const gfx::Rect& bounds) override;
++  void RumbaAlTerminarArrastre() override;
+ 
+   void AttachChildView(std::unique_ptr<views::View> child_view,
+                        const gfx::Rect& previous_bounds_in_screen);
+@@ -210,6 +223,8 @@ class TabGroupView : public TabCollectionZOrderManager,
+   const raw_ptr<TabGroupUnfocusButton> unfocus_header_ = nullptr;
+   const raw_ptr<TabGroupHeaderView> group_header_ = nullptr;
+   const raw_ptr<TabGroupLineView> group_line_ = nullptr;
++  // Rumba: antes que layout_manager_, que al instalarse ya reparte y lo mira.
++  std::unique_ptr<rumba::CarpetasEnGrupo> carpetas_rumba_;
+   const raw_ref<TabCollectionAnimatingLayoutManager> layout_manager_;
+ 
+   std::unique_ptr<tabs::TabGroupDataObserver> tab_group_data_observer_;
+diff --git a/components/tabs/public/tab_context_menu_command.h b/components/tabs/public/tab_context_menu_command.h
+index 4a998a355e..ffaec3186c 100644
+--- a/components/tabs/public/tab_context_menu_command.h
++++ b/components/tabs/public/tab_context_menu_command.h
+@@ -43,6 +43,8 @@ enum TabContextMenuCommand {
+   CommandAiModeUnshare,
+   CommandToggleFocusGroup,
+   CommandCopyLinks,
++  // Rumba: abre el submenú de carpetas (rumba/carpetas/menu_carpetas.h).
++  CommandRumbaCarpeta,
+ };
+ // LINT.ThenChange(//tools/metrics/histograms/metadata/tab/histograms.xml:TabContextMenuCommand)
+ 

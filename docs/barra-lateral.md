@@ -13,7 +13,8 @@ Se construye sobre la barra lateral de pestañas nativa de Chromium 160. Es nati
   - La barra de direcciones va centrada en el espacio que queda a la derecha, con 720 px como mucho.
   - Debajo ya no hay fila de herramientas: la web empieza justo bajo la barra, sin línea de separación.
 - **La web en un recuadro.** Separada 8 px de los bordes, con las esquinas redondeadas (10 px). El fondo alrededor es del mismo color que el lateral.
-- **Fondo degradado.** El lateral y el marco llevan el color del tema teñido de coral arriba a la izquierda y de violeta abajo a la derecha, los colores de Rumba. En tema claro quedan tonos pastel, como en el prototipo; en oscuro, solo un toque de color. Con la ventana inactiva, el tinte baja a la mitad. Si instalas un tema con imagen, se ve la imagen del tema.
+- **Material y color.** La ventana usa el material del sistema (Mica en Windows 11) con un degradado de la paleta elegida. Con la ventana inactiva, el tinte baja a la mitad. Ver [aspecto.md](aspecto.md).
+- **Carpetas de pestañas** dentro de cada espacio. Ver [carpetas.md](carpetas.md).
 - **Favoritos en cuadrícula.** Las pestañas fijadas van en una cuadrícula de 4 columnas, con casillas más altas (44 px) y 8 px de separación. Con el lateral plegado vuelven a una por fila.
 - **Espacios.** Puntos de color abajo del lateral, «Limpiar» y el degradado con el color del espacio. Ver [espacios.md](espacios.md).
 - **Ocultar el lateral del todo** con Ctrl+Mayús+S, como en Arc. La barra superior se queda igual; el lateral vuelve con el mismo atajo.

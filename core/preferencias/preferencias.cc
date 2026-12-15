@@ -8,6 +8,7 @@
 #include "components/prefs/pref_registry.h"
 #include "components/prefs/pref_registry_simple.h"
 #include "components/prefs/pref_store.h"
+#include "rumba/aspecto/aspecto.h"
 
 namespace rumba {
 namespace {
@@ -32,6 +33,7 @@ void CambiarPorDefecto(PrefRegistry* registry,
 
 void RegistrarPreferenciasDePerfil(PrefRegistrySimple* registry) {
   registry->RegisterListPref(kOrdenBotonesBarraSuperior);
+  RegistrarPreferenciasAspecto(registry);
 }
 
 void CambiarPreferenciasDePerfil(PrefRegistry* registry) {

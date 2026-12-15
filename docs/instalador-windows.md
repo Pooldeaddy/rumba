@@ -22,7 +22,9 @@ Estado: **funciona, sin firmar**. Todavía no está firmado, y para actualizarse
 
 ## 2. Qué hace al instalar
 
-El instalador no pide permisos de administrador: instala Rumba solo para el usuario que lo ejecuta. No enseña ninguna ventana mientras trabaja y al terminar abre Rumba, también al instalar encima de otra versión (parche 0020; Chromium solo lo abre la primera vez). Las actualizaciones automáticas no lo abren: llevan `--do-not-launch-chrome`.
+El instalador no pide permisos de administrador: instala Rumba solo para el usuario que lo ejecuta. Mientras trabaja enseña una ventana pequeña con lo que está haciendo y una barra de progreso, y al terminar abre Rumba, también al instalar encima de otra versión (parche 0020; Chromium solo lo abre la primera vez). Las actualizaciones automáticas no lo abren: llevan `--do-not-launch-chrome`, y con esa opción tampoco sale la ventana.
+
+La ventana de progreso está en `core/instalador/progreso.cc` (parche 0023). La enseña `setup.exe`, así que aparece uno o dos segundos después del doble clic, cuando `mini_installer.exe` ya lo ha sacado del paquete. Sale en español o en inglés, según el idioma de Windows, y respeta el modo oscuro. La barra avanza por fases (preparar, descomprimir, copiar, registrar): Chromium no da un porcentaje real, así que dentro de cada fase es una estimación. Para verla sin instalar nada: `autoninja -C out\Release rumba_prueba_progreso` y abrir `rumba_prueba_progreso.exe` (con `error` como argumento, acaba en fallo).
 
 | Qué | Dónde |
 |---|---|

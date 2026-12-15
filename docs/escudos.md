@@ -11,7 +11,9 @@ Rumba bloquea anuncios y rastreadores en todas las webs, sin extensiones, con Ea
   - solo en contorno: no actúan en esta página (páginas internas de Rumba, archivos locales…).
 - **Contador**: con los escudos activos, el escudo lleva abajo a la derecha cuántas peticiones y marcos ha bloqueado en la página que se ve (hasta «99+»). El número exacto sale al pasar el ratón. Vuelve a cero al cambiar de página. Si el botón no cabe y va al menú «»», el contador no se ve.
 - **Huecos**: lo que deja un anuncio bloqueado (el recuadro vacío) se oculta con las reglas de ocultar elementos de EasyList. Con los escudos quitados en una web, tampoco se ocultan.
-- Las webs sin escudos se ven y se cambian en `rumba://settings/content/ads` («Escudos (anuncios y rastreadores)», en Configuración de contenido adicional). Los textos hablan de los escudos de Rumba, en español e inglés (los demás idiomas, en inglés de momento).
+- **Clic derecho en el escudo**: dice cómo está la web actual y permite quitar los escudos en ella, quitarlos solo hasta cerrar Rumba, volver a ponerlos o abrir la lista de «Webs sin escudos».
+- **Excepciones**: la lista «Webs sin escudos» está en Configuración → Privacidad y seguridad → Escudos (`rumba://settings/content/ads`), en el clic derecho del escudo y en Ctrl+T → «Webs sin escudos». Ahí se añaden, cambian y borran webs a mano. Una excepción vale para la web y sus subdominios.
+- Los textos hablan de los escudos de Rumba, en español e inglés (los demás idiomas, en inglés de momento).
 - Cuando una web tenía algo bloqueado, la barra de direcciones lo indica con el icono de anuncios bloqueados; su aviso permite quitar los escudos en esa web.
 - **Webs peligrosas**: antes de abrir una web que aparece en listas públicas de malware o de suplantación (*phishing*), Rumba enseña un aviso con «Volver a un sitio seguro» y «Entrar de todos modos». Si se entra, esa web (y sus subdominios) ya no avisa hasta cerrar Rumba. No usa la Navegación segura de Google: no se manda nada a nadie, la lista va con Rumba. Esto funciona aunque se quiten los escudos en la web.
 
@@ -33,6 +35,7 @@ Usa el **filtro de subrecursos** de Chromium, el que Chrome usa para quitar anun
 | Usarla en lugar del componente de Google | `chrome/browser/component_updater/registration.cc` (parche 0010) |
 | Activar el filtro en todas las webs | `components/subresource_filter/core/browser/subresource_filter_features.cc` (parche 0010) |
 | Botón y comando | `toolbar_view.cc` (`BotonEscudos`), `browser_commands.cc` (`RumbaAlternarEscudos`) y `browser_actions.cc` (parche 0008) |
+| Excepciones: quitar, poner, hasta cerrar Rumba | `core/escudos/excepciones.cc`; menú del botón en `toolbar_view.cc` (`MenuEscudos`) |
 | Iconos del escudo | `core/barra_lateral/iconos.cc` |
 | Ocultar los huecos y contar lo bloqueado, en cada pestaña | `core/escudos/cosmetico.cc`, enganchado en `chrome/browser/ui/tabs/tab_features.cc` (parche 0018) |
 | Reglas de ocultar, sacadas de EasyList | `core/herramientas/cosmetico.py` → `core/escudos/listas/cosmetico.json`, que va junto al ejecutable como `rumba_cosmetico.json` |

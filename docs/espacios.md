@@ -6,7 +6,7 @@ Como en Arc, las pestañas se reparten en espacios: Personal, Trabajo, Estudio�
 
 - **Puntos abajo del lateral.** Un punto por espacio, con su color; el del espacio actual es más grande y lleva un aro. Clic para cambiar de espacio. Al volver a un espacio se abre la última pestaña que usaste en él.
 - **«+» a la derecha** crea un espacio nuevo (Personal, Trabajo, Estudio y después «Espacio N», cada uno de un color) con una pestaña nueva, y abre el editor junto a su punto para cambiarle el nombre o el color.
-- **Icono de archivar a la izquierda («Limpiar»)** cierra todas las pestañas del espacio menos la actual. Se pueden recuperar con Ctrl+Mayús+T o desde el historial.
+- **Icono de archivar a la izquierda («Limpiar»)** cierra todas las pestañas del espacio menos la actual y las que están en [carpetas](carpetas.md). Se pueden recuperar con Ctrl+Mayús+T o desde el historial.
 - **Cambiar el nombre o el color**: clic derecho en el punto del espacio, o clic en el punto del espacio en el que ya estás. Se abre el editor de Chromium junto al punto. No hay cabecera encima de las pestañas: el punto marcado ya dice en qué espacio estás.
 
 Al abrir Rumba por primera vez, las pestañas sueltas se meten en un espacio «Personal» naranja. Las pestañas nuevas siempre van al espacio actual.

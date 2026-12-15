@@ -160,22 +160,24 @@ index 4976802d9e..139ac85262 100644
  
  }  // namespace updater
 diff --git a/chrome/installer/setup/BUILD.gn b/chrome/installer/setup/BUILD.gn
-index e7e695f652..3e6eea7de9 100644
+index e7e695f652..c0f01823f9 100644
 --- a/chrome/installer/setup/BUILD.gn
 +++ b/chrome/installer/setup/BUILD.gn
-@@ -26,6 +26,7 @@ if (is_win) {
+@@ -26,6 +26,8 @@ if (is_win) {
      configs += [ "//build/config/win:windowed" ]
  
      deps = [
 +      "//rumba/actualizador:registro",  # Rumba
++      "//rumba/instalador:progreso",  # Rumba
        ":lib",
        ":setup_exe_version",
        "//base",
-@@ -107,6 +108,7 @@ if (is_win) {
+@@ -107,6 +109,8 @@ if (is_win) {
      ]
  
      public_deps = [
 +      "//rumba/actualizador:registro",  # Rumba
++      "//rumba/instalador:progreso",  # Rumba
        "//base",
        "//chrome/installer/util:with_rc_strings",
      ]

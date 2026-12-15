@@ -1,0 +1,45 @@
+# Carpetas de pestañas en el lateral. Ver docs/carpetas.md.
+#
+# La cabecera y su reparto (cabecera_carpeta, carpetas_en_grupo) se compilan
+# con el lateral: chrome/browser/ui/views/tabs/common/BUILD.gn.
+
+# Qué carpeta tiene cada pestaña, y cómo se guarda con la sesión.
+source_set("datos") {
+  sources = [
+    "datos_carpeta.cc",
+    "datos_carpeta.h",
+  ]
+  public_deps = [
+    "//base",
+    "//content/public/browser",
+  ]
+}
+
+# Crear, mover y deshacer carpetas, y el menú de las pestañas.
+source_set("carpetas") {
+  sources = [
+    "carpetas.cc",
+    "carpetas.h",
+    "menu_carpetas.cc",
+    "menu_carpetas.h",
+  ]
+  public_deps = [
+    ":datos",
+    "//base",
+    "//components/tab_groups",
+    "//components/tabs:public",
+    "//ui/menus",
+  ]
+  deps = [
+    "//chrome/browser:browser_process",
+    "//chrome/browser/profiles:profile",
+    "//chrome/browser/sessions",
+    "//chrome/browser/ui/tabs:tab_enums",
+    "//chrome/browser/ui/tabs:tab_group",
+    "//chrome/browser/ui/tabs:tab_strip",
+    "//components/sessions",
+    "//components/split_tabs",
+    "//content/public/browser",
+    "//ui/gfx/range",
+  ]
+}

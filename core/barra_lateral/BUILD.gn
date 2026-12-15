@@ -19,8 +19,10 @@ source_set("barra_lateral") {
     "//base",
     "//cc/paint",
     "//components/prefs",
+    "//rumba/aspecto",
     "//rumba/preferencias",
     "//ui/base/mojom",
+    "//ui/compositor",
     "//ui/gfx",
     "//ui/views",
   ]

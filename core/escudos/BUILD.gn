@@ -18,3 +18,19 @@ copy("cosmetico") {
   sources = [ "listas/cosmetico.json" ]
   outputs = [ "$root_out_dir/rumba_cosmetico.json" ]
 }
+
+# Webs sin escudos: quitarlos, ponerlos y guardarlo por web.
+source_set("excepciones") {
+  sources = [
+    "excepciones.cc",
+    "excepciones.h",
+  ]
+  deps = [
+    "//base",
+    "//components/content_settings/core/browser",
+    "//components/content_settings/core/common",
+    "//components/url_formatter",
+    "//net",
+    "//url",
+  ]
+}

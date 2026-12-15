@@ -210,6 +210,7 @@ class Interprete {
     }
     Elemento e;
     e.tipo = carpeta ? Elemento::Tipo::kCarpeta : Elemento::Tipo::kDividida;
+    e.plegada = carpeta;
     if (titulo) {
       e.titulo = *titulo;
     }
@@ -661,6 +662,9 @@ base::ListValue ElementosAJson(const std::vector<Elemento>& elementos) {
         break;
       case Elemento::Tipo::kCarpeta:
         dict.Set("carpeta", ElementosAJson(e.hijos));
+        if (e.plegada) {
+          dict.Set("plegada", true);
+        }
         break;
       case Elemento::Tipo::kDividida:
         dict.Set("dividida", ElementosAJson(e.hijos));
@@ -698,6 +702,7 @@ std::vector<Elemento> ElementosDeJson(const base::ListValue* lista,
     } else if (const base::ListValue* hijos = dict->FindList("carpeta")) {
       e.tipo = Elemento::Tipo::kCarpeta;
       e.hijos = ElementosDeJson(hijos, profundidad + 1);
+      e.plegada = dict->FindBool("plegada").value_or(false);
     } else if (const base::ListValue* juntas = dict->FindList("dividida")) {
       e.tipo = Elemento::Tipo::kDividida;
       e.hijos = ElementosDeJson(juntas, profundidad + 1);

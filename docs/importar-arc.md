@@ -50,7 +50,7 @@ Lo escribe Swift, así que los diccionarios son **listas que alternan clave y va
 | Favoritos (arriba, en cuadrícula) | Pestañas fijadas de Rumba, en el mismo orden. Ya se ven en cuadrícula. |
 | Espacio | Espacio de Rumba (grupo de pestañas), con su nombre y su emoji delante («😁 Espacio 3»). Al color de Arc (`midTone`) se le asigna el más parecido de los 9 colores de grupo de Chromium; sin tema propio, el siguiente libre. |
 | Pestañas fijadas del espacio | Pestañas del espacio, al principio y en orden. |
-| Carpetas | Rumba no tiene carpetas en el lateral. Su contenido se abre como pestañas del espacio, en orden, y además se guarda en Marcadores → «Otros marcadores» → «Arc» → espacio → carpeta, para no perder la estructura. Las carpetas vacías se descartan. |
+| Carpetas | Se crean en el lateral con su nombre, cerradas (ver [carpetas.md](carpetas.md)). Rumba no anida carpetas: lo que haya en una de dentro pasa a la de fuera, y en ese caso la estructura completa se guarda además en Marcadores → «Otros marcadores» → «Arc» → espacio → carpeta. Las carpetas vacías se descartan. Si se importa otra vez, las carpetas que ya están con el mismo nombre se completan. |
 | Vista dividida | Vista dividida de Rumba con sus dos primeras pestañas. Chromium solo junta dos; si Arc tenía tres o cuatro, las demás quedan detrás, sueltas. |
 | Pestañas de «hoy» | Pestañas del espacio, después de las fijadas. |
 | Espacio activo (`StorableWindows.json`) | Espacio activo al terminar. |

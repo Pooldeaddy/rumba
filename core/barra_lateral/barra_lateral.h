@@ -22,6 +22,8 @@ class View;
 // ocupa toda la altura de la ventana. Ver docs/barra-lateral.md.
 namespace rumba {
 
+struct Aspecto;
+
 // Interruptor para volver a la barra de herramientas de Chromium encima de la
 // web, aunque las pestañas estén en el lateral.
 inline constexpr char kInterruptorBarraClasica[] = "rumba-barra-clasica";
@@ -63,8 +65,10 @@ void AlternarBarraOculta(views::View* browser_view);
 bool PonerColorEspacio(views::View* browser_view, SkColor color);
 SkColor ColorEspacio(const views::View* browser_view);
 
-// Pinta el fondo del marco con el degradado de Rumba: el color del tema
-// teñido de coral arriba a la izquierda y de violeta abajo a la derecha.
+// Pinta el fondo del marco con la paleta elegida (rumba/aspecto/aspecto.h), de
+// arriba a la izquierda a abajo a la derecha. Con `material`, solo el color,
+// translúcido, para que se vea debajo el material del sistema; sin él, el
+// color mezclado con `base`.
 // `zona` está en coordenadas de la vista que se pinta, `origen` es la posición
 // de esa vista dentro de la ventana y `ventana` el tamaño de la ventana, para
 // que el degradado siga de una vista a otra sin cortes.
@@ -74,7 +78,9 @@ void PintarDegradado(gfx::Canvas* lienzo,
                      const gfx::Size& ventana,
                      SkColor base,
                      bool activa,
-                     SkColor espacio = SK_ColorTRANSPARENT);
+                     const Aspecto& aspecto,
+                     bool material,
+                     SkColor espacio);
 
 }  // namespace rumba
 

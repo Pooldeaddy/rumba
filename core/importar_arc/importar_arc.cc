@@ -44,6 +44,7 @@
 #include "components/tabs/public/tab_group.h"
 #include "components/tabs/public/tab_interface.h"
 #include "content/public/browser/web_contents.h"
+#include "rumba/carpetas/carpetas.h"
 #include "rumba/importar_arc/lector_arc.h"
 #include "ui/base/page_transition_types.h"
 #include "ui/gfx/color_utils.h"
@@ -117,29 +118,40 @@ void Aplanar(const std::vector<Elemento>& elementos,
 struct EnEspacio {
   raw_ptr<const Elemento> pestana;
   int vista = -1;
+  // Su carpeta. Rumba no anida carpetas: lo que haya en una de dentro va a la
+  // de fuera.
+  raw_ptr<const Elemento> carpeta = nullptr;
 };
 
 // Como Aplanar, pero recordando qué pestañas iban juntas en una vista
-// dividida.
+// dividida y en qué carpeta.
 void AplanarConVistas(const std::vector<Elemento>& elementos,
                       std::vector<EnEspacio>& destino,
                       int& siguiente_vista,
-                      int vista = -1) {
+                      int vista = -1,
+                      const Elemento* carpeta = nullptr) {
   for (const Elemento& e : elementos) {
     if (e.tipo == Elemento::Tipo::kPestana) {
-      destino.push_back({&e, vista});
+      destino.push_back({&e, vista, carpeta});
     } else if (e.tipo == Elemento::Tipo::kDividida && vista < 0) {
       const int nueva = siguiente_vista++;
-      AplanarConVistas(e.hijos, destino, siguiente_vista, nueva);
+      AplanarConVistas(e.hijos, destino, siguiente_vista, nueva, carpeta);
     } else {
-      AplanarConVistas(e.hijos, destino, siguiente_vista, vista);
+      const bool de_fuera =
+          e.tipo == Elemento::Tipo::kCarpeta && carpeta == nullptr;
+      AplanarConVistas(e.hijos, destino, siguiente_vista, vista,
+                       de_fuera ? &e : carpeta);
     }
   }
 }
 
-bool TieneCarpetas(const std::vector<Elemento>& elementos) {
+// ¿Hay carpetas dentro de otras? Es lo que Rumba no puede repetir en el
+// lateral.
+bool TieneAnidadas(const std::vector<Elemento>& elementos,
+                   bool dentro = false) {
   for (const Elemento& e : elementos) {
-    if (e.tipo == Elemento::Tipo::kCarpeta) {
+    const bool carpeta = e.tipo == Elemento::Tipo::kCarpeta;
+    if ((carpeta && dentro) || TieneAnidadas(e.hijos, dentro || carpeta)) {
       return true;
     }
   }
@@ -287,8 +299,9 @@ class GuardaAspecto : public TabStripModelObserver {
   base::WeakPtrFactory<GuardaAspecto> weak_factory_{this};
 };
 
-// Copia las carpetas de Arc en Marcadores → «Arc» → espacio → carpeta, para
-// no perder su estructura. Espera a que los marcadores estén cargados.
+// Copia las carpetas de Arc en Marcadores → «Arc» → espacio → carpeta cuando
+// había unas dentro de otras, para no perder su estructura. Espera a que los
+// marcadores estén cargados.
 class Marcadores : public bookmarks::BookmarkModelObserver {
  public:
   static void Guardar(bookmarks::BookmarkModel* modelo,
@@ -351,7 +364,7 @@ class Marcadores : public bookmarks::BookmarkModelObserver {
     escrito_ = true;
     const bookmarks::BookmarkNode* raiz = nullptr;
     for (const arc::Espacio& espacio : datos_.espacios) {
-      if (!TieneCarpetas(espacio.fijadas)) {
+      if (!TieneAnidadas(espacio.fijadas)) {
         continue;
       }
       if (!raiz) {
@@ -529,6 +542,9 @@ void Aplicar(base::WeakPtr<BrowserWindowInterface> ventana, Lectura lectura) {
     AplanarConVistas(espacio.abiertas, pestanas, vistas_leidas);
     // Pestañas de cada vista dividida, para unirlas al final.
     std::map<int, std::vector<tabs::TabHandle>> vistas;
+    // Y las de cada carpeta, en orden.
+    std::vector<std::pair<const Elemento*, std::vector<tabs::TabHandle>>>
+        carpetas_nuevas;
 
     // Un espacio con el mismo nombre (el «Personal» del primer arranque) se
     // completa en vez de repetirse.
@@ -568,6 +584,15 @@ void Aplicar(base::WeakPtr<BrowserWindowInterface> ventana, Lectura lectura) {
       if (p.vista >= 0 && en != TabStripModel::kNoTab) {
         vistas[p.vista].push_back(modelo->GetTabAtIndex(en)->GetHandle());
       }
+      if (p.carpeta && en != TabStripModel::kNoTab) {
+        if (carpetas_nuevas.empty() ||
+            carpetas_nuevas.back().first != p.carpeta) {
+          carpetas_nuevas.emplace_back(p.carpeta.get(),
+                                       std::vector<tabs::TabHandle>());
+        }
+        carpetas_nuevas.back().second.push_back(
+            modelo->GetTabAtIndex(en)->GetHandle());
+      }
     }
     // Las vistas divididas de Arc pasan a ser vistas divididas de Rumba.
     // Chromium junta dos pestañas en cada una; si Arc tenía más, las demás
@@ -584,6 +609,26 @@ void Aplicar(base::WeakPtr<BrowserWindowInterface> ventana, Lectura lectura) {
     }
     if (!grupos->ContainsTabGroup(grupo)) {
       continue;
+    }
+    // Las carpetas. Si el espacio ya tenía una con el mismo nombre, se
+    // completa.
+    for (const auto& [carpeta, pestanas_carpeta] : carpetas_nuevas) {
+      const std::u16string nombre = base::UTF8ToUTF16(
+          carpeta->titulo.empty() ? std::string("Carpeta") : carpeta->titulo);
+      std::string id;
+      for (const std::string& otra : carpetas::Lista(modelo, grupo)) {
+        if (carpetas::Buscar(otra).nombre == nombre) {
+          id = otra;
+          break;
+        }
+      }
+      if (!id.empty()) {
+        carpetas::Meter(modelo, pestanas_carpeta, id);
+      } else {
+        carpetas::AsignarSinMover(
+            pestanas_carpeta,
+            carpetas::Nueva({.nombre = nombre, .plegada = carpeta->plegada}));
+      }
     }
 
     if (nuevo) {
@@ -644,10 +689,23 @@ arc::Datos DatosDeVentana(BrowserWindowInterface* ventana) {
     e.titulo = base::UTF16ToUTF8(contenido->GetTitle());
     return e;
   };
-  // Las pestañas de [inicio, fin), con las vistas divididas juntas.
+  // Las pestañas de [inicio, fin), con las vistas divididas juntas y dentro
+  // de sus carpetas.
   auto pestanas = [&](int inicio, int fin) {
-    std::vector<Elemento> lista;
+    std::vector<Elemento> todas;
+    std::string id_carpeta;
     for (int i = inicio; i < fin; ++i) {
+      const std::string id = carpetas::IdEn(modelo, i);
+      if (!id.empty() && id != id_carpeta) {
+        const carpetas::Carpeta datos_carpeta = carpetas::Buscar(id);
+        Elemento carpeta;
+        carpeta.tipo = Elemento::Tipo::kCarpeta;
+        carpeta.titulo = base::UTF16ToUTF8(datos_carpeta.nombre);
+        carpeta.plegada = datos_carpeta.plegada;
+        todas.push_back(std::move(carpeta));
+      }
+      id_carpeta = id;
+      std::vector<Elemento>& lista = id.empty() ? todas : todas.back().hijos;
       const std::optional<split_tabs::SplitTabId> vista =
           modelo->GetSplitForTab(i);
       if (!vista) {
@@ -663,7 +721,7 @@ arc::Datos DatosDeVentana(BrowserWindowInterface* ventana) {
       --i;
       lista.push_back(std::move(dividida));
     }
-    return lista;
+    return todas;
   };
 
   datos.favoritos = pestanas(0, modelo->IndexOfFirstNonPinnedTab());

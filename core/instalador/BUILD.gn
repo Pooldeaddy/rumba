@@ -1,0 +1,33 @@
+# Ventana de progreso del instalador de Windows (setup.exe). Se engancha con el
+# parche 0023. Ver docs/instalador-windows.md.
+assert(is_win)
+
+source_set("progreso") {
+  sources = [
+    "progreso.cc",
+    "progreso.h",
+  ]
+  deps = [ "//base" ]
+  libs = [
+    "dwmapi.lib",
+    "gdiplus.lib",
+    "uxtheme.lib",
+  ]
+}
+
+# Enseña la ventana pasando por todas las fases, sin instalar nada. Con «error»
+# como argumento termina con un fallo.
+executable("rumba_prueba_progreso") {
+  testonly = true
+  sources = [
+    "prueba_progreso.cc",
+    "prueba_progreso.rc",
+  ]
+  deps = [
+    ":progreso",
+    "//base",
+    "//build/win:default_exe_manifest",
+  ]
+  configs -= [ "//build/config/win:console" ]
+  configs += [ "//build/config/win:windowed" ]
+}

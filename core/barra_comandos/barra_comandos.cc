@@ -21,6 +21,7 @@
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser_commands.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+#include "chrome/browser/ui/chrome_pages.h"
 #include "chrome/browser/ui/navigator/browser_navigator.h"
 #include "chrome/browser/ui/navigator/browser_navigator_params.h"
 #include "chrome/browser/ui/tabs/split_tab_metrics.h"
@@ -34,12 +35,13 @@
 #include "components/omnibox/browser/autocomplete_provider.h"
 #include "components/omnibox/browser/autocomplete_result.h"
 #include "components/omnibox/browser/autocomplete_match.h"
+#include "rumba/carpetas/carpetas.h"
+#include "rumba/escudos/excepciones.h"
 #include "rumba/importar_arc/aviso.h"
 
 #if BUILDFLAG(IS_WIN)
 #include "base/task/thread_pool.h"
 #include "base/win/registry.h"
-#include "chrome/browser/ui/chrome_pages.h"
 #include "chrome/install_static/install_util.h"
 #include "chrome/installer/util/install_util.h"
 #include "rumba/actualizador/registro.h"
@@ -91,6 +93,9 @@ constexpr int kExportarEspacios = -5;
 constexpr int kImportarEspacios = -6;
 constexpr int kCanalBeta = -7;
 constexpr int kCanalEstable = -8;
+constexpr int kWebsSinEscudos = -9;
+constexpr int kAspecto = -10;
+constexpr int kNuevaCarpeta = -11;
 
 constexpr Accion kAcciones[] = {
     {u"Modo oscuro para esta web", u"Dark mode for this website",
@@ -107,9 +112,14 @@ constexpr Accion kAcciones[] = {
     {u"Separar la vista dividida", u"Separate split view", kSepararVista},
     {u"Intercambiar los lados de la vista dividida", u"Swap split view sides",
      kIntercambiarVista},
+    {u"Nueva carpeta con esta pestaña", u"New folder with this tab",
+     kNuevaCarpeta},
     {u"Nueva ventana", u"New window", IDC_NEW_WINDOW},
     {u"Nueva ventana de incógnito", u"New incognito window",
      IDC_NEW_INCOGNITO_WINDOW},
+    {u"Webs sin escudos", u"Websites without shields", kWebsSinEscudos},
+    {u"Aspecto: paleta de color y material",
+     u"Appearance: color palette and material", kAspecto},
     {u"Historial", u"History", IDC_SHOW_HISTORY},
     {u"Descargas", u"Downloads", IDC_SHOW_DOWNLOADS},
     {u"Marcadores", u"Bookmarks", IDC_SHOW_BOOKMARK_MANAGER},
@@ -251,9 +261,12 @@ class BarraComandos : public views::View,
       return false;
     }
     if (tecla.key_code() == ui::VKEY_RETURN) {
-      // Como en la barra de direcciones: la primera sugerencia, si la hay.
+      // Como en la barra de direcciones: la primera sugerencia, si la hay. Antes
+      // va la acción que se está escribiendo por su nombre.
       const AutocompleteResult& resultado = autocompletado_->result();
-      if (!base::TrimWhitespace(texto_->GetText(), base::TRIM_ALL).empty() &&
+      if (const Accion* accion = AccionEscrita(Buscado(texto_->GetText()))) {
+        Ejecutar(accion->comando);
+      } else if (!base::TrimWhitespace(texto_->GetText(), base::TRIM_ALL).empty() &&
           resultado.default_match()) {
         AbrirSugerencia(*resultado.default_match());
       } else {
@@ -284,15 +297,46 @@ class BarraComandos : public views::View,
     Construir(texto);
   }
 
-  // Rehace la lista: sugerencias y después acciones.
+  static std::u16string Buscado(std::u16string_view texto) {
+    return base::i18n::ToLower(base::TrimWhitespace(texto, base::TRIM_ALL));
+  }
+
+  // La acción que se está escribiendo por su nombre («nueva carpeta»,
+  // «exportar mis»...), o nulo. Hacen falta dos palabras: con una sola es más
+  // probable que se quiera buscar.
+  static const Accion* AccionEscrita(const std::u16string& buscado) {
+    if (buscado.find(u' ') == std::u16string::npos) {
+      return nullptr;
+    }
+    for (const Accion& accion : kAcciones) {
+      if (base::i18n::ToLower(std::u16string_view(EnEspanol() ? accion.es
+                                                              : accion.en))
+              .starts_with(buscado)) {
+        return &accion;
+      }
+    }
+    return nullptr;
+  }
+
+  void PonerAccion(const Accion& accion) {
+    lista_->AddChildView(std::make_unique<Fila>(
+        base::BindRepeating(&BarraComandos::Ejecutar, base::Unretained(this),
+                            accion.comando),
+        EnEspanol() ? accion.es : accion.en));
+  }
+
+  // Rehace la lista: la acción escrita por su nombre, si la hay; sugerencias, y
+  // después las demás acciones.
   void Construir(const std::u16string& texto) {
     lista_->RemoveAllChildViews();
-    const std::u16string limpio =
-        std::u16string(base::TrimWhitespace(texto, base::TRIM_ALL));
-    const std::u16string buscado = base::i18n::ToLower(limpio);
+    const std::u16string buscado = Buscado(texto);
+    const Accion* escrita = AccionEscrita(buscado);
+    if (escrita) {
+      PonerAccion(*escrita);
+    }
 
     size_t sugerencias = 0;
-    if (!limpio.empty()) {
+    if (!buscado.empty()) {
       for (const AutocompleteMatch& coincidencia : autocompletado_->result()) {
         if (!coincidencia.destination_url.is_valid()) {
           continue;
@@ -305,23 +349,23 @@ class BarraComandos : public views::View,
     }
 
     const size_t max_acciones =
-        limpio.empty() ? kMaxAcciones : kMaxAccionesConTexto;
-    size_t puestas = 0;
+        buscado.empty() ? kMaxAcciones : kMaxAccionesConTexto;
+    size_t puestas = escrita ? 1 : 0;
     for (const Accion& accion : kAcciones) {
       if (puestas == max_acciones) {
         break;
       }
-      const std::u16string nombre = EnEspanol() ? accion.es : accion.en;
+      if (&accion == escrita) {
+        continue;
+      }
+      const std::u16string_view nombre = EnEspanol() ? accion.es : accion.en;
       // Sin texto solo se enseñan las primeras; con texto, las que lo
       // contengan.
       if (!buscado.empty() &&
           base::i18n::ToLower(nombre).find(buscado) == std::u16string::npos) {
         continue;
       }
-      lista_->AddChildView(std::make_unique<Fila>(
-          base::BindRepeating(&BarraComandos::Ejecutar, base::Unretained(this),
-                              accion.comando),
-          nombre));
+      PonerAccion(accion);
       ++puestas;
     }
     lista_->SetVisible(sugerencias + puestas > 0);
@@ -383,6 +427,18 @@ class BarraComandos : public views::View,
     } else if (comando == kImportarArc) {
       // Lo atiende el selector de espacios de la ventana.
       importar_arc::Pedir(browser->GetProfile());
+    } else if (comando == kWebsSinEscudos) {
+      chrome::ShowSettingsSubPage(browser, escudos::kPaginaExcepciones);
+    } else if (comando == kAspecto) {
+      chrome::ShowSettingsSubPage(browser, "appearance");
+    } else if (comando == kNuevaCarpeta) {
+      TabStripModel* modelo = browser->GetTabStripModel();
+      tabs::TabInterface* activa = modelo->GetActiveTab();
+      if (activa && !activa->IsPinned()) {
+        const std::string id = carpetas::Crear(modelo, {activa->GetHandle()});
+        carpetas::PedirNombre(id);
+        carpetas::Avisar();
+      }
     } else if (comando == kExportarEspacios) {
       importar_arc::ExportarArchivo(browser);
     } else if (comando == kImportarEspacios) {

@@ -35,7 +35,7 @@ Es el mismo código que importa desde Arc: el archivo usa las mismas estructuras
       "abiertas": [
         {"titulo": "Agenda", "url": "https://agenda.example/"},
         {"dividida": [{"url": "https://a.example/"}, {"url": "https://b.example/"}]},
-        {"titulo": "Lecturas", "carpeta": [{"url": "https://c.example/"}]}
+        {"titulo": "Lecturas", "carpeta": [{"url": "https://c.example/"}], "plegada": true}
       ]
     }
   ]

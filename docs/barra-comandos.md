@@ -4,7 +4,7 @@ Como en Arc, **Ctrl+T** abre un cuadro centrado sobre la web en lugar de una pes
 
 - Escribe una dirección o una búsqueda y pulsa Intro: se abre en una pestaña nueva del espacio actual, con el buscador elegido.
 - Mientras escribes salen sugerencias, como en la barra de direcciones: páginas del historial, marcadores, búsquedas y pestañas abiertas. Las pestañas que ya están abiertas dicen «Ir a la pestaña» y van a ella en lugar de abrirla otra vez. Intro abre la primera sugerencia.
-- Debajo salen acciones de Rumba (modo oscuro, ocultar el lateral, vista dividida, historial, descargas, configuración, importar desde Arc, exportar los espacios, canal Beta o Estable de las actualizaciones…). Al escribir se filtran por nombre. Flechas arriba y abajo para moverte por la lista, Intro o clic para elegir.
+- Debajo salen acciones de Rumba (modo oscuro, ocultar el lateral, vista dividida, historial, descargas, configuración, importar desde Arc, exportar los espacios, canal Beta o Estable de las actualizaciones…). Al escribir se filtran por nombre; si lo escrito son dos palabras o más y es el principio de una acción («nueva carpeta», «exportar mis»), esa acción va la primera e Intro la ejecuta. Flechas arriba y abajo para moverte por la lista, Intro o clic para elegir.
 - Escape o clic fuera para cerrarla.
 
 El botón «+» del lateral sigue abriendo una pestaña nueva directamente. Con `--rumba-barra-clasica`, Ctrl+T vuelve a abrir una pestaña nueva.

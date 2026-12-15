@@ -196,6 +196,7 @@ TEST(LectorArcTest, ArchivoDeRumbaIdaYVuelta) {
   EXPECT_EQ(carpeta.tipo, Tipo::kCarpeta);
   EXPECT_EQ(carpeta.hijos[2].tipo, Tipo::kDividida);
   EXPECT_EQ(carpeta.hijos[2].hijos[1].url, GURL("https://d.example/"));
+  EXPECT_TRUE(carpeta.plegada);
 }
 
 TEST(LectorArcTest, ArchivoDeRumbaRechazaOtrosFormatos) {

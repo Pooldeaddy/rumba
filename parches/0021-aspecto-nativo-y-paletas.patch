@@ -1,0 +1,942 @@
+diff --git a/chrome/browser/extensions/BUILD.gn b/chrome/browser/extensions/BUILD.gn
+index ca433ca419..32438cc818 100644
+--- a/chrome/browser/extensions/BUILD.gn
++++ b/chrome/browser/extensions/BUILD.gn
+@@ -493,6 +493,7 @@ source_set("extensions") {
+     "//chrome/browser/ui/toolbar",
+   ]
+   deps = [
++    "//rumba/aspecto",  # Rumba
+     "//base",
+     "//chrome/app:command_ids",
+     "//chrome/app/theme:chrome_unscaled_resources",
+diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+index 728f1ed501..cde118a8bd 100644
+--- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
++++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+@@ -120,6 +120,7 @@
+ 
+ #if !BUILDFLAG(IS_CHROMEOS) && !BUILDFLAG(IS_ANDROID)
+ #include "chrome/browser/ui/toasts/toast_features.h"  // nogncheck
++#include "rumba/aspecto/aspecto.h"  // Rumba
+ #endif
+ 
+ namespace {
+@@ -266,6 +267,14 @@ const PrefsUtil::TypedPrefMap& PrefsUtil::GetAllowlistedKeys() {
+       settings_api::PrefType::kBoolean;
+   (*s_allowlist)[autofill::prefs::kAutofillGmailOtpFillingEnabled] =
+       settings_api::PrefType::kBoolean;
++  // Rumba: Configuración > Aspecto.
++  (*s_allowlist)[rumba::kPrefMaterial] = settings_api::PrefType::kNumber;
++  (*s_allowlist)[rumba::kPrefPaleta] = settings_api::PrefType::kString;
++  (*s_allowlist)[rumba::kPrefColor] = settings_api::PrefType::kString;
++  (*s_allowlist)[rumba::kPrefIntensidad] = settings_api::PrefType::kNumber;
++  (*s_allowlist)[rumba::kPrefDegradado] = settings_api::PrefType::kBoolean;
++  (*s_allowlist)[rumba::kPrefColorEspacios] =
++      settings_api::PrefType::kBoolean;
+   (*s_allowlist)[bookmarks::prefs::kShowBookmarkBar] =
+       settings_api::PrefType::kBoolean;
+   (*s_allowlist)[bookmarks::prefs::kBookmarkBarVisibilityState] =
+diff --git a/chrome/browser/resources/settings/BUILD.gn b/chrome/browser/resources/settings/BUILD.gn
+index f5de261917..080e32dd19 100644
+--- a/chrome/browser/resources/settings/BUILD.gn
++++ b/chrome/browser/resources/settings/BUILD.gn
+@@ -174,6 +174,8 @@ build_webui("build") {
+     "appearance_page/appearance_page_index.ts",
+     "appearance_page/home_url_input.html.ts",
+     "appearance_page/home_url_input.ts",
++    "appearance_page/rumba_aspecto.html.ts",
++    "appearance_page/rumba_aspecto.ts",
+     "autofill_page/account_card.html.ts",
+     "autofill_page/account_card.ts",
+     "autofill_page/autofill_ai_add_or_edit_dialog.html.ts",
+@@ -654,6 +656,7 @@ build_webui("build") {
+     "appearance_page/appearance_page.css",
+     "appearance_page/appearance_page_index.css",
+     "appearance_page/home_url_input.css",
++    "appearance_page/rumba_aspecto.css",
+     "autofill_page/account_card.css",
+     "autofill_page/autofill_ai_add_or_edit_dialog.css",
+     "autofill_page/autofill_ai_entries_list.css",
+diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+index 8755288ddf..9d0e380d8f 100644
+--- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
++++ b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
+@@ -10,8 +10,9 @@ export function getHtml(this: SettingsAppearancePageElement) {
+   return html`<!--_html_template_start_-->
+ <settings-section page-title="$i18n{appearancePageTitle}">
+   <div route-path="default">
++    <rumba-aspecto></rumba-aspecto>
+     <div class="settings-row first" id="themeRow"
+-        ?hidden="${!this.pageVisibility_.setTheme}">
++        ?hidden="${!this.pageVisibility_.setTheme || !this.hayTemaRumba_()}">
+       <cr-link-row id="openTheme" class="first"
+           ?hidden="${!this.pageVisibility_.setTheme}" label="$i18n{themes}"
+           sub-label="${this.themeSublabel_}" @click="${this.onThemeClick_}"
+diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
+index 0b7edd52cc..0a16f1c51f 100644
+--- a/chrome/browser/resources/settings/appearance_page/appearance_page.ts
++++ b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
+@@ -11,6 +11,7 @@ import '../controls/settings_radio_group.js';
+ import '../controls/settings_toggle_button.js';
+ import '../settings_page/settings_section.js';
+ import './home_url_input.js';
++import './rumba_aspecto.js';
+ import '../controls/settings_dropdown_menu.js';
+ 
+ import {PrefService} from '/shared/settings/prefs2/pref_service.js';
+@@ -474,6 +475,12 @@ export class SettingsAppearancePageElement extends
+         this.defaultFontSizePref_!.value - SIZE_DIFFERENCE_FIXED_STANDARD);
+   }
+ 
++  // Rumba: la fila de temas solo sale si hay uno instalado de la tienda.
++  protected hayTemaRumba_(): boolean {
++    const id = this.themeIdPref_?.value;
++    return !!id && id !== AUTOGENERATED_THEME_ID && id !== USER_COLOR_THEME_ID;
++  }
++
+   protected onThemeClick_() {
+     this.appearanceBrowserProxy_.openCustomizeChrome();
+   }
+diff --git a/chrome/browser/resources/settings/appearance_page/rumba_aspecto.css b/chrome/browser/resources/settings/appearance_page/rumba_aspecto.css
+new file mode 100644
+index 0000000000..e03aa22fa4
+--- /dev/null
++++ b/chrome/browser/resources/settings/appearance_page/rumba_aspecto.css
+@@ -0,0 +1,80 @@
++/* #css_wrapper_metadata_start
++ * #type=style-lit
++ * #import=chrome://resources/cr_elements/cr_shared_style_lit.css.js
++ * #import=../settings_shared_lit.css.js
++ * #include=cr-shared-style-lit settings-shared-lit
++ * #css_wrapper_metadata_end */
++
++:host {
++  display: block;
++}
++
++.bloque {
++  padding: 16px var(--cr-section-padding);
++}
++
++#paletas {
++  display: grid;
++  gap: 8px;
++  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
++  margin-top: 16px;
++}
++
++.paleta {
++  align-items: center;
++  background: none;
++  border: 1px solid transparent;
++  border-radius: 8px;
++  color: inherit;
++  cursor: pointer;
++  display: flex;
++  flex-direction: column;
++  font: inherit;
++  gap: 8px;
++  padding: 10px 4px 8px;
++  position: relative;
++}
++
++.paleta:hover {
++  background-color: var(--cr-hover-background-color);
++}
++
++.paleta:focus-visible,
++.paleta:focus-within:has(input:focus-visible) {
++  outline: 2px solid var(--cr-focus-outline-color);
++}
++
++.paleta[aria-checked='true'] {
++  border-color: var(--cr-checked-color, currentColor);
++}
++
++.muestra {
++  align-items: center;
++  border-radius: 50%;
++  box-shadow: inset 0 0 0 1px rgba(128, 128, 128, .35);
++  display: flex;
++  height: 40px;
++  justify-content: center;
++  width: 40px;
++}
++
++.muestra svg {
++  fill: none;
++  filter: drop-shadow(0 0 1px rgba(0, 0, 0, .6));
++  height: 20px;
++  stroke: white;
++  stroke-linecap: round;
++  stroke-linejoin: round;
++  stroke-width: 2.5;
++  width: 20px;
++}
++
++/* El selector de color del sistema, encima de su casilla. */
++#colorPersonal {
++  cursor: pointer;
++  height: 100%;
++  inset: 0;
++  opacity: 0;
++  position: absolute;
++  width: 100%;
++}
+diff --git a/chrome/browser/resources/settings/appearance_page/rumba_aspecto.html.ts b/chrome/browser/resources/settings/appearance_page/rumba_aspecto.html.ts
+new file mode 100644
+index 0000000000..43def8267b
+--- /dev/null
++++ b/chrome/browser/resources/settings/appearance_page/rumba_aspecto.html.ts
+@@ -0,0 +1,59 @@
++import {html, nothing} from '//resources/lit/v3_0/lit.rollup.js';
++
++import type {RumbaAspectoElement} from './rumba_aspecto.js';
++
++export function getHtml(this: RumbaAspectoElement) {
++  return html`<!--_html_template_start_-->
++<div class="bloque">
++  <div id="tituloPaleta" class="label">$i18n{rumbaPaleta}</div>
++  <div class="secondary">$i18n{rumbaPaletaDetalle}</div>
++  <div id="paletas" role="radiogroup" aria-labelledby="tituloPaleta"
++      @keydown="${this.onPaletasKeydown_}">
++    ${this.paletas_.map(item => html`
++      <button class="paleta" role="radio" data-clave="${item.clave}"
++          aria-checked="${this.esElegida_(item.clave)}"
++          tabindex="${this.esElegida_(item.clave) ? 0 : -1}"
++          @click="${this.onPaletaClick_}">
++        <span class="muestra" style="background: ${item.fondo}">
++          ${this.esElegida_(item.clave) ? html`<svg viewBox="0 0 24 24" aria-hidden="true">
++            <path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>` : nothing}
++        </span>
++        <span>${item.nombre}</span>
++      </button>
++    `)}
++    <label class="paleta" aria-checked="${this.esElegida_('personal')}">
++      <span class="muestra" style="background: ${this.fondoPersonal_()}">
++        ${this.esElegida_('personal') ? html`<svg viewBox="0 0 24 24" aria-hidden="true">
++            <path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>` : nothing}
++      </span>
++      <span>$i18n{rumbaPaletaPersonal}</span>
++      <input id="colorPersonal" type="color" .value="${this.color_()}"
++          aria-label="$i18n{rumbaPaletaPersonal}"
++          @click="${this.onColorClick_}" @change="${this.onColorChange_}">
++    </label>
++  </div>
++</div>
++<div class="cr-row">
++  <div class="flex cr-padded-text" aria-hidden="true">$i18n{rumbaIntensidad}</div>
++  <settings-slider pref-key="rumba.aspecto.intensidad"
++      .ticks="${this.pasos_}" .updateValueInstantly="${false}"
++      label-aria="$i18n{rumbaIntensidad}" label-min="$i18n{rumbaIntensidadMin}"
++      label-max="$i18n{rumbaIntensidadMax}">
++  </settings-slider>
++</div>
++<div class="cr-row">
++  <div class="flex cr-padded-text" aria-hidden="true">$i18n{rumbaMaterial}</div>
++  <settings-dropdown-menu label="$i18n{rumbaMaterial}"
++      pref-key="rumba.aspecto.material" .menuOptions="${this.materiales_}">
++  </settings-dropdown-menu>
++</div>
++<settings-toggle-button class="hr" pref-key="rumba.aspecto.degradado"
++    label="$i18n{rumbaDegradado}" sub-label="$i18n{rumbaDegradadoDetalle}">
++</settings-toggle-button>
++<settings-toggle-button class="hr" pref-key="rumba.aspecto.color_espacios"
++    ?disabled="${!this.degradadoPref_?.value}"
++    label="$i18n{rumbaColorEspacios}"
++    sub-label="$i18n{rumbaColorEspaciosDetalle}">
++</settings-toggle-button>
++<!--_html_template_end_-->`;
++}
+diff --git a/chrome/browser/resources/settings/appearance_page/rumba_aspecto.ts b/chrome/browser/resources/settings/appearance_page/rumba_aspecto.ts
+new file mode 100644
+index 0000000000..79f005759b
+--- /dev/null
++++ b/chrome/browser/resources/settings/appearance_page/rumba_aspecto.ts
+@@ -0,0 +1,158 @@
++/**
++ * @fileoverview Aspecto de Rumba: paleta de color, intensidad y material de la
++ * ventana. Las preferencias son las de rumba/aspecto/aspecto.h.
++ */
++import '../controls/settings_dropdown_menu.js';
++import '../controls/settings_slider.js';
++import '../controls/settings_toggle_button.js';
++
++import {PrefService} from '/shared/settings/prefs2/pref_service.js';
++import {PrefServiceObserverMixinLit} from '/shared/settings/prefs2/pref_service_observer_mixin_lit.js';
++import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
++
++import type {DropdownMenuOptionList} from '../controls/settings_dropdown_menu.js';
++import {loadTimeData} from '../i18n_setup.js';
++
++import {getCss} from './rumba_aspecto.css.js';
++import {getHtml} from './rumba_aspecto.html.js';
++
++type PrefObject<T> = chrome.settingsPrivate.PrefObject<T>;
++
++interface Paleta {
++  clave: string;
++  nombre: string;
++  fondo: string;
++}
++
++// Los mismos colores que kPaletas en rumba/aspecto/aspecto.cc.
++const PALETAS: Array<[string, string, string, string]> = [
++  ['rumba', 'rumbaPaletaRumba', '#FF6B57', '#6E56F7'],
++  ['oceano', 'rumbaPaletaOceano', '#00B7C3', '#0F6CBD'],
++  ['bosque', 'rumbaPaletaBosque', '#9BC53D', '#1F7A5A'],
++  ['atardecer', 'rumbaPaletaAtardecer', '#FFB347', '#E8456B'],
++  ['lavanda', 'rumbaPaletaLavanda', '#C8A2FF', '#7A8CFF'],
++  ['cereza', 'rumbaPaletaCereza', '#FF7BA5', '#B3123E'],
++  ['arena', 'rumbaPaletaArena', '#E9C9A0', '#C08A5A'],
++  ['grafito', 'rumbaPaletaGrafito', '#8A949E', '#4A5560'],
++];
++
++const RumbaAspectoElementBase = PrefServiceObserverMixinLit(CrLitElement);
++
++export class RumbaAspectoElement extends RumbaAspectoElementBase {
++  static get is() {
++    return 'rumba-aspecto';
++  }
++
++  static override get styles() {
++    return getCss();
++  }
++
++  override render() {
++    return getHtml.bind(this)();
++  }
++
++  static override get properties() {
++    return {
++      paletaPref_: {type: Object},
++      colorPref_: {type: Object},
++      degradadoPref_: {type: Object},
++    };
++  }
++
++  private accessor paletaPref_: PrefObject<string>|undefined = undefined;
++  private accessor colorPref_: PrefObject<string>|undefined = undefined;
++  protected accessor degradadoPref_: PrefObject<boolean>|undefined = undefined;
++
++  protected readonly paletas_: Paleta[] = [
++    ...PALETAS.map(([clave, nombre, inicio, fin]) => ({
++                     clave,
++                     nombre: loadTimeData.getString(nombre),
++                     fondo: `linear-gradient(135deg, ${inicio}, ${fin})`,
++                   })),
++    {
++      clave: 'sistema',
++      nombre: loadTimeData.getString('rumbaPaletaSistema'),
++      fondo: 'AccentColor',
++    },
++  ];
++
++  protected readonly pasos_: number[] =
++      Array.from({length: 21}, (_, i) => i * 5);
++
++  protected readonly materiales_: DropdownMenuOptionList = [
++    {value: 0, name: loadTimeData.getString('rumbaMaterialMica')},
++    {value: 1, name: loadTimeData.getString('rumbaMaterialMicaAlt')},
++    {value: 2, name: loadTimeData.getString('rumbaMaterialAcrilico')},
++    {value: 3, name: loadTimeData.getString('rumbaMaterialSolido')},
++  ];
++
++  override connectedCallback() {
++    super.connectedCallback();
++    this.mirrorPrefs({
++      'rumba.aspecto.paleta': 'paletaPref_',
++      'rumba.aspecto.color': 'colorPref_',
++      'rumba.aspecto.degradado': 'degradadoPref_',
++    });
++  }
++
++  protected esElegida_(clave: string): boolean {
++    return this.paletaPref_?.value === clave;
++  }
++
++  protected color_(): string {
++    return this.colorPref_?.value || '#6E56F7';
++  }
++
++  protected fondoPersonal_(): string {
++    return this.esElegida_('personal') ?
++        this.color_() :
++        'conic-gradient(#f55, #fb3, #5c5, #3bd, #66f, #e5c, #f55)';
++  }
++
++  protected onPaletaClick_(e: Event) {
++    this.elegir_((e.currentTarget as HTMLElement).dataset['clave']!);
++  }
++
++  // Flechas, como en cualquier grupo de opciones.
++  protected onPaletasKeydown_(e: KeyboardEvent) {
++    const paso = {
++      'ArrowRight': 1,
++      'ArrowDown': 1,
++      'ArrowLeft': -1,
++      'ArrowUp': -1,
++    }[e.key];
++    if (!paso) {
++      return;
++    }
++    e.preventDefault();
++    const total = this.paletas_.length;
++    const actual = this.paletas_.findIndex(p => this.esElegida_(p.clave));
++    const siguiente = (Math.max(actual, 0) + paso + total) % total;
++    this.elegir_(this.paletas_[siguiente].clave);
++    this.shadowRoot.querySelectorAll<HTMLElement>('button.paleta')[siguiente]
++        .focus();
++  }
++
++  protected onColorClick_() {
++    this.elegir_('personal');
++  }
++
++  protected onColorChange_(e: Event) {
++    PrefService.getInstance().setPrefValue(
++        'rumba.aspecto.color',
++        (e.target as HTMLInputElement).value.toUpperCase());
++    this.elegir_('personal');
++  }
++
++  private elegir_(clave: string) {
++    PrefService.getInstance().setPrefValue('rumba.aspecto.paleta', clave);
++  }
++}
++
++declare global {
++  interface HTMLElementTagNameMap {
++    'rumba-aspecto': RumbaAspectoElement;
++  }
++}
++
++customElements.define(RumbaAspectoElement.is, RumbaAspectoElement);
+diff --git a/chrome/browser/resources/settings/privacy_page/privacy_page.html.ts b/chrome/browser/resources/settings/privacy_page/privacy_page.html.ts
+index 87fca507f2..66dabcb5bd 100644
+--- a/chrome/browser/resources/settings/privacy_page/privacy_page.html.ts
++++ b/chrome/browser/resources/settings/privacy_page/privacy_page.html.ts
+@@ -48,6 +48,12 @@ export function getHtml(this: SettingsPrivacyPageElement) {
+       @click="${this.onSecurityPageClick_}"
+       role-description="$i18n{subpageArrowRoleDescription}">
+   </cr-link-row>
++  <cr-link-row id="rumbaEscudosLinkRow" start-icon="cr:security"
++      class="hr" label="$i18n{rumbaEscudosFila}"
++      sub-label="$i18n{rumbaEscudosFilaDetalle}"
++      @click="${this.onEscudosClick_}"
++      role-description="$i18n{subpageArrowRoleDescription}">
++  </cr-link-row>
+   <cr-link-row id="siteSettingsLinkRow"
+       start-icon="${routes.SITE_SETTINGS.getIcon()}" class="hr"
+       label="$i18n{siteSettings}" sub-label="$i18n{siteSettingsSublabel}"
+diff --git a/chrome/browser/resources/settings/privacy_page/privacy_page.ts b/chrome/browser/resources/settings/privacy_page/privacy_page.ts
+index 7d10a1e92d..eb20e2bcc3 100644
+--- a/chrome/browser/resources/settings/privacy_page/privacy_page.ts
++++ b/chrome/browser/resources/settings/privacy_page/privacy_page.ts
+@@ -147,6 +147,11 @@ export class SettingsPrivacyPageElement extends SettingsPrivacyPageElementBase {
+     focusWithoutInk(toFocus);
+   }
+ 
++  // Rumba: webs en las que no actúan los escudos.
++  protected onEscudosClick_() {
++    Router.getInstance().navigateTo(routes.SITE_SETTINGS_ADS);
++  }
++
+   protected onSiteSettingsLinkRowClick_() {
+     this.interactedWithPage_();
+ 
+diff --git a/chrome/browser/themes/BUILD.gn b/chrome/browser/themes/BUILD.gn
+index d624c8cb47..a7278def2d 100644
+--- a/chrome/browser/themes/BUILD.gn
++++ b/chrome/browser/themes/BUILD.gn
+@@ -47,6 +47,7 @@ source_set("themes") {
+     "//components/themes/cross_device",
+     "//components/version_info",
+     "//content/public/browser",
++    "//rumba/aspecto",  # Rumba
+     "//third_party/abseil-cpp:absl",
+     "//ui/color",
+     "//ui/color/dynamic_color",
+diff --git a/chrome/browser/themes/theme_service.cc b/chrome/browser/themes/theme_service.cc
+index 02a4703ba0..398e6e38f7 100644
+--- a/chrome/browser/themes/theme_service.cc
++++ b/chrome/browser/themes/theme_service.cc
+@@ -4,6 +4,8 @@
+ 
+ #include "chrome/browser/themes/theme_service.h"
+ 
++#include "rumba/aspecto/aspecto.h"  // Rumba
++
+ #include <stddef.h>
+ 
+ #include <algorithm>
+@@ -337,6 +339,14 @@ ThemeService::~ThemeService() = default;
+ void ThemeService::Init() {
+   theme_helper_->DCheckCalledOnValidSequence();
+ 
++  // Rumba: la paleta y el material de la ventana (Configuración > Aspecto).
++  rumba_registrar_.Init(profile_->GetPrefs());
++  for (const std::string& pref : rumba::PreferenciasAspecto()) {
++    rumba_registrar_.Add(
++        pref, base::BindRepeating(&ThemeService::NotifyThemeChanged,
++                                  base::Unretained(this)));
++  }
++
+   if (base::FeatureList::IsEnabled(kCacheThemePrefs)) {
+     // Register pref observers and populate cached values before
+     // `InitFromPrefs()`, which reads and may update theme prefs.
+@@ -538,6 +548,9 @@ void ThemeService::UseDeviceTheme(bool follow) {
+   // This toggle is currently supported on ChromeOS, Windows, and Android
+   // (where Customize Chrome is enabled), and we only want platforms to set the
+   // value if they have a visible toggle.
++  if (follow) {
++    rumba::UsarPaletaDelSistema(profile_->GetPrefs());  // Rumba
++  }
+   profile_->GetPrefs()->SetBoolean(prefs::kBrowserFollowsSystemThemeColors,
+                                    follow);
+   NotifyThemeChanged();
+@@ -855,6 +868,13 @@ ui::ColorProviderKey ThemeService::GetColorProviderKey(
+     return key;
+   }
+ 
++  // Rumba: sin un tema instalado, los colores salen de la paleta elegida.
++  if (!UsingExtensionTheme()) {
++    key.custom_theme = nullptr;
++    rumba::AplicarPaleta(profile_->GetPrefs(), key);
++    return key;
++  }
++
+   if (UsingDeviceTheme()) {
+     if (key.user_color == SK_ColorTRANSPARENT) {
+       key.user_color = std::nullopt;
+@@ -900,6 +920,10 @@ ui::ColorProviderKey ThemeService::GetColorProviderKey(
+ }
+ 
+ void ThemeService::SetUserColor(std::optional<SkColor> user_color) {
++  // Rumba: los selectores de color de Chromium cambian la paleta.
++  if (user_color.has_value()) {
++    rumba::UsarColorPersonal(profile_->GetPrefs(), *user_color);
++  }
+   {
+     base::AutoReset<bool> resetter(&should_suppress_theme_updates_, true);
+     ClearThemeData(/*reset_all_settings=*/false);
+@@ -946,6 +970,7 @@ ui::mojom::BrowserColorVariant ThemeService::GetBrowserColorVariant() const {
+ void ThemeService::SetUserColorAndBrowserColorVariant(
+     SkColor user_color,
+     ui::mojom::BrowserColorVariant color_variant) {
++  rumba::UsarColorPersonal(profile_->GetPrefs(), user_color);  // Rumba
+   {
+     base::AutoReset<bool> resetter(&should_suppress_theme_updates_, true);
+     ClearThemeData(/*reset_all_settings=*/false);
+diff --git a/chrome/browser/themes/theme_service.h b/chrome/browser/themes/theme_service.h
+index 1a2fb0bd88..cd142f9306 100644
+--- a/chrome/browser/themes/theme_service.h
++++ b/chrome/browser/themes/theme_service.h
+@@ -457,6 +457,7 @@ class ThemeService : public KeyedService,
+ 
+   raw_ptr<Profile> profile_;
+   PrefChangeRegistrar pref_change_registrar_;
++  PrefChangeRegistrar rumba_registrar_;  // Rumba: paleta y material.
+ 
+   // Cached values of hot theme preferences to avoid repeated PrefService
+   // lookups on UI color and theme queries. Only populated when
+diff --git a/chrome/browser/ui/color/BUILD.gn b/chrome/browser/ui/color/BUILD.gn
+index 9899d84c43..0bf45e6bc6 100644
+--- a/chrome/browser/ui/color/BUILD.gn
++++ b/chrome/browser/ui/color/BUILD.gn
+@@ -44,10 +44,15 @@ source_set("mixers") {
+     "tab_group_color_ids.h",
+     "tab_strip_color_mixer.cc",
+     "tab_strip_color_mixer.h",
++
++    # Rumba: se compila aquí por los identificadores de color.
++    "//rumba/aspecto/mezclador.cc",
++    "//rumba/aspecto/mezclador.h",
+   ]
+ 
+   deps = [
+     ":color_headers",
++    "//rumba/barra_lateral",  # Rumba
+     "//build:branding_buildflags",
+     "//chrome/app/theme:theme_resources",
+     "//chrome/browser/task_manager/common",
+diff --git a/chrome/browser/ui/color/chrome_color_mixers.cc b/chrome/browser/ui/color/chrome_color_mixers.cc
+index 721cb586c2..aab9b8b6e0 100644
+--- a/chrome/browser/ui/color/chrome_color_mixers.cc
++++ b/chrome/browser/ui/color/chrome_color_mixers.cc
+@@ -21,6 +21,7 @@
+ #include "chrome/browser/ui/color/omnibox_color_mixer.h"
+ #include "chrome/browser/ui/color/product_specifications_color_mixer.h"
+ #include "chrome/browser/ui/color/tab_strip_color_mixer.h"
++#include "rumba/aspecto/mezclador.h"  // Rumba
+ #include "ui/color/color_provider_utils.h"
+ 
+ namespace {
+@@ -66,6 +67,9 @@ void AddChromeColorMixers(ui::ColorProvider* provider,
+   // Must be the last one in order to override other mixer colors.
+   AddNativeChromeColorMixer(provider, key);
+ 
++  // Rumba: los neutros de WinUI o de macOS para la ventana.
++  rumba::AnadirMezclador(provider, key);
++
+   if (key.custom_theme) {
+     key.custom_theme->AddColorMixers(provider, key);
+   }
+diff --git a/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.cc b/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.cc
+index 234e7a390a..1ea553589c 100644
+--- a/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.cc
++++ b/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.cc
+@@ -4,6 +4,7 @@
+ 
+ #include "chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.h"
+ 
++#include <dwmapi.h>
+ #include <windows.h>
+ 
+ #include <memory>
+@@ -39,6 +40,9 @@
+ #include "chrome/common/chrome_constants.h"
+ #include "components/policy/core/common/policy_pref_names.h"
+ #include "components/prefs/pref_service.h"
++#include "rumba/aspecto/aspecto.h"  // Rumba
++#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
++#include "ui/native_theme/native_theme.h"  // Rumba
+ #include "content/public/browser/browser_thread.h"
+ #include "ui/base/mojom/menu_source_type.mojom-shared.h"
+ #include "ui/base/mojom/window_show_state.mojom.h"
+@@ -293,6 +297,34 @@ void BrowserDesktopWindowTreeHostWin::Init(
+   virtual_desktop_helper_ =
+       base::MakeRefCounted<VirtualDesktopHelper>(params.workspace);
+   virtual_desktop_helper_->Init(GetHWND());
++  PonerMaterialRumba();
++}
++
++// Rumba: le dice a Windows qué material poner detrás de la ventana.
++void BrowserDesktopWindowTreeHostWin::PonerMaterialRumba() {
++  if (base::win::GetVersion() < base::win::Version::WIN11_22H2 ||
++      !browser_view_ || !browser_view_->GetIsNormalType()) {
++    return;
++  }
++  DWM_SYSTEMBACKDROP_TYPE tipo = DWMSBT_MAINWINDOW;
++  switch (rumba::LeerAspecto(browser_view_->GetProfile()->GetPrefs()).material) {
++    case rumba::Material::kMicaAlt:
++      tipo = DWMSBT_TABBEDWINDOW;
++      break;
++    case rumba::Material::kAcrilico:
++      tipo = DWMSBT_TRANSIENTWINDOW;
++      break;
++    case rumba::Material::kMica:
++    case rumba::Material::kSolido:
++      break;
++  }
++  ::DwmSetWindowAttribute(GetHWND(), DWMWA_SYSTEMBACKDROP_TYPE, &tipo,
++                          sizeof(tipo));
++}
++
++void BrowserDesktopWindowTreeHostWin::FrameTypeChanged() {
++  PonerMaterialRumba();
++  DesktopWindowTreeHostWin::FrameTypeChanged();
+ }
+ 
+ void BrowserDesktopWindowTreeHostWin::Show(
+@@ -543,8 +575,22 @@ bool BrowserDesktopWindowTreeHostWin::ShouldUseNativeFrame() const {
+ 
+ bool BrowserDesktopWindowTreeHostWin::ShouldWindowContentsBeTransparent()
+     const {
+-  CHECK(browser_view_);
+-  return false;
++  // Rumba: transparente para que se vea el material de Windows detrás.
++  if (!browser_view_ || !browser_view_->GetIsNormalType() ||
++      !rumba::BarraLateralActiva() || IsFullscreen() ||
++      base::win::GetVersion() < base::win::Version::WIN11_22H2 ||
++      rumba::LeerAspecto(browser_view_->GetProfile()->GetPrefs()).material ==
++          rumba::Material::kSolido) {
++    return false;
++  }
++  const ui::NativeTheme* const nativo =
++      ui::NativeTheme::GetInstanceForNativeUi();
++  if (nativo->forced_colors() != ui::ColorProviderKey::ForcedColors::kNone) {
++    return false;
++  }
++  const ThemeService* const tema =
++      ThemeServiceFactory::GetForProfile(browser_view_->GetProfile());
++  return tema && !tema->UsingExtensionTheme();
+ }
+ 
+ void BrowserDesktopWindowTreeHostWin::ClientDestroyedWidget() {
+diff --git a/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.h b/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.h
+index 2f5e7d43e3..f39997d953 100644
+--- a/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.h
++++ b/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.h
+@@ -75,6 +75,7 @@ class BrowserDesktopWindowTreeHostWin
+   views::FrameMode GetFrameMode() const override;
+   bool ShouldUseNativeFrame() const override;
+   bool ShouldWindowContentsBeTransparent() const override;
++  void FrameTypeChanged() override;
+   void HandleWindowMinimizedOrRestored(bool restored) override;
+   void ClientDestroyedWidget() override;
+ 
+@@ -84,6 +85,9 @@ class BrowserDesktopWindowTreeHostWin
+   void OnProfileWasRemoved(const base::FilePath& profile_path,
+                            const std::u16string& profile_name) override;
+ 
++  // Rumba: pone el material elegido detrás de la ventana.
++  void PonerMaterialRumba();
++
+   // Kicks off an asynchronous update of |workspace_|, and notifies
+   // WindowTreeHost of its value.
+   void UpdateWorkspace();
+diff --git a/chrome/browser/ui/views/frame/browser_frame_view_mac.mm b/chrome/browser/ui/views/frame/browser_frame_view_mac.mm
+index 0a99f10090..fe878284fd 100644
+--- a/chrome/browser/ui/views/frame/browser_frame_view_mac.mm
++++ b/chrome/browser/ui/views/frame/browser_frame_view_mac.mm
+@@ -3,6 +3,8 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/ui/views/frame/browser_frame_view_mac.h"
++#include "chrome/browser/ui/views/frame/themed_background.h"  // Rumba
++#include "rumba/aspecto/aspecto.h"  // Rumba
+ 
+ #include <algorithm>
+ #include <vector>
+@@ -513,6 +515,13 @@ void BrowserFrameViewMac::OnPaint(gfx::Canvas* canvas) {
+     return;
+   }
+ 
++  // Rumba: la ventana deja ver el material de macOS; aquí solo el color.
++  if (rumba::MaterialActivo(this)) {
++    ThemedBackground::PintarPaleta(canvas, this, GetBrowserView(),
++                                   /*material=*/true);
++    return;
++  }
++
+   if (is_glass_frame_eligible_) {
+     // In glass mode, painting to frame color happens in the opaque background
+     // view instead.
+diff --git a/chrome/browser/ui/views/frame/browser_native_widget_mac.h b/chrome/browser/ui/views/frame/browser_native_widget_mac.h
+index 7c85a21674..33e609f6b0 100644
+--- a/chrome/browser/ui/views/frame/browser_native_widget_mac.h
++++ b/chrome/browser/ui/views/frame/browser_native_widget_mac.h
+@@ -56,6 +56,7 @@ class BrowserNativeWidgetMac : public views::NativeWidgetMac,
+                                     float* titlebar_height) override;
+   void OnFocusWindowToolbar() override;
+   void OnWindowFullscreenTransitionStart() override;
++  bool ShouldWindowContentsBeTransparent() const override;  // Rumba
+   void OnWindowFullscreenTransitionComplete() override;
+   void OnWindowWillStartLiveResize() override;
+   void OnWindowDidEndLiveResize() override;
+@@ -120,6 +121,8 @@ class BrowserNativeWidgetMac : public views::NativeWidgetMac,
+   void OnVerticalTabStripResizingChanged(bool is_resizing);
+   void RemoveGlassBackground(
+       const viz::FrameTimingDetails& frame_timing_details);
++  // Rumba: pone o quita detrás de la ventana el material elegido en Aspecto.
++  void ActualizarMaterialRumba();
+   // Called when the window's first frame is on screen. Posts
+   // EndInputContextDeferral().
+   void OnFirstFramePresented(
+@@ -129,6 +132,7 @@ class BrowserNativeWidgetMac : public views::NativeWidgetMac,
+ 
+   raw_ptr<BrowserView> browser_view_;  // Weak. Our ClientView.
+   BrowserWindowTouchBarViewsDelegate* __strong touch_bar_delegate_;
++  NSVisualEffectView* __strong material_rumba_;  // Rumba
+   NSView* __strong glass_background_view_;
+   NSView* __strong tint_view_;
+   NSView* __strong opaque_background_view_;
+diff --git a/chrome/browser/ui/views/frame/browser_native_widget_mac.mm b/chrome/browser/ui/views/frame/browser_native_widget_mac.mm
+index bb9776e4a8..450f39d704 100644
+--- a/chrome/browser/ui/views/frame/browser_native_widget_mac.mm
++++ b/chrome/browser/ui/views/frame/browser_native_widget_mac.mm
+@@ -22,6 +22,9 @@
+ #include "chrome/browser/browsing_data/browsing_data_important_sites_util.h"
+ #include "chrome/browser/global_keyboard_shortcuts_mac.h"
+ #include "chrome/browser/media/router/media_router_feature.h"
++#include "chrome/browser/profiles/profile.h"
++#include "chrome/browser/themes/theme_service.h"
++#include "chrome/browser/themes/theme_service_factory.h"
+ #include "chrome/browser/ui/actions/chrome_action_id.h"
+ #include "chrome/browser/ui/actions/chrome_action_properties.h"
+ #include "chrome/browser/ui/browser_actions.h"
+@@ -62,6 +65,8 @@
+ #include "components/remote_cocoa/common/native_widget_ns_window.mojom.h"
+ #include "components/remote_cocoa/common/native_widget_ns_window_host.mojom.h"
+ #include "components/viz/common/frame_timing_details.h"
++#include "rumba/aspecto/aspecto.h"  // Rumba
++#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
+ #include "components/web_distiller/content/browser/distillable_page_utils.h"
+ #include "components/web_distiller/core/url_utils.h"
+ #include "components/web_modal/web_contents_modal_dialog_host.h"
+@@ -166,6 +171,16 @@ API_AVAILABLE(macos(26.0))
+ }
+ @end
+ 
++// Rumba: el material de la ventana. No recibe clics, como las de Chromium.
++@interface RumbaMaterialView : NSVisualEffectView
++@end
++
++@implementation RumbaMaterialView
++- (NSView*)hitTest:(NSPoint)point {
++  return nil;
++}
++@end
++
+ @interface OpaqueFrameBackgroundView : NSView
+ @end
+ 
+@@ -365,6 +380,80 @@ void BrowserNativeWidgetMac::OnWindowFullscreenTransitionComplete() {
+   if (browser_view_) {
+     browser_view_->FullscreenStateChanged();
+   }
++  ActualizarMaterialRumba();
++}
++
++bool BrowserNativeWidgetMac::ShouldWindowContentsBeTransparent() const {
++  return material_rumba_ != nil;
++}
++
++// Rumba: un NSVisualEffectView debajo de todo el contenido. macOS respeta solo
++// «Reducir transparencia» y, desde macOS 26, le da el aspecto nuevo.
++void BrowserNativeWidgetMac::ActualizarMaterialRumba() {
++  if (!GetNSWindowHost() || !browser_view_) {
++    return;
++  }
++  NSWindow* const ventana = GetNSWindowHost()->GetInProcessNSWindow();
++  if (!ventana) {
++    return;
++  }
++  Profile* const perfil = browser_view_->GetProfile();
++  const rumba::Material material =
++      rumba::LeerAspecto(perfil->GetPrefs()).material;
++  const ThemeService* const tema = ThemeServiceFactory::GetForProfile(perfil);
++  const bool poner = rumba::BarraLateralActiva() &&
++                     browser_view_->GetIsNormalType() &&
++                     material != rumba::Material::kSolido &&
++                     !GetWidget()->IsFullscreen() && tema &&
++                     !tema->UsingExtensionTheme();
++  if (!poner) {
++    if (material_rumba_) {
++      [material_rumba_ removeFromSuperview];
++      material_rumba_ = nil;
++      GetNSWindowHost()->SetLayerAndCompositorOpaque(true);
++      [ventana setBackgroundColor:[NSColor windowBackgroundColor]];
++      [ventana setOpaque:YES];
++      GetWidget()->GetRootView()->SchedulePaint();
++    }
++    return;
++  }
++
++  if (!material_rumba_) {
++    GetNSWindowHost()->SetLayerAndCompositorOpaque(false);
++    [ventana setOpaque:NO];
++    // Casi transparente, no del todo: ver UpdateGlassEligibility().
++    [ventana setBackgroundColor:[[NSColor windowBackgroundColor]
++                                    colorWithAlphaComponent:0.001]];
++    NSView* const contenido = [ventana contentView];
++    material_rumba_ =
++        [[RumbaMaterialView alloc] initWithFrame:contenido.bounds];
++    material_rumba_.autoresizingMask =
++        NSViewWidthSizable | NSViewHeightSizable;
++    material_rumba_.blendingMode = NSVisualEffectBlendingModeBehindWindow;
++    material_rumba_.state = NSVisualEffectStateFollowsWindowActiveState;
++    [contenido addSubview:material_rumba_
++               positioned:NSWindowBelow
++               relativeTo:nil];
++    GetWidget()->GetRootView()->SchedulePaint();
++  }
++  switch (material) {
++    case rumba::Material::kMicaAlt:
++      material_rumba_.material = NSVisualEffectMaterialUnderWindowBackground;
++      break;
++    case rumba::Material::kAcrilico:
++      material_rumba_.material = NSVisualEffectMaterialHUDWindow;
++      break;
++    case rumba::Material::kMica:
++    case rumba::Material::kSolido:
++      material_rumba_.material = NSVisualEffectMaterialSidebar;
++      break;
++  }
++  // El claro u oscuro de Rumba, aunque el del sistema sea otro.
++  material_rumba_.appearance = [NSAppearance
++      appearanceNamed:GetWidget()->GetColorMode() ==
++                              ui::ColorProviderKey::ColorMode::kDark
++                          ? NSAppearanceNameDarkAqua
++                          : NSAppearanceNameAqua];
+ }
+ 
+ void BrowserNativeWidgetMac::OnWindowWillStartLiveResize() {
+@@ -813,6 +902,7 @@ void BrowserNativeWidgetMac::OnWidgetInitDone() {
+       GetWidget()->RegisterPaintAsActiveChangedCallback(
+           base::BindRepeating(&BrowserNativeWidgetMac::UpdateBackgroundColor,
+                               base::Unretained(this)));
++  ActualizarMaterialRumba();
+   // GlassFrameService is only available if glass frame is enabled.
+   if (auto* const glass_frame_service = GlassFrameService::GetInstance()) {
+     glass_eligibility_subscription_ =
+@@ -872,6 +962,7 @@ void BrowserNativeWidgetMac::EndInputContextDeferral() {
+ 
+ void BrowserNativeWidgetMac::OnWidgetThemeChanged(views::Widget* widget) {
+   NativeWidgetMac::OnWidgetThemeChanged(widget);
++  ActualizarMaterialRumba();
+   UpdateBackgroundColor();
+ }
+ 
+diff --git a/chrome/browser/ui/views/frame/glass_frame_service.cc b/chrome/browser/ui/views/frame/glass_frame_service.cc
+index 0c4f64d917..6a36b55bdf 100644
+--- a/chrome/browser/ui/views/frame/glass_frame_service.cc
++++ b/chrome/browser/ui/views/frame/glass_frame_service.cc
+@@ -4,6 +4,8 @@
+ 
+ #include "chrome/browser/ui/views/frame/glass_frame_service.h"
+ 
++#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
++
+ #include <memory>
+ #include <string>
+ #include <utility>
+@@ -196,6 +198,11 @@ bool GlassFrameService::HasMultipleOpenProfiles() const {
+ }
+ 
+ bool GlassFrameService::IsGlassFrameAllowed() {
++  // Rumba: con la barra lateral, la ventana entera lleva el material que se
++  // elige en Aspecto (browser_native_widget_mac.mm).
++  if (rumba::BarraLateralActiva()) {
++    return false;
++  }
+   return is_glass_frame_enabled_ && !is_battery_saver_mode_active_ &&
+          window_capturing_web_contents_.empty();
+ }
+diff --git a/chrome/browser/ui/views/frame/themed_background.h b/chrome/browser/ui/views/frame/themed_background.h
+index 66b5ec2944..39c74d4cb7 100644
+--- a/chrome/browser/ui/views/frame/themed_background.h
++++ b/chrome/browser/ui/views/frame/themed_background.h
+@@ -75,6 +75,13 @@ class ThemedBackground : public views::Background {
+                               const BrowserView* browser_view,
+                               ThemeChoice theme_choice = kToolbarTheme);
+ 
++  // Rumba: pinta el color de la paleta en `view`. Con `material`, translúcido,
++  // para dejar ver el material del sistema que hay detrás de la ventana.
++  static void PintarPaleta(gfx::Canvas* canvas,
++                           const views::View* view,
++                           const BrowserView* browser_view,
++                           bool material);
++
+   // Returns the theme-aware solid background color painted when
+   // IDR_THEME_TOOLBAR does not exist; otherwise returns a nullptr.
+   static std::optional<SkColor> GetBackgroundColor(
+diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/browser/ui/views/location_bar/location_bar_view.cc
+index 0bf5b0e521..6d3d9099ca 100644
+--- a/chrome/browser/ui/views/location_bar/location_bar_view.cc
++++ b/chrome/browser/ui/views/location_bar/location_bar_view.cc
+@@ -1558,7 +1558,11 @@ void LocationBarView::RefreshBackground() {
+ 
+   // Keep the views::Textfield in sync. It needs an opaque background to
+   // correctly enable subpixel AA.
+-  omnibox_view_->SetBackgroundColor(background_color_);
++  // Rumba: si es translúcido ya lo pinta esta vista; dos veces se vería una
++  // caja dentro de otra.
++  omnibox_view_->SetBackgroundColor(
++      SkColorGetA(background_color_) == SK_AlphaOPAQUE ? background_color_
++                                                       : SK_ColorTRANSPARENT);
+ 
+   // The divider between indicators and request chips should have the same color
+   // as the omnibox.

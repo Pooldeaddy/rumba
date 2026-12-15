@@ -1,0 +1,22 @@
+# Aspecto: material nativo, paletas y sus textos. Se engancha con el parche
+# 0021. mezclador.cc se compila dentro de //chrome/browser/ui/color:mixers,
+# porque usa sus identificadores de color.
+source_set("aspecto") {
+  sources = [
+    "aspecto.cc",
+    "aspecto.h",
+    "textos.cc",
+    "textos.h",
+  ]
+  public_deps = [
+    "//skia",
+    "//ui/color",
+  ]
+  deps = [
+    "//base",
+    "//components/prefs",
+    "//ui/gfx",
+    "//ui/native_theme",
+    "//ui/views",
+  ]
+}

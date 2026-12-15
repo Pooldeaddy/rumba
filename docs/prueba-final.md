@@ -6,7 +6,7 @@ Antes de empezar: cierra Rumba si está abierto y ejecuta `mini_installer.exe` (
 
 ## 1. Instalación y arranque
 
-1. El instalador no enseña ninguna ventana mientras trabaja (entre 15 segundos y un minuto). Termina sin pedir permisos de administrador y entonces se abre Rumba, también al instalar encima de otra versión.
+1. El instalador enseña una ventana con el progreso («Instalando Rumba») mientras trabaja (entre 15 segundos y un minuto). Termina sin pedir permisos de administrador y entonces se abre Rumba, también al instalar encima de otra versión.
 2. `rumba://settings/help` dice «Rumba 160.0.8195.19 (Build oficial)». Debajo, el actualizador dirá que no puede comprobar versiones: es lo esperado hasta tener el servidor (punto 11).
 3. En el Administrador de tareas aparece «Actualizador de Rumba» como proceso de vez en cuando, y en «Aplicaciones instaladas» de Windows está «Rumba», de Codingvibe.
 
@@ -24,6 +24,11 @@ Para verla: cierra Rumba y ábrelo una vez con `rumba.exe --user-data-dir=%TEMP%
 8. Crear un espacio con «+», cambiarle nombre y color (clic derecho en su punto), cambiar entre espacios: cada uno enseña solo sus pestañas.
 9. Ctrl+T abre la barra de comandos: escribe una web, una búsqueda, el nombre de una pestaña abierta («Ir a la pestaña») y acciones («oscuro», «dividida», «exportar»…).
 10. `rumba://history`, `rumba://downloads` y `rumba://extensions` se abren y la barra de direcciones los enseña como `rumba://`.
+
+10a. Clic derecho en una pestaña → «Mover a una carpeta» → «Nueva carpeta»: aparece la carpeta en el lateral con el nombre listo para escribir. Clic la cierra y la abre.
+10b. Arrastra pestañas dentro y fuera de la carpeta, y la cabecera arriba y abajo. Suelta una pestaña sobre una carpeta cerrada: se abre al parar un momento.
+10c. Cierra Rumba y ábrelo: las carpetas siguen, con su nombre y abiertas o cerradas como estaban.
+10d. Configuración → Aspecto: cambia paleta, intensidad y material. La ventana cambia al momento, en claro y en oscuro.
 
 ## 4. Actualizaciones (sin servidor todavía)
 
@@ -43,6 +48,8 @@ Para verla: cierra Rumba y ábrelo una vez con `rumba.exe --user-data-dir=%TEMP%
 18. `http://peligrosa.rumba.invalid/` enseña «Rumba ha parado esta web». «Volver a un sitio seguro» vuelve atrás; «Entrar de todos modos» intenta abrirla (no existe, así que da error de dirección: es lo esperado).
 19. `rumba://settings/content/ads` se llama «Escudos (anuncios y rastreadores)» y habla de los escudos de Rumba.
 20. En Configuración, la primera sección es «Tú y Rumba» y no hay página «IA».
+
+20a. Clic derecho en el escudo: «Quitar los escudos en esta web» la añade a «Webs sin escudos»; «Quitarlos solo hasta cerrar Rumba» dura hasta cerrar. En Configuración → Privacidad y seguridad → Escudos se pueden añadir y borrar webs.
 
 ## 7. Vídeo
 

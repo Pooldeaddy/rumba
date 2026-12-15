@@ -11,7 +11,7 @@ index f8ea05e788..14cfa0093e 100644
  
      <div class="info-section">
 diff --git a/chrome/browser/ui/webui/settings/BUILD.gn b/chrome/browser/ui/webui/settings/BUILD.gn
-index f0596c82d3..3dcd9522e5 100644
+index f0596c82d3..51a5863e76 100644
 --- a/chrome/browser/ui/webui/settings/BUILD.gn
 +++ b/chrome/browser/ui/webui/settings/BUILD.gn
 @@ -23,6 +23,7 @@ source_set("element_ids") {
@@ -30,10 +30,11 @@ index f0596c82d3..3dcd9522e5 100644
      "about_handler.cc",
      "accessibility_main_handler.cc",
      "appearance_handler.cc",
-@@ -202,6 +204,11 @@ source_set("impl") {
+@@ -202,6 +204,12 @@ source_set("impl") {
    ]
  
    deps = [
++    "//rumba/aspecto",  # Rumba
 +    "//rumba/origen",  # Rumba
 +    "//rumba/importar_arc:aviso",  # Rumba
 +    "//rumba/importar_arc:lector",  # Rumba
@@ -43,18 +44,19 @@ index f0596c82d3..3dcd9522e5 100644
      "//chrome/app:command_ids",
      "//chrome/app:generated_resources",
 diff --git a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
-index 417b0088bf..bfbd631aae 100644
+index 417b0088bf..eec51b16f4 100644
 --- a/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
 +++ b/chrome/browser/ui/webui/settings/settings_localized_strings_provider.cc
-@@ -168,6 +168,7 @@
+@@ -168,6 +168,8 @@
  
  #if BUILDFLAG(CHROME_ROOT_STORE_SUPPORTED)
  #include "net/base/features.h"
++#include "rumba/aspecto/textos.h"  // Rumba
 +#include "rumba/origen/origen.h"  // Rumba
  #endif
  
  #if BUILDFLAG(GOOGLE_CHROME_BRANDING)
-@@ -364,6 +365,9 @@ void AddAboutStrings(content::WebUIDataSource* html_source, Profile* profile) {
+@@ -364,6 +366,9 @@ void AddAboutStrings(content::WebUIDataSource* html_source, Profile* profile) {
        chrome::kChromeUICreditsURL16,
        l10n_util::GetStringUTF16(IDS_SETTINGS_OPENS_IN_NEW_TAB));
    html_source->AddString("aboutProductLicense", license);
@@ -64,3 +66,14 @@ index 417b0088bf..bfbd631aae 100644
  
    html_source->AddBoolean("aboutObsoleteNowOrSoon",
                            ObsoleteSystem::IsObsoleteNowOrSoon());
+@@ -592,6 +597,10 @@ void AddAiStrings(content::WebUIDataSource* html_source) {
+ 
+ void AddAppearanceStrings(content::WebUIDataSource* html_source,
+                           Profile* profile) {
++  for (const auto& [clave, texto] :
++       rumba::TextosAjustes(g_browser_process->GetApplicationLocale())) {
++    html_source->AddString(clave, texto);  // Rumba
++  }
+   static constexpr webui::LocalizedString kLocalizedStrings[] = {
+       {"appearancePageTitle", IDS_SETTINGS_APPEARANCE},
+       {"ctrlTabMru", IDS_SETTINGS_CTRL_TAB_MRU},

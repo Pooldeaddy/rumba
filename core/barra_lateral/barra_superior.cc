@@ -13,6 +13,7 @@
 #include "ui/base/class_property.h"
 #include "ui/base/models/image_model.h"
 #include "ui/base/mojom/menu_source_type.mojom.h"
+#include "ui/compositor/layer.h"
 #include "ui/events/base_event_utils.h"
 #include "ui/events/event.h"
 #include "ui/gfx/geometry/rect.h"
@@ -33,6 +34,17 @@ namespace rumba {
 DEFINE_UI_CLASS_PROPERTY_KEY(int, kAnchoZonaBotones, 0)
 
 namespace {
+
+// Opacidad de las capas propias de `vista` y de lo que lleva dentro.
+void Opacidad(views::View* vista, float opacidad) {
+  if (vista->layer()) {
+    vista->layer()->SetOpacity(opacidad);
+    return;
+  }
+  for (views::View* hijo : vista->children()) {
+    Opacidad(hijo, opacidad);
+  }
+}
 
 constexpr int kMargen = 6;       // a los lados de la zona de botones
 constexpr int kEntreBotones = 2;
@@ -147,6 +159,7 @@ void BarraSuperior::Colocar() {
     if (!vista->GetVisible()) {
       vista->SetVisible(true);
     }
+    Opacidad(vista, 1.0f);
     vista->SetBoundsRect(barra_->GetMirroredRect(gfx::Rect(
         x, (alto - tam.height()) / 2, tam.width(), tam.height())));
   };
@@ -216,6 +229,9 @@ void BarraSuperior::Colocar() {
       }
       unidades[i]->SetBoundsRect(
           gfx::Rect(ancla.x(), ancla.bottom(), 0, 0));
+      // Los que pintan en su propia capa (el perfil) no se recortan al quedarse
+      // sin tamaño.
+      Opacidad(unidades[i], 0.0f);
       desbordados_.push_back(unidades[i]);
     }
   } else if (desborde_ && desborde_->GetVisible()) {

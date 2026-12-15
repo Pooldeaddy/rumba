@@ -41,6 +41,9 @@ struct Elemento {
   GURL url;
   // En carpetas y vistas divididas, en orden.
   std::vector<Elemento> hijos;
+  // Solo en las carpetas: cerrada en el lateral. Arc no lo guarda de forma
+  // fiable; las suyas llegan plegadas.
+  bool plegada = false;
 };
 
 struct Espacio {
