@@ -43,7 +43,7 @@ namespace rumba::escudos {
 namespace {
 
 // La lista: dominios ordenados, uno por línea, en una sola cadena (menos
-// memoria que un conjunto de cadenas: unos 100 000 dominios ocupan ~2 MB).
+// memoria que un conjunto de cadenas: unos 270 000 dominios ocupan ~9 MB).
 struct Datos {
   std::string texto;
   std::vector<uint32_t> inicios;

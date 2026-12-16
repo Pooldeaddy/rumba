@@ -12,10 +12,10 @@
   4. Saca las reglas de ocultar elementos a core\escudos\listas\cosmetico.json
      (core\herramientas\cosmetico.py, necesita Python 3).
   5. Descarga las listas públicas de webs peligrosas (CERT Polska y
-     Phishing.Database, unos 3 MB o más) y las une en
+     Phishing.Database, unos 14 MB) y las une en
      core\escudos\listas\peligrosas.txt con core\herramientas\peligrosas.py.
      Con -SinDescargar no se toca; con -SoloPeligrosas solo se hace este paso.
-     Si Phishing.Database no responde, se usa su última copia (carpeta
+     Si Phishing.Database falla, se usa su última copia (carpeta
      fuentes-listas, hasta 7 días) y, si no la hay, se sigue sin ella.
 
   Necesita ruleset_converter compilado:
@@ -45,13 +45,19 @@ if (-not $SinDescargar) {
   New-Item -ItemType Directory -Force $fuentes | Out-Null
   $peligrosas = @(
     @{ Nombre = 'CERT Polska'; Archivo = 'cert-polska.txt'; Url = 'https://hole.cert.pl/domains/v2/domains.txt'; Obligatoria = $true }
-    @{ Nombre = 'Phishing.Database'; Archivo = 'phishing-database.txt'; Url = 'https://phish.co.za/latest/phishing-domains-ACTIVE.txt'; Obligatoria = $false }
+    @{ Nombre = 'Phishing.Database'; Archivo = 'phishing-database.txt'; Obligatoria = $false
+       Url = 'https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE.txt'
+       Huella = 'https://raw.githubusercontent.com/Phishing-Database/checksums/refs/heads/master/phishing-domains-ACTIVE.txt.sha256' }
   )
   $usar = @()
   foreach ($l in $peligrosas) {
     $copia = Join-Path $fuentes $l.Archivo
     try {
       Invoke-WebRequest $l.Url -OutFile "$copia.nuevo" -UseBasicParsing
+      if ($l.Huella) {
+        $huella = ([string](Invoke-WebRequest $l.Huella -UseBasicParsing).Content).Trim().Split(' ')[0]
+        if ((Get-FileHash -Algorithm SHA256 "$copia.nuevo").Hash -ne $huella) { throw 'la huella SHA-256 no coincide' }
+      }
       Move-Item "$copia.nuevo" $copia -Force
     } catch {
       if ($l.Obligatoria) { throw "No se ha podido descargar la lista de $($l.Nombre): $_" }

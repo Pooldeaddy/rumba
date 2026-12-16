@@ -61,7 +61,7 @@ No se usan las reglas extendidas (`#?#`, `#$#`, `#%#`, scriptlets).
 
 La lista se carga del disco en segundo plano en la primera navegación; si una navegación llega antes, espera a que esté. Ocupa poco: los dominios van en una sola cadena ordenada y se buscan por bisección.
 
-La lista la hace `core/herramientas/peligrosas.py`, que deja fuera sufijos públicos (`vercel.app`) y webs muy visitadas para no pararlas por un error de la lista. De dónde salen los datos y qué cubren: `core/escudos/listas/LEEME.md`.
+La lista la hace `core/herramientas/peligrosas.py`, que deja fuera sufijos públicos (`vercel.app`), webs muy visitadas y, de Phishing.Database, las webs buenas que alguien pirateó. Son unos 270 000 dominios (7,6 MB). De dónde salen los datos y qué cubren: `core/escudos/listas/LEEME.md`.
 
 Para probarlo: `http://peligrosa.rumba.invalid/` (dominio de prueba que va en la lista).
 
@@ -102,7 +102,7 @@ Cosas que conviene saber:
 
 ## Pendiente
 
-- **Ampliar la lista de webs peligrosas**: desde el 16 de diciembre de 2026 es la de CERT Polska, que se puede repartir con Rumba. Faltan Phishing.Database (su servidor no dejaba descargarla) y una de webs de malware. Detalles en `listas/LEEME.md`.
+- **Ampliar la lista de webs peligrosas**: desde el 16 de diciembre de 2026 son CERT Polska y una parte de Phishing.Database, que se pueden repartir con Rumba. Falta una de webs de malware. Detalles en `listas/LEEME.md`.
 - Programar `publicar-listas.ps1` a diario cuando el servidor esté en marcha.
 - Traducir los textos de los escudos a más idiomas.
 
