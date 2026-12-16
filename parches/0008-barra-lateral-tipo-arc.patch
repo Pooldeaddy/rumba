@@ -1117,10 +1117,10 @@ index 713e4da14a..ae57113823 100644
      browser_view_->browser_widget()->SetUserColorOverride(color);
    }
 diff --git a/chrome/browser/ui/views/tabs/common/BUILD.gn b/chrome/browser/ui/views/tabs/common/BUILD.gn
-index 6a7c53b785..de4b88e959 100644
+index 6a7c53b785..d6b5c6d216 100644
 --- a/chrome/browser/ui/views/tabs/common/BUILD.gn
 +++ b/chrome/browser/ui/views/tabs/common/BUILD.gn
-@@ -49,6 +49,13 @@ source_set("common") {
+@@ -49,6 +49,15 @@ source_set("common") {
  
  source_set("impl") {
    sources = [
@@ -1131,10 +1131,12 @@ index 6a7c53b785..de4b88e959 100644
 +    "//rumba/carpetas/cabecera_espacio.h",
 +    "//rumba/carpetas/carpetas_en_grupo.cc",
 +    "//rumba/carpetas/carpetas_en_grupo.h",
++    "//rumba/carpetas/zona_favoritos.cc",
++    "//rumba/carpetas/zona_favoritos.h",
      "child_view_targeter_delegate.cc",
      "child_view_targeter_delegate.h",
      "dragged_tabs_container.cc",
-@@ -104,6 +111,12 @@ source_set("impl") {
+@@ -104,6 +113,12 @@ source_set("impl") {
    deps = [
      "//base:i18n",
      "//cc/paint",
@@ -1148,19 +1150,38 @@ index 6a7c53b785..de4b88e959 100644
      "//chrome/browser:primitives",
      "//chrome/browser/dictation",
 diff --git a/chrome/browser/ui/views/tabs/common/pinned_tab_container_view_vertical_layout.cc b/chrome/browser/ui/views/tabs/common/pinned_tab_container_view_vertical_layout.cc
-index b026f1a766..353f691922 100644
+index b026f1a766..197fd55c74 100644
 --- a/chrome/browser/ui/views/tabs/common/pinned_tab_container_view_vertical_layout.cc
 +++ b/chrome/browser/ui/views/tabs/common/pinned_tab_container_view_vertical_layout.cc
-@@ -4,6 +4,8 @@
+@@ -4,6 +4,9 @@
  
  #include "chrome/browser/ui/views/tabs/common/pinned_tab_container_view_vertical_layout.h"
  
 +#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
++#include "rumba/carpetas/zona_favoritos.h"  // Rumba
 +
  #include <algorithm>
  #include <cmath>
  
-@@ -76,6 +78,16 @@ PinnedTabContainerViewVerticalLayout::CalculateProposedLayout(
+@@ -61,8 +64,16 @@ PinnedTabContainerViewVerticalLayout::CalculateProposedLayout(
+   int y = 0;
+   int children_on_row = children.size();
+ 
++  // Rumba: al traer una pestaña, sitio alrededor y para una casilla más.
++  const bool iluminado = PinnedTabContainerView().rumba_iluminado_;
++  if (iluminado) {
++    y = rumba::kMargenZonaFavoritos;
++  }
++
+   if (children_on_row == 0) {
+-    layouts.host_size = gfx::Size(size_bounds.width().value_or(0), 0);
++    layouts.host_size = gfx::Size(
++        size_bounds.width().value_or(0),
++        iluminado ? rumba::kAltoFavorito + 2 * rumba::kMargenZonaFavoritos : 0);
+     return layouts;
+   }
+ 
+@@ -76,6 +87,16 @@ PinnedTabContainerViewVerticalLayout::CalculateProposedLayout(
    int child_width = GetLayoutConstant(LayoutConstant::kVerticalTabMinWidth) *
                      (contains_split ? 2 : 1);
  
@@ -1177,7 +1198,7 @@ index b026f1a766..353f691922 100644
    // If the width is bounded, calculate how many children can fit on a row.
    // Since all children are allocated the same width this will be the same for
    // every row.
-@@ -97,14 +109,22 @@ PinnedTabContainerViewVerticalLayout::CalculateProposedLayout(
+@@ -97,14 +118,23 @@ PinnedTabContainerViewVerticalLayout::CalculateProposedLayout(
                         static_cast<int>(
                             std::floor((available_width - child_width) /
                                        (child_width +
@@ -1194,7 +1215,8 @@ index b026f1a766..353f691922 100644
 +      const int columnas = std::max(
 +          1, std::min(rumba::kColumnasFavoritos,
 +                      (available_width + relleno) / (child_width + relleno)));
-+      children_on_row = std::min(static_cast<int>(children.size()), columnas);
++      children_on_row = std::min(
++          static_cast<int>(children.size()) + (iluminado ? 1 : 0), columnas);
 +      child_width = (available_width - relleno * (columnas - 1)) / columnas;
 +    } else {
 +      // Allocate extra space to the tabs.
@@ -1206,7 +1228,7 @@ index b026f1a766..353f691922 100644
    }
  
    int row_index = 0;
-@@ -125,12 +145,12 @@ PinnedTabContainerViewVerticalLayout::CalculateProposedLayout(
+@@ -125,12 +155,12 @@ PinnedTabContainerViewVerticalLayout::CalculateProposedLayout(
      bounds.set_x(drag_data ? drag_data->offset.x() : x);
  
      if (row_index != 0) {
@@ -1221,7 +1243,7 @@ index b026f1a766..353f691922 100644
        }
        x += bounds.width();
        total_width = std::max(total_width, x);
-@@ -138,7 +158,7 @@ PinnedTabContainerViewVerticalLayout::CalculateProposedLayout(
+@@ -138,7 +168,7 @@ PinnedTabContainerViewVerticalLayout::CalculateProposedLayout(
  
        row_index++;
        if (row_index >= children_on_row) {
@@ -1230,6 +1252,20 @@ index b026f1a766..353f691922 100644
          row_index = 0;
          x = 0;
        }
+@@ -147,6 +177,13 @@ PinnedTabContainerViewVerticalLayout::CalculateProposedLayout(
+     layouts.child_layouts.emplace_back(child, true, bounds);
+   }
+ 
++  if (iluminado) {
++    if (row_index == 0) {
++      total_height = y + rumba::kAltoFavorito;
++    }
++    total_height += rumba::kMargenZonaFavoritos;
++  }
++
+   // Make sure we snap to bounded width if defined. This is necessary as the
+   // `child_width` calculation above rounds width down and this can result in
+   // off-by-one width calculations when the number of children on a row changes.
 diff --git a/chrome/browser/ui/views/tabs/common/tab_group_view.cc b/chrome/browser/ui/views/tabs/common/tab_group_view.cc
 index 66a4e8ee69..e0fc940a32 100644
 --- a/chrome/browser/ui/views/tabs/common/tab_group_view.cc

@@ -24,6 +24,7 @@ struct Neutros {
   SkColor relleno;          // Barra de direcciones.
   SkColor relleno_encima;   // La misma con el ratón encima.
   SkColor borde;
+  SkColor borde_favorito;   // Se tiene que ver también sin color de ventana.
   SkColor pestana;          // Pestaña activa.
   SkColor elegida;          // Pestañas seleccionadas a la vez.
   SkColor encima;           // Pestañas y botones con el ratón encima.
@@ -43,6 +44,7 @@ constexpr Neutros kClaro = {
     .relleno = SkColorSetARGB(0x14, 0x00, 0x00, 0x00),
     .relleno_encima = SkColorSetARGB(0x1C, 0x00, 0x00, 0x00),
     .borde = SkColorSetARGB(0x1A, 0x00, 0x00, 0x00),
+    .borde_favorito = SkColorSetARGB(0x26, 0x00, 0x00, 0x00),
     .pestana = SkColorSetARGB(0xC8, 0xFF, 0xFF, 0xFF),
     .elegida = SkColorSetARGB(0x78, 0xFF, 0xFF, 0xFF),
     .encima = SkColorSetARGB(0x12, 0x00, 0x00, 0x00),
@@ -58,6 +60,7 @@ constexpr Neutros kOscuro = {
     .relleno = SkColorSetARGB(0x1A, 0xFF, 0xFF, 0xFF),
     .relleno_encima = SkColorSetARGB(0x24, 0xFF, 0xFF, 0xFF),
     .borde = SkColorSetARGB(0x1F, 0xFF, 0xFF, 0xFF),
+    .borde_favorito = SkColorSetARGB(0x2E, 0xFF, 0xFF, 0xFF),
     .pestana = SkColorSetARGB(0x2E, 0xFF, 0xFF, 0xFF),
     .elegida = SkColorSetARGB(0x1C, 0xFF, 0xFF, 0xFF),
     .encima = SkColorSetARGB(0x16, 0xFF, 0xFF, 0xFF),
@@ -77,6 +80,7 @@ constexpr Neutros kClaro = {
     .relleno = SkColorSetARGB(0xB3, 0xFF, 0xFF, 0xFF),
     .relleno_encima = SkColorSetARGB(0xD0, 0xFF, 0xFF, 0xFF),
     .borde = SkColorSetARGB(0x14, 0x00, 0x00, 0x00),
+    .borde_favorito = SkColorSetARGB(0x26, 0x00, 0x00, 0x00),
     .pestana = SkColorSetARGB(0xB3, 0xFF, 0xFF, 0xFF),
     .elegida = SkColorSetARGB(0x70, 0xFF, 0xFF, 0xFF),
     .encima = SkColorSetARGB(0x0E, 0x00, 0x00, 0x00),
@@ -92,6 +96,7 @@ constexpr Neutros kOscuro = {
     .relleno = SkColorSetARGB(0x14, 0xFF, 0xFF, 0xFF),
     .relleno_encima = SkColorSetARGB(0x1E, 0xFF, 0xFF, 0xFF),
     .borde = SkColorSetARGB(0x18, 0xFF, 0xFF, 0xFF),
+    .borde_favorito = SkColorSetARGB(0x2E, 0xFF, 0xFF, 0xFF),
     .pestana = SkColorSetARGB(0x1E, 0xFF, 0xFF, 0xFF),
     .elegida = SkColorSetARGB(0x14, 0xFF, 0xFF, 0xFF),
     .encima = SkColorSetARGB(0x12, 0xFF, 0xFF, 0xFF),
@@ -161,7 +166,7 @@ void AnadirMezclador(ui::ColorProvider* proveedor,
   m[kColorTabStripControlButtonInkDropRippleFrameInactive] = {n.pulsado};
   m[kColorTabDividerFrameActive] = {n.borde};
   m[kColorTabDividerFrameInactive] = {n.borde};
-  m[kColorVerticalTabPinnedOutline] = {n.borde};
+  m[kColorVerticalTabPinnedOutline] = {n.borde_favorito};
 
   // Barra de direcciones.
   m[kColorOmniboxIconBackground] = {n.encima};

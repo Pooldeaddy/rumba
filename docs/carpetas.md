@@ -10,7 +10,7 @@ Como en Arc, cada espacio tiene en el lateral, de arriba abajo:
 ## Cómo se usa
 
 - **Fijar una web**: arrástrala por encima de la línea, o clic derecho en la pestaña → «Fijar en el espacio». También con Ctrl+T → «Fijar esta pestaña». «Dejar de fijar» la devuelve a las del día.
-- **Añadir a favoritos**: clic derecho → «Añadir a favoritos», o arrástrala por encima del nombre del espacio: ahí pone «Suelta para añadir a favoritos». Un favorito se saca igual, arrastrándolo hacia abajo: el nombre del espacio dice dónde va a caer.
+- **Añadir a favoritos**: clic derecho → «Añadir a favoritos», o arrástrala por encima del nombre del espacio: la zona de favoritos se ilumina y enseña el hueco donde va a caer, aunque aún no haya ninguno. Un favorito se saca igual, arrastrándolo hacia abajo: el nombre del espacio dice dónde va a caer.
 - **Crear una carpeta**: clic derecho en un sitio vacío del lateral o en el nombre del espacio → «Nueva carpeta». El nombre se escribe en el propio lateral. También desde el menú de una pestaña («Mover a una carpeta» → «Nueva carpeta») y con Ctrl+T → «Nueva carpeta».
 - **Carpetas dentro de carpetas**: clic derecho en una carpeta → «Nueva carpeta dentro», o arrastra una sobre otra.
 - **Meter y sacar**: arrastrando. Al parar un momento sobre una carpeta cerrada, se abre. Justo debajo de una carpeta abierta, cuanto más bajes más afuera cae.
@@ -44,6 +44,7 @@ Los espacios ya usan los grupos de pestañas de Chromium, y un grupo no puede ll
 - **Dibujo**: `CarpetasEnGrupo` da a la vista del grupo (`TabGroupView`) la lista de filas, con el nombre del espacio, las carpetas y la línea. Cada nivel se mete 14 px hacia dentro, hasta seis niveles.
 - **Arrastrar**: `ElegirDestino()` decide dónde cae, con un margen para que no parpadee. Chromium solo mueve la pestaña delante de la que se le dice.
 - **Entre favoritos y espacio**: Chromium no deja que una pestaña cruce mientras se arrastra. `TabDragHandler` mira por dónde va el ratón y el cambio se hace al soltar (`HacerFavoritas()` o `Llevar()`).
+- **Favoritos**: cada casilla lleva un fondo blanco translúcido y un borde (`ColorCasillaFavorito()`), para que se distinga sobre cualquier color de ventana. Al llevar una pestaña hacia ellos, `TabDragHandler` enciende `ZonaFavoritos`, que se pinta detrás, y el reparto abre sitio para una casilla más.
 - **Sacar del lateral y volver**: al salir, la pestaña va en su propia ventana. Mientras dura el arrastre no se crea ningún espacio en ella (`SelectorEspacios::Asegurar()` espera). Antes se creaba «Personal», la pestaña volvía metida en su grupo y Chromium se cerraba al poner un grupo dentro de otro. Ahora `MoveTabsToIndexImpl()` tampoco mete nunca un grupo en otro.
 - **La única pestaña**: si se va la última pestaña de un espacio, el espacio se queda con una pestaña nueva, que desaparece si la otra vuelve (`RumbaKeepSpace()`). Si es la única de la ventana, la ventana no se mueve hasta salir del lateral.
 - **Apagar**: se cambia el contenido de la pestaña por otro sin cargar que solo tiene su página, como hace Chromium al descartar una pestaña para ahorrar memoria.
@@ -57,6 +58,7 @@ Los espacios ya usan los grupos de pestañas de Chromium, y un grupo no puede ll
 | Submenú de la pestaña; menú del lateral | `core/carpetas/menu_carpetas.cc`; `menu_lateral.cc` |
 | Cabecera de carpeta; nombre del espacio y línea | `core/carpetas/cabecera_carpeta.cc`; `cabecera_espacio.cc` |
 | Filas de un espacio y arrastre | `core/carpetas/carpetas_en_grupo.cc` |
+| Fondo de los favoritos y zona que se ilumina | `core/carpetas/zona_favoritos.cc` |
 | Enganches: reparto, arrastre, cierre, menús y sesión | parches 0022 y 0025 |
 
 ```powershell

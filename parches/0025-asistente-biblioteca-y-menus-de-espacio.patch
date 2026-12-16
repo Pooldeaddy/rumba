@@ -304,8 +304,136 @@ index 7c55c0b486..1d2bc106ee 100644
      "//chrome/browser/ui/webui/top_chrome",
      "//chrome/browser/ui/webui_browser:headers",
      "//chrome/common",
+diff --git a/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.cc b/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.cc
+index 0764524dec..3e55d4fe4e 100644
+--- a/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.cc
++++ b/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.cc
+@@ -5,6 +5,7 @@
+ #include "chrome/browser/ui/views/tabs/common/pinned_tab_container_view.h"
+ 
+ #include "base/i18n/rtl.h"
++#include "chrome/browser/ui/layout_constants.h"  // Rumba
+ #include "chrome/browser/ui/views/tabs/common/dragged_tabs_container.h"
+ #include "chrome/browser/ui/views/tabs/common/pinned_tab_container_view_horizontal_layout.h"
+ #include "chrome/browser/ui/views/tabs/common/pinned_tab_container_view_vertical_layout.h"
+@@ -23,6 +24,8 @@
+ #include "ui/views/view.h"
+ #include "ui/views/view_class_properties.h"
+ #include "ui/views/view_utils.h"
++#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
++#include "rumba/carpetas/zona_favoritos.h"  // Rumba
+ 
+ namespace {
+ 
+@@ -240,6 +243,48 @@ PinnedTabContainerView::GetLinkDropIndexForExpanded(
+   return GetLinkDropIndexForHorizontal(loc_in_container);
+ }
+ 
++void PinnedTabContainerView::RumbaIluminar(bool iluminado) {
++  if (rumba_iluminado_ != iluminado) {
++    rumba_iluminado_ = iluminado;
++    InvalidateLayout();
++  }
++}
++
++std::optional<gfx::Rect> PinnedTabContainerView::RumbaHueco() const {
++  if (!rumba_iluminado_ || !collection_node_) {
++    return std::nullopt;
++  }
++  // Lo mismo que hace el reparto con las casillas.
++  const int ancho =
++      width() -
++      GetLayoutConstant(LayoutConstant::kVerticalTabStripHorizontalPadding);
++  const views::ChildLayout* ultima = nullptr;
++  for (const auto& puesta : layout_manager_->target_layout().child_layouts) {
++    if (puesta.visible) {
++      ultima = &puesta;
++    }
++  }
++  if (!ultima) {
++    const int huecos = rumba::kColumnasFavoritos - 1;
++    return gfx::Rect(0, rumba::kMargenZonaFavoritos,
++                     (ancho - huecos * rumba::kSeparacionFavoritos) /
++                         rumba::kColumnasFavoritos,
++                     rumba::kAltoFavorito);
++  }
++  bool dividida = false;
++  for (const auto& nodo : collection_node_->children()) {
++    dividida |= nodo->type() == TabCollectionNode::Type::SPLIT;
++  }
++  const int separacion = dividida ? kTabPadding : rumba::kSeparacionFavoritos;
++  gfx::Rect hueco = ultima->bounds;
++  if (hueco.right() + separacion + hueco.width() <= ancho) {
++    hueco.Offset(hueco.width() + separacion, 0);
++  } else {
++    hueco.set_origin(gfx::Point(0, hueco.bottom() + separacion));
++  }
++  return hueco;
++}
++
+ void PinnedTabContainerView::ResetCollectionNode() {
+   collapsed_state_changed_subscription_ = {};
+   collection_node_ = nullptr;
+diff --git a/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.h b/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.h
+index c88dbc6ffb..0d67009adf 100644
+--- a/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.h
++++ b/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.h
+@@ -51,6 +51,12 @@ class PinnedTabContainerView
+   std::optional<BrowserRootView::DropIndex> GetLinkDropIndex(
+       const gfx::Point& loc_in_container);
+ 
++  // Rumba: se lleva una pestaña del espacio hacia aquí. Se abre sitio alrededor
++  // de los favoritos y para uno más.
++  void RumbaIluminar(bool iluminado);
++  // Dónde caerá, si se ve.
++  std::optional<gfx::Rect> RumbaHueco() const;
++
+  private:
+   friend class PinnedTabContainerViewVerticalLayout;
+   friend class PinnedTabContainerViewHorizontalLayout;
+@@ -84,6 +90,7 @@ class PinnedTabContainerView
+ 
+   const TabStripOrientation orientation_;
+   raw_ptr<TabCollectionNode> collection_node_ = nullptr;
++  bool rumba_iluminado_ = false;
+   const raw_ref<TabCollectionAnimatingLayoutManager> layout_manager_;
+ 
+   base::CallbackListSubscription node_destroyed_subscription_;
+diff --git a/chrome/browser/ui/views/tabs/common/split_tab_view.cc b/chrome/browser/ui/views/tabs/common/split_tab_view.cc
+index 33407152fa..20fe04a71f 100644
+--- a/chrome/browser/ui/views/tabs/common/split_tab_view.cc
++++ b/chrome/browser/ui/views/tabs/common/split_tab_view.cc
+@@ -24,6 +24,8 @@
+ #include "components/tabs/public/tab_collection_types.h"
+ #include "components/tabs/public/tab_interface.h"
+ #include "content/public/browser/navigation_controller.h"
++#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
++#include "rumba/carpetas/zona_favoritos.h"  // Rumba
+ #include "ui/base/metadata/metadata_impl_macros.h"
+ #include "ui/gfx/geometry/rect.h"
+ #include "ui/views/border.h"
+@@ -112,6 +114,19 @@ void SplitTabView::OnPaint(gfx::Canvas* canvas) {
+         !children.empty()
+             ? views::AsViewClass<TabView>(children[0])->GetBackgroundColor()
+             : std::nullopt;
++    // Rumba: el fondo de los favoritos, como en las pestañas sueltas.
++    if (!children.empty() && rumba::BarraLateralActiva()) {
++      const bool activa =
++          views::AsViewClass<TabView>(children[0])->IsActive();
++      cc::PaintFlags casilla;
++      casilla.setAntiAlias(true);
++      casilla.setColor(rumba::ColorCasillaFavorito(
++          this, activa, GetHoverAnimationValue()));
++      canvas->DrawRoundRect(
++          gfx::RectF(GetLocalBounds()),
++          GetLayoutConstant(LayoutConstant::kVerticalTabCornerRadius), casilla);
++      background_color.reset();
++    }
+     if (background_color.has_value()) {
+       cc::PaintFlags flags;
+       flags.setAntiAlias(true);
 diff --git a/chrome/browser/ui/views/tabs/common/tab_drag_handler.cc b/chrome/browser/ui/views/tabs/common/tab_drag_handler.cc
-index c47ed8f5e6..dcaf3c3161 100644
+index c47ed8f5e6..98acd00a6f 100644
 --- a/chrome/browser/ui/views/tabs/common/tab_drag_handler.cc
 +++ b/chrome/browser/ui/views/tabs/common/tab_drag_handler.cc
 @@ -11,9 +11,11 @@
@@ -339,7 +467,7 @@ index c47ed8f5e6..dcaf3c3161 100644
      // A view must be added for each dragged group, in addition to the
      // tabs themselves. These must be inserted into `dragged_views` in the
      // order they appear within the tab strip.
-@@ -329,9 +334,99 @@ bool TabDragHandler::ContinueDrag(views::View& event_source_view,
+@@ -329,9 +334,107 @@ bool TabDragHandler::ContinueDrag(views::View& event_source_view,
      ResetDragState();
      return false;
    }
@@ -365,6 +493,14 @@ index c47ed8f5e6..dcaf3c3161 100644
 +      space && space->RumbaAlCruzar(point, IsDraggingPinnedTabs())
 +          ? point
 +          : std::nullopt;
++  TabCollectionNode* const favorites =
++      root_node_->GetChildNodeOfType(TabCollectionNode::Type::PINNED);
++  if (TabStripView* const strip = favorites && favorites->view()
++                                      ? GetTabStripView(favorites->view())
++                                      : nullptr) {
++    strip->RumbaIluminarFavoritos(rumba_crossing_point_ &&
++                                  !IsDraggingPinnedTabs());
++  }
 +}
 +
 +void TabDragHandler::RumbaKeepSpace() {
@@ -439,7 +575,7 @@ index c47ed8f5e6..dcaf3c3161 100644
  void TabDragHandler::EndDrag(EndDragReason reason) {
    // Note: we avoid ending the SystemDnD if the `EndDragReason` is "capture
    // lost" because some window managers on Wayland don't send exit events to tab
-@@ -344,6 +439,29 @@ void TabDragHandler::EndDrag(EndDragReason reason) {
+@@ -344,6 +447,29 @@ void TabDragHandler::EndDrag(EndDragReason reason) {
      return;
    }
  
@@ -469,7 +605,7 @@ index c47ed8f5e6..dcaf3c3161 100644
    // Let TabDragController decide whether this reason should actually end the
    // drag (e.g. capture loss while dragging a detached window) and destroy
    // itself when appropriate.
-@@ -773,6 +891,7 @@ void TabDragHandler::OwnDragController(
+@@ -773,6 +899,7 @@ void TabDragHandler::OwnDragController(
  }
  
  std::unique_ptr<TabDragController> TabDragHandler::ReleaseDragController() {
@@ -477,7 +613,7 @@ index c47ed8f5e6..dcaf3c3161 100644
    return std::move(drag_controller_);
  }
  
-@@ -856,12 +975,14 @@ void TabDragHandler::StartedDragging(const std::vector<views::View*>& views) {
+@@ -856,12 +983,14 @@ void TabDragHandler::StartedDragging(const std::vector<views::View*>& views) {
  }
  
  void TabDragHandler::DraggedTabsDetached() {
@@ -544,6 +680,158 @@ index 6d3d6c6ded..4d0cab8b10 100644
    base::WeakPtrFactory<TabDragHandler> weak_factory_{this};
  };
  
+diff --git a/chrome/browser/ui/views/tabs/common/tab_strip_view.cc b/chrome/browser/ui/views/tabs/common/tab_strip_view.cc
+index 2a6bbf6fe4..b72e010a58 100644
+--- a/chrome/browser/ui/views/tabs/common/tab_strip_view.cc
++++ b/chrome/browser/ui/views/tabs/common/tab_strip_view.cc
+@@ -43,6 +43,8 @@
+ #include "components/prefs/pref_service.h"
+ #include "components/tabs/public/tab_collection_types.h"
+ #include "components/tabs/public/tab_group.h"
++#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
++#include "rumba/carpetas/zona_favoritos.h"  // Rumba
+ #include "content/public/browser/navigation_controller.h"
+ #include "ui/accessibility/ax_enums.mojom.h"
+ #include "ui/accessibility/platform/assistive_tech.h"
+@@ -242,6 +244,11 @@ TabStripView::TabStripView(RootTabCollectionNode* collection_node)
+   GetViewAccessibility().SetRole(ax::mojom::Role::kTabList);
+   GetViewAccessibility().SetIsMultiselectable(true);
+ 
++  if (orientation_ == TabStripOrientation::kVertical &&
++      rumba::BarraLateralActiva()) {
++    rumba_zona_ = AddChildView(std::make_unique<rumba::ZonaFavoritos>());
++  }
++
+   pinned_tabs_scroll_view_ = AddChildView(std::make_unique<views::ScrollView>(
+       views::ScrollView::ScrollWithLayers::kEnabled));
+   SetScrollViewProperties(pinned_tabs_scroll_view_);
+@@ -310,6 +317,33 @@ TabStripView::~TabStripView() {
+ void TabStripView::Layout(PassKey) {
+   LayoutSuperclass<views::View>(this);
+   UpdateScrollViewLayers();
++  if (rumba_zona_) {
++    // Sobresale por los lados; arriba y abajo, el sitio lo deja el reparto de
++    // los favoritos.
++    const gfx::Rect favoritos = pinned_tabs_scroll_view_->bounds();
++    const int lado =
++        GetLayoutConstant(LayoutConstant::kVerticalTabStripHorizontalPadding) -
++        rumba::kMargenZonaFavoritos;
++    rumba_zona_->SetBounds(lado, favoritos.y(),
++                           std::max(0, width() - 2 * lado),
++                           favoritos.height());
++    // Al apagarse se queda el último hasta que deja de verse.
++    if (const std::optional<gfx::Rect> hueco =
++            pinned_tabs_container_view_
++                ? pinned_tabs_container_view_->RumbaHueco()
++                : std::nullopt) {
++      rumba_zona_->PonerHueco(views::View::ConvertRectToTarget(
++          pinned_tabs_container_view_, rumba_zona_.get(), *hueco));
++    }
++  }
++}
++
++void TabStripView::RumbaIluminarFavoritos(bool iluminar) {
++  if (!rumba_zona_ || !pinned_tabs_container_view_) {
++    return;
++  }
++  pinned_tabs_container_view_->RumbaIluminar(iluminar);
++  rumba_zona_->Iluminar(iluminar);
+ }
+ 
+ views::View::Views TabStripView::GetChildrenInZOrder() {
+diff --git a/chrome/browser/ui/views/tabs/common/tab_strip_view.h b/chrome/browser/ui/views/tabs/common/tab_strip_view.h
+index ca88b27e8a..e26763d7d0 100644
+--- a/chrome/browser/ui/views/tabs/common/tab_strip_view.h
++++ b/chrome/browser/ui/views/tabs/common/tab_strip_view.h
+@@ -24,6 +24,10 @@ class PinnedTabContainerView;
+ class UnpinnedTabContainerView;
+ class TabScrollButtonContainer;
+ 
++namespace rumba {
++class ZonaFavoritos;
++}
++
+ namespace tabs {
+ class UnpinnedTabScrollTypeRecorder;
+ class UnpinnedTabScrollableStateRecorder;
+@@ -78,6 +82,9 @@ class TabStripView final : public views::View,
+ 
+   bool IsPositionInWindowCaption(const gfx::Point& point);
+ 
++  // Rumba: una pestaña del espacio se va a soltar en los favoritos.
++  void RumbaIluminarFavoritos(bool iluminar);
++
+   // views::View:
+   void Layout(PassKey) override;
+   views::View::Views GetChildrenInZOrder() override;
+@@ -202,6 +209,9 @@ class TabStripView final : public views::View,
+       unpinned_right_overflow_indicator_ = nullptr;
+   raw_ptr<TabScrollButtonContainer> tab_scroll_button_container_ = nullptr;
+ 
++  // Rumba: detrás de los favoritos. Solo en vertical.
++  raw_ptr<rumba::ZonaFavoritos> rumba_zona_ = nullptr;
++
+   bool is_first_window_presentation_ = true;
+   bool is_collapsed_ = false;
+   bool are_separators_hidden_ = false;
+diff --git a/chrome/browser/ui/views/tabs/common/tab_view.cc b/chrome/browser/ui/views/tabs/common/tab_view.cc
+index 4ca301b87e..601543bbb2 100644
+--- a/chrome/browser/ui/views/tabs/common/tab_view.cc
++++ b/chrome/browser/ui/views/tabs/common/tab_view.cc
+@@ -69,6 +69,7 @@
+ #include "third_party/skia/include/core/SkPath.h"
+ #include "third_party/skia/include/core/SkPathBuilder.h"
+ #include "third_party/skia/include/core/SkRRect.h"
++#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
+ #include "ui/accessibility/ax_enums.mojom-shared.h"
+ #include "ui/base/l10n/l10n_util.h"
+ #include "ui/base/metadata/metadata_impl_macros.h"
+@@ -1283,8 +1284,9 @@ void TabView::UpdateBorder() {
+       SetBorder(views::CreateRoundedRectBorder(
+           GetLayoutConstant(LayoutConstant::kVerticalTabPinnedBorderThickness),
+           GetLayoutConstant(LayoutConstant::kVerticalTabCornerRadius),
+-          IsFrameActive() ? kColorVerticalTabPinnedOutline
+-                          : kColorTabDividerFrameInactive));
++          IsFrameActive() || rumba::BarraLateralActiva()  // Rumba
++              ? kColorVerticalTabPinnedOutline
++              : kColorTabDividerFrameInactive));
+     }
+   } else if (GetBorder()) {
+     SetBorder(nullptr);
+diff --git a/chrome/browser/ui/views/tabs/common/vertical_tab_style_views.cc b/chrome/browser/ui/views/tabs/common/vertical_tab_style_views.cc
+index c758b78002..955717e9bd 100644
+--- a/chrome/browser/ui/views/tabs/common/vertical_tab_style_views.cc
++++ b/chrome/browser/ui/views/tabs/common/vertical_tab_style_views.cc
+@@ -14,6 +14,8 @@
+ #include "chrome/browser/ui/views/tabs/common/tab_strip_collection_controller.h"
+ #include "chrome/browser/ui/views/tabs/common/tab_view.h"
+ #include "chrome/grit/theme_resources.h"
++#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
++#include "rumba/carpetas/zona_favoritos.h"  // Rumba
+ #include "third_party/skia/include/core/SkPath.h"
+ #include "third_party/skia/include/core/SkRRect.h"
+ #include "ui/base/theme_provider.h"
+@@ -90,6 +92,20 @@ void VerticalTabStyleViews::PaintTab(gfx::Canvas* canvas) const {
+     PaintTabBackgroundWithImages(canvas, active_tab_fill_id,
+                                  inactive_tab_fill_id);
+   } else {
++    // Rumba: los favoritos llevan fondo propio, para que se vean sobre
++    // cualquier color.
++    if (delegate_->IsPinned() && rumba::BarraLateralActiva()) {
++      cc::PaintFlags casilla;
++      casilla.setAntiAlias(true);
++      casilla.setColor(rumba::ColorCasillaFavorito(delegate_->GetView(),
++                                                   delegate_->IsActive(),
++                                                   GetHoverAnimationValue()));
++      canvas->DrawRoundRect(gfx::RectF(delegate_->GetView()->GetLocalBounds()),
++                            GetCornerRadius(), casilla);
++      if (GetSelectionState() != TabStyle::TabSelectionState::kSelected) {
++        return;
++      }
++    }
+     PaintTabBackgroundFill(canvas, GetSelectionState(),
+                            delegate_->IsHoverAnimationActive(), std::nullopt);
+   }
 diff --git a/chrome/browser/ui/views/tabs/dragging/BUILD.gn b/chrome/browser/ui/views/tabs/dragging/BUILD.gn
 index c3bc2272d6..f70d8722b2 100644
 --- a/chrome/browser/ui/views/tabs/dragging/BUILD.gn
