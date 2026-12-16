@@ -87,18 +87,31 @@ index 5b0f5bb4ff..2fbb355009 100644
    // the same logic for determining if the popup tracker needs to be attached.
    if (source && blocked_content::ConsiderForPopupBlocking(disposition)) {
 diff --git a/chrome/browser/ui/browser_window/internal/browser_window_features.cc b/chrome/browser/ui/browser_window/internal/browser_window_features.cc
-index b6230cf12d..be7961400e 100644
+index b6230cf12d..970ad4764f 100644
 --- a/chrome/browser/ui/browser_window/internal/browser_window_features.cc
 +++ b/chrome/browser/ui/browser_window/internal/browser_window_features.cc
-@@ -160,6 +160,7 @@
+@@ -160,6 +160,8 @@
  #include "chrome/browser/ui/views/side_panel/bookmarks/bookmarks_side_panel_coordinator.h"
  #include "chrome/browser/ui/views/side_panel/comments/comments_side_panel_coordinator.h"
  #include "chrome/browser/ui/views/side_panel/history/history_side_panel_coordinator.h"
 +#include "rumba/asistente/asistente_panel.h"  // Rumba
++#include "rumba/preferencias/preferencias.h"  // Rumba
  #include "chrome/browser/ui/views/side_panel/history_clusters/history_clusters_side_panel_coordinator.h"
  #include "chrome/browser/ui/views/side_panel/reading_list/reading_list_side_panel_coordinator.h"
  #include "chrome/browser/ui/views/side_panel/side_panel_coordinator.h"
-@@ -948,6 +949,11 @@ void BrowserWindowFeatures::InitPostWindowConstruction(
+@@ -653,6 +655,11 @@ void BrowserWindowFeatures::Init(BrowserWindowInterface* browser) {
+           profile->GetPrefs()->GetBoolean(prefs::kVerticalTabsCollapsedState);
+       restored_state_uncollapsed_width =
+           profile->GetPrefs()->GetInteger(prefs::kVerticalTabsUncollapsedWidth);
++      // Rumba: oculto, como la última ventana (RumbaAnchoParaGuardar()).
++      if (profile->GetPrefs()->FindPreference(rumba::kLateralOculto) &&
++          profile->GetPrefs()->GetBoolean(rumba::kLateralOculto)) {
++        restored_state_uncollapsed_width = -*restored_state_uncollapsed_width;
++      }
+     }
+ 
+     vertical_tab_strip_state_controller_ =
+@@ -948,6 +955,11 @@ void BrowserWindowFeatures::InitPostWindowConstruction(
                *browser, browser);
      }
  
@@ -110,7 +123,7 @@ index b6230cf12d..be7961400e 100644
      if (HistorySidePanelCoordinator::IsSupported()) {
        history_side_panel_coordinator_ =
            GetUserDataFactory().CreateInstance<HistorySidePanelCoordinator>(
-@@ -1276,6 +1282,7 @@ void BrowserWindowFeatures::TearDownPreBrowserWindowDestruction() {
+@@ -1276,6 +1288,7 @@ void BrowserWindowFeatures::TearDownPreBrowserWindowDestruction() {
    skills_ui_window_controller_.reset();
    tabs_from_other_devices_side_panel_coordinator_.reset();
    reading_list_side_panel_coordinator_.reset();
@@ -240,6 +253,708 @@ index 1cc76e0201..75275c33b3 100644
    // Returns true if the tab at `index` is pinned.
    // See description above class for details on pinned tabs.
    bool IsTabPinned(int index) const;
+diff --git a/chrome/browser/ui/tabs/vertical_tab_strip_state_controller.cc b/chrome/browser/ui/tabs/vertical_tab_strip_state_controller.cc
+index 9b922ad214..7234351d7f 100644
+--- a/chrome/browser/ui/tabs/vertical_tab_strip_state_controller.cc
++++ b/chrome/browser/ui/tabs/vertical_tab_strip_state_controller.cc
+@@ -3,6 +3,9 @@
+ // found in the LICENSE file.
+ 
+ #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
++
++#include "base/strings/string_util.h"  // Rumba
++#include "chrome/browser/browser_process.h"  // Rumba
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+ 
+ namespace tabs {
+@@ -82,4 +85,49 @@ void VerticalTabStripStateController::NotifyModeChanged() {
+   on_mode_changed_callback_list_.Notify(this);
+ }
+ 
++// Rumba: los tres modos del lateral.
++bool VerticalTabStripStateController::RumbaOculto() const {
++  return false;
++}
++
++int VerticalTabStripStateController::RumbaAnchoParaGuardar() const {
++  return RumbaOculto() ? -GetUncollapsedWidth() : GetUncollapsedWidth();
++}
++
++void VerticalTabStripStateController::RumbaSiguienteModo() {
++  if (!RumbaOculto() &&
++      GetCollapseState() == VerticalTabStripCollapseState::kExpanded) {
++    RequestCollapse(true);
++  } else if (!RumbaOculto()) {
++    rumba_era_iconos_ = false;
++    RumbaPonerOculto(true);
++  } else {
++    RequestCollapse(false);
++  }
++}
++
++void VerticalTabStripStateController::RumbaAlternarOculto() {
++  if (!RumbaOculto()) {
++    rumba_era_iconos_ = IsCollapsed();
++    RumbaPonerOculto(true);
++  } else if (rumba_era_iconos_) {
++    RumbaPonerOculto(false);
++  } else {
++    RequestCollapse(false);
++  }
++}
++
++std::u16string VerticalTabStripStateController::RumbaTextoSiguienteModo()
++    const {
++  const bool es =
++      base::StartsWith(g_browser_process->GetApplicationLocale(), "es");
++  if (!RumbaOculto() &&
++      GetCollapseState() == VerticalTabStripCollapseState::kExpanded) {
++    return es ? u"Dejar el lateral solo con iconos" : u"Show only icons";
++  }
++  return RumbaOculto()
++             ? (es ? u"Mostrar el lateral" : u"Show the sidebar")
++             : (es ? u"Ocultar el lateral del todo" : u"Hide the sidebar");
++}
++
+ }  // namespace tabs
+diff --git a/chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h b/chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h
+index 4fcb26f9e6..4149710052 100644
+--- a/chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h
++++ b/chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h
+@@ -5,6 +5,8 @@
+ #ifndef CHROME_BROWSER_UI_TABS_VERTICAL_TAB_STRIP_STATE_CONTROLLER_H_
+ #define CHROME_BROWSER_UI_TABS_VERTICAL_TAB_STRIP_STATE_CONTROLLER_H_
+ 
++#include <string>  // Rumba
++
+ #include "base/callback_list.h"
+ #include "chrome/browser/ui/tabs/vertical_tab_strip_state.h"
+ #include "ui/base/unowned_user_data/scoped_unowned_user_data.h"
+@@ -44,6 +46,8 @@ class VerticalTabStripStateController {
+         base::RepeatingCallback<void(bool)> callback) = 0;
+     virtual bool IsCollapsing() = 0;
+     virtual void RequestCollapse(bool collapse) = 0;
++    // Rumba: se ha ocultado del todo, o ha vuelto a los iconos.
++    virtual void RumbaModoCambiado() {}
+   };
+ 
+   virtual ~VerticalTabStripStateController();
+@@ -71,6 +75,21 @@ class VerticalTabStripStateController {
+   // state through SetCollapsed.
+   virtual void RequestCollapse(bool collapse) = 0;
+ 
++  // Rumba: tercer modo del lateral, oculto del todo. Va siempre con
++  // IsCollapsed(); al llevar el ratón al borde sale por encima de la web, como
++  // con los iconos.
++  virtual bool RumbaOculto() const;
++  virtual void RumbaPonerOculto(bool oculto) {}
++  // El botón del lateral: desplegado, solo iconos, oculto y vuelta a empezar.
++  // El ancho que se guarda con la sesión. En negativo, la ventana estaba oculta:
++  // así cada una vuelve como estaba sin otro dato por todo el camino.
++  int RumbaAnchoParaGuardar() const;
++  void RumbaSiguienteModo();
++  // Ctrl+Mayús+S: lo oculta, o lo deja como estaba.
++  void RumbaAlternarOculto();
++  // Lo que hará RumbaSiguienteModo(), para el botón y el menú.
++  std::u16string RumbaTextoSiguienteModo() const;
++
+   virtual int GetUncollapsedWidth() const = 0;
+   virtual void SetUncollapsedWidth(int width) = 0;
+ 
+@@ -116,6 +135,9 @@ class VerticalTabStripStateController {
+   void NotifyModeChanged();
+ 
+  private:
++  // Rumba: si estaba en iconos antes de ocultarlo con el teclado.
++  bool rumba_era_iconos_ = false;
++
+   base::RepeatingCallbackList<void(VerticalTabStripCollapseState)>
+       on_collapse_changed_callback_list_;
+   base::RepeatingCallbackList<void(bool)> on_resizing_changed_callback_list_;
+diff --git a/chrome/browser/ui/tabs/vertical_tab_strip_state_controller_impl.cc b/chrome/browser/ui/tabs/vertical_tab_strip_state_controller_impl.cc
+index 4eb92203f6..7e9020b2fa 100644
+--- a/chrome/browser/ui/tabs/vertical_tab_strip_state_controller_impl.cc
++++ b/chrome/browser/ui/tabs/vertical_tab_strip_state_controller_impl.cc
+@@ -9,6 +9,7 @@
+ #include "base/i18n/rtl.h"
+ #include "base/metrics/user_metrics.h"
+ #include "base/metrics/user_metrics_action.h"
++#include "base/strings/strcat.h"  // Rumba
+ #include "base/strings/string_number_conversions.h"
+ #include "base/strings/to_string.h"
+ #include "base/timer/timer.h"
+@@ -37,6 +38,8 @@
+ #include "ui/base/accelerators/accelerator.h"
+ #include "ui/base/l10n/l10n_util.h"
+ #include "ui/base/ui_base_features.h"
++#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
++#include "rumba/preferencias/preferencias.h"  // Rumba
+ #include "ui/views/vector_icons.h"
+ 
+ namespace tabs {
+@@ -74,12 +77,20 @@ VerticalTabStripStateControllerImpl::VerticalTabStripStateControllerImpl(
+           &VerticalTabStripStateControllerImpl::OnExpandOnHoverEnabledChanged,
+           base::Unretained(this)));
+ 
++  // Rumba: en negativo, oculto (RumbaAnchoParaGuardar()).
++  const bool rumba_oculto_al_abrir =
++      rumba::BarraLateralActiva() && restored_state_uncollapsed_width < 0;
++  if (restored_state_uncollapsed_width < 0) {
++    restored_state_uncollapsed_width = -*restored_state_uncollapsed_width;
++  }
++
+   if (restored_state_collapsed.has_value()) {
+     SetCollapsed(restored_state_collapsed.value());
+   }
+   if (restored_state_uncollapsed_width.has_value()) {
+     SetUncollapsedWidth(restored_state_uncollapsed_width.value());
+   }
++  rumba_oculto_ = rumba_oculto_al_abrir && state_.collapsed;
+ 
+   UpdateCollapseActionItem();
+ 
+@@ -182,6 +193,10 @@ bool VerticalTabStripStateControllerImpl::IsCollapsed() const {
+ 
+ VerticalTabStripCollapseState
+ VerticalTabStripStateControllerImpl::GetCollapseState() const {
++  // Rumba: oculto, lo que se esconde (y asoma) es el panel completo.
++  if (rumba_oculto_) {
++    return VerticalTabStripCollapseState::kExpanded;
++  }
+   if (IsCollapsed()) {
+     return VerticalTabStripCollapseState::kCollapsed;
+   }
+@@ -197,6 +212,9 @@ void VerticalTabStripStateControllerImpl::RequestCollapse(bool collapse) {
+   }
+ 
+   delegate_->RequestCollapse(collapse);
++  if (!collapse) {
++    rumba_oculto_ = false;  // Rumba
++  }
+ 
+   if (delegate_->IsCollapsing()) {
+     NotifyCollapseChanged();
+@@ -213,6 +231,23 @@ void VerticalTabStripStateControllerImpl::RequestCollapse(bool collapse) {
+   }
+ }
+ 
++// Rumba: oculto del todo.
++bool VerticalTabStripStateControllerImpl::RumbaOculto() const {
++  return rumba_oculto_;
++}
++
++void VerticalTabStripStateControllerImpl::RumbaPonerOculto(bool oculto) {
++  if (rumba_oculto_ == oculto || !delegate_) {
++    return;
++  }
++  rumba_oculto_ = oculto;
++  if (oculto && !IsCollapsed() && !delegate_->IsCollapsing()) {
++    RequestCollapse(true);
++  }
++  delegate_->RumbaModoCambiado();
++  NotifyCollapseChanged();
++}
++
+ int VerticalTabStripStateControllerImpl::GetUncollapsedWidth() const {
+   return state_.uncollapsed_width;
+ }
+@@ -225,7 +260,8 @@ void VerticalTabStripStateControllerImpl::SetUncollapsedWidth(int width) {
+ }
+ 
+ bool VerticalTabStripStateControllerImpl::IsExpandOnHoverEnabled() const {
+-  return is_expand_on_hover_enabled_;
++  // Rumba: oculto, es la única forma de llegar a él.
++  return is_expand_on_hover_enabled_ || rumba_oculto_;
+ }
+ 
+ void VerticalTabStripStateControllerImpl::SetExpandOnHoverEnabled(
+@@ -295,6 +331,9 @@ void VerticalTabStripStateControllerImpl::OnExpandOnHoverEnabledChanged() {
+ void VerticalTabStripStateControllerImpl::SetCollapsed(bool collapsed) {
+   if (state_.collapsed != collapsed) {
+     state_.collapsed = collapsed;
++    if (!collapsed) {
++      rumba_oculto_ = false;  // Rumba
++    }
+     NotifyCollapseChanged();
+     if (auto* browser_element_views =
+             BrowserElementsViews::From(&*browser_window_);
+@@ -329,7 +368,7 @@ void VerticalTabStripStateControllerImpl::UpdateSessionService() {
+                                          base::ToString(state_.collapsed));
+     session_service_->AddWindowExtraData(
+         session_id_, kUncollapsedWidthKey,
+-        base::NumberToString(state_.uncollapsed_width));
++        base::NumberToString(RumbaAnchoParaGuardar()));  // Rumba
+   }
+ }
+ 
+@@ -337,6 +376,9 @@ void VerticalTabStripStateControllerImpl::UpdatePrefService() {
+   if (pref_service_) {
+     pref_service_->SetBoolean(prefs::kVerticalTabsCollapsedState,
+                               state_.collapsed);
++    if (pref_service_->FindPreference(rumba::kLateralOculto)) {  // Rumba
++      pref_service_->SetBoolean(rumba::kLateralOculto, rumba_oculto_);
++    }
+     pref_service_->SetInteger(prefs::kVerticalTabsUncollapsedWidth,
+                               state_.uncollapsed_width);
+   }
+@@ -346,7 +388,10 @@ void VerticalTabStripStateControllerImpl::UpdateCollapseActionItem() {
+   const bool is_collapsed =
+       GetCollapseState() != VerticalTabStripCollapseState::kExpanded;
+ 
+-  const gfx::VectorIcon& icon = (is_collapsed == base::i18n::IsRTL())
++  // Rumba: el botón pasa por tres modos; la flecha dice hacia dónde va.
++  const bool rumba_tres_modos = rumba::BarraLateralActiva();
++  const bool se_abre = rumba_tres_modos ? rumba_oculto_ : is_collapsed;
++  const gfx::VectorIcon& icon = (se_abre == base::i18n::IsRTL())
+                                     ? features::IsRoundedIconsEnabled()
+                                           ? views::kMenuOpenIcon
+                                           : views::kMenuOpenOldIcon
+@@ -375,6 +420,14 @@ void VerticalTabStripStateControllerImpl::UpdateCollapseActionItem() {
+             : chrome::GetCleanText(
+                   l10n_util::GetStringFUTF16(tooltip_id, shortcut_text));
+     collapse_action->SetTooltipText(tooltip_text);
++    if (rumba_tres_modos) {
++      const std::u16string rumba_texto = RumbaTextoSiguienteModo();
++      collapse_action->SetText(rumba_texto);
++      collapse_action->SetTooltipText(
++          shortcut_text.empty()
++              ? rumba_texto
++              : base::StrCat({rumba_texto, u" (", shortcut_text, u")"}));
++    }
+ 
+     collapse_action->SetEnabled(ShouldDisplayVerticalTabs());
+   }
+diff --git a/chrome/browser/ui/tabs/vertical_tab_strip_state_controller_impl.h b/chrome/browser/ui/tabs/vertical_tab_strip_state_controller_impl.h
+index 97e7fef48c..c6f1d4d3c1 100644
+--- a/chrome/browser/ui/tabs/vertical_tab_strip_state_controller_impl.h
++++ b/chrome/browser/ui/tabs/vertical_tab_strip_state_controller_impl.h
+@@ -58,6 +58,10 @@ class VerticalTabStripStateControllerImpl
+   // state through SetCollapsed.
+   void RequestCollapse(bool collapse) override;
+ 
++  // Rumba:
++  bool RumbaOculto() const override;
++  void RumbaPonerOculto(bool oculto) override;
++
+   int GetUncollapsedWidth() const override;
+   void SetUncollapsedWidth(int width) override;
+ 
+@@ -130,6 +134,7 @@ class VerticalTabStripStateControllerImpl
+ 
+   bool is_expand_on_hover_enabled_ = false;
+   bool is_resizing_ = false;
++  bool rumba_oculto_ = false;  // Rumba: oculto del todo.
+ 
+   base::OneShotTimer expand_on_hover_iph_startup_timer_;
+   base::OneShotTimer expand_on_hover_iph_collapse_timer_;
+diff --git a/chrome/browser/ui/toolbar/app_menu_model.cc b/chrome/browser/ui/toolbar/app_menu_model.cc
+index 5948689e73..f176567496 100644
+--- a/chrome/browser/ui/toolbar/app_menu_model.cc
++++ b/chrome/browser/ui/toolbar/app_menu_model.cc
+@@ -178,6 +178,13 @@
+ #include "ui/gfx/paint_vector_icon.h"
+ #include "ui/gfx/text_elider.h"
+ #include "ui/menus/simple_menu_model.h"
++#include "chrome/browser/shell_integration.h"  // Rumba
++#include "chrome/browser/ui/tabs/tab_group_theme.h"  // Rumba
++#include "rumba/barra_comandos/acciones.h"  // Rumba
++#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
++#include "rumba/barra_lateral/iconos.h"  // Rumba
++#include "rumba/carpetas/datos_carpeta.h"  // Rumba
++#include "rumba/espacios/modelo_espacios.h"  // Rumba
+ 
+ #if BUILDFLAG(GOOGLE_CHROME_BRANDING) || BUILDFLAG(IS_CHROMEOS)
+ #include "base/feature_list.h"
+@@ -941,6 +948,18 @@ SaveAndShareSubMenuModel::SaveAndShareSubMenuModel(
+   }
+ }
+ 
++// Rumba: lo último que dijo el sistema. Hasta saberlo, no se ofrece.
++bool& RumbaNoEsPredeterminado() {
++  static bool no_es = false;
++  return no_es;
++}
++
++// Rumba: las acciones propias (rumba/barra_comandos/acciones.h, de 0 hacia
++// abajo) y los espacios, en un hueco libre de chrome_command_ids.h.
++constexpr int kRumbaAccion = 34500;
++constexpr int kRumbaEspacio = 34550;
++constexpr int kRumbaFin = 34600;
++
+ bool ArePromotionsEnabled() {
+   PrefService* local_state = g_browser_process->local_state();
+   return local_state && local_state->GetBoolean(prefs::kPromotionsEnabled);
+@@ -1310,6 +1329,28 @@ bool AppMenuModel::DoesCommandIdDismissMenu(int command_id) const {
+ }
+ 
+ void AppMenuModel::ExecuteCommand(int command_id, int event_flags) {
++  // Rumba:
++  if (command_id >= kRumbaEspacio && command_id < kRumbaFin) {
++    const size_t cual = command_id - kRumbaEspacio;
++    if (cual < rumba_espacios_.size()) {
++      rumba::carpetas::Pedir(rumba_espacios_[cual],
++                             rumba::carpetas::Peticion::kIr);
++    }
++    return;
++  }
++  if (command_id >= kRumbaAccion && command_id < kRumbaEspacio) {
++    rumba::EjecutarAccion(browser_, kRumbaAccion - command_id);
++    return;
++  }
++  // Como «+» y Ctrl+T: la barra de comandos.
++  if (command_id == IDC_NEW_TAB && rumba::BarraLateralActiva()) {
++    if (const auto espacio = browser_->GetTabStripModel()->GetFocusedGroup()) {
++      rumba::carpetas::Pedir(*espacio,
++                             rumba::carpetas::Peticion::kNuevaPestana);
++      return;
++    }
++  }
++
+   GlobalError* error =
+       GlobalErrorServiceFactory::GetForProfile(browser_->GetProfile())
+           ->GetGlobalErrorByMenuItemCommandID(command_id);
+@@ -2093,6 +2134,11 @@ bool AppMenuModel::IsCommandIdChecked(int command_id) const {
+ }
+ 
+ bool AppMenuModel::IsCommandIdEnabled(int command_id) const {
++  if ((command_id >= kRumbaAccion && command_id < kRumbaFin) ||
++      (command_id >= IDC_RUMBA_MENU_ESPACIOS &&
++       command_id <= IDC_RUMBA_MENU_DESARROLLADOR)) {  // Rumba
++    return true;
++  }
+   GlobalError* error =
+       GlobalErrorServiceFactory::GetForProfile(browser_->GetProfile())
+           ->GetGlobalErrorByMenuItemCommandID(command_id);
+@@ -2188,6 +2234,12 @@ void AppMenuModel::Build() {
+     }
+   }
+ 
++  if (rumba::BarraLateralActiva()) {  // Rumba
++    RumbaBuild();
++    uma_action_recorded_ = false;
++    return;
++  }
++
+   if (AddSafetyHubMenuItem() || AddGlobalErrorMenuItems() ||
+       AddDefaultBrowserMenuItems() || has_scheduled_restart_item) {
+     AddSeparator(ui::NORMAL_SEPARATOR);
+@@ -2576,6 +2628,284 @@ void AppMenuModel::Build() {
+   uma_action_recorded_ = false;
+ }
+ 
++// Rumba: como el de Arc. Los iconos, siempre los de línea.
++void AppMenuModel::RumbaBuild() {
++  const bool es =
++      base::StartsWith(g_browser_process->GetApplicationLocale(), "es");
++  Profile* const perfil = browser_->GetProfile();
++  const bool normal = !perfil->IsOffTheRecord();
++  const auto texto = [es](const char16_t* en_espanol, const char16_t* en_ingles) {
++    return std::u16string(es ? en_espanol : en_ingles);
++  };
++  const auto icono = [](const gfx::VectorIcon& dibujo) {
++    return ui::ImageModel::FromVectorIcon(dibujo, ui::kColorMenuIcon,
++                                          kDefaultIconSize);
++  };
++  const auto submenu = [this]() {
++    sub_menus_.push_back(std::make_unique<ui::SimpleMenuModel>(this));
++    return sub_menus_.back().get();
++  };
++  const auto accion = [](int cual) { return kRumbaAccion - cual; };
++
++  // Avisos y lo del navegador entero.
++  AddSafetyHubMenuItem() || AddGlobalErrorMenuItems();
++  if (normal) {
++    // La respuesta llega después: vale para la próxima vez que se abra.
++    base::MakeRefCounted<shell_integration::DefaultBrowserWorker>()
++        ->StartCheckIsDefault(
++            base::BindOnce([](shell_integration::DefaultWebClientState estado) {
++              RumbaNoEsPredeterminado() =
++                  estado == shell_integration::NOT_DEFAULT;
++            }));
++    if (RumbaNoEsPredeterminado()) {
++      AddItemWithIcon(accion(rumba::kPredeterminado),
++                      texto(u"Usar Rumba como navegador predeterminado",
++                            u"Make Rumba your default browser"),
++                      icono(rumba::kIconoCorazon));
++    }
++  }
++  AddItemWithIcon(IDC_ABOUT,
++                  texto(u"Buscar actualizaciones", u"Check for updates"),
++                  icono(vector_icons::kRefreshIcon));
++  if (normal) {
++    AddItemWithIcon(IDC_IMPORT_SETTINGS,
++                    texto(u"Importar de otro navegador…",
++                          u"Import from another browser…"),
++                    icono(rumba::kIconoImportar));
++  }
++  AddSeparator(ui::NORMAL_SEPARATOR);
++
++  AddItemWithIcon(IDC_NEW_TAB, texto(u"Nueva pestaña", u"New tab"),
++                  icono(kAddIcon));
++  AddItemWithIcon(IDC_NEW_WINDOW, texto(u"Nueva ventana", u"New window"),
++                  icono(kWebAssetIcon));
++  if (!perfil->IsGuestSession()) {
++    AddItemWithIcon(
++        IDC_NEW_INCOGNITO_WINDOW,
++        texto(u"Nueva ventana de incógnito", u"New incognito window"),
++        icono(kIncognitoIcon));
++    SetElementIdentifierAt(
++        GetIndexOfCommandId(IDC_NEW_INCOGNITO_WINDOW).value(),
++        kIncognitoMenuItem);
++  }
++  AddSeparator(ui::NORMAL_SEPARATOR);
++
++  // Espacios.
++  if (normal) {
++    ui::SimpleMenuModel* const espacios = submenu();
++    rumba_espacios_.clear();
++    for (const rumba::espacios::Espacio& espacio :
++         rumba::espacios::Lista(browser_->GetTabStripModel())) {
++      const int id = kRumbaEspacio + static_cast<int>(rumba_espacios_.size());
++      if (id >= kRumbaFin) {
++        break;
++      }
++      rumba_espacios_.push_back(espacio.id);
++      espacios->AddItemWithIcon(
++          id, ui::EscapeMenuLabelAmpersands(espacio.nombre),
++          ui::ImageModel::FromVectorIcon(
++              rumba::kIconoPunto, GetTabGroupContextMenuColorId(espacio.color),
++              kDefaultIconSize));
++      if (espacio.activo) {
++        espacios->SetMinorText(espacios->GetItemCount() - 1, u"✓");
++      }
++    }
++    if (!rumba_espacios_.empty()) {
++      espacios->AddSeparator(ui::NORMAL_SEPARATOR);
++    }
++    espacios->AddItemWithIcon(accion(rumba::kNuevoEspacio),
++                              texto(u"Nuevo espacio", u"New space"),
++                              icono(kAddIcon));
++    espacios->AddItemWithIcon(accion(rumba::kCarpetaVacia),
++                              texto(u"Nueva carpeta", u"New folder"),
++                              icono(vector_icons::kFolderOpenIcon));
++    espacios->AddSeparator(ui::NORMAL_SEPARATOR);
++    espacios->AddItemWithIcon(
++        accion(rumba::kEspaciosYEnlaces),
++        texto(u"Sesiones y reglas de enlaces", u"Sessions and link rules"),
++        icono(vector_icons::kLinkIcon));
++    espacios->AddItemWithIcon(
++        accion(rumba::kExportarEspacios),
++        texto(u"Exportar a un archivo…", u"Export to a file…"),
++        icono(kFileSaveIcon));
++    espacios->AddItemWithIcon(
++        accion(rumba::kImportarEspacios),
++        texto(u"Importar de un archivo…", u"Import from a file…"),
++        icono(rumba::kIconoImportar));
++    AddSubMenuWithIcon(IDC_RUMBA_MENU_ESPACIOS, texto(u"Espacios", u"Spaces"),
++                       espacios, icono(kGridViewIcon));
++  }
++
++  // Pestañas.
++  ui::SimpleMenuModel* const pestanas = submenu();
++  pestanas->AddItemWithIcon(
++      IDC_RESTORE_TAB,
++      texto(u"Volver a abrir la pestaña cerrada", u"Reopen closed tab"),
++      icono(kHistoryIcon));
++  pestanas->AddItemWithIcon(IDC_TAB_SEARCH,
++                            texto(u"Buscar pestañas", u"Search tabs"),
++                            icono(kManageSearchIcon));
++  pestanas->AddItemWithIcon(
++      IDC_NEW_SPLIT_TAB,
++      texto(u"Vista dividida con una pestaña nueva", u"Split with a new tab"),
++      icono(kSplitSceneIcon));
++  if (normal) {
++    pestanas->AddItemWithIcon(
++        accion(rumba::kFijar),
++        texto(u"Fijar en el espacio o dejar de fijar", u"Pin or unpin in space"),
++        icono(kKeepIcon));
++    pestanas->AddItemWithIcon(accion(rumba::kArchivo),
++                              texto(u"Pestañas archivadas", u"Archived tabs"),
++                              icono(kContractIcon));
++  }
++  if (auto* lateral = tabs::VerticalTabStripStateController::From(browser_);
++      lateral && lateral->ShouldDisplayVerticalTabs()) {
++    pestanas->AddSeparator(ui::NORMAL_SEPARATOR);
++    pestanas->AddItemWithIcon(IDC_TOGGLE_VERTICAL_TABS_COLLAPSE,
++                              lateral->RumbaTextoSiguienteModo(),
++                              icono(kDockToRightIcon));
++  }
++  AddSubMenuWithIcon(IDC_RUMBA_MENU_PESTANAS, texto(u"Pestañas", u"Tabs"),
++                     pestanas, icono(kTabIcon));
++
++  // Biblioteca.
++  ui::SimpleMenuModel* const biblioteca = submenu();
++  if (normal) {
++    auto recientes =
++        std::make_unique<RecentTabsSubMenuModel>(provider_, browser_);
++    recientes->RegisterLogMenuMetricsCallback(base::BindRepeating(
++        &AppMenuModel::LogMenuMetrics, base::Unretained(this)));
++    sub_menus_.push_back(std::move(recientes));
++    biblioteca->AddSubMenuWithIcon(
++        kRecentTabsMenuPlaceholder, texto(u"Historial", u"History"),
++        sub_menus_.back().get(), icono(kHistoryIcon));
++  }
++  biblioteca->AddItemWithIcon(IDC_SHOW_DOWNLOADS,
++                              texto(u"Descargas", u"Downloads"),
++                              icono(kDownloadIcon));
++  if (!perfil->IsGuestSession()) {
++    bookmark_sub_menu_model_ =
++        std::make_unique<BookmarkSubMenuModel>(this, browser_);
++    biblioteca->AddSubMenuWithIcon(
++        kBookmarksMenuPlaceholder, texto(u"Marcadores", u"Bookmarks"),
++        bookmark_sub_menu_model_.get(), icono(kStarIcon));
++    sub_menus_.push_back(
++        std::make_unique<PasswordsAndAutofillSubMenuModel>(this));
++    biblioteca->AddSubMenuWithIcon(
++        kPasswordsAndAutofillMenuPlaceholder,
++        texto(u"Contraseñas y autocompletar", u"Passwords and autofill"),
++        sub_menus_.back().get(), icono(vector_icons::kPasswordManagerIcon));
++  }
++  if (normal) {
++    biblioteca->AddItemWithIcon(accion(rumba::kNotas), texto(u"Notas", u"Notes"),
++                                icono(kNotesIcon));
++  }
++  biblioteca->AddSeparator(ui::NORMAL_SEPARATOR);
++  biblioteca->AddItemWithIcon(
++      IDC_CLEAR_BROWSING_DATA,
++      texto(u"Borrar datos de navegación…", u"Delete browsing data…"),
++      icono(kDeleteIcon));
++  AddSubMenuWithIcon(IDC_RUMBA_MENU_BIBLIOTECA, texto(u"Biblioteca", u"Library"),
++                     biblioteca, icono(kMenuBookIcon));
++  AddSeparator(ui::NORMAL_SEPARATOR);
++
++  // La página.
++  ui::SimpleMenuModel* const pagina = submenu();
++  zoom_menu_item_model_ =
++      std::make_unique<ui::ButtonMenuItemModel>(IDS_ZOOM_MENU, this);
++  zoom_menu_item_model_->AddGroupItemWithStringId(IDC_ZOOM_MINUS,
++                                                  IDS_ZOOM_MINUS2);
++  zoom_menu_item_model_->AddGroupItemWithStringId(IDC_ZOOM_PLUS,
++                                                  IDS_ZOOM_PLUS2);
++  zoom_menu_item_model_->AddImageItem(IDC_FULLSCREEN);
++  pagina->AddButtonItem(kZoomMenuPlaceholder, zoom_menu_item_model_.get());
++  SetCommandIcon(pagina, kZoomMenuPlaceholder, kZoomInIcon);
++  pagina->AddSeparator(ui::NORMAL_SEPARATOR);
++  pagina->AddItemWithIcon(IDC_FIND, texto(u"Buscar en la página", u"Find in page"),
++                          icono(kFindInPageIcon));
++  pagina->AddItemWithIcon(IDC_SHOW_TRANSLATE, texto(u"Traducir", u"Translate"),
++                          icono(vector_icons::kGTranslateIcon));
++  pagina->AddItemWithIcon(IDC_SHOW_READING_MODE,
++                          texto(u"Modo lectura", u"Reading mode"),
++                          icono(kMenuBookIcon));
++  if (normal) {
++    pagina->AddItemWithIcon(
++        accion(rumba::kResumir),
++        texto(u"Resumir con el asistente", u"Summarize with the assistant"),
++        icono(rumba::kIconoChispa));
++  }
++  sub_menus_.push_back(
++      std::make_unique<SaveAndShareSubMenuModel>(this, browser_));
++  pagina->AddSeparator(ui::NORMAL_SEPARATOR);
++  pagina->AddSubMenuWithIcon(
++      kSaveAndShareMenuPlaceholder,
++      texto(u"Guardar, enviar y compartir", u"Cast, save and share"),
++      sub_menus_.back().get(), icono(kFileSaveIcon));
++  AddSubMenuWithIcon(IDC_RUMBA_MENU_PAGINA, texto(u"Página", u"Page"), pagina,
++                     icono(vector_icons::kGlobeIcon));
++
++  sub_menus_.push_back(std::make_unique<ExtensionsMenuModel>(this, browser_));
++  AddSubMenuWithIcon(kExtensionsSubmenuPlaceholder,
++                     texto(u"Extensiones", u"Extensions"),
++                     sub_menus_.back().get(),
++                     icono(vector_icons::kChromeExtensionIcon));
++  SetElementIdentifierAt(
++      GetIndexOfCommandId(kExtensionsSubmenuPlaceholder).value(),
++      kExtensionsMenuItem);
++
++  ui::SimpleMenuModel* const desarrollador = submenu();
++  desarrollador->AddItemWithIcon(
++      IDC_DEV_TOOLS,
++      texto(u"Herramientas para desarrolladores", u"Developer tools"),
++      icono(kCodeIcon));
++  desarrollador->AddItemWithIcon(
++      IDC_VIEW_SOURCE, texto(u"Ver el código de la página", u"View page source"),
++      icono(kNotesIcon));
++  desarrollador->AddSeparator(ui::NORMAL_SEPARATOR);
++  if (chrome::CanOpenTaskManager()) {
++    desarrollador->AddItemWithIcon(
++        IDC_TASK_MANAGER_APP_MENU,
++        texto(u"Administrador de tareas", u"Task manager"),
++        icono(vector_icons::kTableChartIcon));
++  }
++  desarrollador->AddItemWithIcon(IDC_PERFORMANCE,
++                                 texto(u"Rendimiento", u"Performance"),
++                                 icono(kSpeedIcon));
++  AddSubMenuWithIcon(IDC_RUMBA_MENU_DESARROLLADOR,
++                     texto(u"Desarrollador", u"Developer"), desarrollador,
++                     icono(kCodeIcon));
++  AddSeparator(ui::NORMAL_SEPARATOR);
++
++  if (normal) {
++    AddItemWithIcon(accion(rumba::kAspecto), texto(u"Aspecto", u"Appearance"),
++                    icono(kBrushFilledIcon));
++  }
++  AddItemWithIcon(IDC_OPTIONS, texto(u"Configuración", u"Settings"),
++                  icono(kSettingsIcon));
++  AddItemWithIcon(IDC_PRINT, texto(u"Imprimir…", u"Print…"), icono(kPrintIcon));
++  AddSeparator(ui::NORMAL_SEPARATOR);
++
++#if !BUILDFLAG(IS_CHROMEOS)
++  auto perfiles = std::make_unique<ProfileSubMenuModel>(
++      this, perfil,
++      BrowserWindow::FromBrowser(browser())->GetColorProvider());
++  ProfileSubMenuModel* const menu_perfil = perfiles.get();
++  sub_menus_.push_back(std::move(perfiles));
++  AddSubMenuWithIcon(kProfileMenuPlaceholder, menu_perfil->profile_name(),
++                     menu_perfil, menu_perfil->avatar_image_model());
++  SetElementIdentifierAt(GetIndexOfCommandId(kProfileMenuPlaceholder).value(),
++                         kProfileMenuItem);
++  SetAccessibleNameAt(GetIndexOfCommandId(kProfileMenuPlaceholder).value(),
++                      menu_perfil->accessible_name());
++#endif
++  AddItemWithIcon(IDC_CLOSE_WINDOW, texto(u"Cerrar la ventana", u"Close window"),
++                  icono(kCloseIcon));
++  if (browser_defaults::kShowExitMenuItem) {
++    AddItemWithIcon(IDC_EXIT, texto(u"Salir de Rumba", u"Quit Rumba"),
++                    icono(kExitToAppIcon));
++  }
++}
++
+ void AppMenuModel::CreateCutCopyPasteMenu() {
+   edit_menu_item_model_ =
+       std::make_unique<ui::ButtonMenuItemModel>(IDS_EDIT, this);
+diff --git a/chrome/browser/ui/toolbar/app_menu_model.h b/chrome/browser/ui/toolbar/app_menu_model.h
+index 99e353b08b..50730582d5 100644
+--- a/chrome/browser/ui/toolbar/app_menu_model.h
++++ b/chrome/browser/ui/toolbar/app_menu_model.h
+@@ -12,6 +12,7 @@
+ #include "base/timer/elapsed_timer.h"
+ #include "build/build_config.h"
+ #include "chrome/app/chrome_command_ids.h"
++#include "components/tab_groups/tab_group_id.h"  // Rumba
+ #include "chrome/browser/ui/safety_hub/safety_hub_constants.h"
+ #include "components/prefs/pref_change_registrar.h"
+ #include "components/user_education/common/menu/highlighting_simple_menu_model_delegate.h"
+@@ -366,6 +367,9 @@ class AppMenuModel : public ui::SimpleMenuModel,
+   // Builds the menu model, adding appropriate menu items.
+   virtual void Build();
+ 
++  // Rumba: el menú corto, por grupos y con lo demás en submenús.
++  void RumbaBuild();
++
+   // Appends a clipboard menu (without separators).
+   void CreateCutCopyPasteMenu();
+ 
+@@ -427,6 +431,9 @@ class AppMenuModel : public ui::SimpleMenuModel,
+   // Bookmark submenu.
+   std::unique_ptr<BookmarkSubMenuModel> bookmark_sub_menu_model_;
+ 
++  // Rumba: los espacios del submenú, en su orden.
++  std::vector<tab_groups::TabGroupId> rumba_espacios_;
++
+   // Other submenus.
+   std::vector<std::unique_ptr<ui::SimpleMenuModel>> sub_menus_;
+ 
 diff --git a/chrome/browser/ui/views/frame/browser_view.h b/chrome/browser/ui/views/frame/browser_view.h
 index 4145694c0e..7df939cb89 100644
 --- a/chrome/browser/ui/views/frame/browser_view.h
@@ -513,8 +1228,30 @@ index 8d0b3bf3d5..6e7fd20804 100644
    base::OnceClosureList on_will_destroy_callback_list_;
  
    // Used to read/write the nudge count pref.
+diff --git a/chrome/browser/ui/views/frame/system_menu_model_delegate.cc b/chrome/browser/ui/views/frame/system_menu_model_delegate.cc
+index 46ebbbe673..8a022e7652 100644
+--- a/chrome/browser/ui/views/frame/system_menu_model_delegate.cc
++++ b/chrome/browser/ui/views/frame/system_menu_model_delegate.cc
+@@ -21,6 +21,7 @@
+ #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
+ #include "chrome/browser/ui/ui_features.h"
+ #include "chrome/browser/ui/views/frame/browser_view.h"
++#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
+ #include "chrome/common/pref_names.h"
+ #include "chrome/grit/generated_resources.h"
+ #include "components/prefs/pref_service.h"
+@@ -219,6 +220,9 @@ std::u16string SystemMenuModelDelegate::GetLabelForCommandId(
+     case IDC_TOGGLE_VERTICAL_TABS_COLLAPSE: {
+       auto* controller = tabs::VerticalTabStripStateController::From(browser_);
+       CHECK(controller);
++      if (rumba::BarraLateralActiva()) {  // Rumba: tres modos
++        return controller->RumbaTextoSiguienteModo();
++      }
+       string_id = controller->IsCollapsed() ? IDS_EXPAND_VERTICAL_TABS
+                                             : IDS_COLLAPSE_VERTICAL_TABS;
+       break;
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
-index 26693c7a06..5fb11b852b 100644
+index 26693c7a06..62da333fc6 100644
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 +++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 @@ -63,6 +63,7 @@
@@ -525,7 +1262,69 @@ index 26693c7a06..5fb11b852b 100644
  #include "ui/base/dragdrop/os_exchange_data.h"
  #include "ui/base/interaction/element_tracker.h"
  #include "ui/base/l10n/l10n_util.h"
-@@ -1082,6 +1083,16 @@ gfx::Rect VerticalTabStripRegionView::GetTabStripDraggableBounds() const {
+@@ -358,6 +359,9 @@ void VerticalTabStripRegionView::OnAnimationProgressed(
+       if (motion == TabStripAnimations::kCollapse) {
+         update_state_controller_collapsed_callback_.Run(true);
+       }
++      if (motion == TabStripAnimations::kExpand) {
++        rumba_volviendo_ = false;  // Rumba
++      }
+       InvalidateLayout();
+       break;
+     }
+@@ -806,7 +810,7 @@ gfx::Point VerticalTabStripRegionView::GetLinkDropArrowPosition(
+     // down at the tab. We don't support dropping a tab in the middle of a
+     // split view.
+     if ((tab->IsPinned() || (tab->IsSplit() && replace_index)) &&
+-        !state_controller_->IsCollapsed()) {
++        (RumbaOculto() || !state_controller_->IsCollapsed())) {  // Rumba
+       if (replace_index) {
+         target_x = target_view->GetBoundsInScreen().CenterPoint().x();
+       } else {
+@@ -924,6 +928,9 @@ bool VerticalTabStripRegionView::IsCollapsing() {
+ }
+ 
+ void VerticalTabStripRegionView::RequestCollapse(bool collapse) {
++  // Rumba: hasta que acaba de desplegarse, la web parte de donde estaba.
++  rumba_volviendo_ =
++      !collapse && tab_strip_view() && state_controller_->RumbaOculto();
+   target_collapse_state_.collapsed = collapse;
+   if (collapse) {
+     suppress_expand_on_hover_ = IsCollapseButtonHovered();
+@@ -959,7 +966,31 @@ void VerticalTabStripRegionView::UpdatePanelClipAndOpacity() {
+     bg->ClipViewToBackground(organizer_panel_view_);
+     organizer_panel_view_->layer()->SetOpacity(organizer_panel_show_percent_);
+   }
+-  content_area_view_->layer()->SetOpacity(1.0 - organizer_panel_show_percent_);
++  content_area_view_->layer()->SetOpacity(
++      rumba_asomo_ > 0 ? 1.0 - organizer_panel_show_percent_ : 0.0);
++}
++
++bool VerticalTabStripRegionView::RumbaOculto() const {
++  return rumba_volviendo_ || state_controller_->RumbaOculto();
++}
++
++void VerticalTabStripRegionView::RumbaPonerAsomo(double asomo) {
++  if ((rumba_asomo_ > 0) != (asomo > 0)) {
++    content_area_view_->SetCanProcessEventsWithinSubtree(asomo > 0);
++  }
++  rumba_asomo_ = asomo;
++}
++
++void VerticalTabStripRegionView::RumbaModoCambiado() {
++  rumba_volviendo_ = false;
++  if (state_controller_->RumbaOculto()) {
++    // El ratón está sobre el botón: que no vuelva a salir enseguida.
++    rumba_ocultado_ = base::TimeTicks::Now();
++    if (is_expanded_on_hover_) {
++      AnimateExpandOnHover(/*expand=*/false);
++    }
++  }
++  InvalidateLayout();
+ }
+ 
+ VerticalTabStripRegionView::RegionViewFocusListener::RegionViewFocusListener(
+@@ -1082,13 +1113,23 @@ gfx::Rect VerticalTabStripRegionView::GetTabStripDraggableBounds() const {
        GetLayoutConstant(
            LayoutConstant::kVerticalTabStripUncollapsedVerticalPadding) -
        tab_strip_draggable_bounds.y());
@@ -542,6 +1341,66 @@ index 26693c7a06..5fb11b852b 100644
    return tab_strip_draggable_bounds;
  }
  
+ bool VerticalTabStripRegionView::ShouldShowResizeArea() const {
+   CHECK(state_controller_);
+   CHECK(resize_area_);
+-  if (organizer_panel_show_percent_ > 0.0) {
++  if (organizer_panel_show_percent_ > 0.0 || RumbaOculto()) {  // Rumba
+     return false;
+   }
+   const bool collapsed = state_controller_->GetCollapseState() !=
+@@ -1167,6 +1208,12 @@ void VerticalTabStripRegionView::UpdateExpandOnHoverState(
+     return;
+   }
+ 
++  // Rumba: recién ocultado con el botón, se deja que se vaya.
++  if (state_controller_->RumbaOculto() &&
++      base::TimeTicks::Now() - rumba_ocultado_ < base::Milliseconds(450)) {
++    hovered = false;
++  }
++
+   const bool should_expand =
+       !suppress_expand_on_hover_ &&
+       state_controller_->IsExpandOnHoverEnabled() &&
+@@ -1248,7 +1295,9 @@ void VerticalTabStripRegionView::CalculateMouseVelocityForExpandOnHover() {
+   // more fully inside the tab strip.
+   const int distance_from_inside_edge =
+       std::abs(current_point.x() - GetContentsBounds().right());
+-  if (dt <= kVerticalTabsExpandOnHoverVelocityHeuristicEdgeDelay &&
++  // Rumba: oculto, toda la franja es borde.
++  if (!state_controller_->RumbaOculto() &&
++      dt <= kVerticalTabsExpandOnHoverVelocityHeuristicEdgeDelay &&
+       distance_from_inside_edge <=
+           GetLayoutConstant(
+               LayoutConstant::kVerticalTabStripHorizontalPadding)) {
+diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
+index b59c975477..2125a1183a 100644
+--- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
++++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
+@@ -134,6 +134,13 @@ class VerticalTabStripRegionView final
+       base::RepeatingCallback<void(bool)> callback) override;
+   bool IsCollapsing() override;
+   void RequestCollapse(bool collapse) override;
++  void RumbaModoCambiado() override;
++
++  // Rumba: oculto del todo, o volviendo de estarlo.
++  bool RumbaOculto() const;
++  // Cuánto asoma (0 a 1), estando oculto. Con 0 solo queda la franja del borde,
++  // vacía, que es la que lo hace salir.
++  void RumbaPonerAsomo(double asomo);
+ 
+   void SetOrganizerPanelShowPercent(double percent);
+   void UpdatePanelClipAndOpacity();
+@@ -234,6 +241,9 @@ class VerticalTabStripRegionView final
+   // Organizer panel:
+   raw_ptr<views::View> organizer_panel_view_ = nullptr;
+   double organizer_panel_show_percent_ = 0.0;
++  double rumba_asomo_ = 1.0;
++  bool rumba_volviendo_ = false;
++  base::TimeTicks rumba_ocultado_;
+ 
+   raw_ptr<views::View> content_area_view_ = nullptr;
+   raw_ptr<VerticalTabStripTopContainer> top_button_container_ = nullptr;
 diff --git a/chrome/browser/ui/views/side_panel/BUILD.gn b/chrome/browser/ui/views/side_panel/BUILD.gn
 index 7c55c0b486..1d2bc106ee 100644
 --- a/chrome/browser/ui/views/side_panel/BUILD.gn
@@ -567,7 +1426,7 @@ index 7c55c0b486..1d2bc106ee 100644
      "//chrome/browser/ui/webui_browser:headers",
      "//chrome/common",
 diff --git a/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.cc b/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.cc
-index 0764524dec..3e55d4fe4e 100644
+index 0764524dec..1fd94708be 100644
 --- a/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.cc
 +++ b/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.cc
 @@ -5,6 +5,7 @@
@@ -587,7 +1446,21 @@ index 0764524dec..3e55d4fe4e 100644
  
  namespace {
  
-@@ -240,6 +243,48 @@ PinnedTabContainerView::GetLinkDropIndexForExpanded(
+@@ -61,7 +64,12 @@ PinnedTabContainerView::PinnedTabContainerView(
+               ? TabCollectionAnimatingLayoutManager::AnimationAxis::kHorizontal
+               : TabCollectionAnimatingLayoutManager::AnimationAxis::
+                     kHorizontalWrappingVertically,
+-          /*animate_host_size=*/true))) {
++          /*animate_host_size=*/true,
++          // Rumba: los favoritos se recolocan con un rebote.
++          /*rumba_rebota=*/rumba::BarraLateralActiva() &&
++                  orientation_ == TabStripOrientation::kVertical
++              ? this
++              : nullptr))) {
+   collection_node->set_remove_child_from_node(base::BindRepeating(
+       &TabCollectionAnimatingLayoutManager::AnimateAndDestroyChildView,
+       base::Unretained(base::to_address(layout_manager_))));
+@@ -240,6 +248,59 @@ PinnedTabContainerView::GetLinkDropIndexForExpanded(
    return GetLinkDropIndexForHorizontal(loc_in_container);
  }
  
@@ -602,45 +1475,56 @@ index 0764524dec..3e55d4fe4e 100644
 +  if (!rumba_iluminado_ || !collection_node_) {
 +    return std::nullopt;
 +  }
-+  // Lo mismo que hace el reparto con las casillas.
 +  const int ancho =
 +      width() -
 +      GetLayoutConstant(LayoutConstant::kVerticalTabStripHorizontalPadding);
++  int puestas = 0;
 +  const views::ChildLayout* ultima = nullptr;
 +  for (const auto& puesta : layout_manager_->target_layout().child_layouts) {
 +    if (puesta.visible) {
++      ++puestas;
 +      ultima = &puesta;
 +    }
 +  }
-+  if (!ultima) {
-+    const int huecos = rumba::kColumnasFavoritos - 1;
-+    return gfx::Rect(0, rumba::kMargenZonaFavoritos,
-+                     (ancho - huecos * rumba::kSeparacionFavoritos) /
-+                         rumba::kColumnasFavoritos,
-+                     rumba::kAltoFavorito);
++  if (const int columnas = RumbaColumnas(ancho)) {
++    return rumba::CasillaFavorito(puestas, puestas + 1, columnas, ancho) +
++           gfx::Vector2d(0, rumba::kMargenZonaFavoritos);
 +  }
-+  bool dividida = false;
-+  for (const auto& nodo : collection_node_->children()) {
-+    dividida |= nodo->type() == TabCollectionNode::Type::SPLIT;
-+  }
-+  const int separacion = dividida ? kTabPadding : rumba::kSeparacionFavoritos;
-+  gfx::Rect hueco = ultima->bounds;
-+  if (hueco.right() + separacion + hueco.width() <= ancho) {
-+    hueco.Offset(hueco.width() + separacion, 0);
-+  } else {
-+    hueco.set_origin(gfx::Point(0, hueco.bottom() + separacion));
++  // Solo iconos: debajo de la última.
++  gfx::Rect hueco(0, rumba::kMargenZonaFavoritos, std::max(0, ancho),
++                  rumba::kAltoFavorito);
++  if (ultima) {
++    hueco = ultima->bounds;
++    hueco.set_y(hueco.bottom() + kTabPadding);
 +  }
 +  return hueco;
++}
++
++int PinnedTabContainerView::RumbaColumnas(int ancho) const {
++  if (!rumba::BarraLateralActiva() || !collection_node_ || ancho <= 0 ||
++      orientation_ != TabStripOrientation::kVertical ||
++      GetTabStripCollapseState() !=
++          tabs::VerticalTabStripCollapseState::kExpanded) {
++    return 0;
++  }
++  int minimo = GetLayoutConstant(LayoutConstant::kVerticalTabMinWidth);
++  for (const auto& nodo : collection_node_->children()) {
++    if (nodo->type() == TabCollectionNode::Type::SPLIT) {
++      minimo *= 2;
++      break;
++    }
++  }
++  return rumba::ColumnasFavoritos(ancho, minimo);
 +}
 +
  void PinnedTabContainerView::ResetCollectionNode() {
    collapsed_state_changed_subscription_ = {};
    collection_node_ = nullptr;
 diff --git a/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.h b/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.h
-index c88dbc6ffb..0d67009adf 100644
+index c88dbc6ffb..88190f847b 100644
 --- a/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.h
 +++ b/chrome/browser/ui/views/tabs/common/pinned_tab_container_view.h
-@@ -51,6 +51,12 @@ class PinnedTabContainerView
+@@ -51,6 +51,14 @@ class PinnedTabContainerView
    std::optional<BrowserRootView::DropIndex> GetLinkDropIndex(
        const gfx::Point& loc_in_container);
  
@@ -649,11 +1533,13 @@ index c88dbc6ffb..0d67009adf 100644
 +  void RumbaIluminar(bool iluminado);
 +  // Dónde caerá, si se ve.
 +  std::optional<gfx::Rect> RumbaHueco() const;
++  // Columnas de la cuadrícula de favoritos en `ancho`; 0 si no toca.
++  int RumbaColumnas(int ancho) const;
 +
   private:
    friend class PinnedTabContainerViewVerticalLayout;
    friend class PinnedTabContainerViewHorizontalLayout;
-@@ -84,6 +90,7 @@ class PinnedTabContainerView
+@@ -84,6 +92,7 @@ class PinnedTabContainerView
  
    const TabStripOrientation orientation_;
    raw_ptr<TabCollectionNode> collection_node_ = nullptr;
@@ -694,6 +1580,275 @@ index 33407152fa..20fe04a71f 100644
      if (background_color.has_value()) {
        cc::PaintFlags flags;
        flags.setAntiAlias(true);
+diff --git a/chrome/browser/ui/views/tabs/common/tab_collection_animating_layout_manager.cc b/chrome/browser/ui/views/tabs/common/tab_collection_animating_layout_manager.cc
+index 22d7794517..ba044927cb 100644
+--- a/chrome/browser/ui/views/tabs/common/tab_collection_animating_layout_manager.cc
++++ b/chrome/browser/ui/views/tabs/common/tab_collection_animating_layout_manager.cc
+@@ -5,12 +5,14 @@
+ #include "chrome/browser/ui/views/tabs/common/tab_collection_animating_layout_manager.h"
+ 
+ #include <algorithm>
++#include <cmath>
+ #include <vector>
+ 
+ #include "base/auto_reset.h"
+ #include "base/check_deref.h"
+ #include "base/containers/flat_map.h"
+ #include "base/containers/flat_set.h"
++#include "base/numerics/safe_conversions.h"
+ #include "chrome/browser/ui/views/tabs/common/tab_strip_layout_utils.h"
+ #include "chrome/browser/ui/views/tabs/common/tab_strip_utils.h"
+ #include "third_party/abseil-cpp/absl/container/inlined_vector.h"
+@@ -18,6 +20,7 @@
+ #include "ui/compositor/layer.h"
+ #include "ui/gfx/animation/animation.h"
+ #include "ui/gfx/animation/tween.h"
++#include "ui/gfx/geometry/insets.h"
+ #include "ui/views/controls/scroll_view.h"
+ #include "ui/views/view.h"
+ #include "ui/views/view_class_properties.h"
+@@ -130,6 +133,15 @@ void SortChildLayoutsByMidpointX(
+       });
+ }
+ 
++// Rumba: muelle amortiguado, de 0 a 1; se pasa un 20 % y vuelve.
++double RumbaMuelle(double tiempo) {
++  return 1 - std::exp(-5 * tiempo) *
++                 (std::cos(10 * tiempo) + 0.5 * std::sin(10 * tiempo));
++}
++
++// Cuándo llega a su sitio por primera vez: tan(10 t) = -2.
++constexpr double kRumbaPrimerPaso = 0.2034;
++
+ }  // namespace
+ 
+ bool TabCollectionAnimatingLayoutManager::Delegate::ShouldSnapToTarget(
+@@ -155,6 +167,12 @@ TabCollectionAnimatingLayoutManager::AnimationCoordinator::AnimationCoordinator(
+ TabCollectionAnimatingLayoutManager::AnimationCoordinator::
+     ~AnimationCoordinator() = default;
+ 
++void TabCollectionAnimatingLayoutManager::AnimationCoordinator::
++    RumbaTiempoDeRebote() {
++  rumba_rebote_ = true;
++  animation_.SetTweenType(gfx::Tween::LINEAR);
++}
++
+ void TabCollectionAnimatingLayoutManager::AnimationCoordinator::RegisterManager(
+     TabCollectionAnimatingLayoutManager* manager) {
+   if (!std::ranges::contains(managers_, manager)) {
+@@ -189,7 +207,8 @@ void TabCollectionAnimatingLayoutManager::AnimationCoordinator::
+   }
+ 
+   constexpr double kResetAnimationThreshold = 0.8;
+-  if (!HasAnimatingManagers() || current_offset_ > kResetAnimationThreshold) {
++  if (rumba_rebote_ ||  // Rumba
++      !HasAnimatingManagers() || current_offset_ > kResetAnimationThreshold) {
+     // Either no managers are currently animating, or we are far enough along
+     // that we should start a "fresh" animation from 0% to avoid awkward
+     // slow-downs at the end of the curve. Re-baseline all active managers to
+@@ -203,8 +222,8 @@ void TabCollectionAnimatingLayoutManager::AnimationCoordinator::
+       }
+     }
+     animation_.Reset(0.0);
+-    animation_.SetSlideDuration(
+-        gfx::Animation::RichAnimationDuration(base::Milliseconds(200)));
++    animation_.SetSlideDuration(gfx::Animation::RichAnimationDuration(
++        base::Milliseconds(rumba_rebote_ ? 550 : 200)));  // Rumba
+     animation_.Show();
+   } else {
+     // We are still early in the animation. Simply update the starting offset
+@@ -295,14 +314,22 @@ TabCollectionAnimatingLayoutManager::TabCollectionAnimatingLayoutManager(
+     Controller& controller,
+     AnimationCoordinator& animation_coordinator,
+     AnimationAxis animation_axis,
+-    bool animate_host_size)
++    bool animate_host_size,
++    views::View* rumba_rebota)
+     : target_layout_manager_(
+           CHECK_DEREF(AddOwnedLayout(std::move(target_layout_manager)))),
+       controller_(controller),
+-      animation_coordinator_(animation_coordinator),
++      rumba_propio_(rumba_rebota
++                        ? std::make_unique<AnimationCoordinator>(*rumba_rebota)
++                        : nullptr),
++      animation_coordinator_(rumba_propio_ ? *rumba_propio_
++                                           : animation_coordinator),
+       delegate_(delegate),
+       animation_axis_(animation_axis),
+       animate_host_size_(animate_host_size) {
++  if (rumba_propio_) {
++    rumba_propio_->RumbaTiempoDeRebote();
++  }
+   animation_coordinator_->RegisterManager(this);
+ }
+ 
+@@ -830,6 +857,14 @@ TabCollectionAnimatingLayoutManager::GetHostAnimationOffsets(
+ 
+ views::ProposedLayout TabCollectionAnimatingLayoutManager::InterpolateLayout(
+     double value) const {
++  // Rumba: con rebote, `value` es el tiempo. Lo que no rebota (alto de la zona,
++  // filas, opacidad) llega a su sitio en el primer golpe y ahí se queda.
++  const double rumba_tiempo = value;
++  if (rumba_propio_) {
++    value = value >= kRumbaPrimerPaso
++                ? 1.0
++                : std::clamp(RumbaMuelle(value), 0.0, 1.0);
++  }
+   views::ProposedLayout result;
+ 
+   // Assume the host size snaps to its target size for the duration of the
+@@ -881,6 +916,10 @@ views::ProposedLayout TabCollectionAnimatingLayoutManager::InterpolateLayout(
+         // Interpolate between start and target bounds.
+         interpolated_child.bounds = host_offsets.InterpolateChildBounds(
+             value, start_it->second.bounds, target_it->second.bounds);
++        if (rumba_propio_) {
++          interpolated_child.bounds = RumbaRebotar(
++              rumba_tiempo, start_it->second.bounds, target_it->second.bounds);
++        }
+         // Snap visibility to target.
+         interpolated_child.visible = target_it->second.visible;
+         // In the case layouts are updated mid-animation, ensure any previously
+@@ -901,6 +940,10 @@ views::ProposedLayout TabCollectionAnimatingLayoutManager::InterpolateLayout(
+                   host_view(), *previous_container_bounds);
+           interpolated_child.bounds = host_offsets.InterpolateChildBounds(
+               value, initial_bounds, target_it->second.bounds);
++          if (rumba_propio_) {
++            interpolated_child.bounds = RumbaRebotar(
++                rumba_tiempo, initial_bounds, target_it->second.bounds);
++          }
+         } else {
+           gfx::Rect initial_bounds = target_it->second.bounds;
+           if (animation_axis_ == AnimationAxis::kVertical) {
+@@ -916,6 +959,14 @@ views::ProposedLayout TabCollectionAnimatingLayoutManager::InterpolateLayout(
+           }
+           interpolated_child.bounds = host_offsets.InterpolateChildBounds(
+               value, initial_bounds, target_it->second.bounds);
++          if (rumba_propio_) {
++            // La última de la fila entra por el borde, al encoger las demás.
++            if (RumbaAlFinal(target_it->second.bounds)) {
++              initial_bounds.set_x(target_it->second.bounds.right());
++            }
++            interpolated_child.bounds = RumbaRebotar(
++                rumba_tiempo, initial_bounds, target_it->second.bounds);
++          }
+           if (ui::Layer* const layer = GetLayoutAnimationLayer(child_view)) {
+             layer->SetOpacity(static_cast<float>(value));
+           }
+@@ -957,6 +1008,9 @@ views::ProposedLayout TabCollectionAnimatingLayoutManager::InterpolateLayout(
+           target_bounds.set_x(it->second);
+         }
+       }
++      if (rumba_propio_ && RumbaAlFinal(start_it->second.bounds)) {
++        target_bounds.set_x(start_it->second.bounds.right());
++      }
+       interpolated_child.bounds = host_offsets.InterpolateChildBounds(
+           value, start_it->second.bounds, target_bounds);
+       if (ui::Layer* const layer = GetLayoutAnimationLayer(child_view)) {
+@@ -1040,6 +1094,54 @@ views::ProposedLayout TabCollectionAnimatingLayoutManager::InterpolateLayout(
+   return result;
+ }
+ 
++bool TabCollectionAnimatingLayoutManager::RumbaAlFinal(
++    const gfx::Rect& casilla) const {
++  for (const views::ProposedLayout* reparto :
++       {&starting_layout_, &target_layout_}) {
++    for (const views::ChildLayout& otra : reparto->child_layouts) {
++      if (otra.visible && otra.bounds.right() > casilla.right()) {
++        return false;
++      }
++    }
++  }
++  return true;
++}
++
++gfx::Rect TabCollectionAnimatingLayoutManager::RumbaRebotar(
++    double tiempo,
++    const gfx::Rect& salida,
++    const gfx::Rect& destino) const {
++  if (tiempo >= 1.0) {
++    return destino;
++  }
++  const double paso = RumbaMuelle(tiempo);
++  const bool llegado = tiempo >= kRumbaPrimerPaso;
++  // A los lados se pasa un poco y vuelve; viniendo de lejos, no más que eso.
++  constexpr double kMaximo = 6;
++  const auto lado = [&](int desde, int hasta) {
++    double falta = (desde - hasta) * (1 - paso);
++    if (llegado) {
++      falta = std::clamp(falta, -kMaximo, kMaximo);
++    }
++    return base::ClampRound(hasta + falta);
++  };
++  const int x = lado(salida.x(), destino.x());
++  const int fin = std::max(x, lado(salida.right(), destino.right()));
++  const double recto = llegado ? 1.0 : std::clamp(paso, 0.0, 1.0);
++  gfx::Rect sitio = gfx::Tween::RectValueBetween(recto, salida, destino);
++  sitio.set_x(x);
++  sitio.set_width(fin - x);
++  // Al cambiar de ancho, se aplasta y se recupera, como gelatina.
++  const double fuerza =
++      std::min(6.0, std::abs(destino.width() - salida.width()) * 0.3);
++  const int aplasta = base::ClampRound(
++      fuerza * 1.2 * std::exp(-5 * tiempo) * std::sin(10 * tiempo));
++  if (sitio.height() > 4 * kMaximo) {
++    sitio.Inset(gfx::Insets::VH(aplasta, 0));
++  }
++  return sitio;
++}
++
+ void TabCollectionAnimatingLayoutManager::CalculateAddingViewsStartX() const {
+   if (adding_views_start_x_.has_value()) {
+     return;
+diff --git a/chrome/browser/ui/views/tabs/common/tab_collection_animating_layout_manager.h b/chrome/browser/ui/views/tabs/common/tab_collection_animating_layout_manager.h
+index 9a73e967eb..58617e2850 100644
+--- a/chrome/browser/ui/views/tabs/common/tab_collection_animating_layout_manager.h
++++ b/chrome/browser/ui/views/tabs/common/tab_collection_animating_layout_manager.h
+@@ -56,6 +56,9 @@ class TabCollectionAnimatingLayoutManager : public views::LayoutManagerBase {
+     double starting_offset() const { return starting_offset_; }
+     double GetCurrentProgress() const;
+     bool IsAnimating() const { return animation_.is_animating(); }
++    // Rumba: tiempo seguido, más largo y siempre desde el principio; la curva
++    // la pone el gestor (RumbaRebotar()).
++    void RumbaTiempoDeRebote();
+ 
+     // views::AnimationDelegateViews:
+     void AnimationProgressed(const gfx::Animation* animation) override;
+@@ -70,6 +73,7 @@ class TabCollectionAnimatingLayoutManager : public views::LayoutManagerBase {
+     double starting_offset_ = 0.0;
+     // The current animation progress.
+     double current_offset_ = 1.0;
++    bool rumba_rebote_ = false;
+   };
+ 
+   // Controls along which axis view bounds are animated during animate-in and
+@@ -123,7 +127,8 @@ class TabCollectionAnimatingLayoutManager : public views::LayoutManagerBase {
+       Controller& controller,
+       AnimationCoordinator& animation_coordinator,
+       AnimationAxis animation_axis = AnimationAxis::kVertical,
+-      bool animate_host_size = false);
++      bool animate_host_size = false,
++      views::View* rumba_rebota = nullptr);
+   TabCollectionAnimatingLayoutManager(
+       const TabCollectionAnimatingLayoutManager&) = delete;
+   TabCollectionAnimatingLayoutManager& operator=(
+@@ -307,6 +312,17 @@ class TabCollectionAnimatingLayoutManager : public views::LayoutManagerBase {
+   // manager.
+   const raw_ref<Controller> controller_;
+ 
++  // Rumba: el suyo, si rebota. Antes que la referencia de abajo.
++  std::unique_ptr<AnimationCoordinator> rumba_propio_;
++
++  // Rumba: cambia `bounds`, ya con el paso de `tiempo` (0 a 1), por el sitio
++  // entre `salida` y `destino` con un rebote suave a los lados.
++  gfx::Rect RumbaRebotar(double tiempo,
++                         const gfx::Rect& salida,
++                         const gfx::Rect& destino) const;
++  // Rumba: si `casilla` llega al final de la fila más ancha.
++  bool RumbaAlFinal(const gfx::Rect& casilla) const;
++
+   // Shared animation coordinator driving this layout manager.
+   const raw_ref<AnimationCoordinator> animation_coordinator_;
+ 
 diff --git a/chrome/browser/ui/views/tabs/common/tab_drag_handler.cc b/chrome/browser/ui/views/tabs/common/tab_drag_handler.cc
 index c47ed8f5e6..98acd00a6f 100644
 --- a/chrome/browser/ui/views/tabs/common/tab_drag_handler.cc
@@ -1497,6 +2652,89 @@ index b34c2c9cd9..9740a2e183 100644
    TabStripFlatEdgeButton::NotifyClick(event);
  }
  
+diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_top_container.cc b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_top_container.cc
+index 2574e3a457..6a147df6ae 100644
+--- a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_top_container.cc
++++ b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_top_container.cc
+@@ -60,7 +60,9 @@ VerticalTabStripTopContainer::VerticalTabStripTopContainer(
+   combo_button_->SetPaintToLayer();
+   combo_button_->layer()->SetFillsBoundsOpaquely(false);
+   combo_button_->SetOrientation(
+-      combo_button_orientation_ = state_controller->IsCollapsed()
++      combo_button_orientation_ = state_controller->GetCollapseState() ==
++                                          tabs::VerticalTabStripCollapseState::
++                                              kCollapsed  // Rumba
+                                       ? views::LayoutOrientation::kVertical
+                                       : views::LayoutOrientation::kHorizontal);
+ 
+@@ -126,8 +128,10 @@ views::ProposedLayout VerticalTabStripTopContainer::CalculateProposedLayout(
+           ? host_size.width()
+           : parent()->GetAvailableSize(this).width().value_or(0);
+ 
++  // Rumba: con GetCollapseState(), que oculto del todo cuenta como desplegado.
+   const bool is_collapsed =
+-      state_controller_ && state_controller_->IsCollapsed();
++      state_controller_ && state_controller_->GetCollapseState() ==
++                               tabs::VerticalTabStripCollapseState::kCollapsed;
+   const bool is_collapsing =
+       state_controller_ && state_controller_->GetCollapseState() ==
+                                tabs::VerticalTabStripCollapseState::kCollapsing;
+diff --git a/chrome/browser/ui/views/toolbar/app_menu.cc b/chrome/browser/ui/views/toolbar/app_menu.cc
+index e75c7b9eae..b2a9276dc7 100644
+--- a/chrome/browser/ui/views/toolbar/app_menu.cc
++++ b/chrome/browser/ui/views/toolbar/app_menu.cc
+@@ -124,6 +124,7 @@
+ #include "ui/views/style/typography_provider.h"
+ #include "ui/views/view_class_properties.h"
+ #include "ui/views/view_tracker.h"
++#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
+ #include "ui/views/view_utils.h"
+ #include "ui/views/widget/widget.h"
+ 
+@@ -1138,7 +1139,11 @@ void AppMenu::RunMenu(views::MenuButtonController* host,
+ 
+   menu_runner_->RunMenuAt(host->button()->GetWidget(), host,
+                           host->button()->GetAnchorBoundsInScreen(),
+-                          views::MenuAnchorPosition::kTopRight, source_type,
++                          // Rumba: el botón está a la izquierda del todo.
++                          rumba::BarraLateralActiva()
++                              ? views::MenuAnchorPosition::kTopLeft
++                              : views::MenuAnchorPosition::kTopRight,
++                          source_type,
+                           /*native_view_for_gestures=*/gfx::NativeView(),
+                           /*corners=*/std::nullopt,
+                           "Chrome.AppMenu.MenuHostInitToNextFramePresented");
+@@ -1633,6 +1638,9 @@ void AppMenu::PopulateMenu(MenuItemView* parent, MenuModel* model) {
+ 
+     switch (model->GetCommandIdAt(i)) {
+       case AppMenuModel::kProfileMenuPlaceholder: {
++        if (rumba::BarraLateralActiva()) {  // Rumba: una fila más
++          break;
++        }
+         add_menu_row_background(ChromeLayoutProvider::Get()->GetDistanceMetric(
+                                     DISTANCE_CONTENT_LIST_VERTICAL_MULTI),
+                                 ui::kColorAppMenuProfileRowBackground);
+diff --git a/chrome/browser/ui/views/toolbar/browser_app_menu_button.cc b/chrome/browser/ui/views/toolbar/browser_app_menu_button.cc
+index e0a1557cae..6829c33d2f 100644
+--- a/chrome/browser/ui/views/toolbar/browser_app_menu_button.cc
++++ b/chrome/browser/ui/views/toolbar/browser_app_menu_button.cc
+@@ -20,6 +20,8 @@
+ #include "chrome/browser/ui/views/toolbar/toolbar_button.h"
+ #include "chrome/browser/ui/views/toolbar/toolbar_ink_drop_util.h"
+ #include "chrome/browser/ui/views/toolbar/toolbar_view.h"
++#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
++#include "rumba/barra_lateral/iconos.h"  // Rumba
+ #include "chrome/grit/browser_resources.h"
+ #include "components/feature_engagement/public/feature_constants.h"
+ #include "third_party/skia/include/core/SkColor.h"
+@@ -152,6 +154,7 @@ void BrowserAppMenuButton::UpdateThemeBasedState() {
+ 
+ void BrowserAppMenuButton::UpdateIcon() {
+   const gfx::VectorIcon& icon =
++      rumba::BarraLateralActiva() ? rumba::kIconoRumba :  // Rumba
+       ui::TouchUiController::Get()->touch_ui()
+           ? features::IsRoundedIconsEnabled() ? kMoreVertIcon
+                                               : kBrowserToolsTouchOldIcon
 diff --git a/chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.cc b/chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.cc
 index 1d4a7dfa23..316491f144 100644
 --- a/chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.cc

@@ -39,6 +39,9 @@ inline constexpr int kAlturaFilaPestanas = 36;
 // Separación entre la web y el borde de la ventana.
 inline constexpr int kMargenContenido = 8;
 
+// Grosor de la línea que rodea la web (borde_web.h).
+inline constexpr int kBordeWeb = 1;
+
 // Radio de las esquinas de la web.
 inline constexpr int kRadioContenido = 10;
 
@@ -53,11 +56,6 @@ extern const ui::ClassProperty<bool>* const kBarraEnLateral;
 
 // true salvo que se arranque con --rumba-barra-clasica.
 bool BarraLateralActiva();
-
-// Barra lateral oculta del todo (Ctrl+Mayús+S), en la BrowserView. La barra
-// de herramientas vuelve arriba y la web ocupa todo el ancho.
-bool BarraOculta(const views::View* browser_view);
-void AlternarBarraOculta(views::View* browser_view);
 
 // Color del espacio activo, guardado en la BrowserView; transparente si no
 // hay espacios. Lo pone el selector de espacios y lo usa el degradado.

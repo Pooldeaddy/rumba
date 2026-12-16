@@ -319,6 +319,9 @@ void SelectorEspacios::Atender(const tab_groups::TabGroupId& grupo,
     case carpetas::Peticion::kNuevoEspacio:
       NuevoEspacio();
       break;
+    case carpetas::Peticion::kIr:
+      IrA(grupo);
+      break;
   }
 }
 

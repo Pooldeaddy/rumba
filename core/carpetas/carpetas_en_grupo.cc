@@ -389,12 +389,12 @@ bool CarpetasEnGrupo::AlCruzar(const std::optional<gfx::Point>& punto,
     nombre_->Avisar(std::u16string());
     return false;
   }
-  const bool es = carpetas::EnEspanol();
   if (!favoritas) {
-    nombre_->Avisar(es ? u"Suelta para añadir a favoritos"
-                       : u"Drop to add to favorites");
+    // Sin texto: lo dice la zona de favoritos, que se enciende entera.
+    nombre_->Avisar(std::u16string());
     return true;
   }
+  const bool es = carpetas::EnEspanol();
   const carpetas::Destino destino = DestinoEn(*punto);
   if (!destino.fijada) {
     nombre_->Avisar(es ? u"Suelta para dejarla en el espacio"

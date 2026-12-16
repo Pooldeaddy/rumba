@@ -23,30 +23,38 @@ class View;
 }  // namespace views
 
 // Barra superior de Rumba: una fila fina arriba de la ventana, a todo lo
-// ancho. A la izquierda, sobre el lateral, los botones (atrás, recargar,
-// página principal, vista dividida, extensiones...) en el orden que elija el
-// usuario arrastrándolos; los que no caben en el ancho del lateral van a un
-// menú «»». En el centro, la barra de direcciones. A la derecha, los botones
-// de la ventana (los pone el marco). Ver docs/barra-lateral.md.
+// ancho. Los botones van en dos zonas: sobre el lateral, el menú principal y
+// los demás (recargar, página principal, extensiones...), y encima de la
+// esquina de la web, las flechas de atrás y adelante. El usuario los ordena y
+// los pasa de una zona a otra arrastrándolos; los que no caben van a un menú
+// «»». La barra de direcciones va centrada respecto a la web. A la derecha, los
+// botones de la ventana (los pone el marco). Ver docs/barra-lateral.md.
 namespace rumba {
 
 // Ancho de la zona de los botones, en la barra de herramientas: el del lateral
 // desplegado. Lo pone la colocación de la ventana.
 extern const ui::ClassProperty<int>* const kAnchoZonaBotones;
+// Dónde empieza y acaba la web, en la barra de herramientas.
+extern const ui::ClassProperty<int>* const kInicioWeb;
+extern const ui::ClassProperty<int>* const kFinWeb;
 
 class BarraSuperior : public ui::EventHandler,
                       public ui::SimpleMenuModel::Delegate {
  public:
   // `barra`: la barra de herramientas. `direcciones`: la barra de
-  // direcciones, centrada. `menu`: el menú principal, siempre al final de la
-  // zona de botones. `desborde`: el botón «»», hijo de `barra`, que debe
-  // llamar a MostrarDesborde(). `fuera`: hijos que no son botones
-  // (separadores...). `gestor`: el reparto de Chromium de la barra, que dice
-  // qué botones están ocultos a propósito.
+  // direcciones, centrada. `menu`: el menú principal, siempre a la izquierda
+  // del todo. `desborde`: el botón «»», hijo de `barra`, que debe llamar a
+  // MostrarDesborde(). `carga`: el indicador de carga (indicador_carga.h).
+  // `encima_de_la_web`: los que van en esa zona mientras el usuario no mueva
+  // ninguno. `fuera`: hijos que no son botones (separadores...). `gestor`: el
+  // reparto de Chromium de la barra, que dice qué botones están ocultos a
+  // propósito.
   BarraSuperior(views::View* barra,
                 views::View* direcciones,
                 views::View* menu,
                 views::View* desborde,
+                views::View* carga,
+                std::vector<views::View*> encima_de_la_web,
                 std::vector<views::View*> fuera,
                 const views::LayoutManagerBase* gestor,
                 PrefService* preferencias);
@@ -70,18 +78,28 @@ class BarraSuperior : public ui::EventHandler,
   void ExecuteCommand(int id, int event_flags) override;
 
  private:
+  // Los botones de cada zona, de izquierda a derecha.
+  struct Zonas {
+    std::vector<raw_ptr<views::View>> lateral;
+    std::vector<raw_ptr<views::View>> web;
+  };
+
   // Botones que se pueden mostrar, en el orden del usuario.
   std::vector<views::View*> Unidades() const;
+  // Los mismos, repartidos en las zonas. Durante un arrastre, como quedarían.
+  Zonas Repartir() const;
   // Hijo directo de la barra que contiene `vista`, si es un botón.
   views::View* UnidadDe(views::View* vista) const;
   static std::string Clave(const views::View* vista);
-  void GuardarOrden(const std::vector<views::View*>& unidades);
+  void GuardarOrden(const Zonas& zonas);
   void TerminarArrastre(bool guardar);
 
   raw_ptr<views::View> barra_;
   raw_ptr<views::View> direcciones_;
   raw_ptr<views::View> menu_;
   raw_ptr<views::View> desborde_;
+  raw_ptr<views::View> carga_;
+  std::vector<raw_ptr<views::View>> encima_de_la_web_;
   std::vector<raw_ptr<views::View>> fuera_;
   raw_ptr<const views::LayoutManagerBase> gestor_;
   raw_ptr<PrefService> preferencias_;
@@ -99,7 +117,10 @@ class BarraSuperior : public ui::EventHandler,
   bool arrastrando_ = false;
   int desplazamiento_ = 0;
   int x_raton_ = 0;
-  std::optional<std::vector<raw_ptr<views::View>>> orden_provisional_;
+  // Dónde empieza la zona de encima de la web. Quieta durante el arrastre, para
+  // que el botón no salte de una a otra.
+  int frontera_ = 0;
+  std::optional<Zonas> orden_provisional_;
 };
 
 }  // namespace rumba

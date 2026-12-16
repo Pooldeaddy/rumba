@@ -1,5 +1,6 @@
 #include "rumba/carpetas/zona_favoritos.h"
 
+#include <algorithm>
 #include <cmath>
 
 #include "base/numerics/safe_conversions.h"
@@ -7,6 +8,7 @@
 #include "cc/paint/paint_flags.h"
 #include "chrome/browser/ui/color/chrome_color_id.h"
 #include "chrome/browser/ui/layout_constants.h"
+#include "rumba/barra_lateral/barra_lateral.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
 #include "ui/color/color_id.h"
 #include "ui/color/color_provider.h"
@@ -34,6 +36,33 @@ SkColor Atenuar(SkColor color, double parte) {
 }
 
 }  // namespace
+
+int ColumnasFavoritos(int ancho, int minimo) {
+  return std::clamp(
+      (ancho + kSeparacionFavoritos) / (minimo + kSeparacionFavoritos), 1,
+      kColumnasFavoritos);
+}
+
+gfx::Rect CasillaFavorito(int indice, int total, int columnas, int ancho) {
+  const int filas = (total + columnas - 1) / columnas;
+  const int por_fila = total / filas;
+  // Las primeras filas llevan una más si no salen iguales.
+  const int largas = total % filas;
+  int fila = 0;
+  int en_fila = por_fila + (largas > 0 ? 1 : 0);
+  while (indice >= en_fila) {
+    indice -= en_fila;
+    ++fila;
+    en_fila = por_fila + (fila < largas ? 1 : 0);
+  }
+  // Los bordes se redondean aquí para que la última llegue justo al final.
+  const int util = ancho - kSeparacionFavoritos * (en_fila - 1);
+  const int x = util * indice / en_fila;
+  const int fin = util * (indice + 1) / en_fila;
+  return gfx::Rect(x + indice * kSeparacionFavoritos,
+                   fila * (kAltoFavorito + kSeparacionFavoritos), fin - x,
+                   kAltoFavorito);
+}
 
 SkColor ColorCasillaFavorito(const views::View* vista,
                              bool activa,

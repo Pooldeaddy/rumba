@@ -9,6 +9,7 @@
 #include "base/strings/string_number_conversions.h"
 #include "base/values.h"
 #include "components/prefs/pref_service.h"
+#include "rumba/barra_lateral/indicador_carga.h"
 #include "rumba/preferencias/preferencias.h"
 #include "ui/base/class_property.h"
 #include "ui/base/models/image_model.h"
@@ -32,6 +33,8 @@
 namespace rumba {
 
 DEFINE_UI_CLASS_PROPERTY_KEY(int, kAnchoZonaBotones, 0)
+DEFINE_UI_CLASS_PROPERTY_KEY(int, kInicioWeb, 0)
+DEFINE_UI_CLASS_PROPERTY_KEY(int, kFinWeb, 0)
 
 namespace {
 
@@ -48,6 +51,10 @@ void Opacidad(views::View* vista, float opacidad) {
 
 constexpr int kMargen = 6;       // a los lados de la zona de botones
 constexpr int kEntreBotones = 2;
+// Lo que siempre se guarda para la barra de direcciones, y hasta dónde encoge
+// para seguir centrada; más estrecha que eso, se aparta del centro.
+constexpr int kAnchoMinimoDirecciones = 160;
+constexpr int kAnchoCentradaDirecciones = 320;
 
 }  // namespace
 
@@ -55,6 +62,8 @@ BarraSuperior::BarraSuperior(views::View* barra,
                              views::View* direcciones,
                              views::View* menu,
                              views::View* desborde,
+                             views::View* carga,
+                             std::vector<views::View*> encima_de_la_web,
                              std::vector<views::View*> fuera,
                              const views::LayoutManagerBase* gestor,
                              PrefService* preferencias)
@@ -62,8 +71,14 @@ BarraSuperior::BarraSuperior(views::View* barra,
       direcciones_(direcciones),
       menu_(menu),
       desborde_(desborde),
+      carga_(carga),
       gestor_(gestor),
       preferencias_(preferencias) {
+  for (views::View* vista : encima_de_la_web) {
+    if (vista) {
+      encima_de_la_web_.push_back(vista);
+    }
+  }
   for (views::View* vista : fuera) {
     if (vista) {
       fuera_.push_back(vista);
@@ -100,7 +115,7 @@ std::vector<views::View*> BarraSuperior::Unidades() const {
   std::vector<views::View*> unidades;
   for (views::View* hijo : barra_->children()) {
     if (hijo == direcciones_ || hijo == menu_ || hijo == desborde_ ||
-        std::ranges::contains(fuera_, hijo)) {
+        hijo == carga_ || std::ranges::contains(fuera_, hijo)) {
       continue;
     }
     // Los ocultos a propósito (los que el usuario no tiene configurados) no
@@ -137,10 +152,61 @@ views::View* BarraSuperior::UnidadDe(views::View* vista) const {
     vista = vista->parent();
   }
   if (!vista || vista == direcciones_ || vista == menu_ ||
-      vista == desborde_ || std::ranges::contains(fuera_, vista)) {
+      vista == desborde_ || vista == carga_ ||
+      std::ranges::contains(fuera_, vista)) {
     return nullptr;
   }
   return vista;
+}
+
+BarraSuperior::Zonas BarraSuperior::Repartir() const {
+  const std::vector<views::View*> unidades = Unidades();
+  Zonas zonas;
+  if (orden_provisional_) {
+    // Durante un arrastre, el orden provisional (solo con los que siguen).
+    for (views::View* vista : orden_provisional_->lateral) {
+      if (std::ranges::contains(unidades, vista)) {
+        zonas.lateral.push_back(vista);
+      }
+    }
+    for (views::View* vista : orden_provisional_->web) {
+      if (std::ranges::contains(unidades, vista)) {
+        zonas.web.push_back(vista);
+      }
+    }
+    for (views::View* vista : unidades) {
+      if (!std::ranges::contains(zonas.lateral, vista) &&
+          !std::ranges::contains(zonas.web, vista)) {
+        zonas.lateral.push_back(vista);
+      }
+    }
+    return zonas;
+  }
+
+  if (!preferencias_ ||
+      !preferencias_->HasPrefPath(kOrdenBotonesEncimaDeLaWeb)) {
+    for (views::View* vista : encima_de_la_web_) {
+      if (std::ranges::contains(unidades, vista)) {
+        zonas.web.push_back(vista);
+      }
+    }
+  } else {
+    for (const base::Value& clave :
+         preferencias_->GetList(kOrdenBotonesEncimaDeLaWeb)) {
+      for (views::View* vista : unidades) {
+        if (clave.is_string() && clave.GetString() == Clave(vista) &&
+            !std::ranges::contains(zonas.web, vista)) {
+          zonas.web.push_back(vista);
+        }
+      }
+    }
+  }
+  for (views::View* vista : unidades) {
+    if (!std::ranges::contains(zonas.web, vista)) {
+      zonas.lateral.push_back(vista);
+    }
+  }
+  return zonas;
 }
 
 void BarraSuperior::Colocar() {
@@ -164,106 +230,130 @@ void BarraSuperior::Colocar() {
         x, (alto - tam.height()) / 2, tam.width(), tam.height())));
   };
 
-  // Durante un arrastre, el orden provisional (solo con los que siguen).
-  std::vector<views::View*> unidades = Unidades();
-  if (orden_provisional_) {
-    std::vector<views::View*> provisional;
-    for (views::View* vista : *orden_provisional_) {
-      if (std::ranges::contains(unidades, vista)) {
-        provisional.push_back(vista);
+  const Zonas zonas = Repartir();
+  desbordados_.clear();
+  std::vector<views::View*> puestos;
+  // Coloca en fila desde `x` los que caben antes de `fin`, y apunta el resto.
+  // Devuelve dónde acaba la fila.
+  auto fila = [&](const std::vector<raw_ptr<views::View>>& vistas, int x,
+                  int fin) {
+    bool caben = true;
+    for (views::View* vista : vistas) {
+      const gfx::Size tam = tamano(vista);
+      caben = caben && x + tam.width() <= fin;
+      if (!caben) {
+        desbordados_.push_back(vista);
+        continue;
       }
+      poner(vista, x, tam);
+      puestos.push_back(vista);
+      x += tam.width() + kEntreBotones;
     }
-    for (views::View* vista : unidades) {
-      if (!std::ranges::contains(provisional, vista)) {
-        provisional.push_back(vista);
-      }
+    return x;
+  };
+  const auto ancho_de = [&](const std::vector<raw_ptr<views::View>>& vistas) {
+    int total = 0;
+    for (views::View* vista : vistas) {
+      total += tamano(vista).width() + kEntreBotones;
     }
-    unidades = std::move(provisional);
-  }
+    return total;
+  };
 
-  // El menú principal, al final de la zona.
-  const int inicio = kMargen;
-  int fin = std::max(inicio, zona - kMargen);
+  // El menú principal, a la izquierda del todo.
+  int x = kMargen;
   if (menu_) {
     const gfx::Size tam = tamano(menu_);
-    poner(menu_, std::max(inicio, fin - tam.width()), tam);
-    fin = std::max(inicio, fin - tam.width() - kEntreBotones);
+    poner(menu_, x, tam);
+    x += tam.width() + kEntreBotones;
   }
 
-  // Cuántos caben; si no caben todos, se guarda sitio para «»».
-  std::vector<gfx::Size> tamanos;
-  int total = 0;
-  for (views::View* vista : unidades) {
-    tamanos.push_back(tamano(vista));
-    total += tamanos.back().width() + kEntreBotones;
-  }
-  size_t caben = unidades.size();
-  if (inicio + total > fin + kEntreBotones) {
-    const int fin_con_desborde =
-        fin - (desborde_ ? tamano(desborde_).width() + kEntreBotones : 0);
-    int x = inicio;
-    caben = 0;
-    while (caben < unidades.size() &&
-           x + tamanos[caben].width() <= fin_con_desborde) {
-      x += tamanos[caben].width() + kEntreBotones;
-      ++caben;
-    }
-  }
+  // Sobre el lateral. Si no caben todos, aquí o encima de la web, se guarda
+  // sitio para «»».
+  const int tope = std::max(x, ancho - kMargen - kAnchoMinimoDirecciones -
+                                   kMargen);
+  const int fin_lateral = std::clamp(zona - kMargen, x, tope);
+  const int inicio_web = barra_->GetProperty(kInicioWeb);
+  const int x_web =
+      std::max(inicio_web, std::min(x + ancho_de(zonas.lateral), fin_lateral));
+  const bool con_desborde =
+      x + ancho_de(zonas.lateral) > fin_lateral + kEntreBotones ||
+      x_web + ancho_de(zonas.web) > tope + kEntreBotones;
+  const int sitio_desborde =
+      con_desborde && desborde_ ? tamano(desborde_).width() + kEntreBotones : 0;
+  x = fila(zonas.lateral, x, fin_lateral - sitio_desborde);
+  const int x_desborde = x;
+  x += sitio_desborde;
 
-  int x = inicio;
-  for (size_t i = 0; i < caben; ++i) {
-    poner(unidades[i], x, tamanos[i]);
-    x += tamanos[i].width() + kEntreBotones;
+  // Encima de la esquina de la web; con el lateral plegado u oculto, a
+  // continuación de los otros.
+  x = std::max(x, inicio_web);
+  if (!arrastrando_) {
+    frontera_ = x;
   }
+  x = fila(zonas.web, x, tope);
 
   // Los que no caben: en el menú «»». Se quedan visibles pero sin tamaño,
   // debajo de «»», para que lo que abran (menús, burbujas) salga ahí.
-  desbordados_.clear();
-  if (caben < unidades.size() && desborde_) {
-    const gfx::Size tam = tamano(desborde_);
-    poner(desborde_, x, tam);
+  if (!desbordados_.empty() && desborde_) {
+    poner(desborde_, x_desborde, tamano(desborde_));
     const gfx::Rect ancla = desborde_->bounds();
-    for (size_t i = caben; i < unidades.size(); ++i) {
-      if (!unidades[i]->GetVisible()) {
-        unidades[i]->SetVisible(true);
+    for (views::View* vista : desbordados_) {
+      if (!vista->GetVisible()) {
+        vista->SetVisible(true);
       }
-      unidades[i]->SetBoundsRect(
-          gfx::Rect(ancla.x(), ancla.bottom(), 0, 0));
+      vista->SetBoundsRect(gfx::Rect(ancla.x(), ancla.bottom(), 0, 0));
       // Los que pintan en su propia capa (el perfil) no se recortan al quedarse
       // sin tamaño.
-      Opacidad(unidades[i], 0.0f);
-      desbordados_.push_back(unidades[i]);
+      Opacidad(vista, 0.0f);
     }
   } else if (desborde_ && desborde_->GetVisible()) {
     desborde_->SetVisible(false);
   }
 
   // El que se arrastra sigue al ratón.
-  if (arrastrando_ && pulsado_ &&
-      std::ranges::contains(unidades.begin(), unidades.begin() + caben,
-                            pulsado_.get())) {
+  if (arrastrando_ && pulsado_ && std::ranges::contains(puestos, pulsado_)) {
     const gfx::Size tam = tamano(pulsado_);
     poner(pulsado_,
-          std::clamp(x_raton_ - desplazamiento_, inicio,
-                     std::max(inicio, fin - tam.width())),
+          std::clamp(x_raton_ - desplazamiento_, kMargen,
+                     std::max(kMargen, tope - tam.width())),
           tam);
   }
 
-  // La barra de direcciones, centrada en lo que queda a la derecha.
+  // La barra de direcciones, centrada respecto a la web mientras haya sitio.
   if (direcciones_) {
-    const int izquierda = zona + kMargen;
-    const int disponible = std::max(0, ancho - kMargen - izquierda);
-    const int ancho_direcciones = std::min(disponible, kAnchoMaximoDirecciones);
-    gfx::Size tam(ancho_direcciones,
-                  std::min(direcciones_->GetPreferredSize().height(),
-                           kAltoControlesBarraSuperior));
-    poner(direcciones_, izquierda + (disponible - ancho_direcciones) / 2, tam);
+    const int izquierda = x + kMargen;
+    const int derecha = std::max(izquierda, ancho - kMargen);
+    const int fin_web = barra_->GetProperty(kFinWeb);
+    const int centro = fin_web > inicio_web ? (inicio_web + fin_web) / 2
+                                            : (izquierda + derecha) / 2;
+    const int disponible =
+        std::min(derecha - izquierda, kAnchoMaximoDirecciones);
+    const int centrada =
+        2 * std::max(0, std::min(centro - izquierda, derecha - centro));
+    const int ancho_direcciones =
+        std::min(disponible, std::max(centrada, kAnchoCentradaDirecciones));
+    const gfx::Size tam(ancho_direcciones,
+                        std::min(direcciones_->GetPreferredSize().height(),
+                                 kAltoControlesBarraSuperior));
+    poner(direcciones_,
+          std::clamp(centro - ancho_direcciones / 2, izquierda,
+                     derecha - ancho_direcciones),
+          tam);
+    if (carga_) {
+      // Pegado por dentro al borde de abajo, sin llegar a las curvas.
+      gfx::Rect trazo = direcciones_->bounds();
+      trazo.Inset(gfx::Insets::VH(0, trazo.height() / 2));
+      trazo.set_y(trazo.bottom() - IndicadorCarga::kAlto);
+      trazo.set_height(IndicadorCarga::kAlto);
+      carga_->SetBoundsRect(trazo);
+    }
   }
 
   // El resto (separadores...), sin tamaño.
   for (views::View* hijo : barra_->children()) {
     if (hijo != direcciones_ && hijo != menu_ && hijo != desborde_ &&
-        !std::ranges::contains(unidades, hijo)) {
+        hijo != carga_ && !std::ranges::contains(puestos, hijo) &&
+        !std::ranges::contains(desbordados_, hijo)) {
       hijo->SetBoundsRect(gfx::Rect());
     }
   }
@@ -377,26 +467,30 @@ void BarraSuperior::OnMouseEvent(ui::MouseEvent* evento) {
         }
       }
       x_raton_ = punto.x();
-      // Nuevo orden: el arrastrado, delante del primero cuyo centro quede a
-      // la derecha del ratón.
-      std::vector<raw_ptr<views::View>> orden;
-      bool puesto = false;
-      for (views::View* vista : Unidades()) {
-        if (vista == pulsado_ || std::ranges::contains(desbordados_, vista)) {
-          continue;
+      // Nuevo orden: en la zona del ratón, delante del primero cuyo centro
+      // quede a su derecha.
+      Zonas orden;
+      const bool en_web = x_raton_ >= frontera_;
+      const Zonas actual = Repartir();
+      auto copiar = [this](const std::vector<raw_ptr<views::View>>& de,
+                           std::vector<raw_ptr<views::View>>& a, bool poner) {
+        for (views::View* vista : de) {
+          if (vista == pulsado_) {
+            continue;
+          }
+          if (poner && !std::ranges::contains(desbordados_, vista) &&
+              x_raton_ < vista->GetMirroredBounds().CenterPoint().x()) {
+            a.push_back(pulsado_);
+            poner = false;
+          }
+          a.push_back(vista);
         }
-        if (!puesto && x_raton_ < vista->bounds().CenterPoint().x()) {
-          orden.push_back(pulsado_);
-          puesto = true;
+        if (poner) {
+          a.push_back(pulsado_);
         }
-        orden.push_back(vista);
-      }
-      if (!puesto) {
-        orden.push_back(pulsado_);
-      }
-      for (views::View* vista : desbordados_) {
-        orden.push_back(vista);
-      }
+      };
+      copiar(actual.lateral, orden.lateral, !en_web);
+      copiar(actual.web, orden.web, en_web);
       orden_provisional_ = std::move(orden);
       barra_->InvalidateLayout();
       evento->StopPropagation();
@@ -424,11 +518,7 @@ void BarraSuperior::OnMouseEvent(ui::MouseEvent* evento) {
 
 void BarraSuperior::TerminarArrastre(bool guardar) {
   if (guardar && orden_provisional_) {
-    std::vector<views::View*> orden;
-    for (views::View* vista : *orden_provisional_) {
-      orden.push_back(vista);
-    }
-    GuardarOrden(orden);
+    GuardarOrden(*orden_provisional_);
   }
   arrastrando_ = false;
   orden_provisional_.reset();
@@ -436,26 +526,42 @@ void BarraSuperior::TerminarArrastre(bool guardar) {
   barra_->InvalidateLayout();
 }
 
-void BarraSuperior::GuardarOrden(const std::vector<views::View*>& unidades) {
+void BarraSuperior::GuardarOrden(const Zonas& zonas) {
   if (!preferencias_) {
     return;
   }
-  base::ListValue orden;
+  base::ListValue lateral;
+  base::ListValue web;
   std::vector<std::string> puestas;
-  for (const views::View* vista : unidades) {
+  for (const views::View* vista : zonas.lateral) {
     puestas.push_back(Clave(vista));
-    orden.Append(puestas.back());
+    lateral.Append(puestas.back());
+  }
+  for (const views::View* vista : zonas.web) {
+    puestas.push_back(Clave(vista));
+    web.Append(puestas.back());
   }
   // Los que ahora no se ven (por ejemplo, la página principal desactivada)
   // conservan su sitio guardado, al final.
-  for (const base::Value& clave :
-       preferencias_->GetList(kOrdenBotonesBarraSuperior)) {
-    if (clave.is_string() &&
-        !std::ranges::contains(puestas, clave.GetString())) {
-      orden.Append(clave.GetString());
+  const auto conservar = [&](const char* nombre, base::ListValue& orden) {
+    for (const base::Value& clave : preferencias_->GetList(nombre)) {
+      if (clave.is_string() &&
+          !std::ranges::contains(puestas, clave.GetString())) {
+        orden.Append(clave.GetString());
+      }
+    }
+  };
+  conservar(kOrdenBotonesBarraSuperior, lateral);
+  conservar(kOrdenBotonesEncimaDeLaWeb, web);
+  if (!preferencias_->HasPrefPath(kOrdenBotonesEncimaDeLaWeb)) {
+    for (const views::View* vista : encima_de_la_web_) {
+      if (!std::ranges::contains(puestas, Clave(vista))) {
+        web.Append(Clave(vista));
+      }
     }
   }
-  preferencias_->SetList(kOrdenBotonesBarraSuperior, std::move(orden));
+  preferencias_->SetList(kOrdenBotonesBarraSuperior, std::move(lateral));
+  preferencias_->SetList(kOrdenBotonesEncimaDeLaWeb, std::move(web));
 }
 
 }  // namespace rumba

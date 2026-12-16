@@ -20,6 +20,13 @@ namespace rumba {
 // rumba/barra_lateral/barra_superior.h).
 inline constexpr char kOrdenBotonesBarraSuperior[] =
     "rumba.barra_superior.orden";
+// Los que van a la derecha, encima de la web. Mientras no se mueva ninguno, las
+// flechas de atrás y adelante.
+inline constexpr char kOrdenBotonesEncimaDeLaWeb[] =
+    "rumba.barra_superior.orden_web";
+
+// Si el lateral estaba oculto del todo en la última ventana usada.
+inline constexpr char kLateralOculto[] = "rumba.barra_lateral.oculta";
 
 // Registra las preferencias propias de cada perfil. Se llama desde el mismo
 // sitio que CambiarPreferenciasDePerfil(), justo antes.

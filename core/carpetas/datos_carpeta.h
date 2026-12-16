@@ -109,6 +109,7 @@ enum class Peticion {
   kEditarEspacio,
   kLimpiar,
   kNuevoEspacio,
+  kIr,
 };
 using AvisoPeticion =
     base::RepeatingCallback<void(const tab_groups::TabGroupId&, Peticion)>;

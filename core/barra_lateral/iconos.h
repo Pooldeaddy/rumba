@@ -19,6 +19,13 @@ extern const gfx::VectorIcon kIconoEscudoContorno;
 // Chispa: el asistente.
 extern const gfx::VectorIcon kIconoChispa;
 
+// La ola de Rumba en un solo color: botón del menú principal.
+extern const gfx::VectorIcon kIconoRumba;
+// Para el menú: un espacio, navegador predeterminado e importar.
+extern const gfx::VectorIcon kIconoPunto;
+extern const gfx::VectorIcon kIconoCorazon;
+extern const gfx::VectorIcon kIconoImportar;
+
 // Color del escudo activo: el coral de Rumba.
 inline constexpr SkColor kColorEscudoActivo = SkColorSetRGB(0xFF, 0x6B, 0x57);
 

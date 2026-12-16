@@ -38,6 +38,8 @@ void CambiarPorDefecto(PrefRegistry* registry,
 
 void RegistrarPreferenciasDePerfil(PrefRegistrySimple* registry) {
   registry->RegisterListPref(kOrdenBotonesBarraSuperior);
+  registry->RegisterListPref(kOrdenBotonesEncimaDeLaWeb);
+  registry->RegisterBooleanPref(kLateralOculto, false);
   RegistrarPreferenciasAspecto(registry);
   archivo::RegistrarPreferencias(registry);
   enlaces::RegistrarPreferencias(registry);

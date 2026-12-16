@@ -18,6 +18,15 @@ namespace rumba {
 // Lo que sobresale la zona iluminada alrededor de las casillas.
 inline constexpr int kMargenZonaFavoritos = 6;
 
+// Cuántas columnas de favoritos caben en `ancho`, con casillas de al menos
+// `minimo`. Como mucho, kColumnasFavoritos.
+int ColumnasFavoritos(int ancho, int minimo);
+
+// Sitio de la casilla `indice` de `total`. Cada fila ocupa todo el ancho, y las
+// casillas se reparten entre las filas (5 son 3 y 2, no 4 y 1) para que no
+// quede una sola estirada debajo de las demás.
+gfx::Rect CasillaFavorito(int indice, int total, int columnas, int ancho);
+
 // Fondo de la casilla de un favorito. Translúcido: va encima del color de la
 // ventana, sea el que sea, y siempre se distingue de él.
 // `encima`: cuánto se nota el ratón, de 0 a 1.

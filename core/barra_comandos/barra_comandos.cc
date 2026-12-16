@@ -36,8 +36,10 @@
 #include "components/omnibox/browser/autocomplete_result.h"
 #include "components/omnibox/browser/autocomplete_match.h"
 #include "rumba/asistente/abrir.h"
+#include "rumba/barra_comandos/acciones.h"
 #include "rumba/biblioteca/abrir.h"
 #include "rumba/carpetas/carpetas.h"
+#include "rumba/carpetas/datos_carpeta.h"
 #include "rumba/escudos/excepciones.h"
 #include "rumba/importar_arc/aviso.h"
 #include "rumba/sesiones/sesiones_ventana.h"
@@ -85,28 +87,6 @@ struct Accion {
   const char16_t* en;
   int comando;  // Una de las acciones de Rumba de abajo, o un IDC_.
 };
-
-// Acciones de Rumba que no son comandos de Chromium.
-constexpr int kOcultarBarra = 0;
-constexpr int kImportarArc = -1;
-constexpr int kDividirConSiguiente = -2;
-constexpr int kSepararVista = -3;
-constexpr int kIntercambiarVista = -4;
-constexpr int kExportarEspacios = -5;
-constexpr int kImportarEspacios = -6;
-constexpr int kCanalBeta = -7;
-constexpr int kCanalEstable = -8;
-constexpr int kWebsSinEscudos = -9;
-constexpr int kAspecto = -10;
-constexpr int kNuevaCarpeta = -11;
-constexpr int kArchivo = -12;
-constexpr int kNotas = -13;
-constexpr int kEspaciosYEnlaces = -14;
-constexpr int kSesionPropia = -15;
-constexpr int kAsistente = -16;
-constexpr int kResumir = -17;
-constexpr int kCarpetaVacia = -18;
-constexpr int kFijar = -19;
 
 constexpr Accion kAcciones[] = {
     {u"Modo oscuro para esta web", u"Dark mode for this website",
@@ -187,6 +167,61 @@ constexpr int kProveedores =
     static_cast<int>(AutocompleteProvider::Type::kShortcuts) |
     static_cast<int>(AutocompleteProvider::Type::kBuiltin) |
     static_cast<int>(AutocompleteProvider::Type::kOpenTab);
+
+#if BUILDFLAG(IS_WIN)
+// Canal de actualizaciones: «ap» en ClientState de Rumba (rumba/actualizador
+// /registro.h). Solo en instalaciones para el usuario; las de todo el equipo
+// las gestiona el administrador.
+void CambiarCanal(bool beta) {
+  if (!InstallUtil::IsPerUserInstall()) {
+    return;
+  }
+  base::win::RegKey clave;
+  if (clave.Create(HKEY_CURRENT_USER,
+                   (std::wstring(rumba::actualizador::kClaveClientState) +
+                    install_static::GetAppGuid())
+                       .c_str(),
+                   KEY_SET_VALUE | KEY_WOW64_32KEY) == ERROR_SUCCESS) {
+    clave.WriteValue(L"ap", beta ? rumba::actualizador::kCanalBeta
+                                 : rumba::actualizador::kCanalEstable);
+  }
+}
+#endif
+
+// Acciones de vista dividida sobre la pestaña activa.
+void VistaDividida(TabStripModel* modelo, int comando) {
+  const int activa = modelo->active_index();
+  if (activa == TabStripModel::kNoTab) {
+    return;
+  }
+  const std::optional<split_tabs::SplitTabId> vista =
+      modelo->GetSplitForTab(activa);
+  if (comando == kSepararVista) {
+    if (vista) {
+      modelo->RemoveSplit(*vista);
+    }
+    return;
+  }
+  if (comando == kIntercambiarVista) {
+    if (vista) {
+      modelo->ReverseTabsInSplit(*vista);
+    }
+    return;
+  }
+  // Con la siguiente pestaña del mismo espacio, si no está ya en otra vista.
+  const int siguiente = activa + 1;
+  if (vista || siguiente >= modelo->count() ||
+      modelo->GetSplitForTab(siguiente) ||
+      modelo->GetTabGroupForTab(siguiente) !=
+          modelo->GetTabGroupForTab(activa) ||
+      modelo->IsTabPinned(siguiente) != modelo->IsTabPinned(activa)) {
+    return;
+  }
+  modelo->AddToNewSplit(
+      {siguiente},
+      split_tabs::SplitTabVisualData(split_tabs::SplitTabLayout::kSideBySide),
+      split_tabs::SplitTabCreatedSource::kTabContextMenu);
+}
 
 // Una fila de la lista. Con las flechas se pasa a la de arriba o la de abajo.
 class Fila : public views::LabelButton {
@@ -474,124 +509,9 @@ class BarraComandos : public views::View,
     GetWidget()->Close();
     if (comando == kOcultarBarra) {
       ocultar.Run();
-    } else if (comando == kImportarArc) {
-      // Lo atiende el selector de espacios de la ventana.
-      importar_arc::Pedir(browser->GetProfile());
-    } else if (comando == kWebsSinEscudos) {
-      chrome::ShowSettingsSubPage(browser, escudos::kPaginaExcepciones);
-    } else if (comando == kAspecto) {
-      chrome::ShowSettingsSubPage(browser, "appearance");
-    } else if (comando == kArchivo) {
-      biblioteca::Abrir(browser, biblioteca::kSeccionArchivo);
-    } else if (comando == kNotas) {
-      biblioteca::Abrir(browser, biblioteca::kSeccionNotas);
-    } else if (comando == kEspaciosYEnlaces) {
-      biblioteca::Abrir(browser, biblioteca::kSeccionEspacios);
-    } else if (comando == kAsistente) {
-      asistente::Abrir(browser);
-    } else if (comando == kResumir) {
-      asistente::Abrir(browser, asistente::kOrdenResumir);
-    } else if (comando == kSesionPropia) {
-      TabStripModel* modelo = browser->GetTabStripModel();
-      if (const auto espacio = modelo->GetFocusedGroup()) {
-        sesiones::PonerSesionPropia(modelo, *espacio,
-                                    !sesiones::TieneSesionPropia(*espacio));
-      }
-    } else if (comando == kNuevaCarpeta) {
-      TabStripModel* modelo = browser->GetTabStripModel();
-      tabs::TabInterface* activa = modelo->GetActiveTab();
-      if (activa && !activa->IsPinned()) {
-        const std::string id = carpetas::Crear(modelo, {activa->GetHandle()});
-        carpetas::PedirNombre(id);
-        carpetas::Avisar();
-      }
-    } else if (comando == kCarpetaVacia) {
-      TabStripModel* modelo = browser->GetTabStripModel();
-      if (const auto espacio = modelo->GetFocusedGroup()) {
-        carpetas::PedirNombre(carpetas::CrearVacia(modelo, *espacio));
-        carpetas::Avisar();
-      }
-    } else if (comando == kFijar) {
-      TabStripModel* modelo = browser->GetTabStripModel();
-      tabs::TabInterface* activa = modelo->GetActiveTab();
-      if (activa && !activa->IsPinned()) {
-        carpetas::Fijar(modelo, {activa->GetHandle()},
-                        !carpetas::FijadaEn(modelo, modelo->active_index()));
-      }
-    } else if (comando == kExportarEspacios) {
-      importar_arc::ExportarArchivo(browser);
-    } else if (comando == kImportarEspacios) {
-      importar_arc::ImportarArchivo(browser);
-#if BUILDFLAG(IS_WIN)
-    } else if (comando == kCanalBeta || comando == kCanalEstable) {
-      // El actualizador lee el canal del registro en cada comprobación. La
-      // página «Acerca de» comprueba en cuanto se abre.
-      base::ThreadPool::PostTask(
-          FROM_HERE, {base::MayBlock()},
-          base::BindOnce(&CambiarCanal, comando == kCanalBeta));
-      chrome::ShowAboutChrome(browser);
-#endif
-    } else if (comando == kDividirConSiguiente || comando == kSepararVista ||
-               comando == kIntercambiarVista) {
-      VistaDividida(browser->GetTabStripModel(), comando);
     } else {
-      chrome::ExecuteCommand(browser, comando);
+      EjecutarAccion(browser, comando);
     }
-  }
-
-#if BUILDFLAG(IS_WIN)
-  // Canal de actualizaciones: «ap» en ClientState de Rumba (rumba/actualizador
-  // /registro.h). Solo en instalaciones para el usuario; las de todo el equipo
-  // las gestiona el administrador.
-  static void CambiarCanal(bool beta) {
-    if (!InstallUtil::IsPerUserInstall()) {
-      return;
-    }
-    base::win::RegKey clave;
-    if (clave.Create(HKEY_CURRENT_USER,
-                     (std::wstring(rumba::actualizador::kClaveClientState) +
-                      install_static::GetAppGuid())
-                         .c_str(),
-                     KEY_SET_VALUE | KEY_WOW64_32KEY) == ERROR_SUCCESS) {
-      clave.WriteValue(L"ap", beta ? rumba::actualizador::kCanalBeta
-                                   : rumba::actualizador::kCanalEstable);
-    }
-  }
-#endif
-
-  // Acciones de vista dividida sobre la pestaña activa.
-  static void VistaDividida(TabStripModel* modelo, int comando) {
-    const int activa = modelo->active_index();
-    if (activa == TabStripModel::kNoTab) {
-      return;
-    }
-    const std::optional<split_tabs::SplitTabId> vista =
-        modelo->GetSplitForTab(activa);
-    if (comando == kSepararVista) {
-      if (vista) {
-        modelo->RemoveSplit(*vista);
-      }
-      return;
-    }
-    if (comando == kIntercambiarVista) {
-      if (vista) {
-        modelo->ReverseTabsInSplit(*vista);
-      }
-      return;
-    }
-    // Con la siguiente pestaña del mismo espacio, si no está ya en otra vista.
-    const int siguiente = activa + 1;
-    if (vista || siguiente >= modelo->count() ||
-        modelo->GetSplitForTab(siguiente) ||
-        modelo->GetTabGroupForTab(siguiente) !=
-            modelo->GetTabGroupForTab(activa) ||
-        modelo->IsTabPinned(siguiente) != modelo->IsTabPinned(activa)) {
-      return;
-    }
-    modelo->AddToNewSplit(
-        {siguiente},
-        split_tabs::SplitTabVisualData(split_tabs::SplitTabLayout::kSideBySide),
-        split_tabs::SplitTabCreatedSource::kTabContextMenu);
   }
 
   // Abre lo escrito en una pestaña nueva del espacio actual: una dirección o
@@ -629,6 +549,78 @@ BEGIN_METADATA(BarraComandos)
 END_METADATA
 
 }  // namespace
+
+void EjecutarAccion(BrowserWindowInterface* browser, int comando) {
+  if (comando == kImportarArc) {
+    // Lo atiende el selector de espacios de la ventana.
+    importar_arc::Pedir(browser->GetProfile());
+  } else if (comando == kWebsSinEscudos) {
+    chrome::ShowSettingsSubPage(browser, escudos::kPaginaExcepciones);
+  } else if (comando == kAspecto) {
+    chrome::ShowSettingsSubPage(browser, "appearance");
+  } else if (comando == kArchivo) {
+    biblioteca::Abrir(browser, biblioteca::kSeccionArchivo);
+  } else if (comando == kNotas) {
+    biblioteca::Abrir(browser, biblioteca::kSeccionNotas);
+  } else if (comando == kEspaciosYEnlaces) {
+    biblioteca::Abrir(browser, biblioteca::kSeccionEspacios);
+  } else if (comando == kAsistente) {
+    asistente::Abrir(browser);
+  } else if (comando == kResumir) {
+    asistente::Abrir(browser, asistente::kOrdenResumir);
+  } else if (comando == kSesionPropia) {
+    TabStripModel* modelo = browser->GetTabStripModel();
+    if (const auto espacio = modelo->GetFocusedGroup()) {
+      sesiones::PonerSesionPropia(modelo, *espacio,
+                                  !sesiones::TieneSesionPropia(*espacio));
+    }
+  } else if (comando == kNuevaCarpeta) {
+    TabStripModel* modelo = browser->GetTabStripModel();
+    tabs::TabInterface* activa = modelo->GetActiveTab();
+    if (activa && !activa->IsPinned()) {
+      const std::string id = carpetas::Crear(modelo, {activa->GetHandle()});
+      carpetas::PedirNombre(id);
+      carpetas::Avisar();
+    }
+  } else if (comando == kCarpetaVacia) {
+    TabStripModel* modelo = browser->GetTabStripModel();
+    if (const auto espacio = modelo->GetFocusedGroup()) {
+      carpetas::PedirNombre(carpetas::CrearVacia(modelo, *espacio));
+      carpetas::Avisar();
+    }
+  } else if (comando == kFijar) {
+    TabStripModel* modelo = browser->GetTabStripModel();
+    tabs::TabInterface* activa = modelo->GetActiveTab();
+    if (activa && !activa->IsPinned()) {
+      carpetas::Fijar(modelo, {activa->GetHandle()},
+                      !carpetas::FijadaEn(modelo, modelo->active_index()));
+    }
+  } else if (comando == kExportarEspacios) {
+    importar_arc::ExportarArchivo(browser);
+  } else if (comando == kImportarEspacios) {
+    importar_arc::ImportarArchivo(browser);
+#if BUILDFLAG(IS_WIN)
+  } else if (comando == kCanalBeta || comando == kCanalEstable) {
+    // El actualizador lee el canal del registro en cada comprobación. La
+    // página «Acerca de» comprueba en cuanto se abre.
+    base::ThreadPool::PostTask(
+        FROM_HERE, {base::MayBlock()},
+        base::BindOnce(&CambiarCanal, comando == kCanalBeta));
+    chrome::ShowAboutChrome(browser);
+#endif
+  } else if (comando == kDividirConSiguiente || comando == kSepararVista ||
+             comando == kIntercambiarVista) {
+    VistaDividida(browser->GetTabStripModel(), comando);
+  } else if (comando == kNuevoEspacio) {
+    if (const auto espacio = browser->GetTabStripModel()->GetFocusedGroup()) {
+      carpetas::Pedir(*espacio, carpetas::Peticion::kNuevoEspacio);
+    }
+  } else if (comando == kPredeterminado) {
+    chrome::ShowSettingsSubPage(browser, "defaultBrowser");
+  } else {
+    chrome::ExecuteCommand(browser, comando);
+  }
+}
 
 void AbrirBarraComandos(views::View* ancla,
                         BrowserWindowInterface* browser,

@@ -1,0 +1,39 @@
+// Las acciones de Rumba que no son comandos de Chromium. Las usan la barra de
+// comandos y el menú principal (AppMenuModel::RumbaBuild(), parche 0008).
+
+#ifndef RUMBA_BARRA_COMANDOS_ACCIONES_H_
+#define RUMBA_BARRA_COMANDOS_ACCIONES_H_
+
+class BrowserWindowInterface;
+
+namespace rumba {
+
+constexpr int kOcultarBarra = 0;
+constexpr int kImportarArc = -1;
+constexpr int kDividirConSiguiente = -2;
+constexpr int kSepararVista = -3;
+constexpr int kIntercambiarVista = -4;
+constexpr int kExportarEspacios = -5;
+constexpr int kImportarEspacios = -6;
+constexpr int kCanalBeta = -7;
+constexpr int kCanalEstable = -8;
+constexpr int kWebsSinEscudos = -9;
+constexpr int kAspecto = -10;
+constexpr int kNuevaCarpeta = -11;
+constexpr int kArchivo = -12;
+constexpr int kNotas = -13;
+constexpr int kEspaciosYEnlaces = -14;
+constexpr int kSesionPropia = -15;
+constexpr int kAsistente = -16;
+constexpr int kResumir = -17;
+constexpr int kCarpetaVacia = -18;
+constexpr int kFijar = -19;
+constexpr int kNuevoEspacio = -20;
+constexpr int kPredeterminado = -21;
+
+// Hace una de las de arriba, menos kOcultarBarra, o un comando IDC_.
+void EjecutarAccion(BrowserWindowInterface* browser, int accion);
+
+}  // namespace rumba
+
+#endif  // RUMBA_BARRA_COMANDOS_ACCIONES_H_

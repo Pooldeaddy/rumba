@@ -7,7 +7,7 @@ Antes de empezar: cierra Rumba si está abierto y ejecuta `mini_installer.exe` (
 ## 1. Instalación y arranque
 
 1. El instalador enseña una ventana con el progreso («Instalando Rumba») mientras trabaja (entre 15 segundos y un minuto). Termina sin pedir permisos de administrador y entonces se abre Rumba, también al instalar encima de otra versión.
-2. `rumba://settings/help` dice «Rumba 160.0.8195.1903 (Build oficial)»; las dos últimas cifras son la revisión de Rumba. Debajo, el actualizador dirá que no puede comprobar versiones: es lo esperado hasta tener el servidor (punto 11).
+2. `rumba://settings/help` dice «Rumba 160.0.8195.1904 (Build oficial)»; las dos últimas cifras son la revisión de Rumba. Debajo, el actualizador dirá que no puede comprobar versiones: es lo esperado hasta tener el servidor (punto 11).
 3. En el Administrador de tareas aparece «Actualizador de Rumba» como proceso de vez en cuando, y en «Aplicaciones instaladas» de Windows está «Rumba», de Codingvibe.
 
 ## 2. Bienvenida e importar (con un perfil nuevo)
@@ -20,7 +20,11 @@ Para verla: cierra Rumba y ábrelo una vez con `rumba.exe --user-data-dir=%TEMP%
 
 ## 3. Barra lateral, espacios y barra de comandos
 
-7. Ctrl+Mayús+S oculta y muestra el lateral. Los botones de minimizar, maximizar y cerrar están centrados en la barra superior.
+7. El botón de arriba del lateral pasa por tres modos: desplegado, solo iconos y oculto del todo. Oculto, lleva el ratón al borde izquierdo: sale el lateral entero flotando sobre la web, y se va al apartar el ratón. Ctrl+Mayús+S lo oculta y lo devuelve como estaba. Cierra Rumba con el lateral oculto y ábrelo: sigue oculto.
+7a. La web tiene las cuatro esquinas redondeadas y una línea fina alrededor algo más oscura que la ventana, también con la vista dividida y el panel del asistente abierto. Prueba con varias paletas.
+7b. El logo de Rumba, a la izquierda del todo, abre el menú hacia la derecha: corto, con iconos y submenús. En «Espacios» salen los tuyos con su color y al pulsar uno vas a él. Ctrl+coma abre Configuración. Las flechas están encima de la esquina de la web. Arrastra un botón del lateral junto a las flechas y al revés: se queda donde lo sueltas, también al reabrir. Los botones de minimizar, maximizar y cerrar están centrados en la barra superior.
+7c. La barra de direcciones está centrada respecto a la web en los tres modos del lateral y al estrechar la ventana.
+7d. Abre una web lenta: un trazo corto va y viene por debajo de la dirección hasta que termina de cargar.
 8. Crear un espacio con «+», cambiarle nombre y color (clic derecho en su punto), cambiar entre espacios: cada uno enseña solo sus pestañas.
 9. Ctrl+T, o el «+» ancho del lateral, abre la barra de comandos: escribe una web, una búsqueda, el nombre de una pestaña abierta («Ir a la pestaña») y acciones («oscuro», «dividida», «exportar»…).
 10. `rumba://history`, `rumba://downloads` y `rumba://extensions` se abren y la barra de direcciones los enseña como `rumba://`. Al escribir `rumba://set` sale `rumba://settings` entre las sugerencias.
@@ -29,7 +33,8 @@ Para verla: cierra Rumba y ábrelo una vez con `rumba.exe --user-data-dir=%TEMP%
 10b. Arrastra pestañas dentro y fuera de las carpetas, y unas carpetas dentro de otras. Para un momento sobre una carpeta cerrada: se abre.
 10b2. Clic derecho en una pestaña → «Fijar en el espacio»: sube por encima de la línea. Navega a otra página dentro de ella y ciérrala con la ×: sigue ahí, apagada, y al pulsarla vuelve a la página con la que la fijaste.
 10b3. Arrastra una web por encima del nombre del espacio: pasa a favoritos. Arrastra un favorito hacia abajo, hasta una carpeta: entra en ella.
-10b3b. Al llevar una pestaña hacia los favoritos, toda la zona se ilumina, con un «+» donde va a caer. Si vuelves al espacio sin soltar, se apaga. Los cuadros de los favoritos se distinguen del fondo con cualquier paleta, en claro y en oscuro.
+10b3b. Al llevar una pestaña hacia los favoritos, toda la zona se ilumina, con un «+» donde va a caer. Si vuelves al espacio sin soltar, se apaga. El nombre del espacio no cambia. Los cuadros de los favoritos se distinguen del fondo con cualquier paleta, en claro y en oscuro.
+10b3c. Los favoritos llenan siempre el ancho: con 1, 2, 3 y 4 no queda hueco, y con 5 se reparten en 3 y 2. Al anclar o quitar uno, los demás se recolocan con un rebote suave.
 10b4. Arrastra la única pestaña de un espacio a favoritos, y otra hasta el borde de arriba de la ventana: las dos pasan a favoritos y el espacio sigue ahí con una pestaña nueva.
 10b5. Coge una pestaña, sácala del lateral y, sin soltar, vuelve a entrar y suéltala: se queda en el espacio y Rumba no se cierra. Repítelo soltándola fuera: se queda en su propia ventana.
 10c. Cierra Rumba y ábrelo: las webs fijadas y las carpetas siguen igual, también las vacías.

@@ -19,20 +19,8 @@
 namespace rumba {
 
 DEFINE_UI_CLASS_PROPERTY_KEY(bool, kBarraEnLateral, false)
-DEFINE_UI_CLASS_PROPERTY_KEY(bool, kBarraOculta, false)
 // Se guarda como int: es el tipo que Chromium ya sabe guardar.
 DEFINE_UI_CLASS_PROPERTY_KEY(int, kColorEspacio, 0)
-
-bool BarraOculta(const views::View* browser_view) {
-  return browser_view->GetProperty(kBarraOculta);
-}
-
-void AlternarBarraOculta(views::View* browser_view) {
-  browser_view->SetProperty(kBarraOculta,
-                            !browser_view->GetProperty(kBarraOculta));
-  browser_view->InvalidateLayout();
-  browser_view->SchedulePaint();
-}
 
 bool PonerColorEspacio(views::View* browser_view, SkColor color) {
   const int valor = static_cast<int>(color);

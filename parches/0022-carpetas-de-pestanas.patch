@@ -12,7 +12,7 @@ index 0314f32cc6..f128d5633b 100644
        "//chrome/browser/content_settings:content_settings_factory",
        "//chrome/browser/devtools",
 diff --git a/chrome/browser/sessions/session_service_base.cc b/chrome/browser/sessions/session_service_base.cc
-index 225084e894..523e0fdfdc 100644
+index 225084e894..899045d25c 100644
 --- a/chrome/browser/sessions/session_service_base.cc
 +++ b/chrome/browser/sessions/session_service_base.cc
 @@ -4,6 +4,9 @@
@@ -53,8 +53,17 @@ index 225084e894..523e0fdfdc 100644
    // Record the association between the sessionStorage namespace and the tab.
    content::SessionStorageNamespaceHandle* session_storage_namespace =
        tab->GetController().GetDefaultSessionStorageNamespace();
+@@ -850,7 +874,7 @@ void SessionServiceBase::BuildCommandsForBrowser(
+         sessions::CreateAddWindowExtraDataCommand(
+             browser->GetSessionID(),
+             tabs::VerticalTabStripStateController::kUncollapsedWidthKey,
+-            base::NumberToString(controller->GetUncollapsedWidth())));
++            base::NumberToString(controller->RumbaAnchoParaGuardar())));
+   }
+ 
+   int index = 0;
 diff --git a/chrome/browser/ui/browser_live_tab_context.cc b/chrome/browser/ui/browser_live_tab_context.cc
-index 96d3d1acef..3c6dbed694 100644
+index 96d3d1acef..1e4f2020df 100644
 --- a/chrome/browser/ui/browser_live_tab_context.cc
 +++ b/chrome/browser/ui/browser_live_tab_context.cc
 @@ -4,6 +4,9 @@
@@ -88,6 +97,15 @@ index 96d3d1acef..3c6dbed694 100644
    if (auto* contextual_tasks_controller =
            contextual_tasks::ContextualTasksPanelController::From(
                &browser_.get())) {
+@@ -222,7 +239,7 @@ BrowserLiveTabContext::GetExtraDataForWindow() const {
+     data[tabs::VerticalTabStripStateController::kCollapsedKey] =
+         base::ToString(controller->IsCollapsed());
+     data[tabs::VerticalTabStripStateController::kUncollapsedWidthKey] =
+-        base::NumberToString(controller->GetUncollapsedWidth());
++        base::NumberToString(controller->RumbaAnchoParaGuardar());
+   }
+ 
+   if (base::FeatureList::IsEnabled(features::kTabGroupsFocusing)) {
 diff --git a/chrome/browser/ui/browser_tabrestore.cc b/chrome/browser/ui/browser_tabrestore.cc
 index 359b914e32..3e7b1db755 100644
 --- a/chrome/browser/ui/browser_tabrestore.cc

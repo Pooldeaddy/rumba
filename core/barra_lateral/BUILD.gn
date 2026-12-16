@@ -5,10 +5,14 @@ source_set("barra_lateral") {
     "barra_lateral.h",
     "barra_superior.cc",
     "barra_superior.h",
+    "borde_web.cc",
+    "borde_web.h",
     "etiqueta_arrastre.cc",
     "etiqueta_arrastre.h",
     "iconos.cc",
     "iconos.h",
+    "indicador_carga.cc",
+    "indicador_carga.h",
   ]
   public_deps = [
     "//skia",
