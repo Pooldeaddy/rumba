@@ -1,3 +1,91 @@
+diff --git a/chrome/browser/ui/browser_web_contents_delegate/BUILD.gn b/chrome/browser/ui/browser_web_contents_delegate/BUILD.gn
+index 7dbf9fb2fd..214b190c67 100644
+--- a/chrome/browser/ui/browser_web_contents_delegate/BUILD.gn
++++ b/chrome/browser/ui/browser_web_contents_delegate/BUILD.gn
+@@ -44,6 +44,7 @@ if (!is_android) {
+       "//components/page_load_metrics/browser",
+       "//components/printing/browser",
+       "//content/public/browser",
++      "//rumba/enlaces",  # Rumba
+       "//ui/base",
+     ]
+     if (use_aura) {
+diff --git a/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc b/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc
+index 5b0f5bb4ff..2fbb355009 100644
+--- a/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc
++++ b/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc
+@@ -108,6 +108,7 @@
+ #include "third_party/blink/public/mojom/window_features/window_features.mojom.h"
+ #include "ui/base/base_window.h"
+ #include "ui/base/mojom/window_open_disposition.mojom.h"
++#include "rumba/enlaces/enlaces.h"  // Rumba
+ #include "ui/base/page_transition_types.h"
+ #include "url/origin.h"
+ 
+@@ -632,6 +633,22 @@ content::WebContents* BrowserWebContentsDelegate::OpenURLFromTab(
+       source && blocked_content::ConsiderForPopupBlocking(
+                     popup_delegate->nav_params()->disposition);
+ 
++  // Rumba: Mayús+clic en un enlace abre la vista previa, como en Arc. «Abrir en
++  // una ventana nueva» sigue en el menú del enlace. Ver docs/vista-previa.md.
++  const bool vista_previa =
++      source && params.is_renderer_initiated && params.user_gesture &&
++      !params.started_from_context_menu &&
++      params.disposition == ui::mojom::WindowOpenDisposition::kNewWindow &&
++      rumba::enlaces::MayusAbreVistaPrevia(&browser_.get(), params.url);
++  if (vista_previa) {
++    NavigateParams* const nav = popup_delegate->nav_params();
++    nav->disposition = ui::mojom::WindowOpenDisposition::kNewPopup;
++    nav->window_features.bounds =
++        rumba::enlaces::ZonaVistaPrevia(&browser_.get());
++    nav->window_features.has_x = nav->window_features.has_y = true;
++    nav->window_features.has_width = nav->window_features.has_height = true;
++  }
++
+   chrome::ConfigureTabGroupForNavigation(popup_delegate->nav_params());
+ 
+   base::WeakPtr<content::NavigationHandle> navigation_handle =
+@@ -641,6 +658,12 @@ content::WebContents* BrowserWebContentsDelegate::OpenURLFromTab(
+     std::move(navigation_handle_callback).Run(*navigation_handle);
+   }
+ 
++  if (vista_previa && popup_delegate->nav_params()->browser != &*browser_) {
++    // Rumba: el botón «Abrir en…».
++    rumba::enlaces::PrepararVentanaPequena(
++        popup_delegate->nav_params()->browser);
++  }
++
+   content::WebContents* navigated_or_inserted_contents =
+       popup_delegate->nav_params()->navigated_or_inserted_contents;
+ 
+@@ -767,6 +790,27 @@ content::WebContents* BrowserWebContentsDelegate::AddNewContents(
+     disposition = ui::mojom::WindowOpenDisposition::kNewForegroundTab;
+   }
+ 
++  // Rumba: Mayús+clic en un enlace que abre otra pestaña (target=_blank) o en
++  // algo que abre una ventana: vista previa, como en OpenURLFromTab().
++  if (source && user_gesture &&
++      disposition == ui::mojom::WindowOpenDisposition::kNewWindow &&
++      rumba::enlaces::MayusAbreVistaPrevia(&browser_.get(), target_url)) {
++    blink::mojom::WindowFeatures zona = window_features;
++    zona.bounds = rumba::enlaces::ZonaVistaPrevia(&browser_.get());
++    zona.has_x = zona.has_y = zona.has_width = zona.has_height = true;
++    content::WebContents* const pagina = chrome::AddWebContents(
++        &*browser_, source, std::move(new_contents), target_url,
++        ui::mojom::WindowOpenDisposition::kNewPopup, zona,
++        NavigateParams::WindowAction::kShowWindow, user_gesture);
++    tabs::TabInterface* const pestana =
++        pagina ? tabs::TabInterface::MaybeGetFromContents(pagina) : nullptr;
++    if (pestana && pestana->GetBrowserWindowInterface() != &*browser_) {
++      rumba::enlaces::PrepararVentanaPequena(
++          pestana->GetBrowserWindowInterface());
++    }
++    return pagina;
++  }
++
+   // At this point the |new_contents| is beyond the popup blocker, but we use
+   // the same logic for determining if the popup tracker needs to be attached.
+   if (source && blocked_content::ConsiderForPopupBlocking(disposition)) {
 diff --git a/chrome/browser/ui/browser_window/internal/browser_window_features.cc b/chrome/browser/ui/browser_window/internal/browser_window_features.cc
 index b6230cf12d..be7961400e 100644
 --- a/chrome/browser/ui/browser_window/internal/browser_window_features.cc
@@ -251,6 +339,180 @@ index e983c603c2..bd3d78e575 100644
    std::unique_ptr<views::MenuRunner> menu_runner_;
  
    base::CallbackListSubscription subscription_ =
+diff --git a/chrome/browser/ui/views/frame/multi_contents_view_delegate.cc b/chrome/browser/ui/views/frame/multi_contents_view_delegate.cc
+index f0eff4a57a..0eaf73a908 100644
+--- a/chrome/browser/ui/views/frame/multi_contents_view_delegate.cc
++++ b/chrome/browser/ui/views/frame/multi_contents_view_delegate.cc
+@@ -20,6 +20,7 @@
+ #include "components/tabs/public/tab_interface.h"
+ #include "content/public/browser/navigation_handle.h"
+ #include "content/public/common/url_constants.h"
++#include "rumba/carpetas/datos_carpeta.h"  // Rumba
+ #include "ui/base/dragdrop/os_exchange_data.h"
+ #include "ui/base/mojom/window_open_disposition.mojom-shared.h"
+ #include "ui/base/page_transition_types.h"
+@@ -164,6 +165,13 @@ void MultiContentsViewDelegateImpl::HandleTabDrop(
+       (side == MultiContentsDropTargetView::DropSide::START ? 0 : 1);
+ 
+   tabs::TabInterface* active_tab = tab_strip_model_->GetActiveTab();
++  // Rumba: si la otra está fijada o en una carpeta, la nueva entra con ella.
++  rumba::carpetas::Asignar(
++      detached_tab->GetContents(),
++      rumba::carpetas::IdDe(active_tab->GetContents()));
++  rumba::carpetas::PonerFijada(
++      detached_tab->GetContents(),
++      rumba::carpetas::EsFijada(active_tab->GetContents()));
+   const int inserted_tab_idx = tab_strip_model_->InsertDetachedTabAt(
+       new_tab_idx, std::move(detached_tab),
+       active_tab->IsPinned() ? AddTabTypes::ADD_PINNED : AddTabTypes::ADD_NONE,
+diff --git a/chrome/browser/ui/views/frame/multi_contents_view_drop_target_controller.cc b/chrome/browser/ui/views/frame/multi_contents_view_drop_target_controller.cc
+index 74d9015811..6e74a07bda 100644
+--- a/chrome/browser/ui/views/frame/multi_contents_view_drop_target_controller.cc
++++ b/chrome/browser/ui/views/frame/multi_contents_view_drop_target_controller.cc
+@@ -13,6 +13,7 @@
+ #include "base/memory/raw_ref.h"
+ #include "base/metrics/user_metrics.h"
+ #include "base/time/time.h"
++#include "chrome/browser/ui/tab_ui_helper.h"  // Rumba
+ #include "chrome/browser/ui/tabs/tab_strip_model.h"
+ #include "chrome/browser/ui/ui_features.h"
+ #include "chrome/browser/ui/views/frame/multi_contents_drop_target_view.h"
+@@ -20,6 +21,7 @@
+ #include "chrome/common/pref_names.h"
+ #include "components/prefs/pref_service.h"
+ #include "content/public/common/drop_data.h"
++#include "rumba/barra_lateral/etiqueta_arrastre.h"  // Rumba
+ #include "ui/base/dragdrop/drag_drop_types.h"
+ #include "ui/base/dragdrop/os_exchange_data.h"
+ #include "ui/compositor/layer_tree_owner.h"
+@@ -106,6 +108,7 @@ MultiContentsViewDropTargetController::MultiContentsViewDropTargetController(
+ 
+ MultiContentsViewDropTargetController::
+     ~MultiContentsViewDropTargetController() {
++  RumbaQuitarEtiqueta();  // Rumba
+   hide_drop_target_timer_.Stop();
+   on_will_destroy_callback_list_.Notify();
+   drop_target_view_->SetDragDelegate(nullptr);
+@@ -119,6 +122,12 @@ MultiContentsViewDropTargetController::DropTargetShowTimer::DropTargetShowTimer(
+ TabDragContext* MultiContentsViewDropTargetController::OnTabDragUpdated(
+     TabDragTarget::DragController& controller,
+     const gfx::Point& point_in_screen) {
++  if (controller.RumbaDividiendo()) {  // Rumba
++    RumbaArrastrar(controller, views::View::ConvertPointFromScreen(
++                                   &drop_target_parent_view_.get(),
++                                   point_in_screen));
++    return nullptr;
++  }
+   const auto& drag_data = controller.GetSessionData();
+   // Only allow creating split with a single dragged tab, that is not a tab
+   // group drag (i.e. the tab should not be the only member of its group).
+@@ -145,15 +154,67 @@ void MultiContentsViewDropTargetController::OnTabDragEntered() {}
+ 
+ void MultiContentsViewDropTargetController::OnTabDragExited(
+     const gfx::Point& point_in_screen) {
++  const bool rumba = rumba_etiqueta_;  // Rumba
++  RumbaQuitarEtiqueta();
+   ResetDropTargetTimers();
+-  HideDropTarget();
++  HideDropTarget(/*suppress_animation=*/rumba);
+ }
+ 
+ void MultiContentsViewDropTargetController::OnTabDragEnded() {
++  RumbaQuitarEtiqueta();  // Rumba
+   ResetDropTargetTimers();
+   HideDropTarget();
+ }
+ 
++void MultiContentsViewDropTargetController::RumbaArrastrar(
++    TabDragTarget::DragController& controller,
++    const gfx::Point& point_in_view) {
++  ResetDropTargetTimers();
++  if (!rumba_etiqueta_) {
++    tabs::TabInterface* const tab = tabs::TabInterface::MaybeGetFromContents(
++        controller.GetSessionData().source_dragged_contents());
++    if (TabUIHelper* const datos = tab ? TabUIHelper::From(tab) : nullptr) {
++      rumba_etiqueta_ = drop_target_parent_view_->AddChildView(
++          std::make_unique<rumba::EtiquetaArrastre>(datos->GetFavicon(),
++                                                    datos->GetTitle()));
++    }
++  }
++  if (rumba_etiqueta_) {
++    rumba_etiqueta_->Seguir(point_in_view);
++  }
++
++  // Abajo, en la franja de abajo del centro; si no, la mitad en la que esté.
++  const int ancho = drop_target_parent_view_->width();
++  const int alto = drop_target_parent_view_->height();
++  using DropSide = MultiContentsDropTargetView::DropSide;
++  DropSide lado;
++  if (point_in_view.y() > alto * 7 / 10 && point_in_view.x() > ancho / 4 &&
++      point_in_view.x() < ancho * 3 / 4) {
++    lado = DropSide::BOTTOM;
++  } else {
++    lado = (point_in_view.x() < ancho / 2) != base::i18n::IsRTL()
++               ? DropSide::START
++               : DropSide::END;
++  }
++  if (drop_target_view_->IsVisibleAndNotClosing() &&
++      drop_target_view_->side() == lado) {
++    return;
++  }
++  if (drop_target_view_->GetVisible()) {
++    drop_target_view_->Hide(/*suppress_animation=*/true);
++  }
++  drop_target_view_->Show(lado,
++                          MultiContentsDropTargetView::DropTargetState::kFull,
++                          MultiContentsDropTargetView::DragType::kTab);
++}
++
++void MultiContentsViewDropTargetController::RumbaQuitarEtiqueta() {
++  if (rumba_etiqueta_) {
++    drop_target_parent_view_->RemoveChildViewT(
++        std::exchange(rumba_etiqueta_, nullptr));
++  }
++}
++
+ bool MultiContentsViewDropTargetController::CanDropTab() {
+   // The drop target view is visible iff the last drag point was over
+   // it (i.e. if the view is visible, then we can assume that the drop is
+diff --git a/chrome/browser/ui/views/frame/multi_contents_view_drop_target_controller.h b/chrome/browser/ui/views/frame/multi_contents_view_drop_target_controller.h
+index 8d0b3bf3d5..6e7fd20804 100644
+--- a/chrome/browser/ui/views/frame/multi_contents_view_drop_target_controller.h
++++ b/chrome/browser/ui/views/frame/multi_contents_view_drop_target_controller.h
+@@ -25,6 +25,10 @@ struct DropData;
+ class PrefService;
+ class TabStripModel;
+ 
++namespace rumba {
++class EtiquetaArrastre;
++}
++
+ // `MultiContentsViewDropTargetController` is responsible for handling
+ // the drag-entrypoint of a single `MultiContentsView`. This includes dragging
+ // links,  bookmarks, or tab headers to create a split view.
+@@ -130,6 +134,12 @@ class MultiContentsViewDropTargetController final
+   void HandleDragUpdate(const gfx::Point& point_in_view,
+                         MultiContentsDropTargetView::DragType drag_type);
+ 
++  // Rumba: una pestaña del lateral sobre la web. Enseña enseguida en qué lado
++  // quedará, sea cual sea el punto, y la lleva junto al puntero.
++  void RumbaArrastrar(TabDragTarget::DragController& controller,
++                      const gfx::Point& point_in_view);
++  void RumbaQuitarEtiqueta();
++
+   // Starts or updates a running timer to show `target_to_show`.
+   void StartOrUpdateDropTargetTimer(
+       const gfx::Point& point_in_view,
+@@ -187,6 +197,9 @@ class MultiContentsViewDropTargetController final
+   const raw_ref<views::View> drop_target_parent_view_;
+   const raw_ref<DropDelegate> drop_delegate_;
+ 
++  // Rumba: la pestaña que se arrastra, en `drop_target_parent_view_`.
++  raw_ptr<rumba::EtiquetaArrastre> rumba_etiqueta_ = nullptr;
++
+   base::OnceClosureList on_will_destroy_callback_list_;
+ 
+   // Used to read/write the nudge count pref.
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 index 26693c7a06..5fb11b852b 100644
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
@@ -845,10 +1107,26 @@ index c3bc2272d6..f70d8722b2 100644
      "//ui/base/clipboard",
      "//ui/base/dragdrop:types",
 diff --git a/chrome/browser/ui/views/tabs/dragging/tab_drag_controller.cc b/chrome/browser/ui/views/tabs/dragging/tab_drag_controller.cc
-index 4872bf793f..6ef45c1f42 100644
+index 4872bf793f..3f3c441e92 100644
 --- a/chrome/browser/ui/views/tabs/dragging/tab_drag_controller.cc
 +++ b/chrome/browser/ui/views/tabs/dragging/tab_drag_controller.cc
-@@ -65,6 +65,7 @@
+@@ -5,6 +5,7 @@
+ #include "chrome/browser/ui/views/tabs/dragging/tab_drag_controller.h"
+ 
+ #include <algorithm>
++#include <limits>
+ #include <memory>
+ #include <optional>
+ #include <ranges>
+@@ -43,6 +44,7 @@
+ #include "chrome/browser/ui/tabs/tab_strip_model_observer.h"
+ #include "chrome/browser/ui/ui_features.h"
+ #include "chrome/browser/ui/views/frame/browser_view.h"
++#include "chrome/browser/ui/views/frame/multi_contents_view.h"  // Rumba
+ #include "chrome/browser/ui/views/frame/browser_widget.h"
+ #include "chrome/browser/ui/views/omnibox/omnibox_popup_presenter_base.h"
+ #include "chrome/browser/ui/views/tabs/dragging/drag_session_data.h"
+@@ -65,6 +67,7 @@
  #include "content/public/browser/render_widget_host_view.h"
  #include "content/public/browser/web_contents.h"
  #include "content/public/common/content_features.h"
@@ -856,7 +1134,7 @@ index 4872bf793f..6ef45c1f42 100644
  #include "ui/base/base_window.h"
  #include "ui/base/clipboard/clipboard_constants.h"
  #include "ui/base/dragdrop/os_exchange_data_provider_factory.h"
-@@ -842,7 +843,15 @@ TabDragController::Liveness TabDragController::Drag(
+@@ -842,7 +845,15 @@ TabDragController::Liveness TabDragController::Drag(
          model->GetFocusedGroup().has_value() &&
          drag_data_.group_header_id() == model->GetFocusedGroup();
  
@@ -873,7 +1151,51 @@ index 4872bf793f..6ef45c1f42 100644
        if (ShouldDragWindowUsingSystemDnD()) {
          return StartSystemDnDSessionIfNecessary(attached_context_,
                                                  point_in_screen);
-@@ -1179,7 +1188,13 @@ TabDragController::Liveness TabDragController::DragBrowserToNewTabStrip(
+@@ -974,6 +985,14 @@ const TabDragContext* TabDragController::GetAttachedContext() const {
+   return attached_context();
+ }
+ 
++bool TabDragTarget::DragController::RumbaDividiendo() const {
++  return false;
++}
++
++bool TabDragController::RumbaDividiendo() const {
++  return rumba_dividiendo_;
++}
++
+ ///////////////////////////////////////////////////////////////////////////////
+ // TabDragController, private:
+ 
+@@ -1105,6 +1124,8 @@ TabDragController::Liveness TabDragController::ContinueDragging(
+ 
+   CHECK(attached_context_, base::NotFatalUntil::M162);
+ 
++  RumbaActualizarDivision(point_in_screen);
++
+   TabDragContext* target_context = source_context_;
+   if (detach_behavior_ == DetachBehavior::kDetachable) {
+     auto [alive, context, drop_target] = GetDragTargetForPoint(point_in_screen);
+@@ -1116,7 +1137,8 @@ TabDragController::Liveness TabDragController::ContinueDragging(
+     if (current_drag_target_) {
+       TabDragContext* delegate_context =
+           current_drag_target_->OnTabDragUpdated(*this, point_in_screen);
+-      if (!delegate_context && current_state_ == DragState::kDraggingWindow) {
++      if (!delegate_context && (current_state_ == DragState::kDraggingWindow ||
++                                rumba_dividiendo_)) {  // Rumba
+         delegate_context = attached_context_;
+       }
+       target_context = delegate_context;
+@@ -1161,7 +1183,8 @@ TabDragController::Liveness TabDragController::ContinueDragging(
+                        base::Unretained(this), point_in_screen));
+   }
+ 
+-  if (current_state_ == DragState::kDraggingTabs &&
++  // Rumba: sobre la web, el lateral se queda como estaba.
++  if (current_state_ == DragState::kDraggingTabs && !rumba_dividiendo_ &&
+       attached_context_->GetPositioningDelegate()) {
+     dragging_tabs_session_->MoveAttached(point_in_screen);
+   }
+@@ -1179,7 +1202,13 @@ TabDragController::Liveness TabDragController::DragBrowserToNewTabStrip(
  
    dragging_tabs_session_ = nullptr;
  
@@ -888,7 +1210,15 @@ index 4872bf793f..6ef45c1f42 100644
      return DetachIntoNewBrowserAndRunMoveLoop(point_in_screen, event_time);
    }
  
-@@ -1627,7 +1642,10 @@ void TabDragController::AttachToNewContext(
+@@ -1518,6 +1547,7 @@ void TabDragController::StartDrag() {
+   CHECK_EQ(source_context_->GetDragController(), this);
+   CHECK(!current_drag_target_);
+   attached_context_ = source_context_;
++  rumba_pareja_ = RumbaBuscarPareja();  // Rumba
+ 
+   AttachImpl();
+ 
+@@ -1627,7 +1657,10 @@ void TabDragController::AttachToNewContext(
        } else {
          collection_indices =
              attached_context_->GetTabStripModel()->InsertDetachedSplitTabAt(
@@ -900,6 +1230,151 @@ index 4872bf793f..6ef45c1f42 100644
        }
  
        CHECK_EQ(collection_indices.start(), index);
+@@ -2657,6 +2690,12 @@ void TabDragController::CompleteDrag() {
+     return;
+   }
+ 
++  if (rumba_dividiendo_) {
++    // Rumba: se ha soltado sin dividir; delante, la que se arrastraba.
++    RumbaActualizarDivision(gfx::Point(std::numeric_limits<int>::min(),
++                                       std::numeric_limits<int>::min()));
++  }
++
+   if (is_dragging_new_browser_ || did_restore_window_) {
+     if (IsSnapped(attached_context_)) {
+       was_source_maximized_ = false;
+@@ -3483,6 +3522,78 @@ void TabDragController::ResetDragTarget() {
+   current_drag_target_ = nullptr;
+ }
+ 
++void TabDragController::RumbaActualizarDivision(
++    const gfx::Point& point_in_screen) {
++  const bool dividir = RumbaPuedeDividir(point_in_screen);
++  if (dividir == rumba_dividiendo_) {
++    return;
++  }
++  rumba_dividiendo_ = dividir;
++  if (!dividir) {
++    // Antes de cambiar de web: con la zona de soltar delante, la que entra se
++    // quedaría estrecha hasta acabar el arrastre.
++    UpdateDragTarget(nullptr, point_in_screen);
++  }
++  TabStripModel* const model = attached_context_->GetTabStripModel();
++  const int indice =
++      dividir ? model->GetIndexOfTab(rumba_pareja_)
++              : model->GetIndexOfWebContents(
++                    drag_data_.source_dragged_contents());
++  if (indice != TabStripModel::kNoTab) {
++    base::AutoReset<bool> setter(&is_mutating_, true);
++    model->ActivateTabAt(indice);
++  }
++}
++
++bool TabDragController::RumbaPuedeDividir(
++    const gfx::Point& point_in_screen) const {
++  if (!rumba::BarraLateralActiva() ||
++      (current_state_ != DragState::kDraggingTabs &&
++       current_state_ != DragState::kStopped) ||
++      drag_data_.num_dragging_tabs() != 1 ||
++      !drag_data_.dragging_groups.empty()) {
++    return false;
++  }
++  BrowserView* const browser_view = GetBrowserViewForContext(attached_context_);
++  if (!browser_view || !browser_view->ShouldDrawVerticalTabStrip() ||
++      !browser_view->multi_contents_view()->IsDragAndDropEnabled() ||
++      !browser_view->multi_contents_view()->GetBoundsInScreen().Contains(
++          point_in_screen)) {
++    return false;
++  }
++  const tabs::TabInterface* const pareja = rumba_pareja_.Get();
++  return pareja && !pareja->IsSplit() &&
++         attached_context_->GetTabStripModel()->GetIndexOfTab(rumba_pareja_) !=
++             TabStripModel::kNoTab;
++}
++
++tabs::TabHandle TabDragController::RumbaBuscarPareja() const {
++  TabStripModel* const model = source_context_->GetTabStripModel();
++  const content::WebContents* const arrastrada =
++      drag_data_.source_dragged_contents();
++  if (const std::optional<size_t> activa = initial_selection_model_.active();
++      activa && model->ContainsIndex(static_cast<int>(*activa))) {
++    const tabs::TabInterface* const tab =
++        model->GetTabAtIndex(static_cast<int>(*activa));
++    if (tab->GetContents() != arrastrada) {
++      return tab->GetHandle();
++    }
++  }
++  const tabs::TabInterface* mejor = nullptr;
++  for (int i = 0; i < model->count(); ++i) {
++    const tabs::TabInterface* const tab = model->GetTabAtIndex(i);
++    if (tab->GetContents() == arrastrada || tab->IsSplit() ||
++        (!tab->IsPinned() && tab->GetGroup() != model->GetFocusedGroup())) {
++      continue;
++    }
++    if (!mejor || tab->GetContents()->GetLastActiveTimeTicks() >
++                      mejor->GetContents()->GetLastActiveTimeTicks()) {
++      mejor = tab;
++    }
++  }
++  return mejor ? mejor->GetHandle() : tabs::TabHandle::Null();
++}
++
+ // static
+ void TabDragController::SetTabDragPointResolver(
+     TabDragPointResolver& resolver) {
+diff --git a/chrome/browser/ui/views/tabs/dragging/tab_drag_controller.h b/chrome/browser/ui/views/tabs/dragging/tab_drag_controller.h
+index 8779ff2c47..fde3212b73 100644
+--- a/chrome/browser/ui/views/tabs/dragging/tab_drag_controller.h
++++ b/chrome/browser/ui/views/tabs/dragging/tab_drag_controller.h
+@@ -234,6 +234,7 @@ class TabDragController : public views::WidgetObserver,
+       int drag_idx) override;
+   const DragSessionData& GetSessionData() const override;
+   const TabDragContext* GetAttachedContext() const override;
++  bool RumbaDividiendo() const override;
+ 
+  private:
+   friend class TabDragControllerTest;
+@@ -598,6 +599,15 @@ class TabDragController : public views::WidgetObserver,
+                         const gfx::Point& point_in_screen);
+   void ResetDragTarget();
+ 
++  // Rumba: al llevar una pestaña del lateral sobre la web se divide la vista,
++  // como en Arc. Mientras está encima se ve la web con la que se juntará; al
++  // volver al lateral, la de la pestaña. Ver docs/vista-dividida.md.
++  void RumbaActualizarDivision(const gfx::Point& point_in_screen);
++  bool RumbaPuedeDividir(const gfx::Point& point_in_screen) const;
++  // La web con la que se junta: la que se veía al empezar o, si es la que se
++  // arrastra, la última que se usó.
++  tabs::TabHandle RumbaBuscarPareja() const;
++
+   static void SetTabDragPointResolver(TabDragPointResolver& resolver);
+ 
+   const char* GetTabStripMode() const;
+@@ -694,6 +704,10 @@ class TabDragController : public views::WidgetObserver,
+   // See description above getter.
+   bool is_mutating_;
+ 
++  // Rumba: ver `RumbaActualizarDivision()`.
++  bool rumba_dividiendo_ = false;
++  tabs::TabHandle rumba_pareja_;
++
+   // Called when the loop in RunMoveLoop finishes / system DnD session ends.
+   // Only for tests.
+   base::OnceClosure drag_loop_done_callback_;
+diff --git a/chrome/browser/ui/views/tabs/dragging/tab_drag_target.h b/chrome/browser/ui/views/tabs/dragging/tab_drag_target.h
+index 3bd8c25ee8..f50a6c9536 100644
+--- a/chrome/browser/ui/views/tabs/dragging/tab_drag_target.h
++++ b/chrome/browser/ui/views/tabs/dragging/tab_drag_target.h
+@@ -44,6 +44,9 @@ class TabDragTarget {
+         int drag_idx) = 0;
+     virtual const DragSessionData& GetSessionData() const = 0;
+     virtual const TabDragContext* GetAttachedContext() const = 0;
++    // Rumba: la pestaña sigue en el lateral y se está llevando sobre la web,
++    // para dividir la vista. No se saca a una ventana aparte.
++    virtual bool RumbaDividiendo() const;
+   };
+ 
+   virtual ~TabDragTarget() = default;
 diff --git a/chrome/browser/ui/views/tabs/groups/BUILD.gn b/chrome/browser/ui/views/tabs/groups/BUILD.gn
 index 84246339f5..81b90064af 100644
 --- a/chrome/browser/ui/views/tabs/groups/BUILD.gn
@@ -1037,3 +1512,51 @@ index 1d4a7dfa23..316491f144 100644
      button = GetPoppedOutButtonFor(id);
      if (!button && is_active) {
        button = AddPoppedOutButtonFor(id);
+diff --git a/components/omnibox/browser/builtin_provider.cc b/components/omnibox/browser/builtin_provider.cc
+index ea54a7ac14..45e27aea45 100644
+--- a/components/omnibox/browser/builtin_provider.cc
++++ b/components/omnibox/browser/builtin_provider.cc
+@@ -6,7 +6,9 @@
+ 
+ #include <stddef.h>
+ 
++#include <algorithm>  // Rumba
+ #include <string>
++#include <string_view>  // Rumba
+ 
+ #include "base/strings/strcat.h"
+ #include "base/strings/string_util.h"
+@@ -38,7 +40,32 @@ void BuiltinProvider::Start(const AutocompleteInput& input,
+   }
+ 
+   if (input.type() != metrics::OmniboxInputType::QUERY) {
+-    DoBuiltinAutocompletion(input.text());
++    // Rumba: rumba:// es el nombre de chrome:// aquí. Se busca con el de
++    // Chromium y las sugerencias se enseñan con el nuestro, que es el que se
++    // está escribiendo. La dirección que abren sigue siendo chrome://.
++    constexpr std::u16string_view kRumba = u"rumba://";
++    const std::u16string& texto = input.text();
++    const bool rumba =
++        base::StartsWith(texto, kRumba, base::CompareCase::INSENSITIVE_ASCII) ||
++        base::StartsWith(kRumba, texto, base::CompareCase::INSENSITIVE_ASCII);
++    if (rumba) {
++      DoBuiltinAutocompletion(base::StrCat(
++          {std::u16string_view(u"chrome://").substr(0, texto.size() + 1),
++           std::u16string_view(texto).substr(
++               std::min(texto.size(), kRumba.size()))}));
++      for (AutocompleteMatch& match : matches_) {
++        if (!match.contents.starts_with(u"chrome://")) {
++          continue;
++        }
++        match.contents.replace(0, 6, u"rumba");
++        match.fill_into_edit = match.contents;
++        for (ACMatchClassification& estilo : match.contents_class) {
++          estilo.offset -= estilo.offset > 0 ? 1 : 0;
++        }
++      }
++    } else {
++      DoBuiltinAutocompletion(texto);
++    }
+     UpdateRelevanceScores(input);
+   }
+ }

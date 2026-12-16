@@ -28,7 +28,15 @@ Para que Netflix y similares den vídeo en alta calidad, Widevine exige que el n
 
 ## Patentes
 
-H.264, AAC y HEVC tienen patentes. Los navegadores basados en Chromium que los distribuyen suelen apoyarse en los decodificadores del sistema operativo y en ffmpeg. Antes de publicar conviene que alguien revise las licencias de Via LA (AAC) y Access Advance / Via LA (H.264 y HEVC) para el caso de Codingvibe.
+H.264, AAC y HEVC tienen patentes. Los navegadores basados en Chromium que los distribuyen suelen apoyarse en los decodificadores del sistema operativo y en ffmpeg. Lo que dicen los programas de licencias a 16 de diciembre de 2026:
+
+| Códec | Condiciones publicadas | Para Rumba |
+| --- | --- | --- |
+| H.264 ([Via LA](https://www.via-la.com/licensing-programs/avc-h-264/)) | Gratis las primeras 100 000 unidades al año; después, 0,20 $ por unidad | Sin coste al principio, pero hay que firmar la licencia. |
+| AAC ([Via LA](https://www.via-la.com/licensing-programs/aac/)) | 0,98 $ por unidad desde la primera, más 15 000 $ al entrar (1 000 $ para empresas de hasta 15 personas y menos de 1 M$ de ingresos). El precio para programas de ordenador hay que pedirlo | Es el punto delicado. No dicen si una descarga gratuita cuenta como venta. |
+| HEVC | Sin revisar | Rumba solo usa el decodificador del equipo, no lleva uno propio. |
+
+Antes de publicar hay que preguntar a Via LA por un navegador gratuito, o a un abogado. Alternativa que hay que estudiar: usar también para AAC el decodificador del sistema (Media Foundation en Windows, AudioToolbox en Mac) y quitar el de ffmpeg.
 
 ## Comprobado
 
@@ -41,4 +49,4 @@ El 15 de diciembre de 2026, con la compilación de distribución:
 ## Pendiente
 
 - Firma VMP con castLabs EVS (junto a la firma de código).
-- Revisión de licencias de patentes antes de publicar.
+- Preguntar a Via LA por las licencias de AAC y H.264 antes de publicar, y estudiar el AAC del sistema.

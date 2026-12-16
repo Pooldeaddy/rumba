@@ -100,7 +100,7 @@ Cosas que conviene saber:
 
 ## Pendiente
 
-- Comprobar las condiciones de uso de las listas de webs peligrosas antes de publicar (ver `listas/LEEME.md`).
+- **Antes de publicar, cambiar las listas de webs peligrosas**: las condiciones de OpenPhish no permiten repartirla con Rumba y las de URLhaus pueden exigir un pago. Las que pueden sustituirlas están en `listas/LEEME.md`.
 - Programar `publicar-listas.ps1` a diario cuando el servidor esté en marcha.
 - Traducir los textos de los escudos a más idiomas.
 

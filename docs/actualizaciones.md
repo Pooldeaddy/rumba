@@ -158,7 +158,7 @@ Los cambios en archivos de Chromium que no indican parche están en [0017](../pa
 ## Pendiente
 
 - [ ] **Dominio** del servidor de actualizaciones y de las descargas, y montar el servidor (pasos arriba).
-- [ ] **Probar el ciclo completo**: instalar una versión, publicar otra mayor y ver que Rumba se actualiza solo y desde «Acerca de».
+- [ ] **Probar el ciclo completo**: instalar una versión, publicar otra mayor y ver que Rumba se actualiza solo y desde «Acerca de». El 16 de diciembre de 2026 se comprobó en local todo menos la instalación: `publicar.ps1` con la revisión 1, los dos paquetes firmados con la clave de Rumba y el servidor ofreciendo la `160.0.8195.1901` a quien tiene la `160.0.8195.19`, con la respuesta firmada.
 - [ ] **Firma de código en Windows.** Sin ella el actualizador funciona, pero SmartScreen avisa al instalar. Con ella, además, la web puede ofrecer un instalador pequeño que descarga la última versión: `UpdaterSetup.exe` etiquetado con `tag.exe`, porque la etiqueta va dentro de la firma.
 - [ ] **Mac**: usa el mismo actualizador. Falta:
   - compilarlo en el Mac, firmarlo y notarizarlo;

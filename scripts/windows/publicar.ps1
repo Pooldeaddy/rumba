@@ -42,10 +42,12 @@ param(
     [string]$Servidor = '',
     [string]$CarpetaRemota = '/srv/rumba',
     [switch]$SinCompilar,
-    [string]$Ruta = (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent)
+    [string]$Ruta = ''
 )
 
 $ErrorActionPreference = 'Stop'
+# Aquí y no en param(): con «powershell -File», PowerShell 5.1 aún no tiene $PSScriptRoot allí.
+if (-not $Ruta) { $Ruta = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent }
 $Ruta = $Ruta.TrimEnd('\')
 $src = Join-Path $Ruta 'chromium\src'
 $out = Join-Path $src 'out\Release'

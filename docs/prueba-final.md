@@ -7,7 +7,7 @@ Antes de empezar: cierra Rumba si está abierto y ejecuta `mini_installer.exe` (
 ## 1. Instalación y arranque
 
 1. El instalador enseña una ventana con el progreso («Instalando Rumba») mientras trabaja (entre 15 segundos y un minuto). Termina sin pedir permisos de administrador y entonces se abre Rumba, también al instalar encima de otra versión.
-2. `rumba://settings/help` dice «Rumba 160.0.8195.19 (Build oficial)». Debajo, el actualizador dirá que no puede comprobar versiones: es lo esperado hasta tener el servidor (punto 11).
+2. `rumba://settings/help` dice «Rumba 160.0.8195.1901 (Build oficial)»; las dos últimas cifras son la revisión de Rumba. Debajo, el actualizador dirá que no puede comprobar versiones: es lo esperado hasta tener el servidor (punto 11).
 3. En el Administrador de tareas aparece «Actualizador de Rumba» como proceso de vez en cuando, y en «Aplicaciones instaladas» de Windows está «Rumba», de Codingvibe.
 
 ## 2. Bienvenida e importar (con un perfil nuevo)
@@ -23,7 +23,7 @@ Para verla: cierra Rumba y ábrelo una vez con `rumba.exe --user-data-dir=%TEMP%
 7. Ctrl+Mayús+S oculta y muestra el lateral. Los botones de minimizar, maximizar y cerrar están centrados en la barra superior.
 8. Crear un espacio con «+», cambiarle nombre y color (clic derecho en su punto), cambiar entre espacios: cada uno enseña solo sus pestañas.
 9. Ctrl+T, o el «+» ancho del lateral, abre la barra de comandos: escribe una web, una búsqueda, el nombre de una pestaña abierta («Ir a la pestaña») y acciones («oscuro», «dividida», «exportar»…).
-10. `rumba://history`, `rumba://downloads` y `rumba://extensions` se abren y la barra de direcciones los enseña como `rumba://`.
+10. `rumba://history`, `rumba://downloads` y `rumba://extensions` se abren y la barra de direcciones los enseña como `rumba://`. Al escribir `rumba://set` sale `rumba://settings` entre las sugerencias.
 
 10a. Clic derecho en un sitio vacío del lateral → «Nueva carpeta»: aparece con el nombre listo para escribir. Clic derecho en ella → «Nueva carpeta dentro». Un clic la cierra y la abre.
 10b. Arrastra pestañas dentro y fuera de las carpetas, y unas carpetas dentro de otras. Para un momento sobre una carpeta cerrada: se abre.
@@ -61,8 +61,10 @@ A10. En una ventana de incógnito no está ni la chispa ni la caja de archivar.
 
 ## 5. Vista dividida, vista previa y modo oscuro
 
+11a. Arrastra una pestaña del lateral sobre la web: se ve al momento dónde quedará (izquierda, derecha o abajo) y la pestaña va junto al puntero. Suelta: se divide. Repítelo volviendo al lateral sin soltar, y con Esc: todo queda como estaba.
+11b. Lo mismo con una web fijada delante: la que sueltas entra con ella, por encima de la línea.
 12. Ctrl+Alt+N: vista dividida con una pestaña nueva. Desde Ctrl+T: «Vista dividida con la pestaña siguiente», «Intercambiar los lados», «Separar».
-13. Clic derecho en un enlace → «Vista previa del enlace»: ventana flotante; Ctrl+W la cierra y «Abrir en…» la pasa al espacio.
+13. Mayús+clic en un enlace, o clic derecho en él → «Vista previa del enlace»: ventana flotante; Ctrl+W la cierra y «Abrir en…» la pasa al espacio.
 14. La luna de arriba oscurece la web actual al momento y se acuerda al volver.
 
 ## 6. Escudos

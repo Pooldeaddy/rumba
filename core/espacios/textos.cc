@@ -7,7 +7,8 @@ namespace rumba::espacios {
 namespace {
 
 std::u16string T(const char16_t* es, const char16_t* en) {
-  return base::StartsWith(g_browser_process->GetApplicationLocale(), "es") ? es : en;
+  return base::StartsWith(g_browser_process->GetApplicationLocale(), "es") ? es
+                                                                           : en;
 }
 
 }  // namespace

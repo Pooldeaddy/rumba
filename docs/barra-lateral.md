@@ -41,7 +41,7 @@ También: [barra de comandos](barra-comandos.md) (Ctrl+T), [vista previa de enla
 
 ## Pendiente, según el prototipo
 
-1. Vista dividida desde el lateral.
+1. ~~Vista dividida desde el lateral.~~ Hecha ([vista-dividida.md](vista-dividida.md)).
 2. En Mac, dejar sitio a los botones de la ventana a la izquierda de la barra superior (hecho en parte, sin probar).
 3. Los botones dentro de un grupo (extensiones fijadas) se mueven juntos; no se pueden reordenar uno a uno desde la barra.
 

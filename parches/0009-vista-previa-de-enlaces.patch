@@ -13,7 +13,7 @@ index 6ab8934048..b89fec8c06 100644
      "//base",
      "//base:i18n",
 diff --git a/chrome/browser/renderer_context_menu/render_view_context_menu.cc b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
-index 153960cb89..2b0a573de6 100644
+index 153960cb89..dae72c6b27 100644
 --- a/chrome/browser/renderer_context_menu/render_view_context_menu.cc
 +++ b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
 @@ -3,6 +3,8 @@
@@ -74,7 +74,7 @@ index 153960cb89..2b0a573de6 100644
        return navigation_allowed && params_.link_url.is_valid() &&
               IsOpenLinkAllowedByDlp(params_.link_url);
  
-@@ -4060,6 +4083,31 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
+@@ -4060,6 +4083,28 @@ void RenderViewContextMenu::ExecuteCommand(int id, int event_flags) {
        break;
      }
  
@@ -89,10 +89,7 @@ index 153960cb89..2b0a573de6 100644
 +      nav.disposition = ui::mojom::WindowOpenDisposition::kNewPopup;
 +      nav.referrer = content::Referrer(params_.frame_url,
 +                                       network::mojom::ReferrerPolicy::kDefault);
-+      gfx::Rect zona = browser->GetWindow()->GetBounds();
-+      zona.ClampToCenteredSize(gfx::Size(zona.width() * 8 / 10,
-+                                         zona.height() * 85 / 100));
-+      nav.window_features.bounds = zona;
++      nav.window_features.bounds = rumba::enlaces::ZonaVistaPrevia(browser);
 +      nav.window_features.has_x = nav.window_features.has_y = true;
 +      nav.window_features.has_width = nav.window_features.has_height = true;
 +      nav.user_gesture = true;

@@ -38,6 +38,7 @@ source_set("enlaces") {
     ":reglas",
     "//base",
     "//components/tab_groups",
+    "//ui/gfx/geometry",
     "//url",
   ]
   deps = [
@@ -47,7 +48,9 @@ source_set("enlaces") {
     "//chrome/browser/ui/tabs:tab_group",
     "//chrome/browser/ui/tabs:tab_strip",
     "//components/prefs",
+    "//rumba/barra_lateral",
     "//rumba/espacios:modelo",
+    "//ui/base",
   ]
 }
 

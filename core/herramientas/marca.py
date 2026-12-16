@@ -125,6 +125,9 @@ def cambiar(texto):
     partes = re.split(r'(<ph\b.*?</ph>)', texto, flags=re.S)
 
     def marca(p):
+        # Las páginas internas se llaman rumba:// (docs/direcciones-rumba.md). Los enlaces van dentro
+        # de <ph> y siguen siendo chrome://, que es como las abre el navegador.
+        p = p.replace('chrome://', 'rumba://')
         return PATRON_CHROME.sub(NOMBRE, PATRON.sub(NOMBRE, p))
 
     # re.split deja los <ph>…</ph> en las posiciones impares.

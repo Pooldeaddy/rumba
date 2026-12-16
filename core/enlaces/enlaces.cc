@@ -4,7 +4,10 @@
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "components/prefs/pref_service.h"
+#include "rumba/barra_lateral/barra_lateral.h"
 #include "rumba/espacios/modelo_espacios.h"
+#include "ui/base/base_window.h"
+#include "ui/gfx/geometry/size.h"
 #include "url/gurl.h"
 
 namespace rumba::enlaces {
@@ -45,6 +48,19 @@ void PrepararVentanaPequena(BrowserWindowInterface* ventana) {
   if (g_poner_boton && ventana) {
     g_poner_boton(ventana);
   }
+}
+
+bool MayusAbreVistaPrevia(BrowserWindowInterface* ventana, const GURL& url) {
+  return BarraLateralActiva() && ventana && ventana->GetWindow() &&
+         ventana->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL &&
+         url.SchemeIsHTTPOrHTTPS();
+}
+
+gfx::Rect ZonaVistaPrevia(BrowserWindowInterface* ventana) {
+  gfx::Rect zona = ventana->GetWindow()->GetBounds();
+  zona.ClampToCenteredSize(
+      gfx::Size(zona.width() * 8 / 10, zona.height() * 85 / 100));
+  return zona;
 }
 
 }  // namespace rumba::enlaces

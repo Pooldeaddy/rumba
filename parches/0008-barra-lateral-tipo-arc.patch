@@ -461,7 +461,7 @@ index 02afcf24ad..1e139cc5aa 100644
  BASE_FEATURE_PARAM(bool, kTabGroupsFocusFreezing, &kTabGroupsFocusing, true);
  
 diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
-index c5d86ed076..301ca8e679 100644
+index c5d86ed076..cacd0e3570 100644
 --- a/chrome/browser/ui/views/frame/BUILD.gn
 +++ b/chrome/browser/ui/views/frame/BUILD.gn
 @@ -534,6 +534,7 @@ source_set("vertical_tab_strip_region_view") {
@@ -534,7 +534,26 @@ index c5d86ed076..301ca8e679 100644
        ":browser_frame_view",
        ":browser_frame_view_win",
        ":browser_widget",
-@@ -1791,6 +1817,8 @@ if (is_win) {
+@@ -1464,8 +1490,10 @@ source_set("multi_contents_view_drop_target_controller") {
+     "//chrome/browser/ui/tabs",
+     "//chrome/browser/ui/tabs:features",
+     "//chrome/browser/ui/views/tabs/dragging",
++    "//chrome/browser/ui:tab_ui_helper",  # Rumba
+     "//chrome/common:constants",
+     "//content/public/common",
++    "//rumba/barra_lateral",  # Rumba
+     "//ui/base",
+     "//ui/base/dragdrop:types",
+     "//ui/compositor",
+@@ -1493,6 +1521,7 @@ source_set("multi_contents_view_delegate") {
+     "//components/tabs:public",
+     "//content/public/browser",
+     "//content/public/common",
++    "//rumba/carpetas:datos",  # Rumba
+     "//ui/base",
+     "//url",
+   ]
+@@ -1791,6 +1820,8 @@ if (is_win) {
      public_deps = [ ":browser_frame_view_win" ]
  
      deps = [
@@ -543,7 +562,7 @@ index c5d86ed076..301ca8e679 100644
        ":browser_caption_button_container_win",
        ":browser_view_header",
        ":frame",
-@@ -1937,6 +1965,8 @@ if (is_mac) {
+@@ -1937,6 +1968,8 @@ if (is_mac) {
        "//ui/gfx/geometry",
      ]
      deps = [
@@ -552,7 +571,7 @@ index c5d86ed076..301ca8e679 100644
        ":browser_native_widget",
        ":browser_view_header",
        ":browser_widget",
-@@ -1994,6 +2024,10 @@ if (is_mac) {
+@@ -1994,6 +2027,10 @@ if (is_mac) {
      sources = [ "browser_native_widget_mac.mm" ]
      public_deps = [ ":browser_native_widget_mac" ]
      deps = [
@@ -563,7 +582,7 @@ index c5d86ed076..301ca8e679 100644
        ":browser_frame_view",
        ":browser_widget",
        ":glass_frame_service",
-@@ -3122,6 +3156,7 @@ source_set("browser_view_tabbed_layout_impl") {
+@@ -3122,6 +3159,7 @@ source_set("browser_view_tabbed_layout_impl") {
      "//base",
      "//build:buildflag_header_h",
      "//chrome/browser/ui:layout_constants",
@@ -571,7 +590,7 @@ index c5d86ed076..301ca8e679 100644
      "//chrome/browser/ui:ui_features",
      "//chrome/browser/ui/browser_window",
      "//chrome/browser/ui/color:color_headers",
-@@ -3370,6 +3405,7 @@ source_set("top_container_view_impl") {
+@@ -3370,6 +3408,7 @@ source_set("top_container_view_impl") {
  source_set("browser_widget") {
    public = [ "browser_widget.h" ]
    public_deps = [
@@ -579,7 +598,7 @@ index c5d86ed076..301ca8e679 100644
      "//base",
      "//build:buildflag_header_h",
      "//content/public/browser",
-@@ -3383,6 +3419,10 @@ source_set("browser_widget_impl") {
+@@ -3383,6 +3422,10 @@ source_set("browser_widget_impl") {
    sources = [ "browser_widget.cc" ]
    public_deps = [ ":browser_widget" ]
    deps = [

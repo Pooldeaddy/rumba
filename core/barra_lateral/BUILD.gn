@@ -5,6 +5,8 @@ source_set("barra_lateral") {
     "barra_lateral.h",
     "barra_superior.cc",
     "barra_superior.h",
+    "etiqueta_arrastre.cc",
+    "etiqueta_arrastre.h",
     "iconos.cc",
     "iconos.h",
   ]
@@ -14,6 +16,7 @@ source_set("barra_lateral") {
     "//ui/events",
     "//ui/gfx/geometry",
     "//ui/menus",
+    "//ui/views",
   ]
   deps = [
     "//base",
@@ -22,8 +25,8 @@ source_set("barra_lateral") {
     "//rumba/aspecto",
     "//rumba/preferencias",
     "//ui/base/mojom",
+    "//ui/color",
     "//ui/compositor",
     "//ui/gfx",
-    "//ui/views",
   ]
 }

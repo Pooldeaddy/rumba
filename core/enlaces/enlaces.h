@@ -9,6 +9,7 @@
 
 #include "components/tab_groups/tab_group_id.h"
 #include "rumba/enlaces/reglas.h"
+#include "ui/gfx/geometry/rect.h"
 
 class BrowserWindowInterface;
 class GURL;
@@ -26,6 +27,12 @@ std::optional<tab_groups::TabGroupId> EspacioPara(
 using PonerBoton = void (*)(BrowserWindowInterface*);
 void RegistrarBoton(PonerBoton poner);
 void PrepararVentanaPequena(BrowserWindowInterface* ventana);
+
+// Vista previa de un enlace (docs/vista-previa.md): si Mayús+clic en esa
+// ventana la abre en lugar de una ventana nueva, y el sitio que ocupa, centrada
+// sobre ella.
+bool MayusAbreVistaPrevia(BrowserWindowInterface* ventana, const GURL& url);
+gfx::Rect ZonaVistaPrevia(BrowserWindowInterface* ventana);
 
 }  // namespace rumba::enlaces
 
