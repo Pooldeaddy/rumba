@@ -387,6 +387,15 @@ bool EsNuevaPestana(content::WebContents* contenido) {
          url.spec() == "about:blank";
 }
 
+void Dividir(TabStripModel* modelo,
+             const tabs::TabHandle& una,
+             const tabs::TabHandle& otra) {
+  modelo->AddToNewSplit(
+      {una, otra},
+      split_tabs::SplitTabVisualData(split_tabs::SplitTabLayout::kSideBySide),
+      split_tabs::SplitTabCreatedSource::kTabContextMenu);
+}
+
 // Pone en un espacio lo que tenía en Arc.
 class RellenarEspacio {
  public:
@@ -470,10 +479,7 @@ class RellenarEspacio {
     // quedan detrás, sueltas.
     if (pestanas.size() >= 2 && !EnVista(pestanas[0]) &&
         !EnVista(pestanas[1])) {
-      modelo_->AddToNewSplit({pestanas[0], pestanas[1]},
-                             split_tabs::SplitTabVisualData(
-                                 split_tabs::SplitTabLayout::kSideBySide),
-                             split_tabs::SplitTabCreatedSource::kTabContextMenu);
+      Dividir(modelo_, pestanas[0], pestanas[1]);
     }
     return pestanas;
   }
@@ -533,13 +539,29 @@ void Aplicar(base::WeakPtr<BrowserWindowInterface> ventana, Lectura lectura) {
   for (int i = 0; i < modelo->IndexOfFirstNonPinnedTab(); ++i) {
     fijadas.insert(modelo->GetWebContentsAt(i)->GetVisibleURL());
   }
-  std::vector<const Elemento*> favoritos;
-  Aplanar(datos.favoritos, favoritos);
-  for (const Elemento* f : favoritos) {
-    if (fijadas.insert(f->url).second) {
-      AnadirPestana(ventana.get(), f->url, f->titulo,
-                    modelo->IndexOfFirstNonPinnedTab(), std::nullopt,
-                    /*fijar=*/true);
+  auto anadir_favorito = [&](const Elemento& f) {
+    return fijadas.insert(f.url).second
+               ? AnadirPestana(ventana.get(), f.url, f.titulo,
+                               modelo->IndexOfFirstNonPinnedTab(),
+                               std::nullopt, /*fijar=*/true)
+               : nullptr;
+  };
+  for (const Elemento& elemento : datos.favoritos) {
+    std::vector<const Elemento*> favoritos;
+    if (elemento.tipo == Elemento::Tipo::kPestana) {
+      favoritos.push_back(&elemento);
+    } else {
+      Aplanar(elemento.hijos, favoritos);
+    }
+    std::vector<int> nuevas;
+    for (const Elemento* f : favoritos) {
+      if (content::WebContents* const contenido = anadir_favorito(*f)) {
+        nuevas.push_back(modelo->GetIndexOfWebContents(contenido));
+      }
+    }
+    if (elemento.tipo == Elemento::Tipo::kDividida && nuevas.size() >= 2) {
+      Dividir(modelo, modelo->GetTabAtIndex(nuevas[0])->GetHandle(),
+              modelo->GetTabAtIndex(nuevas[1])->GetHandle());
     }
   }
 
@@ -677,15 +699,33 @@ arc::Datos DatosDeVentana(BrowserWindowInterface* ventana) {
     }
     return dividida;
   };
+  // Las páginas internas (nueva pestaña, configuración…) no se importan, así
+  // que tampoco se guardan.
+  auto guardar = [](Elemento e, std::vector<Elemento>& en) {
+    auto interna = [](const Elemento& p) {
+      return !p.url.SchemeIsHTTPOrHTTPS() && !p.url.SchemeIsFile();
+    };
+    if (e.tipo == Elemento::Tipo::kDividida) {
+      std::erase_if(e.hijos, interna);
+      if (e.hijos.size() == 1) {
+        en.push_back(std::move(e.hijos.front()));
+      } else if (!e.hijos.empty()) {
+        en.push_back(std::move(e));
+      }
+    } else if (!interna(e)) {
+      en.push_back(std::move(e));
+    }
+  };
   // Las pestañas de [inicio, fin) que no están fijadas en su espacio.
   auto pestanas = [&](int inicio, int fin) {
     std::vector<Elemento> todas;
     for (int i = inicio; i < fin; ++i) {
       if (!carpetas::FijadaEn(modelo, i)) {
-        todas.push_back(pestana_o_vista(i));
-        if (todas.back().tipo == Elemento::Tipo::kDividida) {
-          i += static_cast<int>(todas.back().hijos.size()) - 1;
+        Elemento e = pestana_o_vista(i);
+        if (e.tipo == Elemento::Tipo::kDividida) {
+          i += static_cast<int>(e.hijos.size()) - 1;
         }
+        guardar(std::move(e), todas);
       }
     }
     return todas;
@@ -699,7 +739,7 @@ arc::Datos DatosDeVentana(BrowserWindowInterface* ventana) {
         const int indice =
             modelo->GetIndexOfTab(tabs::TabHandle(nodo.clave.pestana));
         if (indice != TabStripModel::kNoTab) {
-          elementos.push_back(pestana_o_vista(indice));
+          guardar(pestana_o_vista(indice), elementos);
         }
         continue;
       }

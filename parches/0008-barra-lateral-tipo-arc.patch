@@ -635,7 +635,7 @@ index 8bcc77c6b9..e86d3efd77 100644
    caption_button_container_->SetBounds(width() - preferred_size.width(),
                                         WindowTopY(), preferred_size.width(),
 diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/views/frame/browser_view.cc
-index 12c6d09eab..4c529754a7 100644
+index 12c6d09eab..30de1a9ea2 100644
 --- a/chrome/browser/ui/views/frame/browser_view.cc
 +++ b/chrome/browser/ui/views/frame/browser_view.cc
 @@ -4,6 +4,9 @@
@@ -648,25 +648,38 @@ index 12c6d09eab..4c529754a7 100644
  #include <stdint.h>
  
  #include <algorithm>
-@@ -5172,6 +5175,26 @@ bool BrowserView::AcceleratorPressed(const ui::Accelerator& accelerator) {
+@@ -5152,6 +5155,22 @@ const views::View* BrowserView::GetViewByElementId(
+ ///////////////////////////////////////////////////////////////////////////////
+ // BrowserView, ui::AcceleratorTarget overrides:
+ 
++bool BrowserView::RumbaAbrirBarraComandos() {
++  if (!rumba::BarraLateralActiva() || !GetActiveContentsWebView()) {
++    return false;
++  }
++  rumba::AbrirBarraComandos(
++      GetActiveContentsWebView(), browser(),
++      base::BindRepeating(
++          [](base::WeakPtr<BrowserView> vista) {
++            if (vista) {
++              rumba::AlternarBarraOculta(vista.get());
++            }
++          },
++          GetAsWeakPtr()));
++  return true;
++}
++
+ bool BrowserView::AcceleratorPressed(const ui::Accelerator& accelerator) {
+ #if BUILDFLAG(IS_MAC)
+   // Forward accelerators to ExclusiveAccessManager to handle Esc press-and-hold
+@@ -5172,6 +5191,16 @@ bool BrowserView::AcceleratorPressed(const ui::Accelerator& accelerator) {
  
    UpdateAcceleratorMetrics(accelerator, command_id);
  
-+  // Rumba: ocultar o mostrar la barra lateral.
 +  // Rumba: Ctrl+T abre la barra de comandos centrada, como en Arc.
-+  if (command_id == IDC_NEW_TAB && rumba::BarraLateralActiva() &&
-+      GetActiveContentsWebView()) {
-+    rumba::AbrirBarraComandos(
-+        GetActiveContentsWebView(), browser(),
-+        base::BindRepeating(
-+            [](base::WeakPtr<BrowserView> vista) {
-+              if (vista) {
-+                rumba::AlternarBarraOculta(vista.get());
-+              }
-+            },
-+            GetAsWeakPtr()));
++  if (command_id == IDC_NEW_TAB && RumbaAbrirBarraComandos()) {
 +    return true;
 +  }
++  // Rumba: ocultar o mostrar la barra lateral.
 +  if (command_id == IDC_RUMBA_OCULTAR_BARRA) {
 +    rumba::AlternarBarraOculta(this);
 +    return true;

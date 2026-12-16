@@ -190,7 +190,7 @@ void CabeceraCarpeta::OnPaint(gfx::Canvas* lienzo) {
   if (encima_) {
     pintar(plegada_ ? kKeyboardArrowRightIcon : kKeyboardArrowDownIcon,
            x_flecha, kFlecha);
-  } else if (plegada_) {
+  } else if (plegada_ && pestanas_ > 0) {
     // Cuántas pestañas guarda.
     lienzo->DrawStringRectWithFlags(
         base::NumberToString16(pestanas_),

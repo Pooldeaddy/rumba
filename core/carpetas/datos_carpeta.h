@@ -104,7 +104,12 @@ void Avisar();
 
 // Lo que el lateral le pide al selector de espacios de su ventana
 // (rumba/espacios/selector_espacios.h).
-enum class Peticion { kEditarEspacio, kLimpiar, kNuevoEspacio };
+enum class Peticion {
+  kNuevaPestana,
+  kEditarEspacio,
+  kLimpiar,
+  kNuevoEspacio,
+};
 using AvisoPeticion =
     base::RepeatingCallback<void(const tab_groups::TabGroupId&, Peticion)>;
 base::CallbackListSubscription AlPedir(AvisoPeticion aviso);

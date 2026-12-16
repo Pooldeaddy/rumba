@@ -1,6 +1,6 @@
 # Barra de comandos
 
-Como en Arc, **Ctrl+T** abre un cuadro centrado sobre la web en lugar de una pestaña vacía.
+Como en Arc, **Ctrl+T** y el botón **«+»** del lateral abren un cuadro centrado sobre la web en lugar de una pestaña vacía.
 
 - Escribe una dirección o una búsqueda y pulsa Intro: se abre en una pestaña nueva del espacio actual, con el buscador elegido.
 - Mientras escribes salen sugerencias, como en la barra de direcciones: páginas del historial, marcadores, búsquedas y pestañas abiertas. Las pestañas que ya están abiertas dicen «Ir a la pestaña» y van a ella en lugar de abrirla otra vez. Intro abre la primera sugerencia.
@@ -8,11 +8,11 @@ Como en Arc, **Ctrl+T** abre un cuadro centrado sobre la web en lugar de una pes
 - En incógnito no salen las acciones del asistente, el archivo, las notas y las sesiones.
 - Escape o clic fuera para cerrarla.
 
-El botón «+» del lateral sigue abriendo una pestaña nueva directamente. Con `--rumba-barra-clasica`, Ctrl+T vuelve a abrir una pestaña nueva.
+Con `--rumba-barra-clasica`, los dos vuelven a abrir una pestaña nueva.
 
 | Qué | Dónde |
 | --- | --- |
 | Cuadro, sugerencias, acciones y abrir lo escrito | `core/barra_comandos/barra_comandos.cc` |
-| Ctrl+T | `chrome/browser/ui/views/frame/browser_view.cc`, `AcceleratorPressed` (parche 0008) |
+| Ctrl+T y «+» | `RumbaAbrirBarraComandos()` en `chrome/browser/ui/views/frame/browser_view.cc` (parche 0008); el botón, en `tabs/shared/new_tab_button.cc` |
 
 Las sugerencias salen de los mismos sitios que en la barra de direcciones (historial, marcadores, accesos directos, buscador) y de las pestañas abiertas. Las del buscador siguen el ajuste «Autocompletar búsquedas y URLs» de Configuración.

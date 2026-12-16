@@ -13,6 +13,7 @@
 #include "rumba/aspecto/aspecto.h"
 #include "rumba/enlaces/reglas.h"
 #include "rumba/sesiones/sesiones.h"
+#include "rumba/sesiones/tras_fallo.h"
 
 namespace rumba {
 namespace {
@@ -41,6 +42,7 @@ void RegistrarPreferenciasDePerfil(PrefRegistrySimple* registry) {
   archivo::RegistrarPreferencias(registry);
   enlaces::RegistrarPreferencias(registry);
   sesiones::RegistrarPreferencias(registry);
+  sesiones::RegistrarPreferenciasTrasFallo(registry);
   asistente::RegistrarPreferencias(registry);
 }
 

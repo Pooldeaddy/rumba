@@ -241,7 +241,7 @@ index 4f56e951ba..69dd6771ce 100644
    std::unique_ptr<ui::SimpleMenuModel> contextual_tasks_tab_sub_menu_model_;
    std::unique_ptr<ui::SimpleMenuModel> send_tab_to_self_submenu_;
 diff --git a/chrome/browser/ui/tabs/tab_strip_model.cc b/chrome/browser/ui/tabs/tab_strip_model.cc
-index c8c2b057b1..2c87c05f17 100644
+index c8c2b057b1..4bce0dee9e 100644
 --- a/chrome/browser/ui/tabs/tab_strip_model.cc
 +++ b/chrome/browser/ui/tabs/tab_strip_model.cc
 @@ -4,6 +4,10 @@
@@ -267,7 +267,20 @@ index c8c2b057b1..2c87c05f17 100644
        return true;
    }
  }
-@@ -3412,6 +3421,11 @@ bool TabStripModel::IsContextMenuCommandEnabled(
+@@ -1734,6 +1743,12 @@ int TabStripModel::SetTabPinned(tabs::TabHandle tab, bool pinned) {
+   return SetTabPinnedImpl(index, pinned);
+ }
+ 
++void TabStripModel::RumbaSetTabsPinned(const std::vector<tabs::TabHandle>& tabs,
++                                       bool pinned) {
++  ReentrancyCheck reentrancy_check(&reentrancy_guard_);
++  SetTabsPinned(GetSortedIndicesForTabs(tabs), pinned);
++}
++
+ bool TabStripModel::IsTabPinned(int index) const {
+   CHECK(ContainsIndex(index)) << index;
+   return index < IndexOfFirstNonPinnedTab();
+@@ -3412,6 +3427,11 @@ bool TabStripModel::IsContextMenuCommandEnabled(
        return true;
  
      case CommandToggleVertical:
@@ -279,7 +292,7 @@ index c8c2b057b1..2c87c05f17 100644
        return true;
    }
    SCOPED_CRASH_KEY_NUMBER("TabStripModel", "command_id", command_id);
-@@ -3507,7 +3521,14 @@ void TabStripModel::ExecuteContextMenuCommand(tabs::TabHandle context_tab,
+@@ -3507,7 +3527,14 @@ void TabStripModel::ExecuteContextMenuCommand(tabs::TabHandle context_tab,
        break;
      }
  
@@ -294,7 +307,7 @@ index c8c2b057b1..2c87c05f17 100644
        base::UmaHistogramCounts1000("Tab.ContextMenu.CloseTab.SelectedTabsCount",
                                     selection_model_.size());
        base::RecordAction(UserMetricsAction("TabContextMenu_CloseTab"));
-@@ -3556,6 +3577,11 @@ void TabStripModel::ExecuteContextMenuCommand(tabs::TabHandle context_tab,
+@@ -3556,6 +3583,11 @@ void TabStripModel::ExecuteContextMenuCommand(tabs::TabHandle context_tab,
        base::UmaHistogramCounts1000(
            "Tab.ContextMenu.TogglePinned.SelectedTabsCount",
            selection_model_.size());
@@ -306,7 +319,7 @@ index c8c2b057b1..2c87c05f17 100644
        ReentrancyCheck reentrancy_check(&reentrancy_guard_);
  
        base::RecordAction(UserMetricsAction("TabContextMenu_TogglePinned"));
-@@ -3864,6 +3890,25 @@ void TabStripModel::ExecuteContextMenuCommand(tabs::TabHandle context_tab,
+@@ -3864,6 +3896,25 @@ void TabStripModel::ExecuteContextMenuCommand(tabs::TabHandle context_tab,
        break;
      }
  
@@ -332,7 +345,7 @@ index c8c2b057b1..2c87c05f17 100644
      case CommandCopyURL: {
        base::UmaHistogramCounts1000("Tab.ContextMenu.CopyURL.SelectedTabsCount",
                                     selection_model_.size());
-@@ -4591,7 +4636,9 @@ std::vector<tabs::TabHandle> TabStripModel::GetTabsClosedByCommand(
+@@ -4591,7 +4642,9 @@ std::vector<tabs::TabHandle> TabStripModel::GetTabsClosedByCommand(
        continue;
      }
  

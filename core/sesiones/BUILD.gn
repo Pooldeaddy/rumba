@@ -5,6 +5,8 @@ source_set("sesiones") {
   sources = [
     "sesiones.cc",
     "sesiones.h",
+    "tras_fallo.cc",
+    "tras_fallo.h",
   ]
   public_deps = [
     "//base",

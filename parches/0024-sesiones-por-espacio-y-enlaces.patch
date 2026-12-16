@@ -68,6 +68,46 @@ index 8024fdfff0..ff1022276e 100644
    };
    // LINT.ThenChange(//tools/metrics/histograms/metadata/history/enums.xml:ChromeBrowsingDataRemoverTasks)
  
+diff --git a/chrome/browser/sessions/exit_type_service.cc b/chrome/browser/sessions/exit_type_service.cc
+index 24a7e403af..a5594b9cbb 100644
+--- a/chrome/browser/sessions/exit_type_service.cc
++++ b/chrome/browser/sessions/exit_type_service.cc
+@@ -24,6 +24,7 @@
+ #include "chrome/browser/ui/tabs/tab_strip_model_observer.h"
+ #include "chrome/common/pref_names.h"
+ #include "components/prefs/pref_service.h"
++#include "rumba/sesiones/tras_fallo.h"
+ 
+ namespace {
+ 
+@@ -55,6 +56,17 @@ std::string ExitTypeToSessionTypePrefValue(ExitType type) {
+   }
+ }
+ 
++// Rumba: tras un cierre brusco se restaura sin preguntar, como si se hubiera
++// apagado el equipo (rumba/sesiones/tras_fallo.h).
++ExitType GetLastExitType(PrefService* pref_service) {
++  const ExitType type = SessionTypePrefValueToExitType(
++      pref_service->GetString(prefs::kSessionExitType));
++  return type == ExitType::kCrashed &&
++                 rumba::sesiones::RestaurarTrasFallo(pref_service)
++             ? ExitType::kForcedShutdown
++             : type;
++}
++
+ }  // namespace
+ 
+ // Responsible for notifying ExitTypeService when a browser or tab is created
+@@ -194,8 +206,7 @@ void ExitTypeService::AddCrashAckCallback(base::OnceClosure callback) {
+ 
+ ExitTypeService::ExitTypeService(Profile* profile)
+     : profile_(profile),
+-      last_session_exit_type_(SessionTypePrefValueToExitType(
+-          profile_->GetPrefs()->GetString(prefs::kSessionExitType))),
++      last_session_exit_type_(GetLastExitType(profile_->GetPrefs())),
+       current_session_exit_type_(ExitType::kCrashed),
+       waiting_for_user_to_ack_crash_(last_session_exit_type_ ==
+                                      ExitType::kCrashed) {
 diff --git a/chrome/browser/ui/navigator/BUILD.gn b/chrome/browser/ui/navigator/BUILD.gn
 index f94b043006..9ceb269b97 100644
 --- a/chrome/browser/ui/navigator/BUILD.gn

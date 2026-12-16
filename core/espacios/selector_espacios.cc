@@ -1,5 +1,6 @@
 #include "rumba/espacios/selector_espacios.h"
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -154,6 +155,57 @@ class PuntoEspacio : public views::Button {
 BEGIN_METADATA(PuntoEspacio)
 END_METADATA
 
+// Los puntos, centrados. Si no caben se aprietan y, si aun así sobran, se ven
+// los de alrededor del espacio activo: la caja y el «+» no se pierden nunca.
+class FilaPuntos : public views::View {
+  METADATA_HEADER(FilaPuntos, views::View)
+
+ public:
+  void PonerActivo(size_t activo) { activo_ = activo; }
+
+  gfx::Size CalculatePreferredSize(
+      const views::SizeBounds& available_size) const override {
+    return gfx::Size(static_cast<int>(children().size()) * kPaso,
+                     kTamanoPunto);
+  }
+
+  void Layout(PassKey) override {
+    const int cuantos = static_cast<int>(children().size());
+    if (cuantos == 0) {
+      return;
+    }
+    const int paso = std::clamp(width() / cuantos, kPasoMinimo, kPaso);
+    const int caben = std::clamp(width() / paso, 1, cuantos);
+    const int primero =
+        std::clamp(static_cast<int>(activo_) - caben / 2, 0, cuantos - caben);
+    const int inicio = (width() - caben * paso) / 2;
+    for (int i = 0; i < cuantos; ++i) {
+      views::View* const punto = children()[i];
+      const bool se_ve = i >= primero && i < primero + caben;
+      if (!se_ve) {
+        punto->SetBoundsRect(gfx::Rect());
+        continue;
+      }
+      // El activo lleva un aro, que no debe salir cortado.
+      const int ancho = std::clamp(
+          paso, i == static_cast<int>(activo_) ? kAnchoActivo : kPasoMinimo,
+          kTamanoPunto);
+      punto->SetBounds(inicio + (i - primero) * paso + (paso - ancho) / 2, 0,
+                       ancho, height());
+    }
+  }
+
+ private:
+  static constexpr int kPaso = kTamanoPunto + 2;
+  static constexpr int kPasoMinimo = 14;
+  static constexpr int kAnchoActivo = 20;
+
+  size_t activo_ = 0;
+};
+
+BEGIN_METADATA(FilaPuntos)
+END_METADATA
+
 // «Limpiar»: una caja de archivo dibujada a mano (Chromium no trae icono).
 class BotonLimpiar : public views::Button {
   METADATA_HEADER(BotonLimpiar, views::Button)
@@ -251,6 +303,12 @@ void SelectorEspacios::Atender(const tab_groups::TabGroupId& grupo,
     return;
   }
   switch (peticion) {
+    case carpetas::Peticion::kNuevaPestana:
+      if (BrowserView* vista =
+              BrowserView::GetBrowserViewForBrowser(browser_)) {
+        vista->RumbaAbrirBarraComandos();
+      }
+      break;
     case carpetas::Peticion::kEditarEspacio:
       Editar(grupo);
       break;
@@ -421,7 +479,7 @@ void SelectorEspacios::Reconstruir() {
     caja_ = AddChildView(std::make_unique<BotonLimpiar>(base::BindRepeating(
         &SelectorEspacios::PulsarCaja, base::Unretained(this))));
   }
-  auto* hueco_izquierdo = AddChildView(std::make_unique<views::View>());
+  auto* fila = AddChildView(std::make_unique<FilaPuntos>());
 
   for (const tab_groups::TabGroupId& grupo : orden) {
     const TabGroup* tab_group = modelo_->group_model()->GetTabGroup(grupo);
@@ -431,7 +489,10 @@ void SelectorEspacios::Reconstruir() {
     if (nombre.empty()) {
       nombre = EnEspanol() ? u"Espacio sin nombre" : u"Unnamed space";
     }
-    puntos_[grupo] = AddChildView(std::make_unique<PuntoEspacio>(
+    if (activo) {
+      fila->PonerActivo(fila->children().size());
+    }
+    puntos_[grupo] = fila->AddChildView(std::make_unique<PuntoEspacio>(
         base::BindRepeating(&SelectorEspacios::PulsarPunto,
                             base::Unretained(this), grupo),
         datos->color(), activo, nombre));
@@ -441,7 +502,6 @@ void SelectorEspacios::Reconstruir() {
     }
   }
 
-  auto* hueco_derecho = AddChildView(std::make_unique<views::View>());
   auto nuevo = views::CreateVectorImageButtonWithNativeTheme(
       base::BindRepeating(&SelectorEspacios::NuevoEspacio,
                           base::Unretained(this)),
@@ -453,9 +513,7 @@ void SelectorEspacios::Reconstruir() {
   nuevo->SetPreferredSize(gfx::Size(kTamanoPunto, kTamanoPunto));
   AddChildView(std::move(nuevo));
 
-  auto* caja = static_cast<views::BoxLayout*>(GetLayoutManager());
-  caja->SetFlexForView(hueco_izquierdo, 1);
-  caja->SetFlexForView(hueco_derecho, 1);
+  static_cast<views::BoxLayout*>(GetLayoutManager())->SetFlexForView(fila, 1);
 
   // El degradado del marco toma el color del espacio activo.
   if (BrowserView* browser_view =

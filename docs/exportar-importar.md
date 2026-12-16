@@ -16,7 +16,7 @@ El historial, las cookies y las extensiones no van en estos archivos.
 Al exportar, Rumba propone `Rumba - espacios - AAAA-MM-DD.json` en la carpeta de descargas. Al importarlo en otro Rumba:
 
 - los favoritos pasan a ser favoritos (sin repetir los que ya están);
-- cada espacio vuelve con su nombre, emoji y color, sus pestañas y sus vistas divididas. Si ya hay un espacio con ese nombre, se completa en vez de repetirse;
+- cada espacio vuelve con su nombre, emoji y color, sus carpetas, sus pestañas y sus vistas divididas (también las de favoritos). Si ya hay un espacio con ese nombre, se completa en vez de repetirse;
 - las pestañas se crean sin cargar, y el espacio que estaba activo queda activo.
 
 Es el mismo código que importa desde Arc: el archivo usa las mismas estructuras (`arc::Datos`).
@@ -46,7 +46,7 @@ Es el mismo código que importa desde Arc: el archivo usa las mismas estructuras
 }
 ```
 
-- Solo se importan direcciones http, https y file.
+- Solo se guardan e importan direcciones http, https y file.
 - De una web fijada se guarda la página con la que se fijó, no la que se esté viendo.
 - Los archivos de las primeras versiones traen las carpetas en «abiertas»: se importan como fijadas.
 - Un archivo con una `version` mayor que la que entiende este Rumba se rechaza.
@@ -62,5 +62,4 @@ Es el mismo código que importa desde Arc: el archivo usa las mismas estructuras
 
 ## Pendiente
 
-- Probar a mano los dos diálogos en el conjunto final.
 - Sincronización propia cifrada de extremo a extremo (después de la versión 1).

@@ -178,13 +178,25 @@ std::vector<tabs::TabHandle> Primeras(
   return primeras;
 }
 
+std::vector<tabs::TabHandle> PestanasEn(const TabStripModel* modelo,
+                                        const Unidad& unidad) {
+  std::vector<tabs::TabHandle> pestanas;
+  for (int i = 0; i < unidad.cuantas; ++i) {
+    pestanas.push_back(
+        modelo->GetTabAtIndex(unidad.primera + i)->GetHandle());
+  }
+  return pestanas;
+}
+
 // Lleva la unidad al espacio, si está en otro o es un favorito.
 Unidad Traer(TabStripModel* modelo,
              const tabs::TabHandle& pestana,
              const tab_groups::TabGroupId& espacio) {
   int indice = modelo->GetIndexOfTab(pestana);
   if (modelo->IsTabPinned(indice)) {
-    indice = modelo->SetTabPinned(indice, false);
+    modelo->RumbaSetTabsPinned(PestanasEn(modelo, UnidadEn(modelo, indice)),
+                               false);
+    indice = modelo->GetIndexOfTab(pestana);
   }
   const Unidad unidad = UnidadEn(modelo, indice);
   if (modelo->GetTabGroupForTab(indice) != espacio) {
@@ -639,13 +651,8 @@ void HacerFavoritas(TabStripModel* modelo,
                        UnidadEn(modelo, indice).cuantas) {
       modelo->delegate()->AddTabAt(GURL(), -1, /*foreground=*/false, espacio);
     }
-    if (const std::optional<split_tabs::SplitTabId> vista =
-            modelo->GetSplitForTab(indice)) {
-      modelo->MoveSplitTo(*vista, modelo->IndexOfFirstNonPinnedTab(),
-                          /*pinned=*/true, std::nullopt);
-    } else {
-      modelo->SetTabPinned(pestana, true);
-    }
+    modelo->RumbaSetTabsPinned(
+        PestanasEn(modelo, UnidadEn(modelo, indice)), true);
   }
 }
 

@@ -8,7 +8,6 @@
 #include "chrome/browser/ui/tabs/tab_strip_model_delegate.h"
 #include "components/tab_groups/tab_group_id.h"
 #include "rumba/carpetas/carpetas.h"
-#include "url/gurl.h"
 
 namespace rumba {
 namespace {
@@ -62,7 +61,7 @@ void MenuLateral::ExecuteCommand(int comando, int event_flags) {
   }
   switch (comando) {
     case kNuevaPestana:
-      modelo->delegate()->AddTabAt(GURL(), -1, /*foreground=*/true, espacio);
+      carpetas::Pedir(*espacio, carpetas::Peticion::kNuevaPestana);
       break;
     case kNuevaCarpeta:
       carpetas::PedirNombre(carpetas::CrearVacia(modelo, *espacio));

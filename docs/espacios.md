@@ -4,7 +4,7 @@ Como en Arc, las pestañas se reparten en espacios: Personal, Trabajo, Estudio�
 
 ## Cómo se usa
 
-- **Puntos abajo del lateral.** Un punto por espacio, con su color; el del espacio actual es más grande y lleva un aro. Clic para cambiar de espacio. Al volver a un espacio se abre la última pestaña que usaste en él.
+- **Puntos abajo del lateral.** Un punto por espacio, con su color; el del espacio actual es más grande y lleva un aro. Clic para cambiar de espacio. Al volver a un espacio se abre la última pestaña que usaste en él. Si no caben todos, los puntos se aprietan.
 - **«+» a la derecha** crea un espacio nuevo (Personal, Trabajo, Estudio y después «Espacio N»; toma el primer nombre y el primer color que no use ya otro) al final, con una pestaña nueva, y abre el editor junto a su punto para cambiarle el nombre o el color.
 - **Icono de archivar a la izquierda («Limpiar»)** archiva las pestañas del espacio menos la actual y las [fijadas](carpetas.md), y las deja en la lista de [pestañas archivadas](archivo.md). También vuelven con Ctrl+Mayús+T.
 - **Cambiar el nombre o el color**: clic derecho en el punto del espacio, o clic en el punto del espacio en el que ya estás. Se abre un menú junto al punto, con el nombre, el color y: abrir una pestaña en el espacio, moverlo a una ventana nueva, ir a su [sesión propia](sesiones-por-espacio.md) y sus [enlaces](enlaces.md), y eliminarlo (pregunta antes). No hay cabecera encima de las pestañas: el punto marcado ya dice en qué espacio estás.
@@ -14,6 +14,8 @@ Cerrar la última pestaña de un espacio no lo quita: se abre otra en su lugar. 
 Al abrir Rumba por primera vez, las pestañas sueltas se meten en un espacio «Personal» naranja. Las pestañas nuevas siempre van al espacio actual.
 
 Rumba arranca de serie con «Continuar donde lo dejaste» (preferencia `session.restore_on_startup` en `core/preferencias/`): los espacios vuelven al abrirlo, como en Arc. Si alguien lo cambia en Configuración → Al iniciar, los espacios se pierden al cerrar Rumba.
+
+Tras un cierre brusco (un fallo, un corte de luz) también vuelven solos, sin la pregunta de Chromium. Si el fallo se repite antes de dos minutos, sí pregunta, para no entrar en bucle (`core/sesiones/tras_fallo.cc`, parche 0024).
 
 Quien venga de Arc puede traer sus espacios: ver [importar-arc.md](importar-arc.md).
 

@@ -22,7 +22,7 @@ Para verla: cierra Rumba y ábrelo una vez con `rumba.exe --user-data-dir=%TEMP%
 
 7. Ctrl+Mayús+S oculta y muestra el lateral. Los botones de minimizar, maximizar y cerrar están centrados en la barra superior.
 8. Crear un espacio con «+», cambiarle nombre y color (clic derecho en su punto), cambiar entre espacios: cada uno enseña solo sus pestañas.
-9. Ctrl+T abre la barra de comandos: escribe una web, una búsqueda, el nombre de una pestaña abierta («Ir a la pestaña») y acciones («oscuro», «dividida», «exportar»…).
+9. Ctrl+T, o el «+» ancho del lateral, abre la barra de comandos: escribe una web, una búsqueda, el nombre de una pestaña abierta («Ir a la pestaña») y acciones («oscuro», «dividida», «exportar»…).
 10. `rumba://history`, `rumba://downloads` y `rumba://extensions` se abren y la barra de direcciones los enseña como `rumba://`.
 
 10a. Clic derecho en un sitio vacío del lateral → «Nueva carpeta»: aparece con el nombre listo para escribir. Clic derecho en ella → «Nueva carpeta dentro». Un clic la cierra y la abre.
@@ -30,6 +30,7 @@ Para verla: cierra Rumba y ábrelo una vez con `rumba.exe --user-data-dir=%TEMP%
 10b2. Clic derecho en una pestaña → «Fijar en el espacio»: sube por encima de la línea. Navega a otra página dentro de ella y ciérrala con la ×: sigue ahí, apagada, y al pulsarla vuelve a la página con la que la fijaste.
 10b3. Arrastra una web por encima del nombre del espacio: pasa a favoritos. Arrastra un favorito hacia abajo, hasta una carpeta: entra en ella.
 10c. Cierra Rumba y ábrelo: las webs fijadas y las carpetas siguen igual, también las vacías.
+10c2. Apaga Rumba a lo bruto (Administrador de tareas → finalizar tarea) y ábrelo: vuelve todo sin preguntar.
 10d. Configuración → Aspecto: cambia paleta, intensidad y material. La ventana cambia al momento, en claro y en oscuro.
 
 10e. Clic derecho en el punto de un espacio: sale su menú, con el nombre, el color, «Sesión propia y enlaces…» y «Eliminar el espacio» (pregunta antes).

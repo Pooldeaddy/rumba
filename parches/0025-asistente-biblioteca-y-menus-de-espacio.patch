@@ -54,6 +54,50 @@ index 89012e564d..7bf4d6e7b0 100644
    std::unique_ptr<IncognitoClearBrowsingDataDialogCoordinator>
        incognito_clear_browsing_data_dialog_coordinator_;
    std::unique_ptr<InitialWebUIManager> initial_web_ui_manager_;
+diff --git a/chrome/browser/ui/search/search_tab_helper.cc b/chrome/browser/ui/search/search_tab_helper.cc
+index 5c86a5cf9f..2e22ff7650 100644
+--- a/chrome/browser/ui/search/search_tab_helper.cc
++++ b/chrome/browser/ui/search/search_tab_helper.cc
+@@ -19,6 +19,7 @@
+ #include "chrome/browser/search/search.h"
+ #include "chrome/browser/ui/color/chrome_color_id.h"
+ #include "chrome/browser/ui/search/search_ipc_router_policy_impl.h"
++#include "chrome/common/webui_url_constants.h"
+ #include "components/google/core/common/google_util.h"
+ #include "components/navigation_metrics/navigation_metrics.h"
+ #include "components/search/ntp_features.h"
+@@ -226,8 +227,11 @@ void SearchTabHelper::TitleWasSet(content::NavigationEntry* entry) {
+   // title if it really wants. An empty title means to use the default. There's
+   // also a race condition between this code and the page's SetTitle call which
+   // this rule avoids.
+-  if (entry->GetTitle().empty() &&
+-      search::NavEntryIsInstantNTP(web_contents(), entry)) {
++  // Rumba: la de DuckDuckGo pone siempre «New Tab», en inglés.
++  if ((entry->GetTitle().empty() &&
++       search::NavEntryIsInstantNTP(web_contents(), entry)) ||
++      (entry->GetVirtualURL() == chrome::ChromeUINewTabURLAsGURL() &&
++       !profile()->IsOffTheRecord())) {
+     is_setting_title_ = true;
+     web_contents()->UpdateTitleForEntry(
+         entry, l10n_util::GetStringUTF16(IDS_NEW_TAB_TITLE));
+diff --git a/chrome/browser/ui/sessions/session_service_browser_helper.cc b/chrome/browser/ui/sessions/session_service_browser_helper.cc
+index 11de672f4a..ea00e010e7 100644
+--- a/chrome/browser/ui/sessions/session_service_browser_helper.cc
++++ b/chrome/browser/ui/sessions/session_service_browser_helper.cc
+@@ -153,6 +153,13 @@ void SessionServiceBrowserHelper::OnTabStripModelChanged(
+     case TabStripModelChange::kMoved: {
+       auto* move = change.GetMove();
+       SyncHistoryWithTabs(std::min(move->from_index, move->to_index));
++      // Rumba: la activa puede haber cambiado de sitio, y al restaurar se
++      // elige por su posición. Las carpetas mueven pestañas a menudo.
++      if (SessionServiceBase* service = GetSessionServiceIfExisting();
++          service && !tab_strip_model->closing_all()) {
++        service->SetSelectedTabInWindow(session_id_,
++                                        tab_strip_model->active_index());
++      }
+       break;
+     }
+     case TabStripModelChange::kReplaced: {
 diff --git a/chrome/browser/ui/tabs/tab_group_deletion_dialog_controller.cc b/chrome/browser/ui/tabs/tab_group_deletion_dialog_controller.cc
 index 72ea77b511..cf5440617b 100644
 --- a/chrome/browser/ui/tabs/tab_group_deletion_dialog_controller.cc
@@ -92,6 +136,35 @@ index 72ea77b511..cf5440617b 100644
    switch (dialog_metadata.type) {
      case DeletionDialogController::DialogType::DeleteSingle: {
        return DialogText{
+diff --git a/chrome/browser/ui/tabs/tab_strip_model.h b/chrome/browser/ui/tabs/tab_strip_model.h
+index 1cc76e0201..75275c33b3 100644
+--- a/chrome/browser/ui/tabs/tab_strip_model.h
++++ b/chrome/browser/ui/tabs/tab_strip_model.h
+@@ -535,6 +535,10 @@ class TabStripModel {
+   int SetTabPinned(int index, bool pinned);
+   int SetTabPinned(tabs::TabHandle tab, bool pinned);
+ 
++  // Rumba: lo mismo con varias; las de una vista dividida van juntas.
++  void RumbaSetTabsPinned(const std::vector<tabs::TabHandle>& tabs,
++                          bool pinned);
++
+   // Returns true if the tab at `index` is pinned.
+   // See description above class for details on pinned tabs.
+   bool IsTabPinned(int index) const;
+diff --git a/chrome/browser/ui/views/frame/browser_view.h b/chrome/browser/ui/views/frame/browser_view.h
+index 4145694c0e..7df939cb89 100644
+--- a/chrome/browser/ui/views/frame/browser_view.h
++++ b/chrome/browser/ui/views/frame/browser_view.h
+@@ -746,6 +746,9 @@ class BrowserView : public BrowserWindow,
+ 
+   // ui::AcceleratorTarget:
+   bool AcceleratorPressed(const ui::Accelerator& accelerator) override;
++  // Rumba: la barra de comandos, con Ctrl+T y con el «+» del lateral. Devuelve
++  // falso si hay que abrir una pestaña nueva, como en Chromium.
++  bool RumbaAbrirBarraComandos();
+ 
+   // GlobalErrorObserver:
+   void OnGlobalErrorsChanged() override;
 diff --git a/chrome/browser/ui/views/frame/browser_widget.cc b/chrome/browser/ui/views/frame/browser_widget.cc
 index 9cf7eea938..240f365021 100644
 --- a/chrome/browser/ui/views/frame/browser_widget.cc
@@ -428,6 +501,23 @@ index 4008d7a993..caf0fee32e 100644
    title_field->set_controller(controller);
    title_field->SetProperty(views::kElementIdentifierKey,
                             kTabGroupEditorBubbleId);
+diff --git a/chrome/browser/ui/views/tabs/shared/new_tab_button.cc b/chrome/browser/ui/views/tabs/shared/new_tab_button.cc
+index b34c2c9cd9..9740a2e183 100644
+--- a/chrome/browser/ui/views/tabs/shared/new_tab_button.cc
++++ b/chrome/browser/ui/views/tabs/shared/new_tab_button.cc
+@@ -139,6 +139,12 @@ void NewTabButton::NotifyClick(const ui::Event& event) {
+     }
+   }
+ #endif
++  // Rumba: en el lateral, la barra de comandos, como Ctrl+T.
++  BrowserView* const browser_view =
++      BrowserView::GetBrowserViewForBrowser(browser_);
++  if (browser_view && browser_view->RumbaAbrirBarraComandos()) {
++    return;
++  }
+   TabStripFlatEdgeButton::NotifyClick(event);
+ }
+ 
 diff --git a/chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.cc b/chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.cc
 index 1d4a7dfa23..316491f144 100644
 --- a/chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.cc
