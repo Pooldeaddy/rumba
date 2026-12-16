@@ -43,7 +43,7 @@ namespace rumba::escudos {
 namespace {
 
 // La lista: dominios ordenados, uno por línea, en una sola cadena (menos
-// memoria que un conjunto de cadenas: unos 50 000 dominios ocupan ~1 MB).
+// memoria que un conjunto de cadenas: unos 100 000 dominios ocupan ~2 MB).
 struct Datos {
   std::string texto;
   std::vector<uint32_t> inicios;
@@ -241,12 +241,12 @@ std::string Pagina(const GURL& url, const std::string& dominio) {
        es ? "Rumba ha parado esta web" : "Rumba stopped this site",
        "</h1><p>",
        es ? "<b>" : "<b>", web,
-       es ? "</b> aparece en listas públicas de webs de malware o de "
-            "suplantación (<i>phishing</i>). Puede intentar robarte "
-            "contraseñas o datos de pago, o instalar programas dañinos."
-          : "</b> is on public lists of malware or phishing sites. It may "
-            "try to steal your passwords or payment details, or install "
-            "harmful software.",
+       es ? "</b> aparece en una lista pública de webs de estafa o "
+            "suplantación (<i>phishing</i>). Puede hacerse pasar por otra "
+            "para robarte contraseñas, datos personales o dinero."
+          : "</b> is on a public list of scam or phishing sites. It may "
+            "pretend to be another site to steal your passwords, personal "
+            "details or money.",
        "</p><div class=\"botones\">"
        "<button id=\"volver\" autofocus>",
        es ? "Volver a un sitio seguro" : "Back to safety",

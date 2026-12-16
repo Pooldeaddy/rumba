@@ -1,7 +1,7 @@
 // Copyright 2026 Codingvibe. Rumba.
 //
 // Escudos de Rumba, parte de webs peligrosas: avisa antes de abrir una web
-// que aparece en listas públicas de malware o de suplantación (phishing), sin
+// que aparece en una lista pública de estafa o suplantación (phishing), sin
 // preguntar a Google (no usa Navegación segura). La lista va junto al
 // ejecutable (rumba_peligrosas.txt). Ver docs/escudos.md.
 

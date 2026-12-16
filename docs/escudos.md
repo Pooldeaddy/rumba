@@ -15,7 +15,7 @@ Rumba bloquea anuncios y rastreadores en todas las webs, sin extensiones, con Ea
 - **Excepciones**: la lista «Webs sin escudos» está en Configuración → Privacidad y seguridad → Escudos (`rumba://settings/content/ads`), en el clic derecho del escudo y en Ctrl+T → «Webs sin escudos». Ahí se añaden, cambian y borran webs a mano. Una excepción vale para la web y sus subdominios.
 - Los textos hablan de los escudos de Rumba, en español e inglés (los demás idiomas, en inglés de momento).
 - Cuando una web tenía algo bloqueado, la barra de direcciones lo indica con el icono de anuncios bloqueados; su aviso permite quitar los escudos en esa web.
-- **Webs peligrosas**: antes de abrir una web que aparece en listas públicas de malware o de suplantación (*phishing*), Rumba enseña un aviso con «Volver a un sitio seguro» y «Entrar de todos modos». Si se entra, esa web (y sus subdominios) ya no avisa hasta cerrar Rumba. No usa la Navegación segura de Google: no se manda nada a nadie, la lista va con Rumba. Esto funciona aunque se quiten los escudos en la web.
+- **Webs peligrosas**: antes de abrir una web que aparece en una lista pública de estafa o suplantación (*phishing*), Rumba enseña un aviso con «Volver a un sitio seguro» y «Entrar de todos modos». Si se entra, esa web (y sus subdominios) ya no avisa hasta cerrar Rumba. No usa la Navegación segura de Google: no se manda nada a nadie, la lista va con Rumba. Esto funciona aunque se quiten los escudos en la web.
 
 ## Cómo está hecho
 
@@ -61,6 +61,8 @@ No se usan las reglas extendidas (`#?#`, `#$#`, `#%#`, scriptlets).
 
 La lista se carga del disco en segundo plano en la primera navegación; si una navegación llega antes, espera a que esté. Ocupa poco: los dominios van en una sola cadena ordenada y se buscan por bisección.
 
+La lista la hace `core/herramientas/peligrosas.py`, que deja fuera sufijos públicos (`vercel.app`) y webs muy visitadas para no pararlas por un error de la lista. De dónde salen los datos y qué cubren: `core/escudos/listas/LEEME.md`.
+
 Para probarlo: `http://peligrosa.rumba.invalid/` (dominio de prueba que va en la lista).
 
 ### Listas al día
@@ -100,7 +102,7 @@ Cosas que conviene saber:
 
 ## Pendiente
 
-- **Antes de publicar, cambiar las listas de webs peligrosas**: las condiciones de OpenPhish no permiten repartirla con Rumba y las de URLhaus pueden exigir un pago. Las que pueden sustituirlas están en `listas/LEEME.md`.
+- **Ampliar la lista de webs peligrosas**: desde el 16 de diciembre de 2026 es la de CERT Polska, que se puede repartir con Rumba. Faltan Phishing.Database (su servidor no dejaba descargarla) y una de webs de malware. Detalles en `listas/LEEME.md`.
 - Programar `publicar-listas.ps1` a diario cuando el servidor esté en marcha.
 - Traducir los textos de los escudos a más idiomas.
 

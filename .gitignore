@@ -4,3 +4,6 @@
 
 # Claves privadas de firma: nunca en git (docs/actualizaciones.md)
 /claves/
+
+# Copias de las listas públicas que se descargan (core/herramientas/actualizar_escudos.ps1)
+/fuentes-listas/

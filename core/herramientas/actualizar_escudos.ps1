@@ -11,21 +11,24 @@
      a rumba.exe al compilar.
   4. Saca las reglas de ocultar elementos a core\escudos\listas\cosmetico.json
      (core\herramientas\cosmetico.py, necesita Python 3).
-  5. Descarga las listas públicas de webs peligrosas (malware y suplantación,
-     de malware-filter: URLhaus y phishing-filter, unos 2 MB) y las deja en
-     core\escudos\listas\peligrosas.txt. Con -SinDescargar no se tocan.
+  5. Descarga las listas públicas de webs peligrosas (CERT Polska y
+     Phishing.Database, unos 3 MB o más) y las une en
+     core\escudos\listas\peligrosas.txt con core\herramientas\peligrosas.py.
+     Con -SinDescargar no se toca; con -SoloPeligrosas solo se hace este paso.
+     Si Phishing.Database no responde, se usa su última copia (carpeta
+     fuentes-listas, hasta 7 días) y, si no la hay, se sigue sin ella.
 
   Necesita ruleset_converter compilado:
     compilar-chromium.ps1 -Objetivo components/subresource_filter/tools:ruleset_converter
 #>
-param([switch]$SinDescargar)
+param([switch]$SinDescargar, [switch]$SoloPeligrosas)
 $ErrorActionPreference = 'Stop'
 $raiz = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $listas = Join-Path $raiz 'core\escudos\listas'
 $conversor = Join-Path $raiz 'chromium\src\out\Default\ruleset_converter.exe'
-if (-not (Test-Path $conversor)) { throw "Falta $conversor. Compílalo primero (ver la ayuda)." }
+if (-not $SoloPeligrosas -and -not (Test-Path $conversor)) { throw "Falta $conversor. Compílalo primero (ver la ayuda)." }
 
-if (-not $SinDescargar) {
+if (-not $SinDescargar -and -not $SoloPeligrosas) {
   $tmp = Join-Path ([IO.Path]::GetTempPath()) ("rumba-listas-" + [guid]::NewGuid())
   New-Item -ItemType Directory $tmp | Out-Null
   foreach ($n in 'easylist', 'easyprivacy') {
@@ -33,28 +36,38 @@ if (-not $SinDescargar) {
     if (-not ([string](Get-Content "$tmp\$n.txt" -TotalCount 1)).StartsWith('[Adblock')) { throw "$n.txt no parece una lista" }
     Copy-Item "$tmp\$n.txt" "$listas\$n.txt" -Force
   }
-
-  # Webs peligrosas: un dominio por línea (formato «domains» de malware-filter).
-  $peligrosas = [Collections.Generic.SortedSet[string]]::new()
-  foreach ($n in 'urlhaus-filter-domains-online', 'phishing-filter-domains') {
-    Invoke-WebRequest "https://malware-filter.gitlab.io/malware-filter/$n.txt" -OutFile "$tmp\$n.txt" -UseBasicParsing
-    foreach ($linea in Get-Content "$tmp\$n.txt") {
-      $d = $linea.Trim().ToLowerInvariant()
-      if ($d -and -not $d.StartsWith('#') -and $d -match '^[a-z0-9.-]+\.[a-z0-9-]+$') { [void]$peligrosas.Add($d) }
-    }
-  }
-  if ($peligrosas.Count -lt 1000) { throw "Las listas de webs peligrosas parecen vacías ($($peligrosas.Count))" }
-  $cabecera = @(
-    '# Webs peligrosas (malware y suplantación) para core/escudos/peligrosas.cc.',
-    '# Un dominio por línea; también cuentan sus subdominios. Generado por',
-    "# core/herramientas/actualizar_escudos.ps1 el $(Get-Date -Format 'yyyy-MM-dd'), con las listas que indica listas/LEEME.md.",
-    '#',
-    '# Web de prueba de Rumba (no existe): http://peligrosa.rumba.invalid/',
-    'peligrosa.rumba.invalid')
-  [IO.File]::WriteAllLines("$listas\peligrosas.txt", [string[]]($cabecera + @($peligrosas)), [Text.UTF8Encoding]::new($false))
-  Write-Host "Webs peligrosas: $($peligrosas.Count)"
   Remove-Item $tmp -Recurse -Force
 }
+
+if (-not $SinDescargar) {
+  # Webs peligrosas: un dominio por línea.
+  $fuentes = Join-Path $raiz 'fuentes-listas'
+  New-Item -ItemType Directory -Force $fuentes | Out-Null
+  $peligrosas = @(
+    @{ Nombre = 'CERT Polska'; Archivo = 'cert-polska.txt'; Url = 'https://hole.cert.pl/domains/v2/domains.txt'; Obligatoria = $true }
+    @{ Nombre = 'Phishing.Database'; Archivo = 'phishing-database.txt'; Url = 'https://phish.co.za/latest/phishing-domains-ACTIVE.txt'; Obligatoria = $false }
+  )
+  $usar = @()
+  foreach ($l in $peligrosas) {
+    $copia = Join-Path $fuentes $l.Archivo
+    try {
+      Invoke-WebRequest $l.Url -OutFile "$copia.nuevo" -UseBasicParsing
+      Move-Item "$copia.nuevo" $copia -Force
+    } catch {
+      if ($l.Obligatoria) { throw "No se ha podido descargar la lista de $($l.Nombre): $_" }
+      Write-Warning "No se ha podido descargar la lista de $($l.Nombre): $($_.Exception.Message)"
+      if (-not (Test-Path $copia) -or (Get-Item $copia).LastWriteTime -lt (Get-Date).AddDays(-7)) {
+        Write-Warning "Sin copia reciente de $($l.Nombre): se sigue sin ella."
+        continue
+      }
+      Write-Warning "Se usa la copia del $((Get-Item $copia).LastWriteTime.ToString('yyyy-MM-dd'))."
+    }
+    $usar += "$($l.Nombre)=$copia"
+  }
+  & python (Join-Path $PSScriptRoot 'peligrosas.py') "$listas\peligrosas.txt" (Join-Path $raiz 'chromium\src') @usar
+  if ($LASTEXITCODE -ne 0) { throw "peligrosas.py falló ($LASTEXITCODE)" }
+}
+if ($SoloPeligrosas) { return }
 
 $entradas = @('easylist.txt', 'easyprivacy.txt', 'rumba.txt') | ForEach-Object { Join-Path $listas $_ }
 # Solo las reglas de peticiones (--output_file_url). Las de estilo (ocultar
