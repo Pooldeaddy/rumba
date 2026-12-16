@@ -55,7 +55,7 @@ index 89012e564d..7bf4d6e7b0 100644
        incognito_clear_browsing_data_dialog_coordinator_;
    std::unique_ptr<InitialWebUIManager> initial_web_ui_manager_;
 diff --git a/chrome/browser/ui/search/search_tab_helper.cc b/chrome/browser/ui/search/search_tab_helper.cc
-index 5c86a5cf9f..2e22ff7650 100644
+index 5c86a5cf9f..1d036a3b81 100644
 --- a/chrome/browser/ui/search/search_tab_helper.cc
 +++ b/chrome/browser/ui/search/search_tab_helper.cc
 @@ -19,6 +19,7 @@
@@ -66,7 +66,7 @@ index 5c86a5cf9f..2e22ff7650 100644
  #include "components/google/core/common/google_util.h"
  #include "components/navigation_metrics/navigation_metrics.h"
  #include "components/search/ntp_features.h"
-@@ -226,8 +227,11 @@ void SearchTabHelper::TitleWasSet(content::NavigationEntry* entry) {
+@@ -226,8 +227,12 @@ void SearchTabHelper::TitleWasSet(content::NavigationEntry* entry) {
    // title if it really wants. An empty title means to use the default. There's
    // also a race condition between this code and the page's SetTitle call which
    // this rule avoids.
@@ -75,8 +75,9 @@ index 5c86a5cf9f..2e22ff7650 100644
 +  // Rumba: la de DuckDuckGo pone siempre «New Tab», en inglés.
 +  if ((entry->GetTitle().empty() &&
 +       search::NavEntryIsInstantNTP(web_contents(), entry)) ||
-+      (entry->GetVirtualURL() == chrome::ChromeUINewTabURLAsGURL() &&
-+       !profile()->IsOffTheRecord())) {
++      (!profile()->IsOffTheRecord() &&
++       (entry->GetVirtualURL() == chrome::ChromeUINewTabURLAsGURL() ||
++        search::IsInstantNTPURL(entry->GetURL(), profile())))) {
      is_setting_title_ = true;
      web_contents()->UpdateTitleForEntry(
          entry, l10n_util::GetStringUTF16(IDS_NEW_TAB_TITLE));
@@ -250,6 +251,35 @@ index e983c603c2..bd3d78e575 100644
    std::unique_ptr<views::MenuRunner> menu_runner_;
  
    base::CallbackListSubscription subscription_ =
+diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
+index 26693c7a06..5fb11b852b 100644
+--- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
++++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
+@@ -63,6 +63,7 @@
+ #include "chrome/grit/generated_resources.h"
+ #include "components/tabs/public/tab_group.h"
+ #include "components/tabs/public/tab_interface.h"
++#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
+ #include "ui/base/dragdrop/os_exchange_data.h"
+ #include "ui/base/interaction/element_tracker.h"
+ #include "ui/base/l10n/l10n_util.h"
+@@ -1082,6 +1083,16 @@ gfx::Rect VerticalTabStripRegionView::GetTabStripDraggableBounds() const {
+       GetLayoutConstant(
+           LayoutConstant::kVerticalTabStripUncollapsedVerticalPadding) -
+       tab_strip_draggable_bounds.y());
++  // Rumba: lo que hay encima, hasta el borde de la ventana, también es el
++  // lateral; sin favoritos, el hueco para soltarlas ahí sería muy pequeño.
++  if (rumba::BarraLateralActiva() && GetWidget() &&
++      !tab_strip_draggable_bounds.IsEmpty()) {
++    const int top = GetWidget()->GetWindowBoundsInScreen().y();
++    if (top < tab_strip_draggable_bounds.y()) {
++      tab_strip_draggable_bounds.SetVerticalBounds(
++          top, tab_strip_draggable_bounds.bottom());
++    }
++  }
+   return tab_strip_draggable_bounds;
+ }
+ 
 diff --git a/chrome/browser/ui/views/side_panel/BUILD.gn b/chrome/browser/ui/views/side_panel/BUILD.gn
 index 7c55c0b486..1d2bc106ee 100644
 --- a/chrome/browser/ui/views/side_panel/BUILD.gn
@@ -275,10 +305,10 @@ index 7c55c0b486..1d2bc106ee 100644
      "//chrome/browser/ui/webui_browser:headers",
      "//chrome/common",
 diff --git a/chrome/browser/ui/views/tabs/common/tab_drag_handler.cc b/chrome/browser/ui/views/tabs/common/tab_drag_handler.cc
-index c47ed8f5e6..8bb1d578c4 100644
+index c47ed8f5e6..dcaf3c3161 100644
 --- a/chrome/browser/ui/views/tabs/common/tab_drag_handler.cc
 +++ b/chrome/browser/ui/views/tabs/common/tab_drag_handler.cc
-@@ -11,6 +11,7 @@
+@@ -11,9 +11,11 @@
  #include "base/check_deref.h"
  #include "base/functional/bind.h"
  #include "base/notreached.h"
@@ -286,7 +316,30 @@ index c47ed8f5e6..8bb1d578c4 100644
  #include "base/types/to_address.h"
  #include "chrome/browser/ui/tabs/tab_group_model.h"
  #include "chrome/browser/ui/tabs/tab_strip_model.h"
-@@ -329,9 +330,30 @@ bool TabDragHandler::ContinueDrag(views::View& event_source_view,
++#include "chrome/browser/ui/tabs/tab_strip_model_delegate.h"  // Rumba
+ #include "chrome/browser/ui/tabs/tab_style.h"
+ #include "chrome/browser/ui/ui_features.h"
+ #include "chrome/browser/ui/views/frame/browser_view.h"
+@@ -34,6 +36,7 @@
+ #include "chrome/browser/ui/views/tabs/dragging/tab_drag_controller.h"
+ #include "chrome/browser/ui/views/tabs/shared/tab_strip_types.h"
+ #include "chrome/browser/ui/web_applications/web_app_tabbed_utils.h"
++#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
+ #include "components/tab_groups/tab_group_id.h"
+ #include "components/tabs/public/split_tab_collection.h"
+ #include "components/tabs/public/split_tab_data.h"
+@@ -224,7 +227,9 @@ TabDragHandler::DragInitData TabDragHandler::GetDragInitDataForTabDrag(
+   CHECK(source_tab);
+ 
+   std::map<tab_groups::TabGroupId, views::View*> dragged_groups;
+-  if (!source_tab->IsPinned()) {
++  // Rumba: en el lateral los grupos son los espacios; arrastrar sus pestañas,
++  // aunque sean todas, no es arrastrar el espacio.
++  if (!source_tab->IsPinned() && !rumba::BarraLateralActiva()) {
+     // A view must be added for each dragged group, in addition to the
+     // tabs themselves. These must be inserted into `dragged_views` in the
+     // order they appear within the tab strip.
+@@ -329,9 +334,99 @@ bool TabDragHandler::ContinueDrag(views::View& event_source_view,
      ResetDragState();
      return false;
    }
@@ -314,10 +367,79 @@ index c47ed8f5e6..8bb1d578c4 100644
 +          : std::nullopt;
 +}
 +
++void TabDragHandler::RumbaKeepSpace() {
++  if (!rumba::BarraLateralActiva() || !drag_controller_ ||
++      IsDraggingGroups() || IsDraggingPinnedTabs() ||
++      !tab_strip_model_->group_model() || rumba_kept_tab_) {
++    return;
++  }
++  std::vector<tabs::TabHandle> taken;
++  for (const TabDragData& data :
++       drag_controller_->GetSessionData().tab_drag_data_) {
++    if (data.contents &&
++        tab_strip_model_->GetIndexOfWebContents(data.contents) !=
++            TabStripModel::kNoTab) {
++      taken.push_back(
++          tabs::TabInterface::GetFromContents(data.contents)->GetHandle());
++    }
++  }
++  const std::optional<tab_groups::TabGroupId> space =
++      taken.empty() ? std::nullopt : taken.front().Get()->GetGroup();
++  // Si se va la ventana entera, no hay nada que guardar.
++  if (!space || tab_strip_model_->count() == static_cast<int>(taken.size())) {
++    return;
++  }
++  const gfx::Range range =
++      tab_strip_model_->group_model()->GetTabGroup(*space)->ListTabs();
++  for (size_t i = range.start(); i < range.end(); ++i) {
++    if (!std::ranges::contains(taken,
++                               tab_strip_model_->GetTabAtIndex(i)->GetHandle())) {
++      return;
++    }
++  }
++  tab_strip_model_->delegate()->AddTabAt(GURL(), -1, /*foreground=*/false,
++                                         space);
++  const gfx::Range now =
++      tab_strip_model_->group_model()->GetTabGroup(*space)->ListTabs();
++  if (now.length() != range.length() + 1) {
++    return;
++  }
++  rumba_kept_tab_ =
++      tab_strip_model_->GetTabAtIndex(now.end() - 1)->GetHandle();
++  rumba_taken_tabs_ = std::move(taken);
++  RumbaCheckKeptSpace();
++}
++
++void TabDragHandler::RumbaCheckKeptSpace() {
++  if (TabDragController::IsActive() || !rumba_kept_tab_) {
++    // Aún no se sabe dónde acaban.
++    rumba_kept_timer_.Start(
++        FROM_HERE, base::Milliseconds(200),
++        base::BindOnce(&TabDragHandler::RumbaCheckKeptSpace,
++                       base::Unretained(this)));
++    return;
++  }
++  const int kept = tab_strip_model_->GetIndexOfTab(rumba_kept_tab_->Get());
++  const auto space = kept == TabStripModel::kNoTab
++                         ? std::nullopt
++                         : tab_strip_model_->GetTabGroupForTab(kept);
++  const bool back =
++      space && std::ranges::any_of(rumba_taken_tabs_, [&](tabs::TabHandle tab) {
++        const int index = tab_strip_model_->GetIndexOfTab(tab.Get());
++        return index != TabStripModel::kNoTab &&
++               tab_strip_model_->GetTabGroupForTab(index) == space;
++      });
++  rumba_kept_tab_.reset();
++  rumba_taken_tabs_.clear();
++  if (back && kept != tab_strip_model_->active_index()) {
++    tab_strip_model_->DetachAndDeleteWebContentsAt(kept);
++  }
++}
++
  void TabDragHandler::EndDrag(EndDragReason reason) {
    // Note: we avoid ending the SystemDnD if the `EndDragReason` is "capture
    // lost" because some window managers on Wayland don't send exit events to tab
-@@ -344,6 +366,29 @@ void TabDragHandler::EndDrag(EndDragReason reason) {
+@@ -344,6 +439,29 @@ void TabDragHandler::EndDrag(EndDragReason reason) {
      return;
    }
  
@@ -347,7 +469,15 @@ index c47ed8f5e6..8bb1d578c4 100644
    // Let TabDragController decide whether this reason should actually end the
    // drag (e.g. capture loss while dragging a detached window) and destroy
    // itself when appropriate.
-@@ -856,12 +901,14 @@ void TabDragHandler::StartedDragging(const std::vector<views::View*>& views) {
+@@ -773,6 +891,7 @@ void TabDragHandler::OwnDragController(
+ }
+ 
+ std::unique_ptr<TabDragController> TabDragHandler::ReleaseDragController() {
++  RumbaKeepSpace();  // Rumba
+   return std::move(drag_controller_);
+ }
+ 
+@@ -856,12 +975,14 @@ void TabDragHandler::StartedDragging(const std::vector<views::View*>& views) {
  }
  
  void TabDragHandler::DraggedTabsDetached() {
@@ -363,10 +493,18 @@ index c47ed8f5e6..8bb1d578c4 100644
    scroll_synchronizers_.clear();
  
 diff --git a/chrome/browser/ui/views/tabs/common/tab_drag_handler.h b/chrome/browser/ui/views/tabs/common/tab_drag_handler.h
-index 6d3d6c6ded..bc70f590dd 100644
+index 6d3d6c6ded..4d0cab8b10 100644
 --- a/chrome/browser/ui/views/tabs/common/tab_drag_handler.h
 +++ b/chrome/browser/ui/views/tabs/common/tab_drag_handler.h
-@@ -30,6 +30,7 @@
+@@ -15,6 +15,7 @@
+ #include "base/memory/raw_ref.h"
+ #include "base/memory/stack_allocated.h"
+ #include "base/memory/weak_ptr.h"
++#include "base/timer/timer.h"  // Rumba
+ #include "chrome/browser/ui/views/frame/browser_root_view.h"
+ #include "chrome/browser/ui/views/tabs/dragging/tab_drag_context.h"
+ #include "chrome/browser/ui/views/tabs/dragging/tab_drag_controller.h"
+@@ -30,6 +31,7 @@
  
  class RootTabCollectionNode;
  class TabCollectionNode;
@@ -374,7 +512,7 @@ index 6d3d6c6ded..bc70f590dd 100644
  class TabStripModel;
  class TabLinkDropHandler;
  class TabStripRegionView;
-@@ -210,6 +211,11 @@ class TabDragHandler : public TabDragContext,
+@@ -210,6 +212,16 @@ class TabDragHandler : public TabDragContext,
    // Invalidates the pinned and unpinned container layouts.
    void InvalidateContainerLayouts();
  
@@ -383,19 +521,97 @@ index 6d3d6c6ded..bc70f590dd 100644
 +  TabGroupView* RumbaGetSpaceView();
 +  void RumbaUpdateCrossing(const std::optional<gfx::Point>& point_in_screen);
 +
++  // Rumba: si se sacan de la ventana todas las pestañas del espacio, se le deja
++  // una nueva para que no desaparezca. Si vuelven, sobra.
++  void RumbaKeepSpace();
++  void RumbaCheckKeptSpace();
++
    const raw_ref<TabStripModel> tab_strip_model_;
    const raw_ref<RootTabCollectionNode> root_node_;
    const raw_ref<TabStripRegionView> tab_strip_region_view_;
-@@ -230,6 +236,9 @@ class TabDragHandler : public TabDragContext,
+@@ -230,6 +242,14 @@ class TabDragHandler : public TabDragContext,
    // detached window.
    gfx::Range detached_drag_range_;
  
 +  // Rumba: dónde está el ratón, si ya ha cruzado.
 +  std::optional<gfx::Point> rumba_crossing_point_;
 +
++  // Rumba: la pestaña que guarda el sitio del espacio y las que se sacaron.
++  std::optional<tabs::TabHandle> rumba_kept_tab_;
++  std::vector<tabs::TabHandle> rumba_taken_tabs_;
++  base::OneShotTimer rumba_kept_timer_;
++
    base::WeakPtrFactory<TabDragHandler> weak_factory_{this};
  };
  
+diff --git a/chrome/browser/ui/views/tabs/dragging/BUILD.gn b/chrome/browser/ui/views/tabs/dragging/BUILD.gn
+index c3bc2272d6..f70d8722b2 100644
+--- a/chrome/browser/ui/views/tabs/dragging/BUILD.gn
++++ b/chrome/browser/ui/views/tabs/dragging/BUILD.gn
+@@ -90,6 +90,7 @@ source_set("impl") {
+     "//components/viz/common",
+     "//content/public/browser",
+     "//content/public/common",
++    "//rumba/barra_lateral",  # Rumba
+     "//ui/base",
+     "//ui/base/clipboard",
+     "//ui/base/dragdrop:types",
+diff --git a/chrome/browser/ui/views/tabs/dragging/tab_drag_controller.cc b/chrome/browser/ui/views/tabs/dragging/tab_drag_controller.cc
+index 4872bf793f..6ef45c1f42 100644
+--- a/chrome/browser/ui/views/tabs/dragging/tab_drag_controller.cc
++++ b/chrome/browser/ui/views/tabs/dragging/tab_drag_controller.cc
+@@ -65,6 +65,7 @@
+ #include "content/public/browser/render_widget_host_view.h"
+ #include "content/public/browser/web_contents.h"
+ #include "content/public/common/content_features.h"
++#include "rumba/barra_lateral/barra_lateral.h"
+ #include "ui/base/base_window.h"
+ #include "ui/base/clipboard/clipboard_constants.h"
+ #include "ui/base/dragdrop/os_exchange_data_provider_factory.h"
+@@ -842,7 +843,15 @@ TabDragController::Liveness TabDragController::Drag(
+         model->GetFocusedGroup().has_value() &&
+         drag_data_.group_header_id() == model->GetFocusedGroup();
+ 
+-    if (is_dragging_all_tabs || is_dragging_focused_group_header) {
++    // Rumba: en el lateral, la única pestaña de la ventana también se puede
++    // llevar a favoritos o a otro espacio. La ventana se mueve al salir de él
++    // (en `DetachIntoNewBrowserAndRunMoveLoop()`).
++    const bool rumba_wait =
++        is_dragging_all_tabs && !is_dragging_focused_group_header &&
++        rumba::BarraLateralActiva() && !ShouldDragWindowUsingSystemDnD();
++
++    if ((is_dragging_all_tabs && !rumba_wait) ||
++        is_dragging_focused_group_header) {
+       if (ShouldDragWindowUsingSystemDnD()) {
+         return StartSystemDnDSessionIfNecessary(attached_context_,
+                                                 point_in_screen);
+@@ -1179,7 +1188,13 @@ TabDragController::Liveness TabDragController::DragBrowserToNewTabStrip(
+ 
+   dragging_tabs_session_ = nullptr;
+ 
+-  if (!target_context) {
++  // Rumba: si es todo lo que hay en la ventana, primero se mueve la ventana,
++  // aunque se pase directamente a otra.
++  if (!target_context ||
++      (current_state_ == DragState::kDraggingTabs &&
++       rumba::BarraLateralActiva() &&
++       drag_data_.num_dragging_tabs() ==
++           attached_context_->GetTabStripModel()->count())) {
+     return DetachIntoNewBrowserAndRunMoveLoop(point_in_screen, event_time);
+   }
+ 
+@@ -1627,7 +1642,10 @@ void TabDragController::AttachToNewContext(
+       } else {
+         collection_indices =
+             attached_context_->GetTabStripModel()->InsertDetachedSplitTabAt(
+-                std::move(*detached_tab_collection), index, pinned);
++                std::move(*detached_tab_collection), index, pinned,
++                // Rumba: en el espacio que se ve, como las pestañas sueltas.
++                // Sin esto, Chromium enseña todos los espacios a la vez.
++                pinned ? std::nullopt : focused_group);
+       }
+ 
+       CHECK_EQ(collection_indices.start(), index);
 diff --git a/chrome/browser/ui/views/tabs/groups/BUILD.gn b/chrome/browser/ui/views/tabs/groups/BUILD.gn
 index 84246339f5..81b90064af 100644
 --- a/chrome/browser/ui/views/tabs/groups/BUILD.gn

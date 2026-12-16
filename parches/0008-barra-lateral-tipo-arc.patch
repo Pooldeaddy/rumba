@@ -461,10 +461,18 @@ index 02afcf24ad..1e139cc5aa 100644
  BASE_FEATURE_PARAM(bool, kTabGroupsFocusFreezing, &kTabGroupsFocusing, true);
  
 diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
-index c5d86ed076..7d2bbfb7cc 100644
+index c5d86ed076..301ca8e679 100644
 --- a/chrome/browser/ui/views/frame/BUILD.gn
 +++ b/chrome/browser/ui/views/frame/BUILD.gn
-@@ -621,6 +621,7 @@ source_set("glass_frame_service") {
+@@ -534,6 +534,7 @@ source_set("vertical_tab_strip_region_view") {
+   public = [ "vertical_tab_strip_region_view.h" ]
+   sources = [ "vertical_tab_strip_region_view.cc" ]
+   public_deps = [
++    "//rumba/barra_lateral",  # Rumba
+     ":base_tab_strip_region_view",
+     "//base",
+     "//chrome/browser/ui/animation",
+@@ -621,6 +622,7 @@ source_set("glass_frame_service") {
    public = [ "glass_frame_service.h" ]
    sources = [ "glass_frame_service.cc" ]
    deps = [
@@ -472,7 +480,7 @@ index c5d86ed076..7d2bbfb7cc 100644
      ":safe_invoke",
      "//base",
      "//chrome/browser:browser_process",
-@@ -756,9 +757,26 @@ source_set("browser_view_header") {
+@@ -756,9 +758,26 @@ source_set("browser_view_header") {
  }
  
  source_set("browser_view") {
@@ -500,7 +508,7 @@ index c5d86ed076..7d2bbfb7cc 100644
      ":app_menu_button",
      ":browser_frame_view",
      ":browser_native_widget",
-@@ -1242,11 +1260,15 @@ source_set("themed_background_impl") {
+@@ -1242,11 +1261,15 @@ source_set("themed_background_impl") {
    deps = [
      ":top_container_view",
      "//base",
@@ -516,7 +524,7 @@ index c5d86ed076..7d2bbfb7cc 100644
      "//ui/base",
      "//ui/color",
      "//ui/gfx",
-@@ -1299,6 +1321,9 @@ if (is_win) {
+@@ -1299,6 +1322,9 @@ if (is_win) {
      sources = [ "browser_desktop_window_tree_host_win.cc" ]
      public_deps = [ ":browser_desktop_window_tree_host_win" ]
      deps = [
@@ -526,7 +534,7 @@ index c5d86ed076..7d2bbfb7cc 100644
        ":browser_frame_view",
        ":browser_frame_view_win",
        ":browser_widget",
-@@ -1791,6 +1816,8 @@ if (is_win) {
+@@ -1791,6 +1817,8 @@ if (is_win) {
      public_deps = [ ":browser_frame_view_win" ]
  
      deps = [
@@ -535,7 +543,7 @@ index c5d86ed076..7d2bbfb7cc 100644
        ":browser_caption_button_container_win",
        ":browser_view_header",
        ":frame",
-@@ -1937,6 +1964,8 @@ if (is_mac) {
+@@ -1937,6 +1965,8 @@ if (is_mac) {
        "//ui/gfx/geometry",
      ]
      deps = [
@@ -544,7 +552,7 @@ index c5d86ed076..7d2bbfb7cc 100644
        ":browser_native_widget",
        ":browser_view_header",
        ":browser_widget",
-@@ -1994,6 +2023,10 @@ if (is_mac) {
+@@ -1994,6 +2024,10 @@ if (is_mac) {
      sources = [ "browser_native_widget_mac.mm" ]
      public_deps = [ ":browser_native_widget_mac" ]
      deps = [
@@ -555,7 +563,7 @@ index c5d86ed076..7d2bbfb7cc 100644
        ":browser_frame_view",
        ":browser_widget",
        ":glass_frame_service",
-@@ -3122,6 +3155,7 @@ source_set("browser_view_tabbed_layout_impl") {
+@@ -3122,6 +3156,7 @@ source_set("browser_view_tabbed_layout_impl") {
      "//base",
      "//build:buildflag_header_h",
      "//chrome/browser/ui:layout_constants",
@@ -563,7 +571,7 @@ index c5d86ed076..7d2bbfb7cc 100644
      "//chrome/browser/ui:ui_features",
      "//chrome/browser/ui/browser_window",
      "//chrome/browser/ui/color:color_headers",
-@@ -3370,6 +3404,7 @@ source_set("top_container_view_impl") {
+@@ -3370,6 +3405,7 @@ source_set("top_container_view_impl") {
  source_set("browser_widget") {
    public = [ "browser_widget.h" ]
    public_deps = [
@@ -571,7 +579,7 @@ index c5d86ed076..7d2bbfb7cc 100644
      "//base",
      "//build:buildflag_header_h",
      "//content/public/browser",
-@@ -3383,6 +3418,10 @@ source_set("browser_widget_impl") {
+@@ -3383,6 +3419,10 @@ source_set("browser_widget_impl") {
    sources = [ "browser_widget.cc" ]
    public_deps = [ ":browser_widget" ]
    deps = [

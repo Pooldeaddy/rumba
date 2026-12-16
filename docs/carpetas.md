@@ -44,6 +44,8 @@ Los espacios ya usan los grupos de pestañas de Chromium, y un grupo no puede ll
 - **Dibujo**: `CarpetasEnGrupo` da a la vista del grupo (`TabGroupView`) la lista de filas, con el nombre del espacio, las carpetas y la línea. Cada nivel se mete 14 px hacia dentro, hasta seis niveles.
 - **Arrastrar**: `ElegirDestino()` decide dónde cae, con un margen para que no parpadee. Chromium solo mueve la pestaña delante de la que se le dice.
 - **Entre favoritos y espacio**: Chromium no deja que una pestaña cruce mientras se arrastra. `TabDragHandler` mira por dónde va el ratón y el cambio se hace al soltar (`HacerFavoritas()` o `Llevar()`).
+- **Sacar del lateral y volver**: al salir, la pestaña va en su propia ventana. Mientras dura el arrastre no se crea ningún espacio en ella (`SelectorEspacios::Asegurar()` espera). Antes se creaba «Personal», la pestaña volvía metida en su grupo y Chromium se cerraba al poner un grupo dentro de otro. Ahora `MoveTabsToIndexImpl()` tampoco mete nunca un grupo en otro.
+- **La única pestaña**: si se va la última pestaña de un espacio, el espacio se queda con una pestaña nueva, que desaparece si la otra vuelve (`RumbaKeepSpace()`). Si es la única de la ventana, la ventana no se mueve hasta salir del lateral.
 - **Apagar**: se cambia el contenido de la pestaña por otro sin cargar que solo tiene su página, como hace Chromium al descartar una pestaña para ahorrar memoria.
 
 | Qué | Dónde |

@@ -29,6 +29,8 @@ Para verla: cierra Rumba y ábrelo una vez con `rumba.exe --user-data-dir=%TEMP%
 10b. Arrastra pestañas dentro y fuera de las carpetas, y unas carpetas dentro de otras. Para un momento sobre una carpeta cerrada: se abre.
 10b2. Clic derecho en una pestaña → «Fijar en el espacio»: sube por encima de la línea. Navega a otra página dentro de ella y ciérrala con la ×: sigue ahí, apagada, y al pulsarla vuelve a la página con la que la fijaste.
 10b3. Arrastra una web por encima del nombre del espacio: pasa a favoritos. Arrastra un favorito hacia abajo, hasta una carpeta: entra en ella.
+10b4. Arrastra la única pestaña de un espacio a favoritos, y otra hasta el borde de arriba de la ventana: las dos pasan a favoritos y el espacio sigue ahí con una pestaña nueva.
+10b5. Coge una pestaña, sácala del lateral y, sin soltar, vuelve a entrar y suéltala: se queda en el espacio y Rumba no se cierra. Repítelo soltándola fuera: se queda en su propia ventana.
 10c. Cierra Rumba y ábrelo: las webs fijadas y las carpetas siguen igual, también las vacías.
 10c2. Apaga Rumba a lo bruto (Administrador de tareas → finalizar tarea) y ábrelo: vuelve todo sin preguntar.
 10d. Configuración → Aspecto: cambia paleta, intensidad y material. La ventana cambia al momento, en claro y en oscuro.

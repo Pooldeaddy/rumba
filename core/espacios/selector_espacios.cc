@@ -20,6 +20,7 @@
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/browser/ui/ui_features.h"
 #include "chrome/browser/ui/views/frame/browser_view.h"
+#include "chrome/browser/ui/views/tabs/dragging/tab_drag_controller.h"
 #include "chrome/browser/ui/views/tabs/groups/tab_group_editor_bubble_view.h"
 #include "components/tab_groups/tab_group_color.h"
 #include "components/tab_groups/tab_group_visual_data.h"
@@ -376,6 +377,16 @@ void SelectorEspacios::Programar() {
 void SelectorEspacios::Asegurar() {
   programado_ = false;
   if (!modelo_ || modelo_->empty() || !modelo_->SupportsTabGroups()) {
+    return;
+  }
+  // Las pestañas que se están arrastrando aún no son de ningún espacio, ni
+  // siquiera si ya van en su propia ventana.
+  if (TabDragController::IsActive()) {
+    programado_ = true;
+    base::SingleThreadTaskRunner::GetCurrentDefault()->PostDelayedTask(
+        FROM_HERE,
+        base::BindOnce(&SelectorEspacios::Asegurar, weak_factory_.GetWeakPtr()),
+        base::Milliseconds(100));
     return;
   }
   TabGroupModel* const grupos = modelo_->group_model();
