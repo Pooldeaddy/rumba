@@ -1,5 +1,6 @@
 #include "rumba/carpetas/cabecera_carpeta.h"
 
+#include <array>
 #include <algorithm>
 #include <cstdlib>
 #include <memory>
@@ -16,10 +17,17 @@
 #include "ui/accessibility/ax_enums.mojom.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
 #include "ui/base/mojom/menu_source_type.mojom.h"
+#include "ui/base/models/image_model.h"
+#include "ui/color/color_id.h"
 #include "ui/color/color_provider.h"
 #include "ui/events/event.h"
 #include "ui/events/keycodes/keyboard_codes.h"
+#include "ui/gfx/animation/tween.h"
 #include "ui/gfx/canvas.h"
+#include "ui/gfx/scoped_canvas.h"
+#include "ui/gfx/color_utils.h"
+#include "ui/gfx/geometry/transform.h"
+#include "ui/gfx/image/canvas_image_source.h"
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/geometry/rect_f.h"
 #include "ui/gfx/image/image_skia.h"
@@ -38,12 +46,114 @@ namespace {
 // Las mismas medidas que las pestañas: el icono cae sobre los suyos.
 constexpr int kMargen = 8;
 constexpr int kIcono = 16;
+// La carpeta pintada es algo mayor que un icono, y la fila algo más alta
+// que una pestaña.
+constexpr int kAnchoCarpeta = 19;
+constexpr int kAltoCarpeta = 16;
+constexpr int kAltoDeMas = 6;
 constexpr int kEntre = 8;
 constexpr int kFlecha = 14;
 // Lo que hay que mover el ratón para que cuente como arrastre.
 constexpr int kUmbralArrastre = 5;
 
-enum Comando { kRenombrar, kNuevaPestana, kNuevaCarpeta, kDeshacer, kCerrar };
+enum Comando {
+  kRenombrar,
+  kNuevaPestana,
+  kNuevaCarpeta,
+  kDeshacer,
+  kCerrar,
+  kMenuColores,
+  // kColor + n: el color n; kColor - 1: el que le toca.
+  kColor = 100,
+};
+
+struct ColorCarpeta {
+  SkColor color;
+  const char16_t* es;
+  const char16_t* en;
+};
+constexpr auto kColores = std::to_array<ColorCarpeta>({
+    {SkColorSetRGB(0x4C, 0x8D, 0xF6), u"Azul", u"Blue"},
+    {SkColorSetRGB(0x8B, 0x5C, 0xF6), u"Morado", u"Purple"},
+    {SkColorSetRGB(0xE8, 0x5D, 0xA8), u"Rosa", u"Pink"},
+    {SkColorSetRGB(0xEF, 0x5A, 0x5A), u"Rojo", u"Red"},
+    {SkColorSetRGB(0xF5, 0x8A, 0x3C), u"Naranja", u"Orange"},
+    {SkColorSetRGB(0xF2, 0xBE, 0x2E), u"Amarillo", u"Yellow"},
+    {SkColorSetRGB(0x3C, 0xC1, 0x6E), u"Verde", u"Green"},
+    {SkColorSetRGB(0x26, 0xB5, 0xB0), u"Turquesa", u"Teal"},
+    {SkColorSetRGB(0x8E, 0x9A, 0xAD), u"Gris", u"Gray"},
+});
+
+// Una muestra redonda del color para el menú; la elegida, con un aro.
+class Muestra : public gfx::CanvasImageSource {
+ public:
+  Muestra(SkColor color, bool elegida)
+      : gfx::CanvasImageSource(gfx::Size(16, 16)),
+        color_(color),
+        elegida_(elegida) {}
+
+  void Draw(gfx::Canvas* lienzo) override {
+    cc::PaintFlags pincel;
+    pincel.setAntiAlias(true);
+    pincel.setColor(color_);
+    lienzo->DrawCircle(gfx::PointF(8, 8), elegida_ ? 4.5f : 6.0f, pincel);
+    if (elegida_) {
+      pincel.setStyle(cc::PaintFlags::kStroke_Style);
+      pincel.setStrokeWidth(1.6f);
+      lienzo->DrawCircle(gfx::PointF(8, 8), 7.0f, pincel);
+    }
+  }
+
+ private:
+  const SkColor color_;
+  const bool elegida_;
+};
+
+ui::ImageModel MuestraDe(SkColor color, bool elegida) {
+  return ui::ImageModel::FromImageSkia(
+      gfx::CanvasImageSource::MakeImageSkia<Muestra>(color, elegida));
+}
+
+// La carpeta de Arc: el fondo con su pestaña, una hoja que asoma al abrirla
+// y la tapa, que se inclina hacia delante. `abierta` va de 0 a 1.
+void PintarCarpeta(gfx::Canvas* lienzo,
+                   const gfx::RectF& sitio,
+                   SkColor color,
+                   float abierta) {
+  cc::PaintFlags pincel;
+  pincel.setAntiAlias(true);
+  const float x = sitio.x();
+  const float y = sitio.y();
+  const float ancho = sitio.width();
+  const float alto = sitio.height();
+
+  // Fondo y pestaña, algo más oscuros.
+  pincel.setColor(color_utils::AlphaBlend(SK_ColorBLACK, color, 0.22f));
+  lienzo->DrawRoundRect(gfx::RectF(x, y, ancho * 0.45f, 4), 1.5f, pincel);
+  lienzo->DrawRoundRect(gfx::RectF(x, y + 2, ancho, alto - 2), 2.5f, pincel);
+
+  // La hoja de dentro.
+  if (abierta > 0) {
+    pincel.setColor(SkColorSetA(SK_ColorWHITE, 0xE6 * abierta));
+    lienzo->DrawRoundRect(
+        gfx::RectF(x + 2, y + 4 - abierta, ancho - 4, alto - 6), 1.5f, pincel);
+  }
+
+  // La tapa: al abrir se encoge hacia abajo y se inclina.
+  const gfx::ScopedCanvas guardado(lienzo);
+  gfx::Transform tapa;
+  tapa.Translate(x, y + alto);
+  tapa.Skew(-28.0f * abierta, 0);
+  tapa.Scale(1.0f, 1.0f - 0.32f * abierta);
+  tapa.Translate(-x, -(y + alto));
+  lienzo->Transform(tapa);
+  pincel.setColor(color);
+  lienzo->DrawRoundRect(gfx::RectF(x, y + 5, ancho, alto - 5), 2.5f, pincel);
+  // Un brillo arriba, para que tenga volumen.
+  pincel.setColor(SkColorSetA(SK_ColorWHITE, 0x38));
+  lienzo->DrawRoundRect(gfx::RectF(x + 1, y + 5.5f, ancho - 2, 1.6f), 0.8f,
+                        pincel);
+}
 
 // Avisa al perder el foco, que es cuando se da por bueno el nombre.
 class Casilla : public views::Textfield {
@@ -69,13 +179,19 @@ END_METADATA
 
 CabeceraCarpeta::CabeceraCarpeta(const std::string& id,
                                  base::WeakPtr<Delegado> delegado)
-    : id_(id), delegado_(std::move(delegado)) {
+    : views::AnimationDelegateViews(this),
+      id_(id),
+      delegado_(std::move(delegado)) {
   nombre_ = AddChildView(std::make_unique<views::Label>());
   nombre_->SetHorizontalAlignment(gfx::ALIGN_LEFT);
   nombre_->SetAutoColorReadabilityEnabled(false);
   nombre_->SetSubpixelRenderingEnabled(false);
   nombre_->SetCanProcessEventsWithinSubtree(false);
   nombre_->GetViewAccessibility().SetIsIgnored(true);
+
+  apertura_.SetSlideDuration(base::Milliseconds(260));
+  apertura_.SetTweenType(gfx::Tween::FAST_OUT_SLOW_IN);
+  apertura_.Reset(1.0);
 
   set_context_menu_controller(this);
   SetFocusBehavior(FocusBehavior::ACCESSIBLE_ONLY);
@@ -85,11 +201,48 @@ CabeceraCarpeta::CabeceraCarpeta(const std::string& id,
 
 CabeceraCarpeta::~CabeceraCarpeta() = default;
 
+// static
+int CabeceraCarpeta::Alto() {
+  return GetLayoutConstant(LayoutConstant::kVerticalTabHeight) + kAltoDeMas;
+}
+
+// static
+int CabeceraCarpeta::NumeroDeColores() {
+  return static_cast<int>(std::size(kColores));
+}
+
+// static
+SkColor CabeceraCarpeta::ColorDe(const std::string& id, int color) {
+  if (color < 0 || color >= NumeroDeColores()) {
+    // Siempre el mismo para la misma carpeta, sin el gris.
+    unsigned suma = 0;
+    for (char c : id) {
+      suma = suma * 31 + static_cast<unsigned char>(c);
+    }
+    color = static_cast<int>(suma % (std::size(kColores) - 1));
+  }
+  return kColores[color].color;
+}
+
 void CabeceraCarpeta::Poner(const std::u16string& nombre,
                             bool plegada,
-                            int pestanas) {
+                            int pestanas,
+                            int color) {
+  if (plegada != plegada_) {
+    // Si ya se ve, la tapa se abre o se cierra; si no, se queda como está.
+    if (GetWidget() && GetVisible()) {
+      if (plegada) {
+        apertura_.Hide();
+      } else {
+        apertura_.Show();
+      }
+    } else {
+      apertura_.Reset(plegada ? 0.0 : 1.0);
+    }
+  }
   plegada_ = plegada;
   pestanas_ = pestanas;
+  color_ = color;
   nombre_->SetText(nombre);
   const bool es = carpetas::EnEspanol();
   const std::u16string que = es ? (pestanas == 1 ? u" pestaña" : u" pestañas")
@@ -175,21 +328,37 @@ void CabeceraCarpeta::OnPaint(gfx::Canvas* lienzo) {
   const SkColor color =
       colores->GetColor(activa ? kColorTabForegroundInactiveFrameActive
                                : kColorTabForegroundInactiveFrameInactive);
-  auto pintar = [&](const gfx::VectorIcon& icono, int x, int tamano) {
-    lienzo->DrawImageInt(gfx::CreateVectorIcon(icono, tamano, color),
-                         GetMirroredXWithWidthInView(x, tamano),
-                         (height() - tamano) / 2);
-  };
-  pintar(plegada_ ? vector_icons::kFolderFilledIcon
-                  : vector_icons::kFolderOpenIcon,
-         kMargen, kIcono);
+  const float abierta = static_cast<float>(apertura_.GetCurrentValue());
+  {
+    SkColor suyo = ColorDe(id_, color_);
+    if (!activa) {
+      suyo = color_utils::AlphaBlend(suyo, color, 0.7f);
+    }
+    const float x_carpeta = kMargen + (kIcono - kAnchoCarpeta) / 2.0f;
+    PintarCarpeta(lienzo,
+                  gfx::RectF(GetMirroredXWithWidthInView(
+                                 static_cast<int>(x_carpeta), kAnchoCarpeta),
+                             (height() - kAltoCarpeta) / 2.0f, kAnchoCarpeta,
+                             kAltoCarpeta),
+                  suyo, abierta);
+  }
   if (casilla_) {
     return;
   }
   const int x_flecha = width() - kMargen - kFlecha;
   if (encima_) {
-    pintar(plegada_ ? kKeyboardArrowRightIcon : kKeyboardArrowDownIcon,
-           x_flecha, kFlecha);
+    // La flecha gira con la tapa.
+    const gfx::ScopedCanvas guardado(lienzo);
+    const gfx::PointF centro(
+        GetMirroredXWithWidthInView(x_flecha, kFlecha) + kFlecha / 2.0f,
+        height() / 2.0f);
+    gfx::Transform giro;
+    giro.Translate(centro.x(), centro.y());
+    giro.Rotate(90.0f * abierta);
+    giro.Translate(-kFlecha / 2.0f, -kFlecha / 2.0f);
+    lienzo->Transform(giro);
+    lienzo->DrawImageInt(
+        gfx::CreateVectorIcon(kKeyboardArrowRightIcon, kFlecha, color), 0, 0);
   } else if (plegada_ && pestanas_ > 0) {
     // Cuántas pestañas guarda.
     lienzo->DrawStringRectWithFlags(
@@ -334,20 +503,47 @@ void CabeceraCarpeta::ShowContextMenuForViewImpl(
     const gfx::Point& punto,
     ui::mojom::MenuSourceType tipo) {
   const bool es = carpetas::EnEspanol();
+  auto icono = [](const gfx::VectorIcon& icono) {
+    return ui::ImageModel::FromVectorIcon(icono, ui::kColorMenuIcon, 16);
+  };
+  menu_colores_ = std::make_unique<ui::SimpleMenuModel>(this);
+  const bool elegido = color_ >= 0 && color_ < NumeroDeColores();
+  menu_colores_->AddItemWithIcon(
+      kColor - 1, es ? u"El que le toca" : u"Automatic",
+      MuestraDe(ColorDe(id_, -1), !elegido));
+  menu_colores_->AddSeparator(ui::NORMAL_SEPARATOR);
+  for (int i = 0; i < NumeroDeColores(); ++i) {
+    menu_colores_->AddItemWithIcon(kColor + i,
+                                   es ? kColores[i].es : kColores[i].en,
+                                   MuestraDe(kColores[i].color, color_ == i));
+  }
+
   menu_ = std::make_unique<ui::SimpleMenuModel>(this);
-  menu_->AddItem(kNuevaPestana, es ? u"Nueva pestaña en la carpeta"
-                                   : u"New tab in folder");
-  menu_->AddItem(kNuevaCarpeta, es ? u"Nueva carpeta dentro"
-                                   : u"New folder inside");
-  menu_->AddItem(kRenombrar, es ? u"Cambiar el nombre" : u"Rename");
+  menu_->AddItemWithIcon(
+      kNuevaPestana, es ? u"Nueva pestaña en la carpeta" : u"New tab in folder",
+      icono(kAddIcon));
+  menu_->AddItemWithIcon(
+      kNuevaCarpeta, es ? u"Nueva carpeta dentro" : u"New folder inside",
+      icono(vector_icons::kFolderOpenIcon));
+  menu_->AddItemWithIcon(kRenombrar, es ? u"Cambiar el nombre" : u"Rename",
+                         icono(vector_icons::kEditIcon));
+  menu_->AddSubMenuWithIcon(kMenuColores, es ? u"Color" : u"Color",
+                            menu_colores_.get(),
+                            MuestraDe(ColorDe(id_, color_), false));
   menu_->AddSeparator(ui::NORMAL_SEPARATOR);
   if (pestanas_ > 0) {
-    menu_->AddItem(kDeshacer, es ? u"Deshacer la carpeta (deja las pestañas)"
-                                 : u"Ungroup folder (keep tabs)");
-    menu_->AddItem(kCerrar, es ? u"Cerrar la carpeta y sus pestañas"
-                               : u"Close folder and its tabs");
+    menu_->AddItemWithIcon(kDeshacer,
+                           es ? u"Deshacer la carpeta (deja las pestañas)"
+                              : u"Ungroup folder (keep tabs)",
+                           icono(kTabIcon));
+    menu_->AddItemWithIcon(kCerrar,
+                           es ? u"Cerrar la carpeta y sus pestañas"
+                              : u"Close folder and its tabs",
+                           icono(kCloseIcon));
   } else {
-    menu_->AddItem(kCerrar, es ? u"Eliminar la carpeta" : u"Delete folder");
+    menu_->AddItemWithIcon(kCerrar,
+                           es ? u"Eliminar la carpeta" : u"Delete folder",
+                           icono(kDeleteIcon));
   }
   menu_abierto_ = std::make_unique<views::MenuRunner>(
       menu_.get(),
@@ -356,8 +552,16 @@ void CabeceraCarpeta::ShowContextMenuForViewImpl(
                            views::MenuAnchorPosition::kTopLeft, tipo);
 }
 
+void CabeceraCarpeta::AnimationProgressed(const gfx::Animation* animacion) {
+  SchedulePaint();
+}
+
 void CabeceraCarpeta::ExecuteCommand(int comando, int event_flags) {
   if (!delegado_) {
+    return;
+  }
+  if (comando >= kColor - 1) {
+    delegado_->ColorearCarpeta(id_, comando - kColor);
     return;
   }
   switch (comando) {

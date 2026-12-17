@@ -14,7 +14,9 @@ Como en Arc, cada espacio tiene en el lateral, de arriba abajo:
 - **Crear una carpeta**: clic derecho en un sitio vacío del lateral o en el nombre del espacio → «Nueva carpeta». El nombre se escribe en el propio lateral. También desde el menú de una pestaña («Mover a una carpeta» → «Nueva carpeta») y con Ctrl+T → «Nueva carpeta».
 - **Carpetas dentro de carpetas**: clic derecho en una carpeta → «Nueva carpeta dentro», o arrastra una sobre otra.
 - **Meter y sacar**: arrastrando. Al parar un momento sobre una carpeta cerrada, se abre. Justo debajo de una carpeta abierta, cuanto más bajes más afuera cae.
-- **Abrir y cerrar una carpeta**: clic en ella. Cerrada, enseña cuántas pestañas guarda; si la que estás viendo está dentro, sigue a la vista.
+- **Abrir y cerrar una carpeta**: clic en ella. La tapa de la carpeta se abre y se cierra con una animación, y la flecha gira con ella. Cerrada, enseña cuántas pestañas guarda; si la que estás viendo está dentro, sigue a la vista.
+- **Color**: como en Arc, cada carpeta es de un color (por defecto, uno que le toca según la carpeta). Clic derecho → «Color» para elegir otro: azul, morado, rosa, rojo, naranja, amarillo, verde, turquesa o gris, o «El que le toca». Se guarda con la carpeta.
+- Las carpetas son algo más altas que una pestaña.
 - **Cambiar el nombre**: doble clic, F2 o clic derecho.
 - **Quitar una carpeta**: clic derecho → «Deshacer la carpeta» (las pestañas se quedan) o «Cerrar la carpeta y sus pestañas» (vuelven con Ctrl+Mayús+T). Si está vacía, «Eliminar la carpeta».
 - **«Limpiar»**: a la derecha de la línea, si hay pestañas del día. Archiva las pestañas del día menos la que estás viendo.
@@ -32,6 +34,7 @@ Si has navegado a otra página dentro de una web fijada, su menú tiene «Volver
 - Las pestañas nuevas y los enlaces van siempre a las del día.
 - Una carpeta vacía se queda hasta que la elimines.
 - Con el lateral encogido a iconos, las pestañas se ven seguidas, sin carpetas.
+- Los **marcadores importados** de otro navegador (Chrome, Edge, Brave, Vivaldi, Opera, Firefox o un archivo de marcadores) llegan también aquí, como en Arc: una carpeta cerrada «Importado de …», con sus subcarpetas, en el espacio que estés usando. Ver [importar-navegadores.md](importar-navegadores.md).
 - Todo vuelve al abrir Rumba y al recuperar una ventana cerrada. Se trae de Arc (ver [importar-arc.md](importar-arc.md)) y va en el archivo de espacios (ver [exportar-importar.md](exportar-importar.md)).
 
 ## Cómo está hecho

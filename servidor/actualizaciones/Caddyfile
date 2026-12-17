@@ -1,7 +1,7 @@
 # Caddy: HTTPS automático (Let's Encrypt), paquetes estáticos y el servidor de
-# actualizaciones detrás. Cambia DOMINIO. Ver docs/actualizaciones.md.
+# actualizaciones detrás. Ver docs/actualizaciones.md y docs/web.md.
 
-DOMINIO {
+actualizaciones.rumbabrowser.com {
 	# Sin registros de acceso: no se guardan las IP.
 	log {
 		output discard
@@ -38,11 +38,10 @@ DOMINIO {
 	}
 }
 
-# La web de Rumba (carpeta web/ del proyecto, copiada a /srv/rumba/web). Cambia
-# WEB por su dominio; puede ser el mismo servidor. El botón de descarga va a
-# /descargar/windows, que responde servidor.py con el instalador de la última
-# versión estable. Ver docs/web.md.
-WEB {
+# La web de Rumba: lo que deja web/construir.py en web/publicar, copiado a
+# /srv/rumba/web. El botón de descarga va a /descargar/windows, que responde
+# servidor.py con el instalador de la última versión estable. Ver docs/web.md.
+rumbabrowser.com {
 	log {
 		output discard
 	}
@@ -51,9 +50,43 @@ WEB {
 		reverse_proxy 127.0.0.1:8080
 	}
 
+	# La portada lleva a cada uno a su idioma según su navegador, sin cookies
+	# ni scripts. Lo que no se reconoce va al español.
+	@en header_regexp Accept-Language ^en
+	@pt header_regexp Accept-Language ^pt
+	@fr header_regexp Accept-Language ^fr
+	@de header_regexp Accept-Language ^de
+	handle / {
+		redir @en /en/ 302
+		redir @pt /pt/ 302
+		redir @fr /fr/ 302
+		redir @de /de/ 302
+		redir * /es/ 302
+	}
+
 	handle {
 		root * /srv/rumba/web
 		file_server
 		header Cache-Control "public, max-age=3600"
+	}
+}
+
+www.rumbabrowser.com {
+	redir https://rumbabrowser.com{uri} permanent
+}
+
+# Relevo de la sincronización (servidor/sincro/relevo.py): solo reenvía
+# mensajes cifrados entre los dispositivos de una persona. No guarda nada.
+sincro.rumbabrowser.com {
+	log {
+		output discard
+	}
+
+	handle /sala/* {
+		reverse_proxy 127.0.0.1:8090
+	}
+
+	handle {
+		respond 404
 	}
 }

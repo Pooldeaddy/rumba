@@ -107,6 +107,8 @@ CarpetasEnGrupo::CarpetasEnGrupo(
           ? base::RepeatingClosure()
           : base::BindRepeating(&CarpetasEnGrupo::Limpiar,
                                 weak_factory_.GetWeakPtr())));
+  despliegue_.SetSlideDuration(base::Milliseconds(240));
+  despliegue_.SetTweenType(gfx::Tween::FAST_OUT_SLOW_IN);
   modelo_->AddObserver(this);
   aviso_ = carpetas::AlCambiar(base::BindRepeating(
       &CarpetasEnGrupo::Sincronizar, base::Unretained(this)));
@@ -156,9 +158,16 @@ std::vector<CarpetasEnGrupo::FilaVista> CarpetasEnGrupo::Filas(
         carpetas::Aplanar(carpetas::ArbolDe(espacio_));
     // La carpeta plegada más de fuera que se está recorriendo.
     const carpetas::Plano* plegada = nullptr;
+    // La que se está abriendo o cerrando, y cuánto se ve de su contenido.
+    const carpetas::Plano* animada = nullptr;
+    const bool animando = !animada_.empty() && despliegue_.is_animating();
+    const float escala = static_cast<float>(despliegue_.GetCurrentValue());
     for (const carpetas::Plano& plano : planos) {
       if (plegada && plano.nivel <= plegada->nivel) {
         plegada = nullptr;
+      }
+      if (animada && plano.nivel <= animada->nivel) {
+        animada = nullptr;
       }
       if (!plano.clave.es_carpeta()) {
         const auto it = nodos.find(plano.clave.pestana);
@@ -170,6 +179,10 @@ std::vector<CarpetasEnGrupo::FilaVista> CarpetasEnGrupo::Filas(
                       plegada ? plegada->clave.carpeta : plano.padre,
                       plegada ? plegada->nivel + 1 : plano.nivel,
                       !plegada || EstaActiva(*it->second));
+        // La activa se ve igual abierta o cerrada: no se anima.
+        if (animada && !plegada && !EstaActiva(*it->second)) {
+          filas.back().escala = escala;
+        }
         continue;
       }
       const auto it = cabeceras_.find(plano.clave.carpeta);
@@ -181,14 +194,23 @@ std::vector<CarpetasEnGrupo::FilaVista> CarpetasEnGrupo::Filas(
       fila.vista = it->second.get();
       fila.sangria = SangriaDe(plano.nivel);
       fila.visible = !plegada;
-      fila.alto = GetLayoutConstant(LayoutConstant::kVerticalTabHeight);
+      if (animada && !plegada) {
+        fila.escala = escala;
+      }
+      fila.alto = CabeceraCarpeta::Alto();
       fila.fila = {.tipo = Tipo::kCarpeta,
                    .clave = plano.clave,
                    .padre = plano.padre,
                    .plegada = cerrada};
       filas.push_back(fila);
       cabeceras_puestas.insert(it->second.get());
-      if (cerrada && !plegada) {
+      const bool es_animada =
+          animando && !plegada && !animada && plano.clave.carpeta == animada_;
+      if (es_animada) {
+        animada = &plano;
+      }
+      // Mientras se cierra, su contenido se sigue viendo hasta encogerse.
+      if (cerrada && !plegada && !(es_animada && cerrando_)) {
         plegada = &plano;
       }
     }
@@ -477,15 +499,45 @@ void CarpetasEnGrupo::OnTabStripModelDestroyed(TabStripModel* modelo) {
 }
 
 void CarpetasEnGrupo::AlternarCarpeta(const std::string& id) {
-  if (modelo_) {
-    carpetas::Plegar(modelo_, id, !carpetas::Buscar(id).plegada);
+  if (!modelo_) {
+    return;
   }
+  const bool cerrar = !carpetas::Buscar(id).plegada;
+  animada_ = id;
+  cerrando_ = cerrar;
+  if (cerrar) {
+    despliegue_.Reset(1.0);
+    despliegue_.Hide();
+  } else {
+    despliegue_.Reset(0.0);
+    despliegue_.Show();
+  }
+  carpetas::Plegar(modelo_, id, cerrar);
+}
+
+void CarpetasEnGrupo::AnimationProgressed(const gfx::Animation* animacion) {
+  vista_->InvalidateLayout();
+}
+
+void CarpetasEnGrupo::AnimationEnded(const gfx::Animation* animacion) {
+  animada_.clear();
+  vista_->InvalidateLayout();
+}
+
+void CarpetasEnGrupo::AnimationCanceled(const gfx::Animation* animacion) {
+  AnimationEnded(animacion);
 }
 
 void CarpetasEnGrupo::RenombrarCarpeta(const std::string& id,
                                        const std::u16string& nombre) {
   if (modelo_) {
     carpetas::Renombrar(modelo_, id, nombre);
+  }
+}
+
+void CarpetasEnGrupo::ColorearCarpeta(const std::string& id, int color) {
+  if (modelo_) {
+    carpetas::Colorear(modelo_, id, color);
   }
 }
 
@@ -626,7 +678,8 @@ void CarpetasEnGrupo::Sincronizar() {
     }
     const carpetas::Carpeta carpeta = carpetas::Buscar(una.id);
     cabecera->Poner(carpeta.nombre, carpeta.plegada,
-                    static_cast<int>(carpetas::PestanasDe(una.id).size()));
+                    static_cast<int>(carpetas::PestanasDe(una.id).size()),
+                    carpeta.color);
     if (carpetas::TomarPeticionDeNombre(una.id)) {
       base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
           FROM_HERE, base::BindOnce(&CarpetasEnGrupo::EditarNombre,

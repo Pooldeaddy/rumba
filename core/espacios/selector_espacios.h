@@ -92,6 +92,11 @@ class SelectorEspacios : public views::View,
   void PulsarCaja(const ui::Event& evento);
   // Cada pocos minutos: archiva las pestañas que llevan tiempo sin usarse.
   void RevisarArchivo();
+  // Tras restaurar la sesión, si se eligió abrir otra cosa al arrancar.
+  // Espera al servicio de grupos guardados: al unir cada espacio con su copia
+  // guardada repone las pestañas que falten, y deshacería el archivado.
+  void DespuesDeRestaurar();
+  void AbrirLoElegido();
   // Pone nombre y color a un espacio nuevo. El servicio de grupos guardados
   // puede devolverle enseguida su aspecto inicial (sin nombre); durante unos
   // segundos, si pasa, se vuelve a poner.
@@ -102,6 +107,9 @@ class SelectorEspacios : public views::View,
   // Peticiones de importar desde Arc (rumba/importar_arc/aviso.h).
   base::CallbackListSubscription aviso_arc_;
   base::CallbackListSubscription aviso_lateral_;
+  base::CallbackListSubscription aviso_restaurado_;
+  class EsperaGrupos;
+  std::unique_ptr<EsperaGrupos> espera_grupos_;
   raw_ptr<TabStripModel> modelo_;
   // Última pestaña activa de cada espacio, para volver a ella.
   std::map<tab_groups::TabGroupId, tabs::TabHandle> ultima_;

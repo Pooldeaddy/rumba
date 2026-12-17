@@ -3,6 +3,8 @@
 # Qué sesión tiene cada pestaña y cada espacio, y borrar sus datos.
 source_set("sesiones") {
   sources = [
+    "al_abrir.cc",
+    "al_abrir.h",
     "sesiones.cc",
     "sesiones.h",
     "tras_fallo.cc",
@@ -12,6 +14,7 @@ source_set("sesiones") {
     "//base",
     "//components/tab_groups",
     "//content/public/browser",
+    "//url",
   ]
   deps = [
     "//components/prefs",

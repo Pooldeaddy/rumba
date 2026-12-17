@@ -7,7 +7,7 @@ Antes de empezar: cierra Rumba si está abierto y ejecuta `mini_installer.exe` (
 ## 1. Instalación y arranque
 
 1. El instalador enseña una ventana con el progreso («Instalando Rumba») mientras trabaja (entre 15 segundos y un minuto). Termina sin pedir permisos de administrador y entonces se abre Rumba, también al instalar encima de otra versión.
-2. `rumba://settings/help` dice «Rumba 160.0.8195.1904 (Build oficial)»; las dos últimas cifras son la revisión de Rumba. Debajo, el actualizador dirá que no puede comprobar versiones: es lo esperado hasta tener el servidor (punto 11).
+2. `rumba://settings/help` dice «Rumba 160.0.8195.1905 (Build oficial)»; las dos últimas cifras son la revisión de Rumba. Debajo, el actualizador dirá que no puede comprobar versiones: es lo esperado hasta tener el servidor (punto 11).
 3. En el Administrador de tareas aparece «Actualizador de Rumba» como proceso de vez en cuando, y en «Aplicaciones instaladas» de Windows está «Rumba», de Codingvibe.
 
 ## 2. Bienvenida e importar (con un perfil nuevo)
@@ -43,6 +43,19 @@ Para verla: cierra Rumba y ábrelo una vez con `rumba.exe --user-data-dir=%TEMP%
 
 10e. Clic derecho en el punto de un espacio: sale su menú, con el nombre, el color, «Sesión propia y enlaces…» y «Eliminar el espacio» (pregunta antes).
 
+10f. Arrastra despacio los botones de arriba para ordenarlos: el que coges crece, los demás se apartan deslizándose y al soltar vuelve a su hueco con un rebote. No sale el menú de mantener pulsado ni se queda ninguno encima de otro. El de cambiar el modo del lateral, el de espacios y grupos y el de buscar pestañas están arriba, y el lateral ya no tiene su fila de botones.
+10g. Configuración → Aspecto: quita «Barra de direcciones centrada en la web» y se centra en toda la ventana; pon «Botones con fondo y sombra» y los botones de arriba se ven en relieve, más al pasar el ratón.
+10h. Con el lateral oculto, lleva el ratón al borde izquierdo: sale flotando, separado de los bordes, más bajo y redondeado por las cuatro esquinas.
+10i. Clic derecho en el lateral, en una pestaña o en una carpeta: el menú baja desde arriba. El de una pestaña es corto y con iconos.
+10j. Las carpetas son de colores y algo más altas; al abrirlas y cerrarlas se mueve la tapa. Clic derecho → «Color» cambia el de cada una, y se queda al cerrar Rumba.
+10k. Importa los marcadores de Chrome o Edge (Configuración → Importar): aparece en el lateral una carpeta cerrada «Importado de …» con sus subcarpetas.
+10l. Configuración → Tú y Rumba → Personalizar perfil → «Usar una foto tuya…»: elige una foto y pasa a ser la imagen del perfil arriba a la derecha. Sigue al cerrar y abrir Rumba.
+10m. El «+» abre un cuadro más pequeño, con las webs que más usas y acciones con iconos. Escribe «you»: se completa en el cuadro con una web que ya hayas visitado e Intro la abre.
+10n. Abre y cierra una carpeta con varias webs: lo de dentro aparece y se recoge deslizándose, sin saltos.
+10o. Configuración → Al iniciar: con «Abrir la página Nueva pestaña», cierra Rumba con varias pestañas sueltas y ábrelo: los espacios, carpetas, fijadas y favoritos siguen; las sueltas están en «Pestañas archivadas» y estás en una pestaña nueva. Con «Abrir una página específica…» se abren esas páginas. Con «Continuar por donde lo dejaste» vuelve todo como estaba.
+10p. Configuración, el gestor de contraseñas, el historial y las descargas usan los colores de Rumba (violeta si no has elegido otro) y esquinas redondeadas.
+10q. Clic derecho en una pestaña del lateral: sale su menú y Rumba no se cierra. «Copiar el enlace» copia su dirección.
+
 ## 3 bis. Archivo, notas, sesiones y enlaces
 
 A1. La caja de abajo a la izquierda archiva las demás pestañas del espacio, menos las fijadas. Otro clic abre la lista; un clic en una pestaña la recupera en su espacio.
@@ -59,6 +72,16 @@ A7b. Con Ollama elegido, «Preparar todo»: descarga, prepara y queda listo para
 A8. En un artículo, Ctrl+T → «Resumir esta página»: abre el panel y lo resume.
 A9. Pídele que pulse un botón o escriba en un buscador: enseña qué va a hacer y espera tu permiso. Con «No» no hace nada.
 A10. En una ventana de incógnito no está ni la chispa ni la caja de archivar.
+
+## 3 quater. Sincronización (con el relevo ya en el VPS)
+
+S1. En un equipo: Biblioteca → Sincronización → «Empezar en este dispositivo». «Ver el código» lo enseña.
+S2. En otro equipo (o en otro perfil): «Unirme» con ese código. En unos segundos pone «Sincronizada con 1 dispositivo» y aparecen los espacios, carpetas (con su color), fijadas y favoritos del primero. Su «Personal» se junta con el del otro: no sale repetido.
+S3. Crea, renombra y borra un marcador en uno: en el otro pasa lo mismo en unos segundos. Igual con una contraseña guardada.
+S4. Cambia «Botones con fondo y sombra» en uno: cambia en el otro.
+S5. Instala una extensión de la tienda en uno: en el otro sale en «Extensiones de tus otros dispositivos» con su botón «Instalar».
+S6. Apaga el wifi de uno, cambia cosas en los dos y vuelve a encenderlo: se juntan sin perder nada (en la misma cosa, gana el último cambio).
+S7. «Dejar de sincronizar» en uno: lo que ya tiene se queda y deja de recibir cambios.
 
 ## 4. Actualizaciones (sin servidor todavía)
 

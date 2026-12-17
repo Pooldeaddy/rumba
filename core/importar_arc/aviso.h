@@ -9,7 +9,10 @@
 #include "base/callback_list.h"
 #include "base/functional/callback_forward.h"
 
+#include <cstdint>
+
 class BrowserWindowInterface;
+class Profile;
 
 namespace rumba::importar_arc {
 
@@ -29,6 +32,14 @@ using AccionVentana = void (*)(BrowserWindowInterface*);
 void RegistrarArchivo(AccionVentana exportar, AccionVentana importar);
 void ExportarArchivo(BrowserWindowInterface* ventana);
 void ImportarArchivo(BrowserWindowInterface* ventana);
+
+// Los marcadores importados de otro navegador pasan también al lateral, como
+// en Arc: la carpeta de marcadores `carpeta` (su id) se copia como carpeta
+// fijada, plegada, en el espacio que se está usando en la última ventana del
+// perfil. Lo hace importar_arc.cc, registrado igual que el archivo.
+using AccionMarcadores = void (*)(Profile* perfil, int64_t carpeta);
+void RegistrarMarcadores(AccionMarcadores accion);
+void MarcadoresACarpetas(Profile* perfil, int64_t carpeta);
 
 }  // namespace rumba::importar_arc
 

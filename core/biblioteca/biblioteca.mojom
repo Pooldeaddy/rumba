@@ -47,6 +47,24 @@ struct Ajustes {
   bool boton_asistente;
 };
 
+// La sincronización sin nube (rumba/sincro/servicio.h).
+struct ExtensionQueFalta {
+  string id;
+  string nombre;
+};
+
+struct Sincro {
+  // 0 apagada, 1 conectando, 2 esperando a otros, 3 sincronizada,
+  // 4 sin conexión.
+  int32 estado;
+  // Otros dispositivos conectados ahora.
+  int32 otros;
+  // El código para añadir otro dispositivo; vacío si está apagada.
+  string codigo;
+  // Las de otros dispositivos que no están en este.
+  array<ExtensionQueFalta> extensiones;
+};
+
 interface PageHandlerFactory {
   CreatePageHandler(pending_remote<Page> page,
                     pending_receiver<PageHandler> handler);
@@ -75,9 +93,16 @@ interface PageHandler {
 
   ObtenerAjustes() => (Ajustes ajustes);
   PonerAjustes(Ajustes ajustes);
+
+  ObtenerSincro() => (Sincro sincro);
+  CrearCadena();
+  // False si el código no es válido.
+  UnirseCadena(string codigo) => (bool valido);
+  SalirCadena();
 };
 
 interface Page {
   CambioArchivo();
   CambioNotas();
+  CambioSincro();
 };

@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Rumba · maqueta de las pantallas internas</title>
+<style>
+  :root {
+    --coral: #FF6B57; --violeta: #6E56F7; --acento: #5B43E0;
+    --fondo: #FBF8F6; --tinta: #1E1B24; --suave: #625C6E; --tarjeta: #FFF;
+    --hover: rgba(30,27,36,.05); --borde: rgba(30,27,36,.10);
+    --sel: rgba(110,86,247,.12);
+  }
+  .oscuro {
+    --acento: #A798FF; --fondo: #141218; --tinta: #F4F1F7; --suave: #A9A2B5;
+    --tarjeta: #1E1B24; --hover: rgba(255,255,255,.06); --borde: rgba(255,255,255,.11);
+    --sel: rgba(167,152,255,.16);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px; background: #E9E5E2;
+    font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+    color: #1E1B24; font-size: 14px; }
+  h2.nota { font-size: 15px; font-weight: 600; margin: 28px 0 10px; color: #4A4453; }
+  p.nota { margin: 0 0 14px; color: #625C6E; max-width: 900px; line-height: 1.5; }
+  .ventana { width: 1100px; height: 620px; border-radius: 14px; overflow: hidden;
+    background: var(--fondo); color: var(--tinta); box-shadow: 0 10px 40px rgba(0,0,0,.18);
+    display: grid; grid-template-rows: 64px 1fr; }
+  .barra { display: flex; align-items: center; gap: 14px; padding: 0 22px; }
+  .barra svg.logo { width: 30px; height: 30px; flex: none; }
+  .barra h1 { font-size: 20px; font-weight: 650; margin: 0; letter-spacing: -.2px; width: 196px; }
+  .buscar { flex: 1; max-width: 560px; margin: 0 auto; height: 38px; border-radius: 19px;
+    background: var(--tarjeta); border: 1px solid var(--borde); display: flex; align-items: center;
+    gap: 10px; padding: 0 16px; color: var(--suave); }
+  .cuerpo { display: grid; grid-template-columns: 232px 1fr; overflow: hidden; }
+  nav { padding: 6px 12px; display: flex; flex-direction: column; gap: 2px; }
+  nav a { display: flex; align-items: center; gap: 12px; padding: 9px 14px; border-radius: 12px;
+    color: var(--tinta); text-decoration: none; font-weight: 500; }
+  nav a:hover { background: var(--hover); }
+  nav a.sel { background: var(--sel); color: var(--acento); }
+  nav a .ic { width: 18px; height: 18px; border-radius: 5px; background: currentColor; opacity: .75; }
+  nav .pie { margin-top: auto; padding: 14px; font-size: 12px; color: var(--suave); }
+  main { padding: 4px 28px 28px 8px; overflow: hidden; }
+  .aviso { border-radius: 16px; padding: 18px 20px; margin-bottom: 18px; color: #FFF;
+    background: linear-gradient(120deg, var(--coral), var(--violeta)); display: flex; gap: 16px; align-items: center; }
+  .aviso b { font-size: 16px; display: block; margin-bottom: 2px; }
+  .aviso .candado { width: 42px; height: 42px; border-radius: 12px; background: rgba(255,255,255,.22);
+    display: grid; place-items: center; font-size: 20px; flex: none; }
+  .tarjeta { background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 16px; overflow: hidden; }
+  .fila { display: flex; align-items: center; gap: 14px; padding: 12px 18px; border-top: 1px solid var(--borde); }
+  .fila:first-child { border-top: none; }
+  .fila:hover { background: var(--hover); }
+  .fav { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center;
+    color: #FFF; font-weight: 700; flex: none; }
+  .fila .t { flex: 1; }
+  .fila .t small { display: block; color: var(--suave); font-size: 12.5px; }
+  .chip { font-size: 12px; padding: 3px 10px; border-radius: 10px; background: var(--sel); color: var(--acento); }
+  .titulo-seccion { font-size: 13px; font-weight: 600; color: var(--suave); margin: 4px 4px 8px; }
+  .boton { border-radius: 10px; padding: 7px 14px; border: 1px solid var(--borde); background: none; color: inherit; font: inherit; }
+  .boton.primario { background: var(--violeta); color: #FFF; border-color: transparent; }
+  .fila-dia { display: flex; justify-content: space-between; align-items: baseline; margin: 16px 4px 8px; }
+  .hora { color: var(--suave); width: 48px; font-variant-numeric: tabular-nums; }
+  /* burbuja */
+  .web { width: 1100px; height: 360px; border-radius: 14px; overflow: hidden; background: #F3F0ED;
+    box-shadow: 0 10px 40px rgba(0,0,0,.18); position: relative; }
+  .web .direccion { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); width: 480px; height: 34px;
+    border-radius: 17px; background: #FFF; border: 1px solid rgba(0,0,0,.08); display: flex; align-items: center;
+    padding: 0 14px; gap: 8px; color: #625C6E; }
+  .web .llave { color: var(--violeta); font-weight: 700; margin-left: auto; }
+  .burbuja { position: absolute; right: 290px; top: 58px; width: 360px; background: #FFF; border-radius: 18px;
+    box-shadow: 0 14px 44px rgba(30,27,36,.22); padding: 18px; color: #1E1B24; }
+  .burbuja .cab { display: flex; gap: 12px; align-items: center; margin-bottom: 14px; }
+  .burbuja .cab .ico { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--coral), var(--violeta)); color: #FFF; font-size: 18px; }
+  .burbuja h3 { margin: 0; font-size: 16px; }
+  .burbuja .campo { border: 1px solid rgba(30,27,36,.12); border-radius: 10px; padding: 8px 12px; margin-bottom: 8px; }
+  .burbuja .campo small { display: block; color: #625C6E; font-size: 11.5px; }
+  .burbuja .pie { font-size: 12px; color: #625C6E; margin: 10px 0 14px; display: flex; gap: 6px; }
+  .burbuja .acciones { display: flex; justify-content: flex-end; gap: 8px; }
+  .lado { display: flex; gap: 24px; align-items: flex-start; }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <clipPath id="c"><circle cx="50" cy="50" r="50"/></clipPath>
+    <symbol id="ola" viewBox="-2 -2 104 104">
+      <g clip-path="url(#c)"><rect width="100" height="100" fill="#FF6B57"/>
+      <path d="M0 56 C17 40 33 40 50 56 S83 72 100 56 V100 H0 Z" fill="#6E56F7"/></g>
+    </symbol>
+  </defs>
+</svg>
+
+<h2 class="nota">1 · Contraseñas, como pantalla de Rumba (tema claro)</h2>
+<p class="nota">Lo común a todas las pantallas internas: la ola de Rumba y el título arriba, la letra del sistema (Segoe en Windows, SF en Mac) en vez de la de Google, el fondo cálido de Rumba, menú lateral con píldoras redondeadas y el violeta de la marca, tarjetas con esquinas de 16 px y sin sombras de Material. Cada pantalla lleva arriba un mensaje propio de Rumba (aquí, la privacidad).</p>
+<div class="ventana">
+  <div class="barra">
+    <svg class="logo"><use href="#ola"/></svg>
+    <h1>Contraseñas</h1>
+    <div class="buscar">⌕ &nbsp;Buscar contraseñas</div>
+    <button class="boton primario">+ Añadir</button>
+  </div>
+  <div class="cuerpo">
+    <nav>
+      <a class="sel"><span class="ic"></span>Contraseñas</a>
+      <a><span class="ic"></span>Revisión de seguridad</a>
+      <a><span class="ic"></span>Ajustes</a>
+      <div class="pie">Rumba guarda tus contraseñas cifradas en este equipo.</div>
+    </nav>
+    <main>
+      <div class="aviso"><div class="candado">🔒</div>
+        <div><b>Tus contraseñas solo viven en tus dispositivos</b>
+        Cifradas en este equipo. Rumba no las envía a ningún servidor.</div></div>
+      <div class="titulo-seccion">12 webs</div>
+      <div class="tarjeta">
+        <div class="fila"><div class="fav" style="background:#E50914">N</div><div class="t">netflix.com<small>maria@correo.es</small></div><span class="chip">Segura</span></div>
+        <div class="fila"><div class="fav" style="background:#1DB954">S</div><div class="t">spotify.com<small>maria.g</small></div><span class="chip">Segura</span></div>
+        <div class="fila"><div class="fav" style="background:#0A66C2">L</div><div class="t">linkedin.com<small>maria@correo.es</small></div><span class="chip" style="background:rgba(255,107,87,.15);color:#D9473A">Repetida</span></div>
+        <div class="fila"><div class="fav" style="background:#FF9900">A</div><div class="t">amazon.es<small>maria@correo.es</small></div><span class="chip">Segura</span></div>
+        <div class="fila"><div class="fav" style="background:#6E56F7">B</div><div class="t">banco-ejemplo.es<small>12345678Z</small></div><span class="chip">Segura</span></div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<h2 class="nota">2 · Historial con el mismo estilo (tema oscuro)</h2>
+<p class="nota">Las demás pantallas (historial, descargas, marcadores, extensiones, configuración) comparten la barra, el menú y las tarjetas. En oscuro, el fondo y las tarjetas son los morados muy oscuros de Rumba, no el gris de Chrome.</p>
+<div class="ventana oscuro">
+  <div class="barra">
+    <svg class="logo"><use href="#ola"/></svg>
+    <h1>Historial</h1>
+    <div class="buscar">⌕ &nbsp;Buscar en el historial</div>
+    <button class="boton">Borrar datos…</button>
+  </div>
+  <div class="cuerpo">
+    <nav>
+      <a class="sel"><span class="ic"></span>Historial</a>
+      <a><span class="ic"></span>Pestañas archivadas</a>
+      <a><span class="ic"></span>Pestañas de otros dispositivos</a>
+      <a><span class="ic"></span>Borrar datos de navegación</a>
+    </nav>
+    <main>
+      <div class="fila-dia"><b>Hoy · miércoles, 17 de diciembre</b><span style="color:var(--suave)">8 páginas</span></div>
+      <div class="tarjeta">
+        <div class="fila"><span class="hora">19:12</span><div class="fav" style="background:#DE5833">D</div><div class="t">DuckDuckGo<small>duckduckgo.com</small></div></div>
+        <div class="fila"><span class="hora">18:40</span><div class="fav" style="background:#24292F">G</div><div class="t">Notas de versión · GitHub<small>github.com</small></div></div>
+        <div class="fila"><span class="hora">17:05</span><div class="fav" style="background:#C4302B">Y</div><div class="t">Música para trabajar<small>youtube.com</small></div></div>
+        <div class="fila"><span class="hora">16:22</span><div class="fav" style="background:#0F6CBD">E</div><div class="t">El tiempo en Madrid<small>eltiempo.es</small></div></div>
+      </div>
+      <div class="fila-dia"><b>Ayer</b><span style="color:var(--suave)">23 páginas</span></div>
+    </main>
+  </div>
+</div>
+
+<h2 class="nota">3 · El aviso de «¿Guardar la contraseña?»</h2>
+<p class="nota">La burbuja que sale al iniciar sesión en una web, con la ola de Rumba en lugar de la llave de Google, esquinas grandes, botón violeta y la misma frase de privacidad.</p>
+<div class="web">
+  <div class="direccion">🔒 cuenta.ejemplo.es/entrar <span class="llave">⚿</span></div>
+  <div class="burbuja">
+    <div class="cab"><div class="ico">⚿</div><h3>¿Guardar la contraseña?</h3></div>
+    <div class="campo"><small>Usuario</small>maria@correo.es</div>
+    <div class="campo"><small>Contraseña</small>••••••••••</div>
+    <div class="pie"><svg width="14" height="14"><use href="#ola"/></svg> Se guarda cifrada solo en tus dispositivos.</div>
+    <div class="acciones"><button class="boton">Nunca en esta web</button><button class="boton primario">Guardar</button></div>
+  </div>
+</div>
+
+</body>
+</html>

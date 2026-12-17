@@ -22,6 +22,7 @@
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser_tabrestore.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+#include "chrome/browser/ui/browser_window/public/browser_window_interface_iterator.h"
 #include "chrome/browser/ui/tabs/split_tab_metrics.h"
 #include "chrome/browser/ui/tabs/tab_enums.h"
 #include "chrome/browser/ui/tabs/tab_group_model.h"
@@ -31,6 +32,7 @@
 #include "components/bookmarks/browser/bookmark_model.h"
 #include "components/bookmarks/browser/bookmark_model_observer.h"
 #include "components/bookmarks/browser/bookmark_node.h"
+#include "components/bookmarks/browser/bookmark_utils.h"
 #include "components/history/core/browser/history_service.h"
 #include "components/history/core/browser/url_row.h"
 #include "components/keyed_service/core/service_access_type.h"
@@ -786,6 +788,96 @@ arc::Datos DatosDeVentana(BrowserWindowInterface* ventana) {
     datos.espacios.push_back(std::move(espacio));
   }
   return datos;
+}
+
+void MarcadoresEnCarpetas(Profile* perfil, int64_t id) {
+  bookmarks::BookmarkModel* const marcadores =
+      BookmarkModelFactory::GetForBrowserContext(perfil);
+  if (!marcadores || !marcadores->loaded()) {
+    return;
+  }
+  const bookmarks::BookmarkNode* const raiz =
+      bookmarks::GetBookmarkNodeByID(marcadores, id);
+  if (!raiz || !raiz->is_folder()) {
+    return;
+  }
+  // La última ventana normal de ese perfil, que es la que se está usando.
+  BrowserWindowInterface* ventana = nullptr;
+  ForEachCurrentBrowserWindowInterfaceOrderedByActivation(
+      [&](BrowserWindowInterface* una) {
+        if (una->GetProfile() == perfil &&
+            una->GetType() == BrowserWindowInterface::TYPE_NORMAL &&
+            una->GetTabStripModel() &&
+            una->GetTabStripModel()->SupportsTabGroups()) {
+          ventana = una;
+          return false;
+        }
+        return true;
+      });
+  if (!ventana) {
+    return;
+  }
+  TabStripModel* const modelo = ventana->GetTabStripModel();
+  std::optional<tab_groups::TabGroupId> grupo;
+  if (tabs::TabInterface* activa = modelo->GetActiveTab()) {
+    grupo = activa->GetGroup();
+  }
+  if (!grupo && !modelo->group_model()->ListTabGroups().empty()) {
+    grupo = modelo->group_model()->ListTabGroups().front();
+  }
+  if (!grupo) {
+    return;
+  }
+
+  // Lo que ya está en el espacio no se repite ni se mueve.
+  std::set<GURL> ya;
+  const gfx::Range rango =
+      modelo->group_model()->GetTabGroup(*grupo)->ListTabs();
+  for (size_t i = rango.start(); i < rango.end(); ++i) {
+    content::WebContents* const contenido =
+        modelo->GetWebContentsAt(static_cast<int>(i));
+    ya.insert(carpetas::PaginaFijada(contenido).url);
+    ya.insert(contenido->GetVisibleURL());
+  }
+
+  // Cada web fijada es una pestaña (sin cargar hasta abrirla): con muchos
+  // miles se haría pesado. Las que pasen de aquí siguen en Marcadores.
+  constexpr int kMaximo = 600;
+  int quedan = kMaximo;
+  auto copiar = [&](auto&& copiar_,
+                    const bookmarks::BookmarkNode* carpeta) -> Elemento {
+    Elemento e;
+    e.tipo = Elemento::Tipo::kCarpeta;
+    e.titulo = base::UTF16ToUTF8(carpeta->GetTitle());
+    e.plegada = true;
+    for (const auto& hijo : carpeta->children()) {
+      if (hijo->is_folder()) {
+        Elemento dentro = copiar_(copiar_, hijo.get());
+        if (!dentro.hijos.empty()) {
+          e.hijos.push_back(std::move(dentro));
+        }
+      } else if (hijo->is_url() && hijo->url().is_valid() &&
+                 !hijo->url().SchemeIs("javascript") &&
+                 // Los enlaces para reinstalar extensiones no son webs.
+                 hijo->url().host() != "chromewebstore.google.com" &&
+                 quedan > 0 &&
+                 ya.insert(hijo->url()).second) {
+        Elemento web;
+        web.tipo = Elemento::Tipo::kPestana;
+        web.titulo = base::UTF16ToUTF8(hijo->GetTitle());
+        web.url = hijo->url();
+        e.hijos.push_back(std::move(web));
+        --quedan;
+      }
+    }
+    return e;
+  };
+  Elemento todo = copiar(copiar, raiz);
+  if (todo.hijos.empty()) {
+    return;
+  }
+  RellenarEspacio rellenar(ventana, *grupo);
+  carpetas::Anadir(modelo, *grupo, rellenar.Fijadas({todo}));
 }
 
 void Importar(BrowserWindowInterface* ventana) {

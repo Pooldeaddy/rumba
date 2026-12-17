@@ -2,7 +2,7 @@
 // sesiones y sus enlaces. Habla con core/biblioteca/biblioteca_ui.cc.
 
 import {browserProxyFactory} from './biblioteca.mojom-webui.js';
-import type {Ajustes, Archivada, Espacio, Nota, Regla} from './biblioteca.mojom-webui.js';
+import type {Ajustes, Archivada, Espacio, Nota, Regla, Sincro} from './biblioteca.mojom-webui.js';
 import {$, confirmar, dominio, el, enEspanol, sinTildes, t, traducir} from './comun.js';
 
 const {handler: navegador, callbackRouter: avisos} =
@@ -308,9 +308,95 @@ async function anadirRegla() {
   }
 }
 
+// --- Sincronización ---
+
+let sincro: Sincro|null = null;
+
+function textoEstado(s: Sincro): string {
+  switch (s.estado) {
+    case 1:
+      return t('Conectando…', 'Connecting…');
+    case 2:
+      return t('Esperando a tus otros dispositivos. Se ponen al día al abrir Rumba en ellos.',
+               'Waiting for your other devices. They catch up when Rumba opens on them.');
+    case 3:
+      return s.otros === 1 ?
+          t('Sincronizada con 1 dispositivo', 'Synced with 1 device') :
+          t(`Sincronizada con ${s.otros} dispositivos`,
+            `Synced with ${s.otros} devices`);
+    case 4:
+      return t('Sin conexión. Se vuelve a intentar sola.',
+               'Offline. It will try again by itself.');
+    default:
+      return '';
+  }
+}
+
+async function cargarSincro() {
+  sincro = (await navegador.obtenerSincro()).sincro;
+  const encendida = sincro.estado !== 0;
+  $('sincro-apagada').hidden = encendida;
+  $('sincro-encendida').hidden = !encendida;
+  $('estado-sincro').textContent = textoEstado(sincro);
+  $('punto-sincro').dataset['estado'] = String(sincro.estado);
+  $('codigo-sincro').textContent = sincro.codigo;
+  const lista = $('lista-extensiones-sincro');
+  lista.replaceChildren();
+  for (const extension of sincro.extensiones) {
+    const instalar = el('button', {className: 'plano'}, t('Instalar', 'Install'));
+    instalar.onclick = () => navegador.abrirDireccion(
+        `https://chromewebstore.google.com/detail/${extension.id}`);
+    lista.append(el('div', {className: 'linea'},
+                    el('span', {className: 'crece'}, extension.nombre), instalar));
+  }
+  $('extensiones-sincro').hidden = sincro.extensiones.length === 0;
+}
+
+async function unirse() {
+  const campo = $<HTMLInputElement>('codigo-cadena');
+  const {valido} = await navegador.unirseCadena(campo.value);
+  $('error-cadena').textContent = valido ?
+      '' :
+      t('Ese código no es válido. Cópialo entero desde el otro dispositivo.',
+        "That code isn't valid. Copy all of it from the other device.");
+  if (valido) {
+    campo.value = '';
+  }
+}
+
+function enlazarSincro() {
+  avisos.cambioSincro.addListener(cargarSincro);
+  $('crear-cadena').onclick = () => navegador.crearCadena();
+  $('unirse-cadena').onsubmit = e => {
+    e.preventDefault();
+    unirse();
+  };
+  $('ver-codigo').onclick = () => {
+    const oculto = !$('codigo-sincro').hidden;
+    $('codigo-sincro').hidden = oculto;
+    $('copiar-codigo').hidden = oculto;
+    $('ver-codigo').textContent =
+        oculto ? t('Ver el código', 'Show the code') : t('Ocultar', 'Hide');
+  };
+  $('copiar-codigo').onclick = () => {
+    if (sincro) {
+      navigator.clipboard.writeText(sincro.codigo);
+    }
+  };
+  $('salir-cadena').onclick = async () => {
+    if (await confirmar(
+            t('¿Dejar de sincronizar este dispositivo? Lo que ya tiene se queda; los demás siguen sincronizándose entre ellos.',
+              'Stop syncing this device? What it already has stays; the others keep syncing with each other.'),
+            t('Dejar de sincronizar', 'Stop syncing'))) {
+      navegador.salirCadena();
+    }
+  };
+  cargarSincro();
+}
+
 // --- Arranque ---
 
-const SECCIONES = ['archivo', 'notas', 'espacios'];
+const SECCIONES = ['archivo', 'notas', 'espacios', 'sincro'];
 
 function irASeccion() {
   const pedida = location.hash.slice(1);
@@ -403,6 +489,7 @@ async function empezar() {
   };
   enlazar('ventana-pequena', 'ventanaPequena');
   enlazar('boton-asistente', 'botonAsistente');
+  enlazarSincro();
 }
 
 empezar();

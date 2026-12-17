@@ -34,6 +34,13 @@ inline constexpr char kPrefIntensidad[] = "rumba.aspecto.intensidad";
 inline constexpr char kPrefDegradado[] = "rumba.aspecto.degradado";
 // Si cada espacio añade su color al degradado.
 inline constexpr char kPrefColorEspacios[] = "rumba.aspecto.color_espacios";
+// Con el lateral: la barra de direcciones centrada respecto a la web (si no,
+// respecto a toda la ventana, como al principio).
+inline constexpr char kPrefDireccionEnLaWeb[] =
+    "rumba.aspecto.direccion_en_la_web";
+// Los botones de la barra superior con un fondo redondo y una sombra suave,
+// como si tuvieran el ratón encima; con el ratón, más marcado.
+inline constexpr char kPrefSombraIconos[] = "rumba.aspecto.sombra_iconos";
 
 // Se guarda en las preferencias: no cambiar los números.
 enum class Material {

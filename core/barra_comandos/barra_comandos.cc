@@ -1,6 +1,7 @@
 #include "rumba/barra_comandos/barra_comandos.h"
 
 #include <algorithm>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -10,6 +11,9 @@
 #include "base/functional/callback.h"
 #include "base/i18n/case_conversion.h"
 #include "base/memory/raw_ptr.h"
+#include "base/memory/raw_ptr_exclusion.h"
+#include "base/memory/weak_ptr.h"
+#include "base/strings/utf_string_conversions.h"
 #include "base/scoped_observation.h"
 #include "base/strings/string_util.h"
 #include "build/build_config.h"
@@ -35,7 +39,18 @@
 #include "components/omnibox/browser/autocomplete_provider.h"
 #include "components/omnibox/browser/autocomplete_result.h"
 #include "components/omnibox/browser/autocomplete_match.h"
+#include "chrome/app/vector_icons/vector_icons.h"
+#include "base/task/cancelable_task_tracker.h"
+#include "chrome/browser/favicon/favicon_service_factory.h"
+#include "chrome/browser/history/top_sites_factory.h"
+#include "components/favicon/core/favicon_service.h"
+#include "components/favicon_base/favicon_types.h"
+#include "components/keyed_service/core/service_access_type.h"
+#include "ui/views/controls/label.h"
+#include "components/history/core/browser/top_sites.h"
+#include "components/vector_icons/vector_icons.h"
 #include "rumba/asistente/abrir.h"
+#include "rumba/barra_lateral/iconos.h"
 #include "rumba/barra_comandos/acciones.h"
 #include "rumba/biblioteca/abrir.h"
 #include "rumba/carpetas/carpetas.h"
@@ -62,7 +77,9 @@
 #include "ui/events/keycodes/keyboard_codes.h"
 #include "ui/views/focus/focus_manager.h"
 #include "ui/gfx/geometry/insets.h"
+#include "ui/views/border.h"
 #include "ui/views/bubble/bubble_border.h"
+#include "ui/views/style/typography.h"
 #include "ui/views/accessibility/view_accessibility.h"
 #include "ui/views/bubble/bubble_dialog_delegate_view.h"
 #include "ui/views/controls/button/label_button.h"
@@ -86,72 +103,114 @@ struct Accion {
   const char16_t* es;
   const char16_t* en;
   int comando;  // Una de las acciones de Rumba de abajo, o un IDC_.
+  // Solo en una tabla constante; los iconos viven siempre.
+  RAW_PTR_EXCLUSION const gfx::VectorIcon* icono;
 };
 
 constexpr Accion kAcciones[] = {
-    {u"Modo oscuro para esta web", u"Dark mode for this website",
-     IDC_RUMBA_MODO_OSCURO},
-    {u"Modo oscuro para todas las webs", u"Dark mode for all websites",
-     IDC_RUMBA_MODO_OSCURO_TODAS},
-    {u"Ocultar o mostrar la barra lateral", u"Hide or show the sidebar",
-     kOcultarBarra},
-    {u"Reabrir la pestaña cerrada", u"Reopen closed tab", IDC_RESTORE_TAB},
+    // Las primeras salen con la barra vacía.
+    {u"Copiar la dirección de esta página", u"Copy this page's address",
+     IDC_COPY_URL, &vector_icons::kLinkIcon},
+    {u"Resumir esta página", u"Summarize this page", kResumir, &kIconoChispa},
+    {u"Reabrir la pestaña cerrada", u"Reopen closed tab", IDC_RESTORE_TAB,
+     &kHistoryIcon},
     {u"Vista dividida con una pestaña nueva", u"Split view with a new tab",
-     IDC_NEW_SPLIT_TAB},
-    {u"Vista dividida con la pestaña siguiente",
-     u"Split view with the next tab", kDividirConSiguiente},
-    {u"Separar la vista dividida", u"Separate split view", kSepararVista},
-    {u"Intercambiar los lados de la vista dividida", u"Swap split view sides",
-     kIntercambiarVista},
+     IDC_NEW_SPLIT_TAB, &kSplitSceneIcon},
     {u"Fijar esta pestaña en el espacio (o dejar de fijarla)",
-     u"Pin this tab to the space (or unpin it)", kFijar},
-    {u"Nueva carpeta", u"New folder", kCarpetaVacia},
+     u"Pin this tab to the space (or unpin it)", kFijar, &kKeepIcon},
+    {u"Buscar en esta página", u"Find in this page", IDC_FIND,
+     &kFindInPageIcon},
+    {u"Buscar entre las pestañas abiertas", u"Search open tabs",
+     IDC_TAB_SEARCH, &kManageSearchIcon},
+    {u"Modo oscuro para esta web", u"Dark mode for this website",
+     IDC_RUMBA_MODO_OSCURO, &kIconoLuna},
+    {u"Modo oscuro para todas las webs", u"Dark mode for all websites",
+     IDC_RUMBA_MODO_OSCURO_TODAS, &kIconoLuna},
+    {u"Ocultar o mostrar la barra lateral", u"Hide or show the sidebar",
+     kOcultarBarra, &kDockToRightIcon},
+    {u"Vista dividida con la pestaña siguiente",
+     u"Split view with the next tab", kDividirConSiguiente, &kSplitSceneIcon},
+    {u"Separar la vista dividida", u"Separate split view", kSepararVista,
+     &kSplitSceneIcon},
+    {u"Intercambiar los lados de la vista dividida", u"Swap split view sides",
+     kIntercambiarVista, &kSplitSceneIcon},
+    {u"Duplicar esta pestaña", u"Duplicate this tab", IDC_DUPLICATE_TAB,
+     &vector_icons::kContentCopyIcon},
+    {u"Cerrar esta pestaña", u"Close this tab", IDC_CLOSE_TAB, &kCloseIcon},
+    {u"Nueva carpeta", u"New folder", kCarpetaVacia,
+     &vector_icons::kFolderOpenIcon},
     {u"Nueva carpeta con esta pestaña", u"New folder with this tab",
-     kNuevaCarpeta},
-    {u"Resumir esta página", u"Summarize this page", kResumir},
-    {u"Asistente", u"Assistant", kAsistente},
-    {u"Pestañas archivadas", u"Archived tabs", kArchivo},
-    {u"Notas", u"Notes", kNotas},
+     kNuevaCarpeta, &vector_icons::kFolderOpenIcon},
+    {u"Asistente", u"Assistant", kAsistente, &kIconoChispa},
+    {u"Traducir esta página", u"Translate this page", IDC_SHOW_TRANSLATE,
+     &vector_icons::kGTranslateIcon},
+    {u"Añadir a marcadores", u"Bookmark this page", IDC_BOOKMARK_THIS_TAB,
+     &kStarIcon},
+    {u"Imprimir", u"Print", IDC_PRINT, &kPrintIcon},
+    {u"Guardar la página como…", u"Save page as…", IDC_SAVE_PAGE,
+     &kFileSaveIcon},
+    {u"Ampliar (zoom +)", u"Zoom in", IDC_ZOOM_PLUS, &kZoomInIcon},
+    {u"Reducir (zoom −)", u"Zoom out", IDC_ZOOM_MINUS, &kZoomOutIcon},
+    {u"Tamaño normal (zoom 100 %)", u"Reset zoom (100%)", IDC_ZOOM_NORMAL,
+     &kZoomInIcon},
+    {u"Pantalla completa", u"Full screen", IDC_FULLSCREEN, &kFullscreenIcon},
+    {u"Pestañas archivadas", u"Archived tabs", kArchivo, &kTabIcon},
+    {u"Notas", u"Notes", kNotas, &kNotesIcon},
     {u"Sesión separada para este espacio (ponerla o quitarla)",
-     u"Separate session for this space (turn it on or off)", kSesionPropia},
+     u"Separate session for this space (turn it on or off)", kSesionPropia,
+     &kWebAssetIcon},
     {u"Espacios, sesiones y reglas de enlaces",
-     u"Spaces, sessions and link rules", kEspaciosYEnlaces},
-    {u"Nueva ventana", u"New window", IDC_NEW_WINDOW},
+     u"Spaces, sessions and link rules", kEspaciosYEnlaces,
+     &vector_icons::kLinkIcon},
+    {u"Nueva ventana", u"New window", IDC_NEW_WINDOW, &kNewWindowIcon},
     {u"Nueva ventana de incógnito", u"New incognito window",
-     IDC_NEW_INCOGNITO_WINDOW},
-    {u"Webs sin escudos", u"Websites without shields", kWebsSinEscudos},
+     IDC_NEW_INCOGNITO_WINDOW, &kIncognitoIcon},
+    {u"Webs sin escudos", u"Websites without shields", kWebsSinEscudos,
+     &kIconoEscudoContorno},
     {u"Aspecto: paleta de color y material",
-     u"Appearance: color palette and material", kAspecto},
-    {u"Historial", u"History", IDC_SHOW_HISTORY},
-    {u"Descargas", u"Downloads", IDC_SHOW_DOWNLOADS},
-    {u"Marcadores", u"Bookmarks", IDC_SHOW_BOOKMARK_MANAGER},
-    {u"Extensiones", u"Extensions", IDC_MANAGE_EXTENSIONS},
-    {u"Configuración", u"Settings", IDC_OPTIONS},
+     u"Appearance: color palette and material", kAspecto, &kBrushFilledIcon},
+    {u"Historial", u"History", IDC_SHOW_HISTORY, &kHistoryIcon},
+    {u"Descargas", u"Downloads", IDC_SHOW_DOWNLOADS, &kDownloadIcon},
+    {u"Marcadores", u"Bookmarks", IDC_SHOW_BOOKMARK_MANAGER, &kStarIcon},
+    {u"Contraseñas", u"Passwords", IDC_SHOW_PASSWORD_MANAGER,
+     &vector_icons::kPasswordManagerIcon},
+    {u"Extensiones", u"Extensions", IDC_MANAGE_EXTENSIONS,
+     &vector_icons::kChromeExtensionIcon},
+    {u"Configuración", u"Settings", IDC_OPTIONS, &kSettingsIcon},
     {u"Borrar datos de navegación", u"Clear browsing data",
-     IDC_CLEAR_BROWSING_DATA},
-    {u"Importar desde Arc", u"Import from Arc", kImportarArc},
+     IDC_CLEAR_BROWSING_DATA, &kDeleteIcon},
+    {u"Administrador de tareas", u"Task manager",
+     IDC_TASK_MANAGER_MAIN_MENU, &kSpeedIcon},
+    {u"Herramientas para desarrolladores", u"Developer tools", IDC_DEV_TOOLS,
+     &kCodeIcon},
+    {u"Ver el código fuente", u"View page source", IDC_VIEW_SOURCE,
+     &kCodeIcon},
+    {u"Importar desde Arc", u"Import from Arc", kImportarArc,
+     &kIconoImportar},
     {u"Importar desde otro navegador (Chrome, Edge, Firefox…)",
      u"Import from another browser (Chrome, Edge, Firefox…)",
-     IDC_IMPORT_SETTINGS},
+     IDC_IMPORT_SETTINGS, &kIconoImportar},
     {u"Exportar mis espacios a un archivo", u"Export my spaces to a file",
-     kExportarEspacios},
+     kExportarEspacios, &kFileSaveIcon},
     {u"Importar espacios de un archivo", u"Import spaces from a file",
-     kImportarEspacios},
+     kImportarEspacios, &kIconoImportar},
 #if BUILDFLAG(IS_WIN)
     {u"Recibir las versiones beta de Rumba", u"Get Rumba beta versions",
-     kCanalBeta},
+     kCanalBeta, &kSpeedIcon},
     {u"Volver a las versiones estables de Rumba",
-     u"Go back to Rumba stable versions", kCanalEstable},
+     u"Go back to Rumba stable versions", kCanalEstable, &kSpeedIcon},
 #endif
     {u"Exportar marcadores (desde el administrador de marcadores)",
      u"Export bookmarks (from the bookmark manager)",
-     IDC_SHOW_BOOKMARK_MANAGER},
+     IDC_SHOW_BOOKMARK_MANAGER, &kStarIcon},
     {u"Exportar contraseñas (desde el gestor de contraseñas)",
      u"Export passwords (from the password manager)",
-     IDC_SHOW_PASSWORD_MANAGER},
+     IDC_SHOW_PASSWORD_MANAGER, &vector_icons::kPasswordManagerIcon},
 };
 
-constexpr size_t kMaxAcciones = 5;
+// Con la barra vacía: las webs que más usas y unas pocas acciones.
+constexpr size_t kMaxMasVisitadas = 4;
+constexpr size_t kMaxAcciones = 4;
 // Con texto escrito: sugerencias primero y menos acciones.
 constexpr size_t kMaxSugerencias = 6;
 constexpr size_t kMaxAccionesConTexto = 3;
@@ -231,8 +290,8 @@ class Fila : public views::LabelButton {
   Fila(PressedCallback pulsar, const std::u16string& texto)
       : views::LabelButton(std::move(pulsar), texto) {
     SetHorizontalAlignment(gfx::ALIGN_LEFT);
-    SetBorder(nullptr);
-    SetMinSize(gfx::Size(0, 32));
+    SetBorder(views::CreateEmptyBorder(gfx::Insets::VH(0, 6)));
+    SetMinSize(gfx::Size(0, 30));
     SetFocusBehavior(FocusBehavior::ALWAYS);
     SetImageLabelSpacing(10);
   }
@@ -272,7 +331,7 @@ class BarraComandos : public views::View,
     texto_->GetViewAccessibility().SetName(
         EnEspanol() ? u"Barra de comandos" : u"Command bar");
     texto_->SetBorder(nullptr);
-    texto_->SetFontList(texto_->GetFontList().DeriveWithSizeDelta(5));
+    texto_->SetFontList(texto_->GetFontList().DeriveWithSizeDelta(3));
     texto_->SetBackgroundEnabled(false);
 
     lista_ = AddChildView(std::make_unique<views::View>());
@@ -285,6 +344,15 @@ class BarraComandos : public views::View,
         AutocompleteControllerConfig{.provider_types = kProveedores,
                                      .unscoped_open_tab_suggestions = true});
     observacion_.Observe(autocompletado_.get());
+
+    // Las webs que más usas, para abrirlas sin escribir.
+    if (!browser_->GetProfile()->IsOffTheRecord()) {
+      if (scoped_refptr<history::TopSites> mas =
+              TopSitesFactory::GetForProfile(browser_->GetProfile())) {
+        mas->GetMostVisitedURLs(base::BindOnce(&BarraComandos::AlTenerMasVisitadas,
+                                               weak_factory_.GetWeakPtr()));
+      }
+    }
     Filtrar(std::u16string());
   }
 
@@ -301,7 +369,8 @@ class BarraComandos : public views::View,
         lista_->Contains(GetFocusManager()->GetFocusedView())) {
       return;
     }
-    Construir(std::u16string(texto_->GetText()));
+    Construir(escrito_);
+    Completar();
   }
 
   views::Textfield* texto() { return texto_; }
@@ -309,6 +378,7 @@ class BarraComandos : public views::View,
   // views::TextfieldController:
   void ContentsChanged(views::Textfield* sender,
                        const std::u16string& nuevo) override {
+    escrito_ = nuevo;
     Filtrar(nuevo);
   }
 
@@ -317,11 +387,14 @@ class BarraComandos : public views::View,
     if (tecla.type() != ui::EventType::kKeyPressed) {
       return false;
     }
+    // Al borrar no se vuelve a completar lo que se acaba de quitar.
+    borrando_ = tecla.key_code() == ui::VKEY_BACK ||
+                tecla.key_code() == ui::VKEY_DELETE;
     if (tecla.key_code() == ui::VKEY_RETURN) {
       // Como en la barra de direcciones: la primera sugerencia, si la hay. Antes
       // va la acción que se está escribiendo por su nombre.
       const AutocompleteResult& resultado = autocompletado_->result();
-      if (const Accion* accion = AccionEscrita(Buscado(texto_->GetText()))) {
+      if (const Accion* accion = AccionEscrita(Buscado(escrito_))) {
         Ejecutar(accion->comando);
       } else if (!base::TrimWhitespace(texto_->GetText(), base::TRIM_ALL).empty() &&
           resultado.default_match()) {
@@ -346,9 +419,11 @@ class BarraComandos : public views::View,
       if (base::TrimWhitespace(texto, base::TRIM_ALL).empty()) {
         autocompletado_->Stop(AutocompleteStopReason::kClobbered);
       } else {
-        autocompletado_->Start(AutocompleteInput(
+        AutocompleteInput entrada(
             texto, metrics::OmniboxEventProto::OTHER,
-            ChromeAutocompleteSchemeClassifier(browser_->GetProfile())));
+            ChromeAutocompleteSchemeClassifier(browser_->GetProfile()));
+        entrada.set_prevent_inline_autocomplete(borrando_);
+        autocompletado_->Start(entrada);
       }
     }
     Construir(texto);
@@ -395,10 +470,107 @@ class BarraComandos : public views::View,
   }
 
   void PonerAccion(const Accion& accion) {
-    lista_->AddChildView(std::make_unique<Fila>(
+    Fila* fila = lista_->AddChildView(std::make_unique<Fila>(
         base::BindRepeating(&BarraComandos::Ejecutar, base::Unretained(this),
                             accion.comando),
         EnEspanol() ? accion.es : accion.en));
+    if (accion.icono) {
+      fila->SetImageModel(views::Button::STATE_NORMAL,
+                          ui::ImageModel::FromVectorIcon(
+                              *accion.icono, ui::kColorIcon, kTamanoIcono));
+    }
+  }
+
+  // Un título pequeño en gris sobre un grupo de la lista.
+  void PonerTitulo(const std::u16string& titulo) {
+    auto* etiqueta = lista_->AddChildView(std::make_unique<views::Label>(
+        titulo, views::style::CONTEXT_LABEL, views::style::STYLE_SECONDARY));
+    etiqueta->SetHorizontalAlignment(gfx::ALIGN_LEFT);
+    etiqueta->SetFontList(etiqueta->font_list().DeriveWithSizeDelta(-1));
+    etiqueta->SetBorder(views::CreateEmptyBorder(gfx::Insets::TLBR(6, 6, 2, 6)));
+  }
+
+  // El icono de la web (o, mientras llega, el genérico).
+  ui::ImageModel IconoDe(const GURL& url, const gfx::VectorIcon& generico) {
+    const GURL clave = url.GetWithEmptyPath();
+    if (const auto it = iconos_.find(clave);
+        it != iconos_.end() && !it->second.IsEmpty()) {
+      return ui::ImageModel::FromImage(it->second);
+    }
+    if (!iconos_.contains(clave)) {
+      iconos_[clave] = gfx::Image();
+      if (favicon::FaviconService* servicio =
+              FaviconServiceFactory::GetForProfile(
+                  browser_->GetProfile(), ServiceAccessType::EXPLICIT_ACCESS)) {
+        servicio->GetFaviconImageForPageURL(
+            url,
+            base::BindOnce(&BarraComandos::AlTenerIcono,
+                           weak_factory_.GetWeakPtr(), clave),
+            &tareas_iconos_);
+      }
+    }
+    return ui::ImageModel::FromVectorIcon(generico, ui::kColorIcon,
+                                          kTamanoIcono);
+  }
+
+  void AlTenerIcono(const GURL& clave,
+                    const favicon_base::FaviconImageResult& resultado) {
+    if (resultado.image.IsEmpty()) {
+      return;
+    }
+    iconos_[clave] = resultado.image;
+    Reconstruir();
+  }
+
+  void AlTenerMasVisitadas(const history::MostVisitedURLList& lista) {
+    mas_visitadas_.clear();
+    for (const history::MostVisitedURL& una : lista) {
+      if (una.url.SchemeIsHTTPOrHTTPS()) {
+        mas_visitadas_.push_back(una);
+      }
+      if (mas_visitadas_.size() == kMaxMasVisitadas) {
+        break;
+      }
+    }
+    Reconstruir();
+  }
+
+  // Si no se está eligiendo en la lista (no se le cambia debajo).
+  void Reconstruir() {
+    if (GetFocusManager() &&
+        lista_->Contains(GetFocusManager()->GetFocusedView())) {
+      return;
+    }
+    Construir(escrito_);
+  }
+
+  // Completa en el cuadro, en gris seleccionado, la web que se está
+  // escribiendo, como la barra de direcciones: «you» → «youtube.com».
+  // Intro la abre; seguir escribiendo la sustituye.
+  void Completar() {
+    const std::u16string mostrado(texto_->GetText());
+    const gfx::Range seleccion = texto_->GetSelectedRange();
+    const bool con_completado =
+        mostrado != escrito_ && mostrado.starts_with(escrito_) &&
+        seleccion.GetMin() == escrito_.size() &&
+        seleccion.GetMax() == mostrado.size();
+    if (mostrado != escrito_ && !con_completado) {
+      return;
+    }
+    const AutocompleteMatch* primera =
+        autocompletado_->result().default_match();
+    std::u16string completado;
+    if (!borrando_ && !escrito_.empty() && primera &&
+        primera->allowed_to_be_default_match &&
+        !primera->inline_autocompletion.empty()) {
+      completado = primera->inline_autocompletion;
+    }
+    const std::u16string nuevo = escrito_ + completado;
+    if (nuevo == mostrado) {
+      return;
+    }
+    texto_->SetText(nuevo);
+    texto_->SetSelectedRange(gfx::Range(nuevo.size(), escrito_.size()));
   }
 
   // Rehace la lista: la acción escrita por su nombre, si la hay; sugerencias, y
@@ -406,9 +578,26 @@ class BarraComandos : public views::View,
   void Construir(const std::u16string& texto) {
     lista_->RemoveAllChildViews();
     const std::u16string buscado = Buscado(texto);
+    const bool es = EnEspanol();
     const Accion* escrita = AccionEscrita(buscado);
     if (escrita) {
       PonerAccion(*escrita);
+    }
+
+    size_t visitadas = 0;
+    if (buscado.empty() && !mas_visitadas_.empty()) {
+      PonerTitulo(es ? u"Las que más usas" : u"Most visited");
+      for (const history::MostVisitedURL& una : mas_visitadas_) {
+        AutocompleteMatch coincidencia;
+        coincidencia.destination_url = una.url;
+        coincidencia.transition = ui::PAGE_TRANSITION_AUTO_BOOKMARK;
+        coincidencia.description =
+            una.title.empty() ? base::UTF8ToUTF16(una.url.host()) : una.title;
+        coincidencia.contents = base::UTF8ToUTF16(una.url.host());
+        PonerSugerencia(coincidencia);
+        ++visitadas;
+      }
+      PonerTitulo(es ? u"Acciones" : u"Actions");
     }
 
     size_t sugerencias = 0;
@@ -444,7 +633,7 @@ class BarraComandos : public views::View,
       PonerAccion(accion);
       ++puestas;
     }
-    lista_->SetVisible(sugerencias + puestas > 0);
+    lista_->SetVisible(visitadas + sugerencias + puestas > 0);
     if (GetWidget() && GetWidget()->widget_delegate()->AsBubbleDialogDelegate()) {
       GetWidget()->widget_delegate()->AsBubbleDialogDelegate()->SizeToContents();
     }
@@ -479,11 +668,16 @@ class BarraComandos : public views::View,
         base::BindRepeating(&BarraComandos::AbrirSugerencia,
                             base::Unretained(this), coincidencia),
         texto);
+    // Las webs, con su icono; las búsquedas y demás, con el suyo.
+    const bool es_web = coincidencia.destination_url.SchemeIsHTTPOrHTTPS() &&
+                        !AutocompleteMatch::IsSearchType(coincidencia.type);
+    const gfx::VectorIcon& generico =
+        coincidencia.GetVectorIcon(/*is_bookmark=*/false);
     fila->SetImageModel(
         views::Button::STATE_NORMAL,
-        ui::ImageModel::FromVectorIcon(
-            coincidencia.GetVectorIcon(/*is_bookmark=*/false),
-            ui::kColorIcon, kTamanoIcono));
+        es_web ? IconoDe(coincidencia.destination_url, generico)
+               : ui::ImageModel::FromVectorIcon(generico, ui::kColorIcon,
+                                                kTamanoIcono));
     fila->SetElideBehavior(gfx::ELIDE_TAIL);
     lista_->AddChildView(std::move(fila));
   }
@@ -543,6 +737,13 @@ class BarraComandos : public views::View,
   base::ScopedObservation<AutocompleteController,
                           AutocompleteController::Observer>
       observacion_{this};
+  // Lo que ha escrito la persona, sin lo completado.
+  std::u16string escrito_;
+  bool borrando_ = false;
+  std::vector<history::MostVisitedURL> mas_visitadas_;
+  std::map<GURL, gfx::Image> iconos_;
+  base::CancelableTaskTracker tareas_iconos_;
+  base::WeakPtrFactory<BarraComandos> weak_factory_{this};
 };
 
 BEGIN_METADATA(BarraComandos)
@@ -632,8 +833,9 @@ void AbrirBarraComandos(views::View* ancla,
       ancla, views::BubbleBorder::FLOAT);
   delegado->SetButtons(static_cast<int>(ui::mojom::DialogButton::kNone));
   delegado->SetShowCloseButton(false);
-  delegado->set_margins(gfx::Insets(12));
-  delegado->set_fixed_width(std::max(ancla->width() * 55 / 100, 420));
+  delegado->set_margins(gfx::Insets::VH(8, 8));
+  // Más estrecha que antes: un cuadro, no media pantalla.
+  delegado->set_fixed_width(std::clamp(ancla->width() * 42 / 100, 380, 620));
   BarraComandos* contenido = delegado->SetContentsView(
       std::make_unique<BarraComandos>(browser, std::move(ocultar_barra)));
   delegado->SetInitiallyFocusedView(contenido->texto());

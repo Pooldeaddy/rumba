@@ -11,7 +11,7 @@ index f8ea05e788..14cfa0093e 100644
  
      <div class="info-section">
 diff --git a/chrome/browser/ui/webui/settings/BUILD.gn b/chrome/browser/ui/webui/settings/BUILD.gn
-index f0596c82d3..51a5863e76 100644
+index f0596c82d3..84ce9fa0bb 100644
 --- a/chrome/browser/ui/webui/settings/BUILD.gn
 +++ b/chrome/browser/ui/webui/settings/BUILD.gn
 @@ -23,6 +23,7 @@ source_set("element_ids") {
@@ -30,13 +30,15 @@ index f0596c82d3..51a5863e76 100644
      "about_handler.cc",
      "accessibility_main_handler.cc",
      "appearance_handler.cc",
-@@ -202,6 +204,12 @@ source_set("impl") {
+@@ -202,6 +204,14 @@ source_set("impl") {
    ]
  
    deps = [
 +    "//rumba/aspecto",  # Rumba
 +    "//rumba/origen",  # Rumba
 +    "//rumba/importar_arc:aviso",  # Rumba
++    "//services/data_decoder/public/cpp",  # Rumba: foto de perfil
++    "//skia",  # Rumba
 +    "//rumba/importar_arc:lector",  # Rumba
 +    "//chrome/browser/bookmarks",  # Rumba
 +    "//components/bookmarks/browser",  # Rumba

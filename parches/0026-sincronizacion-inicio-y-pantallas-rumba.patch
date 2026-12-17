@@ -1,0 +1,502 @@
+diff --git a/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc b/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc
+index f22a092359..79a8b662ca 100644
+--- a/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc
++++ b/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc
+@@ -4,6 +4,8 @@
+ 
+ #include "chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.h"
+ 
++#include "rumba/sincro/servicio.h"  // Rumba
++
+ #include <memory>
+ #include <utility>
+ 
+@@ -698,6 +700,8 @@ ChromeBrowserMainExtraPartsProfiles::~ChromeBrowserMainExtraPartsProfiles() =
+ // static
+ void ChromeBrowserMainExtraPartsProfiles::
+     EnsureBrowserContextKeyedServiceFactoriesBuilt() {
++  // Rumba: sincronización sin nube (docs/sincronizacion.md).
++  rumba::sincro::AsegurarFabricaSincro();
+   // ---------------------------------------------------------------------------
+   // Redirect to those lists for factories that are part of those modules.
+   // Module specific registration functions:
+diff --git a/chrome/browser/profiles/gaia_info_update_service.cc b/chrome/browser/profiles/gaia_info_update_service.cc
+index 77963e8bab..d358ac12ff 100644
+--- a/chrome/browser/profiles/gaia_info_update_service.cc
++++ b/chrome/browser/profiles/gaia_info_update_service.cc
+@@ -6,6 +6,7 @@
+ 
+ #include <stddef.h>
+ 
++#include "base/strings/string_util.h"  // Rumba
+ #include "base/containers/flat_set.h"
+ #include "base/metrics/histogram_functions.h"
+ #include "base/strings/strcat.h"
+@@ -77,6 +78,13 @@ void UpdateAccountsPrefs(
+   }
+ }
+ 
++// Rumba: una foto elegida en Personalizar perfil (ver
++// settings_manage_profile_handler.cc), no la de la cuenta.
++bool RumbaFotoPropia(const ProfileAttributesEntry& entry) {
++  return base::StartsWith(entry.GetLastDownloadedGAIAPictureUrlWithSize(),
++                          "rumba:");
++}
++
+ }  // namespace
+ 
+ GAIAInfoUpdateService::GAIAInfoUpdateService(
+@@ -140,7 +148,9 @@ void GAIAInfoUpdateService::UpdatePrimaryAccount(const AccountInfo& info) {
+   entry->SetHostedDomain(info.GetHostedDomain());
+   entry->SetIsManaged(info.IsManaged());
+ 
+-  if (info.GetAvatarUrl().has_value() && info.GetAvatarUrl()->empty()) {
++  if (RumbaFotoPropia(*entry)) {
++    // Rumba: se queda la foto elegida por la persona.
++  } else if (info.GetAvatarUrl().has_value() && info.GetAvatarUrl()->empty()) {
+     entry->SetGAIAPicture(std::string(), gfx::Image());
+   } else if (info.GetAvatarImage().has_value()) {
+     // Only set the image if it is not empty, to avoid clearing the image if we
+@@ -160,7 +170,10 @@ void GAIAInfoUpdateService::ClearProfileEntry() {
+   gaia_id_of_profile_attribute_entry_ = GaiaId();
+   entry->SetGAIAName(std::u16string());
+   entry->SetGAIAGivenName(std::u16string());
+-  entry->SetGAIAPicture(std::string(), gfx::Image());
++  // Rumba: la foto elegida por la persona no es de la cuenta.
++  if (!RumbaFotoPropia(*entry)) {
++    entry->SetGAIAPicture(std::string(), gfx::Image());
++  }
+   entry->SetHostedDomain(std::nullopt);
+   entry->SetIsManaged(signin::Tribool::kFalse);
+   entry->SetIsGlicEligible(false);
+diff --git a/chrome/browser/resources/settings/people_page/manage_profile.html.ts b/chrome/browser/resources/settings/people_page/manage_profile.html.ts
+index 37c7ddec90..9d5e05c6a2 100644
+--- a/chrome/browser/resources/settings/people_page/manage_profile.html.ts
++++ b/chrome/browser/resources/settings/people_page/manage_profile.html.ts
+@@ -42,6 +42,14 @@ export function getHtml(this: SettingsManageProfileElement) {
+           ignore-modified-key-events>
+       </cr-profile-avatar-selector>
+     </div>
++    <div class="content" style="margin-top: 12px">
++      <cr-button id="rumbaElegirFoto" @click="${this.onRumbaElegirFotoClick_}">
++        $i18n{rumbaElegirFoto}
++      </cr-button>
++      <div class="secondary" style="margin-top: 6px">
++        $i18n{rumbaElegirFotoDetalle}
++      </div>
++    </div>
+   </div>
+   ${this.isProfileShortcutSettingVisible_ ? html`
+     <div id="outerRow" class="hr">
+diff --git a/chrome/browser/resources/settings/people_page/manage_profile.ts b/chrome/browser/resources/settings/people_page/manage_profile.ts
+index fe116570f9..47b78a1d95 100644
+--- a/chrome/browser/resources/settings/people_page/manage_profile.ts
++++ b/chrome/browser/resources/settings/people_page/manage_profile.ts
+@@ -8,6 +8,7 @@
+  * edit a profile's name, icon, and desktop shortcut.
+  */
+ import 'chrome://resources/cr_components/theme_color_picker/theme_color_picker.js';
++import 'chrome://resources/cr_elements/cr_button/cr_button.js';  // Rumba
+ import 'chrome://resources/cr_elements/cr_icon/cr_icon.js';
+ import 'chrome://resources/cr_elements/cr_input/cr_input.js';
+ import 'chrome://resources/cr_elements/cr_profile_avatar_selector/cr_profile_avatar_selector.js';
+@@ -199,6 +200,12 @@ export class SettingsManageProfileElement extends
+     }
+   }
+ 
++  // Rumba: una foto del equipo como imagen del perfil. Sale la primera de la
++  // cuadrícula al terminar.
++  protected onRumbaElegirFotoClick_() {
++    chrome.send('rumbaElegirFoto');
++  }
++
+   protected onSelectedAvatarChanged_(e: CustomEvent<{value: AvatarIcon}>) {
+     this.profileAvatar_ = e.detail.value;
+   }
+diff --git a/chrome/browser/ui/startup/startup_browser_creator.cc b/chrome/browser/ui/startup/startup_browser_creator.cc
+index e9687f7f8b..c1fc10d6f6 100644
+--- a/chrome/browser/ui/startup/startup_browser_creator.cc
++++ b/chrome/browser/ui/startup/startup_browser_creator.cc
+@@ -4,6 +4,8 @@
+ 
+ #include "chrome/browser/ui/startup/startup_browser_creator.h"
+ 
++#include "rumba/sesiones/al_abrir.h"  // Rumba
++
+ #include <stddef.h>
+ 
+ #include <optional>
+@@ -1075,6 +1077,21 @@ SessionStartupPref StartupBrowserCreator::GetSessionStartupPref(
+       pref.type = SessionStartupPref::LAST;
+     }
+   }
++  // Rumba: con «Pestaña nueva» o «Páginas concretas» se restaura igual, para
++  // no perder los espacios; luego se archivan las pestañas sueltas
++  // (rumba/sesiones/al_abrir.h).
++  if (!is_first_run && !profile->IsGuestSession() &&
++      !profile->IsOffTheRecord() &&
++      (pref.type == SessionStartupPref::DEFAULT ||
++       pref.type == SessionStartupPref::URLS) &&
++      rumba::sesiones::RestaurarEnLugarDe(
++          const_cast<PrefService*>(prefs),
++          pref.type == SessionStartupPref::URLS
++              ? rumba::sesiones::AlAbrir::kPaginas
++              : rumba::sesiones::AlAbrir::kPestanaNueva)) {
++    pref.type = SessionStartupPref::LAST;
++  }
++
+   if ((pref.ShouldRestoreLastSession() && !pref.ShouldOpenUrls()) &&
+       (profile->IsGuestSession() || profile->IsOffTheRecord())) {
+     // We don't store session information when incognito. If the user has
+diff --git a/chrome/browser/ui/tabs/tab_style.cc b/chrome/browser/ui/tabs/tab_style.cc
+index 52d26ae7db..6f33ef0d0c 100644
+--- a/chrome/browser/ui/tabs/tab_style.cc
++++ b/chrome/browser/ui/tabs/tab_style.cc
+@@ -137,9 +137,12 @@ int TabStyle::GetSeparatorCornerRadius() const {
+ std::tuple<float, float, float, SkColor> TabStyle::GetContrastRatioValues(
+     bool frame_active,
+     const ui::ColorProvider* color_provider) const {
+-  const SkColor inactive_bg =
++  // Rumba: el fondo de las pestañas del lateral es transparente; la mezcla
++  // necesita uno opaco.
++  const SkColor inactive_bg = SkColorSetA(
+       GetTabBackgroundColor(TabStyle::TabSelectionState::kInactive,
+-                            /*hovered=*/false, frame_active, color_provider);
++                            /*hovered=*/false, frame_active, color_provider),
++      SK_AlphaOPAQUE);
+   const auto get_blend = [inactive_bg](SkColor target, float contrast) {
+     return color_utils::BlendForMinContrast(inactive_bg, inactive_bg, target,
+                                             contrast);
+diff --git a/chrome/browser/ui/views/tabs/shared/tab_strip_combo_button.cc b/chrome/browser/ui/views/tabs/shared/tab_strip_combo_button.cc
+index 7c2888d98d..58347ab26e 100644
+--- a/chrome/browser/ui/views/tabs/shared/tab_strip_combo_button.cc
++++ b/chrome/browser/ui/views/tabs/shared/tab_strip_combo_button.cc
+@@ -26,6 +26,7 @@
+ #include "chrome/browser/ui/views/frame/browser_view.h"
+ #include "chrome/browser/ui/views/tab_search_bubble_host.h"
+ #include "chrome/browser/ui/views/tabs/shared/tab_strip_flat_edge_button.h"
++#include "chrome/browser/ui/views/toolbar/toolbar_view.h"  // Rumba
+ #include "chrome/common/pref_names.h"
+ #include "chrome/grit/generated_resources.h"
+ #include "components/prefs/pref_service.h"
+@@ -58,6 +59,21 @@ TabStripComboButton::TabStripComboButton(BrowserWindowInterface* browser,
+     : browser_(browser),
+       context_(context),
+       action_view_controller_(std::make_unique<views::ActionViewController>()) {
++  // Rumba: el botón de los grupos de la barra superior abre este mismo menú.
++  ToolbarView::RumbaRegistrarMenuGrupos(
++      [](views::MenuButtonController* controlador,
++         BrowserWindowInterface* ventana)
++          -> std::unique_ptr<views::MenuDelegate> {
++        if (!tab_groups::SavedTabGroupUtils::IsEnabledForProfile(
++                ventana->GetProfile())) {
++          return nullptr;
++        }
++        auto menu = std::make_unique<tab_groups::STGEverythingMenu>(
++            controlador, ventana,
++            tab_groups::STGEverythingMenu::MenuContext::kVerticalTabStrip);
++        menu->RunMenu();
++        return menu;
++      });
+   base::TimeDelta animation_duration =
+       gfx::Animation::ShouldRenderRichAnimation() ? kAnimationDuration
+                                                   : base::TimeDelta();
+diff --git a/chrome/browser/ui/webui/settings/settings_manage_profile_handler.cc b/chrome/browser/ui/webui/settings/settings_manage_profile_handler.cc
+index ba13376fba..8bf8679e28 100644
+--- a/chrome/browser/ui/webui/settings/settings_manage_profile_handler.cc
++++ b/chrome/browser/ui/webui/settings/settings_manage_profile_handler.cc
+@@ -33,6 +33,22 @@
+ #include "ui/base/l10n/l10n_util.h"
+ #include "ui/base/webui/web_ui_util.h"
+ 
++// Rumba: foto propia.
++#include <algorithm>
++#include <optional>
++#include <vector>
++
++#include "base/files/file_util.h"
++#include "base/task/thread_pool.h"
++#include "base/time/time.h"
++#include "chrome/browser/ui/select_file_policy/chrome_select_file_policy.h"
++#include "content/public/browser/web_contents.h"
++#include "services/data_decoder/public/cpp/decode_image.h"
++#include "skia/ext/image_operations.h"
++#include "third_party/skia/include/core/SkBitmap.h"
++#include "ui/gfx/image/image.h"
++#include "ui/shell_dialogs/selected_file_info.h"
++
+ namespace settings {
+ 
+ namespace {
+@@ -63,6 +79,10 @@ void ManageProfileHandler::RegisterMessages() {
+       base::BindRepeating(
+           &ManageProfileHandler::HandleSetProfileIconToDefaultAvatar,
+           base::Unretained(this)));
++  web_ui()->RegisterMessageCallback(  // Rumba
++      "rumbaElegirFoto",
++      base::BindRepeating(&ManageProfileHandler::HandleRumbaElegirFoto,
++                          base::Unretained(this)));
+   web_ui()->RegisterMessageCallback(
+       "setProfileName",
+       base::BindRepeating(&ManageProfileHandler::HandleSetProfileName,
+@@ -153,6 +173,97 @@ void ManageProfileHandler::HandleSetProfileIconToDefaultAvatar(
+       profile_, profiles::GetSanitizedAvatarIndex(args[0].GetInt()));
+ }
+ 
++// Rumba: foto propia.
++void ManageProfileHandler::HandleRumbaElegirFoto(const base::ListValue& args) {
++  if (rumba_dialogo_) {
++    return;
++  }
++  content::WebContents* const pagina = web_ui()->GetWebContents();
++  rumba_dialogo_ = ui::SelectFileDialog::Create(
++      this, std::make_unique<ChromeSelectFilePolicy>(pagina));
++  ui::SelectFileDialog::FileTypeInfo tipos;
++  tipos.extensions = {{FILE_PATH_LITERAL("png"), FILE_PATH_LITERAL("jpg"),
++                       FILE_PATH_LITERAL("jpeg"), FILE_PATH_LITERAL("webp"),
++                       FILE_PATH_LITERAL("gif"), FILE_PATH_LITERAL("bmp")}};
++  tipos.include_all_files = false;
++  rumba_dialogo_->SelectFile(
++      ui::SelectFileDialog::SELECT_OPEN_FILE, std::u16string(),
++      base::FilePath(), &tipos, 1, base::FilePath::StringType(),
++      pagina->GetTopLevelNativeWindow(), nullptr);
++}
++
++void ManageProfileHandler::FileSelected(const ui::SelectedFileInfo& file,
++                                        int index) {
++  rumba_dialogo_ = nullptr;
++  // Hasta 20 MB: una foto normal, no un archivo cualquiera.
++  base::ThreadPool::PostTaskAndReplyWithResult(
++      FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
++      base::BindOnce(
++          [](base::FilePath ruta) -> std::optional<std::vector<uint8_t>> {
++            std::optional<int64_t> tam = base::GetFileSize(ruta);
++            if (!tam || *tam <= 0 || *tam > 20 * 1024 * 1024) {
++              return std::nullopt;
++            }
++            return base::ReadFileToBytes(ruta);
++          },
++          file.path()),
++      base::BindOnce(&ManageProfileHandler::RumbaFotoLeida,
++                     weak_factory_.GetWeakPtr()));
++}
++
++void ManageProfileHandler::FileSelectionCanceled() {
++  rumba_dialogo_ = nullptr;
++}
++
++void ManageProfileHandler::RumbaFotoLeida(
++    std::optional<std::vector<uint8_t>> datos) {
++  if (!datos || datos->empty()) {
++    return;
++  }
++  data_decoder::DecodeImageIsolated(
++      *datos, data_decoder::mojom::ImageCodec::kDefault,
++      /*shrink_to_fit=*/true, data_decoder::kDefaultMaxSizeInBytes,
++      gfx::Size(),
++      base::BindOnce(&ManageProfileHandler::RumbaFotoDescodificada,
++                     weak_factory_.GetWeakPtr()));
++}
++
++void ManageProfileHandler::RumbaFotoDescodificada(const SkBitmap& imagen) {
++  if (imagen.drawsNothing()) {
++    return;
++  }
++  // El centro, en cuadrado, a 256 px.
++  const int lado = std::min(imagen.width(), imagen.height());
++  SkBitmap cuadrado;
++  if (!imagen.extractSubset(
++          &cuadrado, SkIRect::MakeXYWH((imagen.width() - lado) / 2,
++                                       (imagen.height() - lado) / 2, lado,
++                                       lado))) {
++    return;
++  }
++  constexpr int kLado = 256;
++  const SkBitmap final_ =
++      lado == kLado ? cuadrado
++                    : skia::ImageOperations::Resize(
++                          cuadrado, skia::ImageOperations::RESIZE_BEST, kLado,
++                          kLado);
++  ProfileAttributesEntry* entrada =
++      g_browser_process->profile_manager()
++          ->GetProfileAttributesStorage()
++          .GetProfileAttributesWithPath(profile_->GetPath());
++  if (!entrada) {
++    return;
++  }
++  // La marca «rumba:» hace que Chromium no la cambie por la de una cuenta ni
++  // la borre al no haber cuenta (gaia_info_update_service.cc).
++  entrada->SetGAIAPicture(
++      "rumba:propia:" +
++          base::NumberToString(
++              base::Time::Now().InMillisecondsSinceUnixEpoch()),
++      gfx::Image::CreateFrom1xBitmap(final_));
++  profiles::SetGaiaPictureAsAvatar(profile_->GetPrefs());
++}
++
+ void ManageProfileHandler::HandleSetProfileName(const base::ListValue& args) {
+   CHECK_CURRENTLY_ON(content::BrowserThread::UI, base::NotFatalUntil::M162);
+   CHECK_EQ(1u, args.size());
+diff --git a/chrome/browser/ui/webui/settings/settings_manage_profile_handler.h b/chrome/browser/ui/webui/settings/settings_manage_profile_handler.h
+index 22aa8988a3..da7160fcb2 100644
+--- a/chrome/browser/ui/webui/settings/settings_manage_profile_handler.h
++++ b/chrome/browser/ui/webui/settings/settings_manage_profile_handler.h
+@@ -6,7 +6,9 @@
+ #define CHROME_BROWSER_UI_WEBUI_SETTINGS_SETTINGS_MANAGE_PROFILE_HANDLER_H_
+ 
+ #include <memory>
++#include <optional>  // Rumba
+ #include <string>
++#include <vector>  // Rumba
+ 
+ #include "base/gtest_prod_util.h"
+ #include "base/memory/raw_ptr.h"
+@@ -14,6 +16,9 @@
+ #include "base/scoped_observation.h"
+ #include "chrome/browser/profiles/profile_attributes_storage.h"
+ #include "chrome/browser/ui/webui/settings/settings_page_ui_handler.h"
++#include "ui/shell_dialogs/select_file_dialog.h"  // Rumba
++
++class SkBitmap;  // Rumba
+ 
+ class Profile;
+ 
+@@ -21,7 +26,8 @@ namespace settings {
+ 
+ // Chrome personal stuff profiles manage overlay UI handler.
+ class ManageProfileHandler : public settings::SettingsPageUIHandler,
+-                             public ProfileAttributesStorage::Observer {
++                             public ProfileAttributesStorage::Observer,
++                             public ui::SelectFileDialog::Listener {  // Rumba
+  public:
+   explicit ManageProfileHandler(Profile* profile);
+ 
+@@ -41,6 +47,10 @@ class ManageProfileHandler : public settings::SettingsPageUIHandler,
+       const base::FilePath& profile_path) override;
+   void OnProfileThemeColorsChanged(const base::FilePath& profile_path) override;
+ 
++  // Rumba: ui::SelectFileDialog::Listener, para la foto propia.
++  void FileSelected(const ui::SelectedFileInfo& file, int index) override;
++  void FileSelectionCanceled() override;
++
+  private:
+   FRIEND_TEST_ALL_PREFIXES(ManageProfileHandlerTest,
+                            HandleSetProfileIconToGaiaAvatar);
+@@ -92,6 +102,15 @@ class ManageProfileHandler : public settings::SettingsPageUIHandler,
+   // shortcut" button. Removes the desktop shortcut for the profile.
+   void HandleRemoveProfileShortcut(const base::ListValue& args);
+ 
++  // Rumba: una foto del equipo como imagen del perfil. Se elige con un
++  // diálogo, se descodifica fuera del navegador (proceso aislado), se recorta
++  // en cuadrado y se guarda como la foto de la cuenta (que Chromium ya sabe
++  // mostrar en todas partes). Ver docs/perfil.md.
++  void HandleRumbaElegirFoto(const base::ListValue& args);
++  void RumbaFotoLeida(std::optional<std::vector<uint8_t>> datos);
++  void RumbaFotoDescodificada(const SkBitmap& imagen);
++  scoped_refptr<ui::SelectFileDialog> rumba_dialogo_;
++
+   // Non-owning pointer to the associated profile.
+   raw_ptr<Profile> profile_;
+ 
+diff --git a/ui/color/ref_color_mixer.cc b/ui/color/ref_color_mixer.cc
+index ed7ad093ce..23ebd56edd 100644
+--- a/ui/color/ref_color_mixer.cc
++++ b/ui/color/ref_color_mixer.cc
+@@ -294,6 +294,14 @@ void AddGeneratedPalette(ColorProvider* provider,
+ }
+ 
+ void AddRefColorMixer(ColorProvider* provider, const ColorProviderKey& key) {
++  // Rumba: sin color elegido, los tonos salen del violeta de la marca y no del
++  // azul de Google (páginas internas, avisos, menús, foco…).
++  if (!key.user_color.has_value() &&
++      key.user_color_source == ColorProviderKey::UserColorSource::kAccent) {
++    AddGeneratedPalette(provider, SkColorSetRGB(0x6E, 0x56, 0xF7),
++                        ColorProviderKey::SchemeVariant::kTonalSpot);
++    return;
++  }
+   // Typically user_color should always be set when the source has been set to
+   // kAccent, however there may still be cases when this can occur (e.g. failing
+   // to retrieve the system accent color on Windows).
+diff --git a/ui/views/controls/menu/menu_host.cc b/ui/views/controls/menu/menu_host.cc
+index 3fd9561213..dbc5c9a3f7 100644
+--- a/ui/views/controls/menu/menu_host.cc
++++ b/ui/views/controls/menu/menu_host.cc
+@@ -21,6 +21,11 @@
+ #include "ui/base/ime/text_input_client.h"
+ #include "ui/base/ui_base_types.h"
+ #include "ui/compositor/compositor.h"
++#include "ui/compositor/layer.h"  // Rumba
++#include "ui/compositor/scoped_layer_animation_settings.h"  // Rumba
++#include "ui/gfx/animation/animation.h"  // Rumba
++#include "ui/gfx/animation/tween.h"  // Rumba
++#include "ui/gfx/geometry/transform.h"  // Rumba
+ #include "ui/events/gestures/gesture_recognizer.h"
+ #include "ui/gfx/geometry/insets.h"
+ #include "ui/gfx/geometry/rect.h"
+@@ -248,7 +253,27 @@ void MenuHost::ShowMenuHost(bool do_capture) {
+         std::make_unique<aura::Window::ScopedDeleteBlocker>(GetNativeWindow());
+   }
+ #endif
++  // Rumba: los menús se despliegan hacia abajo, como en Arc, en vez del
++  // fundido de Windows: crecen un poco desde arriba mientras aparecen.
++  const bool rumba_aparece = !IsVisible() && GetLayer() &&
++                             gfx::Animation::ShouldRenderRichAnimation();
++  if (rumba_aparece) {
++    SetVisibilityChangedAnimationsEnabled(false);
++    ui::Layer* const capa = GetLayer();
++    gfx::Transform inicio;
++    inicio.Translate(0, -6);
++    inicio.Scale(1.0f, 0.9f);
++    capa->SetTransform(inicio);
++    capa->SetOpacity(0.0f);
++  }
+   ShowInactive();
++  if (rumba_aparece && !destroying_ && GetLayer()) {
++    ui::ScopedLayerAnimationSettings ajustes(GetLayer()->GetAnimator());
++    ajustes.SetTransitionDuration(base::Milliseconds(170));
++    ajustes.SetTweenType(gfx::Tween::FAST_OUT_SLOW_IN);
++    GetLayer()->SetTransform(gfx::Transform());
++    GetLayer()->SetOpacity(1.0f);
++  }
+ 
+   // ShowInactive() can trigger events that cause the menu to be destroyed
+   // (e.g., focus changes on macOS). If that happened, bail out early to avoid
+diff --git a/ui/webui/resources/cr_elements/cr_nav_menu_item_style_lit.css b/ui/webui/resources/cr_elements/cr_nav_menu_item_style_lit.css
+index e5ac9342b6..6308efbc95 100644
+--- a/ui/webui/resources/cr_elements/cr_nav_menu_item_style_lit.css
++++ b/ui/webui/resources/cr_elements/cr_nav_menu_item_style_lit.css
+@@ -139,3 +139,12 @@
+     forced-color-adjust: none;
+   }
+ }
++
++/* Rumba: píldoras redondeadas por los dos lados y separadas del borde, como
++ * el resto de Rumba. */
++.cr-nav-menu-item:not(#rumba) {
++  border-radius: 12px;
++  margin-inline-end: 12px;
++  margin-inline-start: 12px;
++  padding-inline-start: 16px;
++}
+diff --git a/ui/webui/resources/cr_elements/cr_shared_vars.css b/ui/webui/resources/cr_elements/cr_shared_vars.css
+index f478ceca5c..f15dbdbf7c 100644
+--- a/ui/webui/resources/cr_elements/cr_shared_vars.css
++++ b/ui/webui/resources/cr_elements/cr_shared_vars.css
+@@ -377,3 +377,17 @@ html[webui-refresh-2026] {
+     --cr-animations-disabled: 1;
+   }
+ }
++
++/* Rumba: formas de la marca en todas las páginas internas (tarjetas y
++ * diálogos más redondeados, sin sombras de Material). */
++html:not(#rumba) {
++  --cr-card-border-radius: 16px;
++  --cr-card-shadow: none;
++  --cr-menu-border-radius: 12px;
++  --cr-dialog-border-radius: 18px;
++  --cr-toolbar-header-font-weight: 650;
++  --cr-toolbar-search-field-border-radius: 19px;
++  --cr-input-border-radius: 10px;
++  --cr-chip-border-radius: 10px;
++  --cr-url-list-item-image-container-border-radius: 10px;
++}

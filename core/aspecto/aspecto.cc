@@ -96,6 +96,8 @@ void RegistrarPreferenciasAspecto(PrefRegistrySimple* registry) {
   registry->RegisterIntegerPref(kPrefIntensidad, 50);
   registry->RegisterBooleanPref(kPrefDegradado, true);
   registry->RegisterBooleanPref(kPrefColorEspacios, true);
+  registry->RegisterBooleanPref(kPrefDireccionEnLaWeb, true);
+  registry->RegisterBooleanPref(kPrefSombraIconos, false);
 }
 
 std::vector<std::string> PreferenciasAspecto() {

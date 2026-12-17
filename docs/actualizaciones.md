@@ -12,10 +12,10 @@ Rumba es un único programa: Chromium, nuestros parches y nuestras funciones se 
 Rumba ──registra versión y canal──▶ Actualizador de Rumba (chrome/updater, en segundo plano)
                                           │  cada 5 h, aunque Rumba esté cerrado
                                           ▼
-                    https://DOMINIO/service/update2/json  (servidor.py, firma CUP)
+                    https://actualizaciones.rumbabrowser.com/service/update2/json  (servidor.py, firma CUP)
                                           │  «hay la 160.0.8195.1903: aquí está y esta es su huella»
                                           ▼
-                    https://DOMINIO/descargas/rumba-….crx (paquete firmado con la clave de Rumba)
+                    https://actualizaciones.rumbabrowser.com/descargas/rumba-….crx (paquete firmado con la clave de Rumba)
                                           │  comprueba la huella y la firma, y ejecuta
                                           ▼
                     mini_installer.exe --do-not-launch-chrome
@@ -91,13 +91,13 @@ Hace falta un VPS pequeño en Europa con Ubuntu 26.04 o Debian 13, que traen Pyt
    chown -R rumba:rumba /srv/rumba
    chmod 600 /srv/rumba/claves/cup-1.pem
    ```
-4. Copia `servidor/actualizaciones/rumba-actualizaciones.service` a `/etc/systemd/system/`, cambia `DOMINIO` y actívalo:
+4. Copia `servidor/actualizaciones/rumba-actualizaciones.service` a `/etc/systemd/system/` y actívalo:
    ```
    systemctl enable --now rumba-actualizaciones
    ```
-5. Copia `servidor/actualizaciones/Caddyfile` a `/etc/caddy/Caddyfile`, cambia `DOMINIO` y ejecuta `systemctl reload caddy`.
-6. Comprueba que responde: `https://DOMINIO/salud` tiene que devolver `{"ok":true}`.
-7. En `chromium\src\out\Release\args.gn`, pon `rumba_servidor_actualizaciones = "https://DOMINIO"` y vuelve a compilar. Esa dirección va dentro de Rumba y del actualizador.
+5. Copia `servidor/actualizaciones/Caddyfile` a `/etc/caddy/Caddyfile` y ejecuta `systemctl reload caddy`. Ya lleva los dominios de Rumba (`actualizaciones.rumbabrowser.com` y la web, ver docs/web.md).
+6. Comprueba que responde: `https://actualizaciones.rumbabrowser.com/salud` tiene que devolver `{"ok":true}`.
+7. La dirección `https://actualizaciones.rumbabrowser.com` ya está en `core/actualizador/actualizador.gni`: va dentro de Rumba y del actualizador. Si cambia, se cambia ahí y se vuelve a compilar.
 
 El mismo servidor sirve las listas de los escudos en `/listas/` (las sube `scripts/windows/publicar-listas.ps1`; ver docs/escudos.md, «Listas al día»).
 
@@ -119,7 +119,7 @@ La respuesta de la prueba está en `core/actualizador/prueba_cup.h`. Si cambia l
 ## Publicar una versión
 
 ```powershell
-.\scripts\windows\publicar.ps1 -Canal Beta -Revision 1 -Servidor rumba@DOMINIO
+.\scripts\windows\publicar.ps1 -Canal Beta -Revision 1 -Servidor rumba@actualizaciones.rumbabrowser.com
 ```
 
 1. Pone el número de versión (`-Revision`, de 0 a 99).

@@ -7,6 +7,8 @@
 #include "base/base64.h"
 #include "base/callback_list.h"
 #include "base/functional/bind.h"
+#include "base/functional/callback_helpers.h"
+#include "base/json/json_writer.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "base/strings/string_util.h"
@@ -31,6 +33,7 @@
 #include "content/public/common/url_constants.h"
 #include "mojo/public/cpp/bindings/callback_helpers.h"
 #include "mojo/public/cpp/bindings/remote.h"
+#include "net/base/url_util.h"
 #include "rumba/asistente/ajustes.h"
 #include "rumba/asistente/conexion.h"
 #include "rumba/asistente/ollama/ollama.h"
@@ -126,6 +129,35 @@ class AsistenteHandler : public mojom::PageHandler,
     if (ui_->embedder()) {
       ui_->embedder()->ShowUI();
     }
+    Calentar();
+  }
+
+  // Con un modelo en este equipo, lo carga ya, mientras se escribe la
+  // pregunta: cargarlo lleva unos segundos. Pide una sola letra. A los de la
+  // nube no se les manda nada que no haya pedido el usuario.
+  void Calentar() {
+    PrefService* const p = Preferencias();
+    if (!p) {
+      return;
+    }
+    const std::string id = asistente::MotorElegido(p);
+    const std::optional<asistente::Motor> motor =
+        asistente::MotorPorId(p, id);
+    if (!motor || motor->modelo.empty() || !net::IsLocalhost(GURL(motor->url))) {
+      return;
+    }
+    Conectar(id, "/chat/completions",
+             base::WriteJson(
+                 base::DictValue()
+                     .Set("model", motor->modelo)
+                     .Set("max_tokens", 1)
+                     .Set("messages",
+                          base::ListValue().Append(base::DictValue()
+                                                       .Set("role", "user")
+                                                       .Set("content", "."))))
+                 .value_or(std::string()),
+             base::DoNothing(), base::DoNothing(), &calentar_,
+             &turno_calentar_);
   }
 
   void ObtenerAjustes(ObtenerAjustesCallback callback) override {
@@ -531,6 +563,8 @@ class AsistenteHandler : public mojom::PageHandler,
   asistente::Pagina pagina_;
   std::unique_ptr<asistente::Conexion> conversacion_;
   int turno_conversacion_ = 0;
+  std::unique_ptr<asistente::Conexion> calentar_;
+  int turno_calentar_ = 0;
   std::unique_ptr<asistente::Conexion> modelos_;
   int turno_modelos_ = 0;
   std::string modelos_cuerpo_;

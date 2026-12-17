@@ -1,0 +1,25 @@
+# Servicio de systemd del relevo de la sincronización de Rumba.
+# Copiar a /etc/systemd/system/ y activar con:
+#   systemctl enable --now rumba-sincro
+# Ver docs/sincronizacion.md.
+
+[Unit]
+Description=Relevo de la sincronización de Rumba
+After=network.target
+
+[Service]
+User=rumba
+Group=rumba
+ExecStart=/usr/bin/python3 /srv/rumba/relevo.py --direccion 127.0.0.1 --puerto 8090
+Restart=on-failure
+
+# No escribe en ningún sitio: ni datos ni registros.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadOnlyPaths=/srv/rumba
+StandardOutput=null
+
+[Install]
+WantedBy=multi-user.target

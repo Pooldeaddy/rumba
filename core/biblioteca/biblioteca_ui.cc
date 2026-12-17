@@ -30,6 +30,7 @@
 #include "rumba/grit/rumba_paginas_resources_map.h"
 #include "rumba/notas/notas.h"
 #include "rumba/sesiones/sesiones_ventana.h"
+#include "rumba/sincro/servicio.h"
 #include "ui/base/mojom/window_open_disposition.mojom.h"
 #include "ui/base/page_transition_types.h"
 #include "ui/webui/webui_util.h"
@@ -65,7 +66,8 @@ std::string ColorCss(tab_groups::TabGroupColorId color) {
   }
 }
 
-class BibliotecaHandler : public mojom::PageHandler {
+class BibliotecaHandler : public mojom::PageHandler,
+                          public sincro::Servicio::Observador {
  public:
   BibliotecaHandler(mojo::PendingRemote<mojom::Page> page,
                     mojo::PendingReceiver<mojom::PageHandler> receiver,
@@ -86,10 +88,54 @@ class BibliotecaHandler : public mojom::PageHandler {
                        (*page)->CambioNotas();
                      },
                      base::Unretained(&page_)));
+    if (sincro::Servicio* servicio = Sincro()) {
+      servicio->AnadirObservador(this);
+    }
   }
   BibliotecaHandler(const BibliotecaHandler&) = delete;
   BibliotecaHandler& operator=(const BibliotecaHandler&) = delete;
-  ~BibliotecaHandler() override = default;
+  ~BibliotecaHandler() override {
+    if (sincro::Servicio* servicio = Sincro()) {
+      servicio->QuitarObservador(this);
+    }
+  }
+
+  void ObtenerSincro(ObtenerSincroCallback callback) override {
+    sincro::Servicio* const servicio = Sincro();
+    if (!servicio) {
+      std::move(callback).Run(mojom::Sincro::New(
+          0, 0, std::string(), std::vector<mojom::ExtensionQueFaltaPtr>()));
+      return;
+    }
+    std::vector<mojom::ExtensionQueFaltaPtr> extensiones;
+    for (auto& [id, nombre] : servicio->ExtensionesQueFaltan()) {
+      extensiones.push_back(mojom::ExtensionQueFalta::New(id, nombre));
+    }
+    std::move(callback).Run(mojom::Sincro::New(
+        static_cast<int32_t>(servicio->estado()), servicio->otros(),
+        servicio->Codigo(), std::move(extensiones)));
+  }
+
+  void CrearCadena() override {
+    if (sincro::Servicio* servicio = Sincro()) {
+      servicio->Crear();
+    }
+  }
+
+  void UnirseCadena(const std::string& codigo,
+                    UnirseCadenaCallback callback) override {
+    sincro::Servicio* const servicio = Sincro();
+    std::move(callback).Run(servicio && servicio->Unirse(codigo));
+  }
+
+  void SalirCadena() override {
+    if (sincro::Servicio* servicio = Sincro()) {
+      servicio->Salir();
+    }
+  }
+
+  // sincro::Servicio::Observador:
+  void AlCambiarEstado() override { page_->CambioSincro(); }
 
   // mojom::PageHandler:
   void ObtenerArchivo(ObtenerArchivoCallback callback) override {
@@ -233,6 +279,11 @@ class BibliotecaHandler : public mojom::PageHandler {
   }
 
  private:
+  sincro::Servicio* Sincro() {
+    return perfil_->IsOffTheRecord() ? nullptr
+                                     : sincro::Servicio::De(perfil_);
+  }
+
   BrowserWindowInterface* Ventana() {
     tabs::TabInterface* const pestana =
         tabs::TabInterface::MaybeGetFromContents(contenido_);

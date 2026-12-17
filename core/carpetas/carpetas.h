@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "base/functional/callback.h"
 #include "components/tab_groups/tab_group_id.h"
 #include "components/tabs/public/tab_interface.h"
 #include "rumba/carpetas/arbol.h"
@@ -79,6 +80,8 @@ void Renombrar(TabStripModel* modelo,
                const std::string& id,
                const std::u16string& nombre);
 void Plegar(TabStripModel* modelo, const std::string& id, bool plegada);
+// El color de la carpeta (-1: el que le toca).
+void Colorear(TabStripModel* modelo, const std::string& id, int color);
 
 // Quita la carpeta y deja lo que tenía en su sitio.
 void Deshacer(TabStripModel* modelo, const std::string& id);
@@ -111,6 +114,47 @@ struct Rama {
 void Anadir(TabStripModel* modelo,
             const tab_groups::TabGroupId& espacio,
             const std::vector<Rama>& nuevas);
+
+// Para la sincronización entre dispositivos (rumba/sincro/lateral.h): la zona
+// fijada de un espacio, con sus carpetas y sus webs.
+struct Copia {
+  Copia();
+  Copia(const Copia&);
+  Copia(Copia&&);
+  Copia& operator=(const Copia&);
+  Copia& operator=(Copia&&);
+  ~Copia();
+  bool operator==(const Copia&) const;
+
+  // Una carpeta: su identificador, el mismo en todos los dispositivos. Vacío
+  // en una web.
+  std::string carpeta;
+  std::u16string nombre;
+  int color = -1;
+  // Solo en las webs.
+  Pagina pagina;
+  std::vector<Copia> hijos;
+};
+std::vector<Copia> Retratar(const TabStripModel* modelo,
+                            const tab_groups::TabGroupId& espacio);
+// Las páginas de los favoritos, en orden.
+std::vector<Pagina> RetratarFavoritos(const TabStripModel* modelo);
+
+// Abre, sin cargarla, una pestaña con esa página: en el espacio o, sin él,
+// entre los favoritos. Devuelve la pestaña, si ha podido.
+using CrearPestana = base::RepeatingCallback<std::optional<tabs::TabHandle>(
+    const Pagina& pagina,
+    const std::optional<tab_groups::TabGroupId>& espacio)>;
+// Deja la zona fijada del espacio como `copia`: las webs que ya estén se
+// reaprovechan (por su dirección), las que falten se abren sin cargar y las
+// que sobren se cierran.
+void Igualar(TabStripModel* modelo,
+             const tab_groups::TabGroupId& espacio,
+             const std::vector<Copia>& copia,
+             const CrearPestana& crear);
+void IgualarFavoritos(TabStripModel* modelo,
+                      const std::vector<Pagina>& paginas,
+                      const CrearPestana& crear);
 
 // Pone las pestañas y las carpetas de acuerdo después de cambios que no pasan
 // por aquí, y lo guarda con la sesión.

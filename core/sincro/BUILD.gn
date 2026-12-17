@@ -1,0 +1,83 @@
+# Sincronización sin nube entre los dispositivos de una persona. Ver
+# docs/sincronizacion.md.
+
+import("//testing/test.gni")
+
+# El secreto de la cadena, el cifrado y los registros. Sin red ni navegador.
+source_set("nucleo") {
+  sources = [
+    "almacen.cc",
+    "almacen.h",
+    "cadena.cc",
+    "cadena.h",
+  ]
+  public_deps = [ "//base" ]
+  deps = [ "//crypto" ]
+}
+
+# La conexión con el relevo.
+source_set("tubo") {
+  sources = [
+    "tubo.cc",
+    "tubo.h",
+  ]
+  public_deps = [
+    "//base",
+    "//mojo/public/cpp/bindings",
+    "//mojo/public/cpp/system",
+    "//services/network/public/mojom",
+    "//url",
+  ]
+  deps = [
+    "//net",
+    "//net/traffic_annotation",
+    "//services/network/public/cpp",
+  ]
+}
+
+# La sincronización de un perfil: une la cadena, la conexión y los datos.
+source_set("servicio") {
+  sources = [
+    "lateral.h",
+    "contrasenas.cc",
+    "contrasenas.h",
+    "extensiones.h",
+    "marcadores.h",
+    "servicio.cc",
+    "servicio.h",
+  ]
+  public_deps = [
+    ":nucleo",
+    "//base",
+    "//components/keyed_service/core",
+    "//components/prefs",
+  ]
+  deps = [
+    ":tubo",
+    "//chrome/browser:browser_process",
+    "//chrome/browser/lifetime",
+    "//chrome/browser/password_manager/factories",
+    "//components/keyed_service/core",
+    "//components/password_manager/core/browser",
+    "//components/password_manager/core/browser/password_store:password_store_interface",
+    "//crypto",
+    "//chrome/browser/profiles:profile",
+    "//components/os_crypt/async/browser",
+    "//components/os_crypt/async/common",
+    "//components/pref_registry",
+    "//content/public/browser",
+    "//net",
+    "//rumba/aspecto",
+  ]
+}
+
+# autoninja -C out\Default rumba_sincro_unittests
+test("rumba_sincro_unittests") {
+  sources = [ "sincro_unittest.cc" ]
+  deps = [
+    ":nucleo",
+    "//base",
+    "//base/test:run_all_unittests",
+    "//testing/gtest",
+  ]
+}

@@ -185,10 +185,18 @@ index a0b70b9569..5a1de835a4 100644
                                       contents_to_navigate_or_insert,
                                       params->app_id);
 diff --git a/chrome/browser/ui/startup/BUILD.gn b/chrome/browser/ui/startup/BUILD.gn
-index a3f355e8e3..b5cca1759f 100644
+index a3f355e8e3..dc85e32b75 100644
 --- a/chrome/browser/ui/startup/BUILD.gn
 +++ b/chrome/browser/ui/startup/BUILD.gn
-@@ -252,6 +252,8 @@ source_set("impl") {
+@@ -217,6 +217,7 @@ source_set("impl") {
+       "startup_tab_provider.cc",
+     ]
+     deps += [
++      "//rumba/sesiones",  # Rumba
+       ":startup_tab",
+       "//apps",
+       "//base:i18n",
+@@ -252,6 +253,8 @@ source_set("impl") {
        "//chrome/browser/ui/navigator",
        "//chrome/browser/ui/omnibox/omnibox_everywhere",
        "//chrome/browser/ui/startup/focus",

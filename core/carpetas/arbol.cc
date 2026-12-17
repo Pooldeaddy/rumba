@@ -8,6 +8,7 @@
 #include <utility>
 
 #include "base/containers/adapters.h"
+#include "base/memory/raw_ref.h"
 
 namespace rumba::carpetas {
 namespace {
@@ -72,7 +73,7 @@ class Constructor {
     std::vector<std::pair<Hermano, int>> vacias;
     for (int indice : sueltas_[carpeta]) {
       hermanos.push_back(
-          {Nodo(Clave{.pestana = pestanas_[indice].pestana}), indice});
+          {Nodo(Clave{.pestana = (*pestanas_)[indice].pestana}), indice});
     }
     for (const CarpetaDelArbol& hija : hijas_[carpeta]) {
       Hermano hermano{Nodo(Clave{.carpeta = hija.id})};
@@ -87,7 +88,7 @@ class Constructor {
     std::ranges::stable_sort(hermanos, {}, &Hermano::puesto);
 
     // Las vacías, en el orden que tenían.
-    Arbol copia = anterior_;
+    Arbol copia = *anterior_;
     const Arbol* const antes = HijosDe(copia, carpeta);
     auto puesto_antes = [&](const Clave& clave) -> int {
       if (!antes) {
@@ -134,9 +135,9 @@ class Constructor {
   // El menor puesto de las pestañas de un nodo: el árbol aún no está en orden.
   int Primera(const Nodo& nodo) const {
     if (!nodo.clave.es_carpeta()) {
-      const auto it = std::ranges::find(pestanas_, nodo.clave.pestana,
+      const auto it = std::ranges::find(*pestanas_, nodo.clave.pestana,
                                         &Fijada::pestana);
-      return it != pestanas_.end() ? static_cast<int>(it - pestanas_.begin())
+      return it != pestanas_->end() ? static_cast<int>(it - pestanas_->begin())
                                    : -1;
     }
     int menor = -1;
@@ -149,8 +150,8 @@ class Constructor {
     return menor;
   }
 
-  const Arbol& anterior_;
-  const std::vector<Fijada>& pestanas_;
+  const raw_ref<const Arbol> anterior_;
+  const raw_ref<const std::vector<Fijada>> pestanas_;
   std::map<std::string, std::string> padres_;
   std::map<std::string, std::vector<CarpetaDelArbol>> hijas_;
   std::map<std::string, std::vector<int>> sueltas_;

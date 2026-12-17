@@ -37,7 +37,6 @@ constexpr auto kModelos = std::to_array<Modelo>({
     {"granite4:3b", "Granite 4 (3B)", 2099520968},
     {"ministral-3:3b", "Ministral 3 (3B)", 2953840294},
     {"ministral-3:8b", "Ministral 3 (8B)", 6022236102},
-    {"ministral-3:14b", "Ministral 3 (14B)", 9082537031},
 });
 
 // Se crea al acabar de sacar el programa: sin él, la carpeta está a medias.
@@ -96,11 +95,10 @@ base::span<const Modelo> Modelos() {
 }
 
 const Modelo& ModeloPara(int64_t grafica, int64_t memoria) {
-  // Windows cuenta algo menos de lo que anuncia la tarjeta.
-  if (grafica >= 15 * kGB) {
-    return kModelos[3];
-  }
-  if (grafica >= 7.5 * kGB) {
+  // Lo primero es que conteste rápido: en el navegador se pregunta mucho y
+  // poco cada vez. El de 14B era bastante más lento y no compensaba. Windows
+  // cuenta algo menos de lo que anuncia la tarjeta.
+  if (grafica >= 9.5 * kGB) {
     return kModelos[2];
   }
   return memoria >= 7.5 * kGB || grafica >= 3.5 * kGB ? kModelos[1]
@@ -269,6 +267,16 @@ Servidor Lanzar(const base::FilePath& programa,
   opciones.environment[L"OLLAMA_HOST"] = base::ASCIIToWide(direccion);
   opciones.environment[L"OLLAMA_CONTEXT_LENGTH"] =
       base::NumberToWString(contexto);
+  // Para que conteste deprisa: el modelo se queda cargado un buen rato (si
+  // no, a los 5 minutos se descarga y la siguiente pregunta espera a que
+  // vuelva), una sola conversación a la vez (con varias, Ollama reserva
+  // memoria para todas y parte del modelo acaba en el procesador) y la
+  // atención rápida, que además gasta la mitad de memoria por cada letra.
+  opciones.environment[L"OLLAMA_KEEP_ALIVE"] = L"30m";
+  opciones.environment[L"OLLAMA_NUM_PARALLEL"] = L"1";
+  opciones.environment[L"OLLAMA_MAX_LOADED_MODELS"] = L"1";
+  opciones.environment[L"OLLAMA_FLASH_ATTENTION"] = L"1";
+  opciones.environment[L"OLLAMA_KV_CACHE_TYPE"] = L"q8_0";
   // Nada de modelos en la nube: lo que se pregunta no sale del equipo.
   opciones.environment[L"OLLAMA_NO_CLOUD"] = L"1";
   if (!modelos.empty()) {

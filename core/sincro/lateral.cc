@@ -1,0 +1,475 @@
+#include "rumba/sincro/lateral.h"
+
+#include <algorithm>
+#include <utility>
+
+#include "base/functional/bind.h"
+#include "base/json/json_reader.h"
+#include "base/json/json_writer.h"
+#include "base/memory/raw_ptr.h"
+#include "base/memory/weak_ptr.h"
+#include "base/rand_util.h"
+#include "base/strings/string_number_conversions.h"
+#include "base/strings/utf_string_conversions.h"
+#include "base/task/single_thread_task_runner.h"
+#include "base/timer/timer.h"
+#include "base/values.h"
+#include "chrome/browser/profiles/profile.h"
+#include "chrome/browser/sessions/session_restore.h"
+#include "chrome/browser/ui/browser_tabrestore.h"
+#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+#include "chrome/browser/ui/browser_window/public/browser_window_interface_iterator.h"
+#include "chrome/browser/ui/tabs/tab_group_model.h"
+#include "chrome/browser/ui/tabs/tab_strip_model.h"
+#include "chrome/browser/ui/tabs/tab_strip_model_observer.h"
+#include "components/sessions/core/serialized_navigation_entry.h"
+#include "components/sessions/core/serialized_user_agent_override.h"
+#include "components/tab_groups/tab_group_color.h"
+#include "components/tab_groups/tab_group_id.h"
+#include "components/tab_groups/tab_group_visual_data.h"
+#include "components/tabs/public/tab_group.h"
+#include "rumba/carpetas/carpetas.h"
+#include "rumba/carpetas/datos_carpeta.h"
+#include "rumba/espacios/modelo_espacios.h"
+#include "rumba/sincro/extensiones.h"
+#include "rumba/sincro/marcadores.h"
+#include "ui/base/page_transition_types.h"
+#include "ui/gfx/range/range.h"
+#include "url/gurl.h"
+
+namespace rumba::sincro::lateral {
+namespace {
+
+using carpetas::Copia;
+using carpetas::Pagina;
+
+std::vector<BrowserWindowInterface*> VentanasDe(Profile* perfil) {
+  std::vector<BrowserWindowInterface*> ventanas;
+  ForEachCurrentBrowserWindowInterfaceOrderedByActivation(
+      [&](BrowserWindowInterface* ventana) {
+        if (ventana->GetProfile() == perfil &&
+            ventana->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL &&
+            ventana->GetTabStripModel()->group_model()) {
+          ventanas.push_back(ventana);
+        }
+        return true;
+      });
+  return ventanas;
+}
+
+// El espacio con ese identificador y la ventana en la que está.
+std::optional<std::pair<BrowserWindowInterface*, tab_groups::TabGroupId>>
+Encontrar(Profile* perfil, const std::string& id) {
+  const std::optional<tab_groups::TabGroupId> espacio =
+      carpetas::EspacioDeIdSincro(id);
+  if (!espacio) {
+    return std::nullopt;
+  }
+  for (BrowserWindowInterface* ventana : VentanasDe(perfil)) {
+    if (ventana->GetTabStripModel()->group_model()->ContainsTabGroup(
+            *espacio)) {
+      return std::make_pair(ventana, *espacio);
+    }
+  }
+  return std::nullopt;
+}
+
+std::string NuevoId() {
+  return base::HexEncodeLower(base::RandBytesAsVector(12));
+}
+
+// --- De la copia al texto y al revés ---
+
+base::DictValue PaginaAValor(const Pagina& pagina) {
+  return base::DictValue()
+      .Set("u", pagina.url.spec())
+      .Set("t", base::UTF16ToUTF8(pagina.titulo));
+}
+
+Pagina PaginaDeValor(const base::DictValue& valor) {
+  const std::string* url = valor.FindString("u");
+  const std::string* titulo = valor.FindString("t");
+  return {url ? GURL(*url) : GURL(),
+          titulo ? base::UTF8ToUTF16(*titulo) : std::u16string()};
+}
+
+base::ListValue CopiaAValor(const std::vector<Copia>& copia) {
+  base::ListValue lista;
+  for (const Copia& rama : copia) {
+    if (rama.carpeta.empty()) {
+      lista.Append(PaginaAValor(rama.pagina));
+      continue;
+    }
+    lista.Append(base::DictValue()
+                     .Set("id", rama.carpeta)
+                     .Set("n", base::UTF16ToUTF8(rama.nombre))
+                     .Set("c", rama.color)
+                     .Set("h", CopiaAValor(rama.hijos)));
+  }
+  return lista;
+}
+
+std::vector<Copia> CopiaDeValor(const base::ListValue& lista, int nivel = 0) {
+  std::vector<Copia> copia;
+  if (nivel > 16) {
+    return copia;
+  }
+  for (const base::Value& valor : lista) {
+    const base::DictValue* dict = valor.GetIfDict();
+    if (!dict) {
+      continue;
+    }
+    Copia rama;
+    if (const std::string* id = dict->FindString("id")) {
+      const std::string* nombre = dict->FindString("n");
+      rama.carpeta = *id;
+      rama.nombre = nombre ? base::UTF8ToUTF16(*nombre) : std::u16string();
+      rama.color = dict->FindInt("c").value_or(-1);
+      if (const base::ListValue* hijos = dict->FindList("h")) {
+        rama.hijos = CopiaDeValor(*hijos, nivel + 1);
+      }
+    } else {
+      rama.pagina = PaginaDeValor(*dict);
+      // Solo webs normales: nada de direcciones internas ni de programas.
+      if (!rama.pagina.url.SchemeIsHTTPOrHTTPS()) {
+        continue;
+      }
+    }
+    copia.push_back(std::move(rama));
+  }
+  return copia;
+}
+
+std::string Escribir(const base::Value& valor) {
+  std::string texto;
+  base::JSONWriter::Write(valor, &texto);
+  return texto;
+}
+
+// --- Abrir lo que llega ---
+
+std::optional<tabs::TabHandle> AbrirPestana(
+    BrowserWindowInterface* ventana,
+    const Pagina& pagina,
+    const std::optional<tab_groups::TabGroupId>& espacio) {
+  sessions::SerializedNavigationEntry entrada;
+  entrada.set_index(0);
+  entrada.set_virtual_url(pagina.url);
+  entrada.set_original_request_url(pagina.url);
+  entrada.set_title(pagina.titulo);
+  entrada.set_transition_type(ui::PAGE_TRANSITION_AUTO_BOOKMARK);
+  entrada.set_timestamp(base::Time::Now());
+  const std::vector<sessions::SerializedNavigationEntry> entradas = {entrada};
+  // Una web llega ya fijada, con su página (como al restaurar la sesión).
+  std::map<std::string, std::string> datos;
+  if (espacio && pagina.url.SchemeIsHTTPOrHTTPS()) {
+    datos[carpetas::kClaveSesion] = Escribir(base::Value(
+        base::DictValue()
+            .Set("url", pagina.url.spec())
+            .Set("titulo", base::UTF16ToUTF8(pagina.titulo))));
+  }
+  TabStripModel* const modelo = ventana->GetTabStripModel();
+  int indice = modelo->count();
+  if (espacio && modelo->group_model()->ContainsTabGroup(*espacio)) {
+    indice = static_cast<int>(
+        modelo->group_model()->GetTabGroup(*espacio)->ListTabs().end());
+  } else if (!espacio) {
+    indice = modelo->IndexOfFirstNonPinnedTab();
+  }
+  content::WebContents* const contenido = chrome::AddRestoredTab(
+      ventana, entradas, indice, /*selected_navigation=*/0,
+      /*extension_app_id=*/std::string(), espacio, /*select=*/false,
+      /*pin=*/!espacio, base::TimeTicks(), base::Time(),
+      /*storage_namespace=*/nullptr, sessions::SerializedUserAgentOverride(),
+      datos,
+      /*from_session_restore=*/false, /*is_active_browser=*/std::nullopt);
+  if (!contenido) {
+    return std::nullopt;
+  }
+  const int nuevo = modelo->GetIndexOfWebContents(contenido);
+  if (nuevo == TabStripModel::kNoTab) {
+    return std::nullopt;
+  }
+  return modelo->GetTabAtIndex(nuevo)->GetHandle();
+}
+
+// El servicio de grupos guardados de Chromium devuelve a veces a un grupo
+// recién creado su aspecto inicial, sin nombre. Durante unos segundos se le
+// vuelve a poner (como al importar de Arc).
+class GuardaAspecto : public TabStripModelObserver {
+ public:
+  GuardaAspecto(TabStripModel* modelo,
+                tab_groups::TabGroupId espacio,
+                tab_groups::TabGroupVisualData aspecto)
+      : modelo_(modelo), espacio_(espacio), aspecto_(std::move(aspecto)) {
+    modelo_->AddObserver(this);
+    fin_.Start(FROM_HERE, base::Seconds(5),
+               base::BindOnce([](GuardaAspecto* g) { delete g; },
+                              base::Unretained(this)));
+  }
+  ~GuardaAspecto() override = default;
+
+  void OnTabGroupChanged(const TabGroupChange& cambio) override {
+    if (cambio.type != TabGroupChange::kVisualsChanged ||
+        cambio.group != espacio_) {
+      return;
+    }
+    base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
+        FROM_HERE,
+        base::BindOnce(&GuardaAspecto::Reponer, weak_factory_.GetWeakPtr()));
+  }
+
+  void OnTabStripModelDestroyed(TabStripModel* modelo) override {
+    modelo_ = nullptr;
+  }
+
+ private:
+  void Reponer() {
+    if (!modelo_ || !modelo_->group_model()->ContainsTabGroup(espacio_)) {
+      return;
+    }
+    const tab_groups::TabGroupVisualData* actual =
+        modelo_->group_model()->GetTabGroup(espacio_)->visual_data();
+    if (actual->title() != aspecto_.title() ||
+        actual->color() != aspecto_.color()) {
+      modelo_->ChangeTabGroupVisuals(espacio_, aspecto_,
+                                     /*is_customized=*/true);
+    }
+  }
+
+  raw_ptr<TabStripModel> modelo_;
+  const tab_groups::TabGroupId espacio_;
+  const tab_groups::TabGroupVisualData aspecto_;
+  base::OneShotTimer fin_;
+  base::WeakPtrFactory<GuardaAspecto> weak_factory_{this};
+};
+
+void PonerAspecto(TabStripModel* modelo,
+                  const tab_groups::TabGroupId& espacio,
+                  const tab_groups::TabGroupVisualData& aspecto,
+                  bool nuevo) {
+  const tab_groups::TabGroupVisualData* actual =
+      modelo->group_model()->GetTabGroup(espacio)->visual_data();
+  if (actual->title() != aspecto.title() ||
+      actual->color() != aspecto.color()) {
+    modelo->ChangeTabGroupVisuals(espacio, aspecto, /*is_customized=*/true);
+  }
+  if (nuevo) {
+    new GuardaAspecto(modelo, espacio, aspecto);
+  }
+}
+
+// Un espacio que llega de otro dispositivo.
+// Un espacio de aquí sin identificador de sincronización y con ese nombre.
+std::optional<std::pair<BrowserWindowInterface*, tab_groups::TabGroupId>>
+SinIdConNombre(Profile* perfil, const std::u16string& nombre) {
+  for (BrowserWindowInterface* ventana : VentanasDe(perfil)) {
+    TabStripModel* const modelo = ventana->GetTabStripModel();
+    for (const tab_groups::TabGroupId& espacio :
+         modelo->group_model()->ListTabGroups()) {
+      if (!modelo->IsEphemeralTabGroup(espacio) &&
+          carpetas::IdSincroDe(espacio).empty() &&
+          modelo->group_model()->GetTabGroup(espacio)->visual_data()->title() ==
+              nombre) {
+        return std::make_pair(ventana, espacio);
+      }
+    }
+  }
+  return std::nullopt;
+}
+
+void AplicarEspacio(Profile* perfil,
+                    BrowserWindowInterface* principal,
+                    const std::string& id,
+                    const base::DictValue& valor) {
+  const std::string* nombre = valor.FindString("n");
+  const int color = std::clamp(
+      valor.FindInt("c").value_or(0), 0,
+      static_cast<int>(tab_groups::TabGroupColorId::kNumEntries) - 1);
+  const tab_groups::TabGroupVisualData aspecto(
+      nombre ? base::UTF8ToUTF16(*nombre) : std::u16string(),
+      static_cast<tab_groups::TabGroupColorId>(color));
+  std::vector<Copia> copia;
+  if (const base::ListValue* fijadas = valor.FindList("f")) {
+    copia = CopiaDeValor(*fijadas);
+  }
+
+  BrowserWindowInterface* ventana = principal;
+  std::optional<tab_groups::TabGroupId> espacio;
+  bool nuevo = false;
+  if (const auto donde = Encontrar(perfil, id)) {
+    ventana = donde->first;
+    espacio = donde->second;
+  } else if (const auto suyo = SinIdConNombre(perfil, aspecto.title())) {
+    // Uno de aquí que aún no se ha sincronizado y se llama igual (el
+    // «Personal» de serie al unirse a la cadena): es el mismo.
+    ventana = suyo->first;
+    espacio = suyo->second;
+    carpetas::PonerIdSincro(*espacio, id);
+  } else {
+    // Un espacio nuevo: su primera web, o una pestaña nueva si no tiene.
+    nuevo = true;
+    espacio = tab_groups::TabGroupId::GenerateNew();
+    std::optional<Pagina> primera;
+    auto buscar = [&](auto& buscar, const std::vector<Copia>& ramas) -> void {
+      for (const Copia& rama : ramas) {
+        if (primera) {
+          return;
+        }
+        if (rama.carpeta.empty()) {
+          primera = rama.pagina;
+        } else {
+          buscar(buscar, rama.hijos);
+        }
+      }
+    };
+    buscar(buscar, copia);
+    if (!AbrirPestana(ventana, primera.value_or(Pagina{GURL("chrome://newtab/"),
+                                                        std::u16string()}),
+                      espacio)) {
+      return;
+    }
+    carpetas::PonerIdSincro(*espacio, id);
+  }
+  TabStripModel* const modelo = ventana->GetTabStripModel();
+  if (!modelo->group_model()->ContainsTabGroup(*espacio)) {
+    return;
+  }
+  PonerAspecto(modelo, *espacio, aspecto, nuevo);
+  carpetas::Igualar(
+      modelo, *espacio, copia,
+      base::BindRepeating(&AbrirPestana, base::Unretained(ventana)));
+}
+
+}  // namespace
+
+int Ventanas(Profile* perfil) {
+  return static_cast<int>(VentanasDe(perfil).size());
+}
+
+std::optional<Foto> Hacer(Profile* perfil, const Conocidos& conocidos) {
+  if (SessionRestore::IsRestoring(perfil) || !marcadores::Listos(perfil)) {
+    return std::nullopt;
+  }
+  const std::vector<BrowserWindowInterface*> ventanas = VentanasDe(perfil);
+  if (ventanas.empty()) {
+    return std::nullopt;
+  }
+  Foto foto;
+  int orden = 0;
+  for (BrowserWindowInterface* ventana : ventanas) {
+    TabStripModel* const modelo = ventana->GetTabStripModel();
+    bool nuevos = false;
+    for (const tab_groups::TabGroupId& espacio :
+         modelo->group_model()->ListTabGroups()) {
+      if (modelo->IsEphemeralTabGroup(espacio)) {
+        continue;
+      }
+      const tab_groups::TabGroupVisualData* aspecto =
+          modelo->group_model()->GetTabGroup(espacio)->visual_data();
+      std::string id = carpetas::IdSincroDe(espacio);
+      if (id.empty()) {
+        // Si no se ha podido leer de la sesión, el que tenía con su nombre.
+        for (const auto& [suyo, nombre] : conocidos) {
+          if (nombre == aspecto->title() && !Encontrar(perfil, suyo)) {
+            id = suyo;
+            break;
+          }
+        }
+        if (id.empty()) {
+          id = NuevoId();
+        }
+        carpetas::PonerIdSincro(espacio, id);
+        nuevos = true;
+      }
+      base::DictValue valor;
+      valor.Set("n", base::UTF16ToUTF8(aspecto->title()));
+      valor.Set("c", static_cast<int>(aspecto->color()));
+      valor.Set("o", orden++);
+      valor.Set("f", CopiaAValor(carpetas::Retratar(modelo, espacio)));
+      foto[{kTipoEspacio, id}] = Escribir(base::Value(std::move(valor)));
+    }
+    // Para que el identificador nuevo se guarde con la sesión.
+    if (nuevos) {
+      carpetas::Normalizar(modelo);
+    }
+  }
+  // Los favoritos, los de la última ventana usada.
+  base::ListValue favoritos;
+  for (const Pagina& pagina :
+       carpetas::RetratarFavoritos(ventanas.front()->GetTabStripModel())) {
+    favoritos.Append(PaginaAValor(pagina));
+  }
+  foto[{kTipoFavoritos, kIdFavoritos}] =
+      Escribir(base::Value(std::move(favoritos)));
+  marcadores::Hacer(perfil, foto);
+  extensiones::Hacer(perfil, foto);
+  return foto;
+}
+
+bool Aplicar(Profile* perfil, const std::vector<Registro>& registros) {
+  BrowserWindowInterface* const principal = espacios::UltimaVentana(perfil);
+  if (!principal || SessionRestore::IsRestoring(perfil)) {
+    return false;
+  }
+  marcadores::Aplicar(perfil, registros);
+  std::vector<std::pair<int, std::string>> orden;
+  for (const Registro& registro : registros) {
+    if (registro.tipo == kTipoEspacio) {
+      if (registro.borrado()) {
+        if (const auto donde = Encontrar(perfil, registro.id)) {
+          donde->first->GetTabStripModel()->CloseAllTabsInGroup(donde->second);
+        }
+        continue;
+      }
+      std::optional<base::DictValue> valor = base::JSONReader::ReadDict(
+          *registro.valor, base::JSON_PARSE_RFC);
+      if (!valor) {
+        continue;
+      }
+      AplicarEspacio(perfil, principal, registro.id, *valor);
+      orden.emplace_back(valor->FindInt("o").value_or(0), registro.id);
+    } else if (registro.tipo == kTipoFavoritos && !registro.borrado()) {
+      std::optional<base::ListValue> lista = base::JSONReader::ReadList(
+          *registro.valor, base::JSON_PARSE_RFC);
+      if (!lista) {
+        continue;
+      }
+      std::vector<Pagina> paginas;
+      for (const base::Value& valor : *lista) {
+        if (const base::DictValue* dict = valor.GetIfDict()) {
+          Pagina pagina = PaginaDeValor(*dict);
+          if (pagina.url.SchemeIsHTTPOrHTTPS()) {
+            paginas.push_back(std::move(pagina));
+          }
+        }
+      }
+      carpetas::IgualarFavoritos(
+          principal->GetTabStripModel(), paginas,
+          base::BindRepeating(&AbrirPestana, base::Unretained(principal)));
+    }
+  }
+
+  // Los espacios que han llegado, en el orden del otro dispositivo, detrás de
+  // los favoritos.
+  std::ranges::sort(orden);
+  for (BrowserWindowInterface* ventana : VentanasDe(perfil)) {
+    TabStripModel* const modelo = ventana->GetTabStripModel();
+    int sitio = modelo->IndexOfFirstNonPinnedTab();
+    for (const auto& [o, id] : orden) {
+      const auto donde = Encontrar(perfil, id);
+      if (!donde || donde->first != ventana) {
+        continue;
+      }
+      const gfx::Range tabs =
+          modelo->group_model()->GetTabGroup(donde->second)->ListTabs();
+      if (static_cast<int>(tabs.start()) != sitio) {
+        modelo->MoveGroupTo(donde->second, sitio);
+      }
+      sitio += static_cast<int>(tabs.length());
+    }
+  }
+  return true;
+}
+
+}  // namespace rumba::sincro::lateral

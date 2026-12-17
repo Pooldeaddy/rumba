@@ -1,11 +1,14 @@
 #ifndef RUMBA_BARRA_LATERAL_BARRA_SUPERIOR_H_
 #define RUMBA_BARRA_LATERAL_BARRA_SUPERIOR_H_
 
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
 #include <vector>
 
+#include "base/functional/callback.h"
+#include "components/prefs/pref_change_registrar.h"
 #include "base/memory/raw_ptr.h"
 #include "rumba/barra_lateral/barra_lateral.h"
 #include "ui/base/class_property.h"
@@ -16,6 +19,7 @@
 class PrefService;
 
 namespace views {
+class Background;
 class Button;
 class LayoutManagerBase;
 class MenuRunner;
@@ -71,6 +75,15 @@ class BarraSuperior : public ui::EventHandler,
   // Menú con los botones que no caben.
   void MostrarDesborde();
 
+  // Lo que hay que hacer con un botón al empezar a arrastrarlo: cancelar el
+  // menú que abren algunos (atrás, adelante...) si se mantienen pulsados. Si
+  // no, al arrastrar despacio salía el menú en mitad del arrastre y el botón
+  // se quedaba encima de otro.
+  void SetAlEmpezarArrastre(
+      base::RepeatingCallback<void(views::View*)> al_empezar) {
+    al_empezar_ = std::move(al_empezar);
+  }
+
   // ui::EventHandler: arrastrar un botón para cambiarlo de sitio.
   void OnMouseEvent(ui::MouseEvent* evento) override;
 
@@ -93,6 +106,13 @@ class BarraSuperior : public ui::EventHandler,
   static std::string Clave(const views::View* vista);
   void GuardarOrden(const Zonas& zonas);
   void TerminarArrastre(bool guardar);
+  // Lo coloca en `rect`. Si se está arrastrando o se acaba de soltar, los
+  // botones se deslizan hasta su sitio en vez de saltar.
+  void Poner(views::View* vista, const gfx::Rect& rect);
+  // Le pone o le quita el fondo con sombra, según la opción de aspecto.
+  void Sombrear(views::View* vista);
+  // El que se arrastra, un poco más grande (o de vuelta a su tamaño).
+  static void Levantar(views::View* vista, bool levantado);
 
   raw_ptr<views::View> barra_;
   raw_ptr<views::View> direcciones_;
@@ -103,6 +123,12 @@ class BarraSuperior : public ui::EventHandler,
   std::vector<raw_ptr<views::View>> fuera_;
   raw_ptr<const views::LayoutManagerBase> gestor_;
   raw_ptr<PrefService> preferencias_;
+  // Las opciones de aspecto que cambian la barra: dirección centrada y
+  // botones con sombra.
+  PrefChangeRegistrar aviso_aspecto_;
+  // El fondo con sombra puesto a cada botón, para reconocerlo (solo se
+  // compara: no se usa el puntero).
+  std::map<const views::View*, const views::Background*> fondos_;
   bool activa_ = false;
 
   // Los que no caben, y lo que se puede pulsar de ellos en el menú.
@@ -115,6 +141,12 @@ class BarraSuperior : public ui::EventHandler,
   raw_ptr<views::View> pulsado_;
   gfx::Point punto_pulsado_;
   bool arrastrando_ = false;
+  // Ya se ha movido el ratón con el botón pulsado: lo que siga es arrastre.
+  bool movido_ = false;
+  // El que se acaba de soltar: en la siguiente colocación vuelve a su sitio
+  // deslizándose.
+  raw_ptr<views::View> soltado_;
+  base::RepeatingCallback<void(views::View*)> al_empezar_;
   int desplazamiento_ = 0;
   int x_raton_ = 0;
   // Dónde empieza la zona de encima de la web. Quieta durante el arrastre, para

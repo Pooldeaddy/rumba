@@ -38,6 +38,10 @@ inline constexpr int kAlturaFilaPestanas = 36;
 
 // Separación entre la web y el borde de la ventana.
 inline constexpr int kMargenContenido = 8;
+// Con el lateral oculto, al asomar flota: separado de los bordes de la
+// ventana y algo más bajo que la web.
+inline constexpr int kSeparacionFlotante = 10;
+inline constexpr int kRecorteFlotante = 18;
 
 // Grosor de la línea que rodea la web (borde_web.h).
 inline constexpr int kBordeWeb = 1;

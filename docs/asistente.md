@@ -30,16 +30,16 @@ En Windows, con Ollama elegido basta pulsar **«Preparar todo»**. Rumba descarg
 3. **Lo arranca oculto** y descarga el modelo desde la biblioteca de Ollama.
 4. **Lo elige** como motor.
 
-El modelo propuesto depende del equipo. Se puede elegir otro de la lista. Todos tienen licencia Apache 2.0, hablan español y admiten herramientas.
+El modelo propuesto depende del equipo. Se puede elegir otro de la lista. Manda la rapidez: en el navegador se pregunta mucho y poco cada vez, así que no hay modelos más grandes (el de 14B, que estuvo en la lista, tardaba demasiado; al preparar otro se borra). Al cambiar de modelo, el anterior se borra. Todos tienen licencia Apache 2.0, hablan español y admiten herramientas.
 
 | Equipo | Modelo | Descarga |
 | --- | --- | --- |
-| Gráfica de 16 GB o más | Ministral 3 (14B) | 9,1 GB |
-| Gráfica de 8 GB o más | Ministral 3 (8B) | 6 GB |
+| Gráfica de 10 GB o más | Ministral 3 (8B) | 6 GB |
 | 8 GB de memoria, o gráfica de 4 GB | Ministral 3 (3B) | 3 GB |
 | Menos | Granite 4 (3B) | 2,1 GB |
 
-- **Solo está en marcha cuando hace falta**: arranca al preguntar, suelta el modelo a los 5 minutos sin usarlo y se cierra con Rumba, aunque Rumba se cierre de golpe.
+- **Solo está en marcha cuando hace falta**: arranca al abrir el asistente, que carga ya el modelo para que la primera pregunta no espere. Lo suelta a los 30 minutos sin usarlo y se cierra con Rumba, aunque Rumba se cierre de golpe.
+- **Para que conteste deprisa**, el de Rumba atiende una conversación a la vez (con varias reserva memoria para todas y parte del modelo puede acabar en el procesador) y usa la atención rápida con la memoria de contexto comprimida (`OLLAMA_FLASH_ATTENTION`, `OLLAMA_KV_CACHE_TYPE=q8_0`).
 - Escucha solo en este equipo, en un puerto propio (41434), y con los modelos en la nube de Ollama desactivados.
 - **Si ya tenías Ollama**, usa el tuyo (lo arranca si está parado) y solo descarga el modelo. «Conectar a mano» permite elegir otro modelo o dirección.
 - **«Quitar Ollama y sus modelos»** borra todo lo que ha descargado Rumba, también una descarga a medias. El tuyo no lo toca.

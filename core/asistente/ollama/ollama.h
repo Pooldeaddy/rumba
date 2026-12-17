@@ -156,6 +156,8 @@ class Ollama : public network::SimpleURLLoaderStreamConsumer {
   base::OneShotTimer sin_datos_;
   base::OneShotTimer espera_;
   std::unique_ptr<Conexion> peticion_modelo_;
+  // Los modelos que se borran al preparar otro.
+  std::vector<std::unique_ptr<Conexion>> borrados_;
   // Huella de cada parte del modelo → {descargado, total}.
   std::map<std::string, std::pair<int64_t, int64_t>> partes_;
   bool modelo_listo_ = false;

@@ -113,8 +113,10 @@ TEST(OllamaModelosTest, SegunElEquipo) {
   EXPECT_STREQ("ministral-3:3b", ModeloPara(0, 8 * kGB).id);
   // Sin tarjeta gráfica, uno grande iría demasiado lento.
   EXPECT_STREQ("ministral-3:3b", ModeloPara(0, 64 * kGB).id);
-  EXPECT_STREQ("ministral-3:8b", ModeloPara(8 * kGB, 16 * kGB).id);
-  EXPECT_STREQ("ministral-3:14b", ModeloPara(24 * kGB, 32 * kGB).id);
+  EXPECT_STREQ("ministral-3:3b", ModeloPara(8 * kGB, 16 * kGB).id);
+  // Aunque la tarjeta pueda con más: el de 8B ya contesta deprisa.
+  EXPECT_STREQ("ministral-3:8b", ModeloPara(12 * kGB, 16 * kGB).id);
+  EXPECT_STREQ("ministral-3:8b", ModeloPara(24 * kGB, 32 * kGB).id);
 }
 
 }  // namespace

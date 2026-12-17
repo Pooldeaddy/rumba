@@ -1,10 +1,12 @@
 #include "rumba/carpetas/carpetas.h"
 
 #include <algorithm>
+#include <functional>
 #include <optional>
 #include <set>
 #include <utility>
 
+#include "base/memory/raw_ptr.h"
 #include "base/no_destructor.h"
 #include "base/strings/string_util.h"
 #include "chrome/browser/browser_process.h"
@@ -267,8 +269,14 @@ bool TomarDeLaSesion(TabStripModel* modelo,
   bool cambios = false;
   const gfx::Range rango = RangoDe(modelo, espacio);
   for (size_t i = rango.start(); i < rango.end(); ++i) {
-    for (Leida& leida :
-         TomarArbolLeido(modelo->GetWebContentsAt(static_cast<int>(i)))) {
+    std::string espacio_id;
+    std::vector<Leida> leidas = TomarArbolLeido(
+        modelo->GetWebContentsAt(static_cast<int>(i)), &espacio_id);
+    if (!espacio_id.empty() && IdSincroDe(espacio).empty() &&
+        !EspacioDeIdSincro(espacio_id)) {
+      PonerIdSincro(espacio, espacio_id);
+    }
+    for (Leida& leida : leidas) {
       const Carpeta conocida = Buscar(leida.id);
       if (Vivo(conocida.espacio)) {
         continue;
@@ -344,7 +352,7 @@ bool NormalizarEspacio(TabStripModel* modelo,
   cambios |= Colocar(modelo, espacio, arbol);
 
   // Las carpetas se guardan en la primera pestaña del espacio.
-  const std::string texto = EscribirArbol(arbol);
+  const std::string texto = EscribirArbol(arbol, IdSincroDe(espacio));
   const gfx::Range ahora = RangoDe(modelo, espacio);
   for (size_t i = ahora.start(); i < ahora.end(); ++i) {
     content::WebContents* const contenido =
@@ -714,6 +722,18 @@ void Renombrar(TabStripModel* modelo,
   Aplicar(modelo, *espacio);
 }
 
+void Colorear(TabStripModel* modelo, const std::string& id, int color) {
+  Carpeta carpeta = Buscar(id);
+  const std::optional<tab_groups::TabGroupId> espacio = EspacioDe(modelo, id);
+  if (!espacio || carpeta.color == color) {
+    return;
+  }
+  carpeta.color = color;
+  Guardar(id, carpeta);
+  GuardarCarpetas(modelo, ConLasDeDentro(id));
+  Aplicar(modelo, *espacio);
+}
+
 void Plegar(TabStripModel* modelo, const std::string& id, bool plegada) {
   Carpeta carpeta = Buscar(id);
   const std::optional<tab_groups::TabGroupId> espacio = EspacioDe(modelo, id);
@@ -885,6 +905,255 @@ bool TomarPeticionDeNombre(const std::string& id) {
   }
   NombrePedido().clear();
   return true;
+}
+
+}  // namespace rumba::carpetas
+
+// --- Sincronización ---
+
+namespace rumba::carpetas {
+namespace {
+
+// La página de una web fijada: la que recuerda o, si aún no tiene, la que se
+// ve.
+Pagina PaginaParaCopia(content::WebContents* contenido) {
+  Pagina pagina = PaginaFijada(contenido);
+  return pagina.url.is_valid() ? pagina : PaginaDe(contenido);
+}
+
+void RetratarEn(const TabStripModel* modelo,
+                const Arbol& arbol,
+                std::vector<Copia>& copia) {
+  for (const Nodo& nodo : arbol) {
+    if (nodo.clave.es_carpeta()) {
+      const Carpeta carpeta = Buscar(nodo.clave.carpeta);
+      Copia rama;
+      rama.carpeta = nodo.clave.carpeta;
+      rama.nombre = carpeta.nombre;
+      rama.color = carpeta.color;
+      RetratarEn(modelo, nodo.hijos, rama.hijos);
+      copia.push_back(std::move(rama));
+      continue;
+    }
+    const int indice =
+        modelo->GetIndexOfTab(tabs::TabHandle(nodo.clave.pestana));
+    if (indice == TabStripModel::kNoTab) {
+      continue;
+    }
+    // Las de una vista dividida van juntas.
+    const Unidad unidad = UnidadEn(modelo, indice);
+    for (int i = 0; i < unidad.cuantas; ++i) {
+      Copia web;
+      web.pagina = PaginaParaCopia(modelo->GetWebContentsAt(unidad.primera + i));
+      if (web.pagina.url.is_valid()) {
+        copia.push_back(std::move(web));
+      }
+    }
+  }
+}
+
+// Las webs de la copia, en orden, con su carpeta; y las carpetas que tiene.
+struct WebDeCopia {
+  raw_ptr<const Copia> copia;
+  std::string padre;
+  std::optional<tabs::TabHandle> pestana;
+};
+
+void Recorrer(const std::vector<Copia>& copia,
+              const std::string& padre,
+              std::vector<WebDeCopia>& webs,
+              std::vector<std::pair<const Copia*, std::string>>& carpetas) {
+  for (const Copia& rama : copia) {
+    if (rama.carpeta.empty()) {
+      webs.push_back({&rama, padre, std::nullopt});
+      continue;
+    }
+    carpetas.emplace_back(&rama, padre);
+    Recorrer(rama.hijos, rama.carpeta, webs, carpetas);
+  }
+}
+
+// Busca entre `libres` una pestaña con esa dirección y la quita de ahí.
+std::optional<tabs::TabHandle> Tomar(
+    std::vector<std::pair<tabs::TabHandle, GURL>>& libres,
+    const GURL& url) {
+  const auto it = std::ranges::find(libres, url,
+                                    &std::pair<tabs::TabHandle, GURL>::second);
+  if (it == libres.end()) {
+    return std::nullopt;
+  }
+  const tabs::TabHandle pestana = it->first;
+  libres.erase(it);
+  return pestana;
+}
+
+void CerrarPestanas(TabStripModel* modelo,
+                    const std::vector<std::pair<tabs::TabHandle, GURL>>& cuales) {
+  for (const auto& [pestana, url] : cuales) {
+    const int indice = modelo->GetIndexOfTab(pestana);
+    if (indice != TabStripModel::kNoTab) {
+      modelo->CloseWebContentsAt(indice, TabCloseTypes::CLOSE_NONE);
+    }
+  }
+}
+
+}  // namespace
+
+Copia::Copia() = default;
+Copia::Copia(const Copia&) = default;
+Copia::Copia(Copia&&) = default;
+Copia& Copia::operator=(const Copia&) = default;
+Copia& Copia::operator=(Copia&&) = default;
+Copia::~Copia() = default;
+
+bool Copia::operator==(const Copia& otra) const {
+  return carpeta == otra.carpeta && nombre == otra.nombre &&
+         color == otra.color && pagina.url == otra.pagina.url &&
+         pagina.titulo == otra.pagina.titulo && hijos == otra.hijos;
+}
+
+std::vector<Copia> Retratar(const TabStripModel* modelo,
+                            const tab_groups::TabGroupId& espacio) {
+  std::vector<Copia> copia;
+  if (EstaEn(modelo, espacio)) {
+    RetratarEn(modelo, ArbolDe(espacio), copia);
+  }
+  return copia;
+}
+
+std::vector<Pagina> RetratarFavoritos(const TabStripModel* modelo) {
+  std::vector<Pagina> paginas;
+  for (int i = 0; i < modelo->IndexOfFirstNonPinnedTab(); ++i) {
+    Pagina pagina = PaginaParaCopia(modelo->GetWebContentsAt(i));
+    if (pagina.url.is_valid()) {
+      paginas.push_back(std::move(pagina));
+    }
+  }
+  return paginas;
+}
+
+void Igualar(TabStripModel* modelo,
+             const tab_groups::TabGroupId& espacio,
+             const std::vector<Copia>& copia,
+             const CrearPestana& crear) {
+  if (arrastre_en_curso || !EstaEn(modelo, espacio)) {
+    return;
+  }
+  NormalizarEspacio(modelo, espacio);
+
+  // Las webs fijadas que ya hay, por su dirección.
+  std::vector<std::pair<tabs::TabHandle, GURL>> libres;
+  const gfx::Range rango = RangoDe(modelo, espacio);
+  for (size_t i = rango.start(); i < rango.end(); ++i) {
+    const int indice = static_cast<int>(i);
+    if (FijadaEn(modelo, indice)) {
+      libres.emplace_back(
+          modelo->GetTabAtIndex(indice)->GetHandle(),
+          PaginaParaCopia(modelo->GetWebContentsAt(indice)).url);
+    }
+  }
+
+  std::vector<WebDeCopia> webs;
+  std::vector<std::pair<const Copia*, std::string>> nuevas_carpetas;
+  Recorrer(copia, std::string(), webs, nuevas_carpetas);
+
+  // Las carpetas, con el mismo identificador que en el otro dispositivo.
+  std::set<std::string> ids;
+  for (const auto& [rama, padre] : nuevas_carpetas) {
+    ids.insert(rama->carpeta);
+    Carpeta carpeta = Buscar(rama->carpeta);
+    carpeta.nombre = rama->nombre;
+    carpeta.color = rama->color;
+    carpeta.padre = padre;
+    carpeta.espacio = espacio;
+    Guardar(rama->carpeta, carpeta);
+  }
+
+  // Primero se reaprovecha lo que hay; después se abre lo que falta (antes de
+  // cerrar nada, para que el espacio no se quede sin pestañas).
+  for (WebDeCopia& web : webs) {
+    web.pestana = Tomar(libres, web.copia->pagina.url);
+  }
+  for (WebDeCopia& web : webs) {
+    if (!web.pestana) {
+      web.pestana = crear.Run(web.copia->pagina, espacio);
+    }
+  }
+  CerrarPestanas(modelo, libres);
+
+  // El árbol nuevo, en el orden de la copia.
+  size_t siguiente = 0;
+  std::set<int> puestas;
+  auto construir = [&](auto& construir, const std::vector<Copia>& ramas,
+                       const std::string& padre, Arbol& destino) -> void {
+    for (const Copia& rama : ramas) {
+      if (!rama.carpeta.empty()) {
+        Nodo nodo(Clave{.carpeta = rama.carpeta});
+        construir(construir, rama.hijos, rama.carpeta, nodo.hijos);
+        destino.push_back(std::move(nodo));
+        continue;
+      }
+      const WebDeCopia& web = webs[siguiente++];
+      if (!web.pestana ||
+          modelo->GetIndexOfTab(*web.pestana) == TabStripModel::kNoTab) {
+        continue;
+      }
+      const Unidad unidad = Traer(modelo, *web.pestana, espacio);
+      MarcarUnidad(modelo, unidad, true, padre);
+      const Clave clave = ClaveDe(modelo, unidad);
+      if (puestas.insert(clave.pestana).second) {
+        destino.push_back(Nodo(clave));
+      }
+    }
+  };
+  Arbol nuevo;
+  construir(construir, copia, std::string(), nuevo);
+  ArbolDe(espacio) = std::move(nuevo);
+
+  // Las carpetas que ya no están en el otro dispositivo.
+  for (const CarpetaDelArbol& vieja : DeEspacio(espacio)) {
+    if (!ids.contains(vieja.id)) {
+      Borrar(vieja.id);
+    }
+  }
+  Aplicar(modelo, espacio);
+}
+
+void IgualarFavoritos(TabStripModel* modelo,
+                      const std::vector<Pagina>& paginas,
+                      const CrearPestana& crear) {
+  if (arrastre_en_curso) {
+    return;
+  }
+  std::vector<std::pair<tabs::TabHandle, GURL>> libres;
+  for (int i = 0; i < modelo->IndexOfFirstNonPinnedTab(); ++i) {
+    libres.emplace_back(modelo->GetTabAtIndex(i)->GetHandle(),
+                        PaginaParaCopia(modelo->GetWebContentsAt(i)).url);
+  }
+  std::vector<std::optional<tabs::TabHandle>> pestanas;
+  for (const Pagina& pagina : paginas) {
+    pestanas.push_back(Tomar(libres, pagina.url));
+  }
+  for (size_t i = 0; i < paginas.size(); ++i) {
+    if (!pestanas[i]) {
+      pestanas[i] = crear.Run(paginas[i], std::nullopt);
+    }
+  }
+  CerrarPestanas(modelo, libres);
+  // En el orden del otro dispositivo.
+  int sitio = 0;
+  for (const std::optional<tabs::TabHandle>& pestana : pestanas) {
+    const int indice =
+        pestana ? modelo->GetIndexOfTab(*pestana) : TabStripModel::kNoTab;
+    if (indice == TabStripModel::kNoTab || !modelo->IsTabPinned(indice)) {
+      continue;
+    }
+    if (indice != sitio) {
+      modelo->MoveWebContentsAt(indice, sitio, /*select_after_move=*/false);
+    }
+    ++sitio;
+  }
+  Normalizar(modelo);
 }
 
 }  // namespace rumba::carpetas

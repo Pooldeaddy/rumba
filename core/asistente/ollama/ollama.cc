@@ -488,6 +488,33 @@ void Ollama::AlLlegarModelo(const std::string& lineas) {
 void Ollama::AlAcabarModelo(int estado) {
   peticion_modelo_.reset();
   if (modelo_listo_) {
+    // Los otros de la lista ya no se usan: fuera, que ocupan gigas. Si no
+    // estaban, Ollama contesta que no existen y no pasa nada. Solo en el de
+    // Rumba: en el Ollama del usuario no se toca nada suyo.
+    borrados_.clear();
+    const bool nuestro = base_ == kBase;
+    for (const Modelo& m : Modelos()) {
+      if (nuestro && m.id != estado_.modelo) {
+        borrados_.push_back(std::make_unique<Conexion>(
+            g_browser_process->shared_url_loader_factory(), base_,
+            "/api/delete", std::string(),
+            base::WriteJson(base::DictValue().Set("model", m.id))
+                .value_or(std::string()),
+            base::DoNothing(), base::DoNothing()));
+      }
+    }
+    // Y los que había de antes en la lista, como el de 14B.
+    for (const char* viejo : {"ministral-3:14b"}) {
+      if (!nuestro) {
+        break;
+      }
+      borrados_.push_back(std::make_unique<Conexion>(
+          g_browser_process->shared_url_loader_factory(), base_, "/api/delete",
+          std::string(),
+          base::WriteJson(base::DictValue().Set("model", viejo))
+              .value_or(std::string()),
+          base::DoNothing(), base::DoNothing()));
+    }
     AlPreparar listo = std::move(al_preparar_);
     if (listo) {
       std::move(listo).Run(base::StrCat({base_, "/v1"}));

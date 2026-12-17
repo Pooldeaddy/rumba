@@ -251,7 +251,8 @@ class Escritor {
 // directamente, y sus otras carpetas raíz y sus extensiones como carpetas.
 bool EscribirMarcadores(Profile* perfil,
                         const Fuente& fuente,
-                        const Lectura& lectura) {
+                        const Lectura& lectura,
+                        int64_t* carpeta) {
   bookmarks::BookmarkModel* modelo =
       BookmarkModelFactory::GetForBrowserContext(perfil);
   if (!modelo || !modelo->loaded()) {
@@ -293,10 +294,10 @@ bool EscribirMarcadores(Profile* perfil,
     }
   }
   if (!lectura.extensiones.empty()) {
-    const bookmarks::BookmarkNode* carpeta =
+    const bookmarks::BookmarkNode* de_extensiones =
         escritor.Carpeta(raiz, es ? u"Extensiones" : u"Extensions");
     for (const arc::Extension& extension : lectura.extensiones) {
-      if (escritor.Enlace(carpeta, base::UTF8ToUTF16(extension.nombre),
+      if (escritor.Enlace(de_extensiones, base::UTF8ToUTF16(extension.nombre),
                           GURL("https://chromewebstore.google.com/detail/" +
                                extension.id))) {
         ++copiados;
@@ -308,6 +309,8 @@ bool EscribirMarcadores(Profile* perfil,
   if (raiz->children().empty()) {
     modelo->Remove(raiz, bookmarks::metrics::BookmarkEditSource::kOther,
                    FROM_HERE);
+  } else {
+    *carpeta = raiz->id();
   }
   return copiados > 0 || lectura.marcadores.has_value();
 }
@@ -345,7 +348,12 @@ void Escribir(base::WeakPtr<Profile> perfil,
     std::move(hecho).Run(false);
     return;
   }
-  bool algo = EscribirMarcadores(perfil.get(), fuente, lectura);
+  int64_t carpeta = -1;
+  bool algo = EscribirMarcadores(perfil.get(), fuente, lectura, &carpeta);
+  // Y al lateral, como carpeta del espacio, que es donde se ven.
+  if (carpeta >= 0) {
+    importar_arc::MarcadoresACarpetas(perfil.get(), carpeta);
+  }
   algo |= EscribirHistorial(perfil.get(), lectura.historial);
   std::move(hecho).Run(algo);
 }

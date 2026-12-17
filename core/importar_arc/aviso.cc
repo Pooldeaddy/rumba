@@ -18,6 +18,7 @@ base::RepeatingClosureList& Avisos() {
 
 AccionVentana g_exportar = nullptr;
 AccionVentana g_importar = nullptr;
+AccionMarcadores g_marcadores = nullptr;
 
 }  // namespace
 
@@ -35,6 +36,16 @@ void ExportarArchivo(BrowserWindowInterface* ventana) {
 void ImportarArchivo(BrowserWindowInterface* ventana) {
   if (g_importar) {
     g_importar(ventana);
+  }
+}
+
+void RegistrarMarcadores(AccionMarcadores accion) {
+  g_marcadores = accion;
+}
+
+void MarcadoresACarpetas(Profile* perfil, int64_t carpeta) {
+  if (g_marcadores) {
+    g_marcadores(perfil, carpeta);
   }
 }
 

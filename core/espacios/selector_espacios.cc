@@ -12,6 +12,12 @@
 #include "base/time/time.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/profiles/profile.h"
+#include "chrome/browser/sessions/session_restore.h"
+#include "chrome/browser/tab_group_sync/tab_group_sync_service_factory.h"
+#include "components/saved_tab_groups/public/tab_group_sync_service.h"
+#include "chrome/common/webui_url_constants.h"
+#include "components/prefs/pref_service.h"
+#include "content/public/browser/web_contents.h"
 #include "chrome/browser/ui/browser_tabstrip.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/tabs/tab_group_model.h"
@@ -33,7 +39,11 @@
 #include "rumba/espacios/modelo_espacios.h"
 #include "rumba/importar_arc/aviso.h"
 #include "rumba/importar_arc/importar_arc.h"
+#include "rumba/sesiones/al_abrir.h"
 #include "rumba/sesiones/sesiones_ventana.h"
+#include "rumba/sincro/extensiones.h"
+#include "rumba/sincro/lateral.h"
+#include "rumba/sincro/servicio.h"
 #include "ui/accessibility/ax_enums.mojom.h"
 #include "ui/events/event.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
@@ -269,6 +279,40 @@ END_METADATA
 
 }  // namespace
 
+// Avisa una vez cuando el servicio de grupos guardados ha cargado (y, con
+// ello, ha unido los espacios restaurados con sus copias).
+class SelectorEspacios::EsperaGrupos
+    : public tab_groups::TabGroupSyncService::Observer {
+ public:
+  EsperaGrupos(tab_groups::TabGroupSyncService* servicio,
+               base::OnceClosure listo)
+      : servicio_(servicio), listo_(std::move(listo)) {
+    // Si ya había cargado, avisa dentro de AddObserver.
+    servicio_->AddObserver(this);
+  }
+  ~EsperaGrupos() override { Soltar(); }
+
+  void OnInitialized() override {
+    Soltar();
+    if (listo_) {
+      base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
+          FROM_HERE, std::move(listo_));
+    }
+  }
+  void OnWillBeDestroyed() override { Soltar(); }
+
+ private:
+  void Soltar() {
+    if (servicio_) {
+      servicio_->RemoveObserver(this);
+      servicio_ = nullptr;
+    }
+  }
+
+  raw_ptr<tab_groups::TabGroupSyncService> servicio_;
+  base::OnceClosure listo_;
+};
+
 SelectorEspacios::SelectorEspacios(BrowserWindowInterface* browser)
     : browser_(browser), modelo_(browser->GetTabStripModel()) {
   auto* caja = SetLayoutManager(std::make_unique<views::BoxLayout>(
@@ -280,6 +324,11 @@ SelectorEspacios::SelectorEspacios(BrowserWindowInterface* browser)
   // La barra de comandos exporta e importa los espacios a través de aviso.h.
   importar_arc::RegistrarArchivo(&importar_arc::ExportarEspacios,
                                  &importar_arc::ImportarEspacios);
+  importar_arc::RegistrarMarcadores(&importar_arc::MarcadoresEnCarpetas);
+  sincro::RegistrarLateral({.hacer = &sincro::lateral::Hacer,
+                            .ventanas = &sincro::lateral::Ventanas,
+                            .aplicar = &sincro::lateral::Aplicar,
+                            .instalada = &sincro::extensiones::Instalada});
 
   if (!Disponibles() || !modelo_ || !modelo_->SupportsTabGroups()) {
     SetVisible(false);
@@ -292,7 +341,83 @@ SelectorEspacios::SelectorEspacios(BrowserWindowInterface* browser)
       &SelectorEspacios::Atender, base::Unretained(this)));
   reloj_archivo_.Start(FROM_HERE, base::Minutes(10), this,
                        &SelectorEspacios::RevisarArchivo);
+  // Al arrancar con «Pestaña nueva» o «Páginas concretas» (al_abrir.h).
+  if (sesiones::VerPendiente(browser_->GetProfile()->GetPrefs()) !=
+      sesiones::AlAbrir::kLoUltimo) {
+    aviso_restaurado_ = SessionRestore::RegisterOnSessionRestoredCallback(
+        base::BindRepeating(
+            [](base::WeakPtr<SelectorEspacios> selector, Profile* perfil,
+               int) {
+              if (selector && perfil == selector->browser_->GetProfile()) {
+                base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
+                    FROM_HERE,
+                    base::BindOnce(&SelectorEspacios::DespuesDeRestaurar,
+                                   selector));
+              }
+            },
+            weak_factory_.GetWeakPtr()));
+  }
   Programar();
+}
+
+void SelectorEspacios::DespuesDeRestaurar() {
+  aviso_restaurado_ = {};
+  base::OnceClosure abrir = base::BindOnce(&SelectorEspacios::AbrirLoElegido,
+                                           weak_factory_.GetWeakPtr());
+  tab_groups::TabGroupSyncService* const servicio =
+      tab_groups::TabGroupSyncServiceFactory::GetForProfile(
+          browser_->GetProfile());
+  if (!servicio) {
+    std::move(abrir).Run();
+    return;
+  }
+  espera_grupos_ = std::make_unique<EsperaGrupos>(servicio, std::move(abrir));
+}
+
+void SelectorEspacios::AbrirLoElegido() {
+  espera_grupos_.reset();
+  PrefService* const preferencias = browser_->GetProfile()->GetPrefs();
+  if (!modelo_ || sesiones::VerPendiente(preferencias) ==
+                      sesiones::AlAbrir::kLoUltimo) {
+    return;
+  }
+  // Las pestañas sueltas de todos los espacios, al archivo (se recuperan desde
+  // «Pestañas archivadas»). Se quedan los favoritos, las webs fijadas y las de
+  // carpetas, las vistas divididas y, como en «Limpiar», una por espacio.
+  for (int i = modelo_->count() - 1; i >= 0; --i) {
+    const std::optional<tab_groups::TabGroupId> grupo =
+        modelo_->GetTabGroupForTab(i);
+    if (modelo_->IsTabPinned(i) || carpetas::FijadaEn(modelo_, i) ||
+        modelo_->GetTabAtIndex(i)->IsSplit() ||
+        (grupo &&
+         modelo_->group_model()->GetTabGroup(*grupo)->tab_count() <= 1)) {
+      continue;
+    }
+    archivo::Archivar(modelo_, i, /*recuperable=*/true);
+  }
+  // Solo la primera ventana abre lo elegido.
+  const sesiones::AlAbrir eleccion = sesiones::TomarPendiente(preferencias);
+  const std::optional<tab_groups::TabGroupId> espacio =
+      modelo_->GetFocusedGroup();
+  std::vector<GURL> paginas;
+  if (eleccion == sesiones::AlAbrir::kPaginas) {
+    paginas = sesiones::PaginasAlAbrir(preferencias);
+  }
+  if (paginas.empty()) {
+    // Si en el espacio ya queda una pestaña nueva, basta con ir a ella.
+    for (int i = 0; i < modelo_->count(); ++i) {
+      if (modelo_->GetTabGroupForTab(i) == espacio &&
+          modelo_->GetWebContentsAt(i)->GetVisibleURL() ==
+              GURL(chrome::kChromeUINewTabURL)) {
+        modelo_->ActivateTabAt(i);
+        return;
+      }
+    }
+    paginas.emplace_back(chrome::kChromeUINewTabURL);
+  }
+  for (size_t i = 0; i < paginas.size(); ++i) {
+    chrome::AddTabAt(browser_, paginas[i], -1, /*foreground=*/i == 0, espacio);
+  }
 }
 
 SelectorEspacios::~SelectorEspacios() = default;

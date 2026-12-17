@@ -52,6 +52,7 @@ struct Registro {
   std::vector<std::string> orden;
   std::set<std::string> borradas;
   std::map<tab_groups::TabGroupId, Arbol> arboles;
+  std::map<tab_groups::TabGroupId, std::string> ids_sincro;
   base::RepeatingClosureList avisos;
   base::RepeatingCallbackList<void(const tab_groups::TabGroupId&, Peticion)>
       peticiones;
@@ -71,6 +72,9 @@ base::DictValue EscribirCarpeta(const std::string& id) {
   if (!carpeta.padre.empty()) {
     datos.Set("padre", carpeta.padre);
   }
+  if (carpeta.color >= 0) {
+    datos.Set("color", carpeta.color);
+  }
   return datos;
 }
 
@@ -87,7 +91,8 @@ std::optional<Leida> LeerCarpeta(const base::DictValue& datos) {
                                    : std::u16string(),
                   .plegada = datos.FindBool("plegada").value_or(false),
                   .padre = padre ? *padre : std::string(),
-                  .antes = datos.FindInt("antes").value_or(-1)}};
+                  .antes = datos.FindInt("antes").value_or(-1),
+                  .color = datos.FindInt("color").value_or(-1)}};
 }
 
 void Recordar(const Leida& leida) {
@@ -244,8 +249,12 @@ bool EncargarArbol(content::WebContents* contenido, const std::string& texto) {
   return true;
 }
 
-std::string EscribirArbol(const Arbol& arbol) {
+std::string EscribirArbol(const Arbol& arbol, const std::string& espacio_id) {
   base::ListValue lista;
+  // Sin "id": las versiones de antes lo saltan.
+  if (!espacio_id.empty()) {
+    lista.Append(base::DictValue().Set("espacio", espacio_id));
+  }
   int antes = 0;
   for (const Plano& plano : Aplanar(arbol)) {
     if (!plano.clave.es_carpeta()) {
@@ -298,7 +307,8 @@ void RestaurarDeSesion(content::WebContents* contenido,
   }
 }
 
-std::vector<Leida> TomarArbolLeido(content::WebContents* contenido) {
+std::vector<Leida> TomarArbolLeido(content::WebContents* contenido,
+                                   std::string* espacio_id) {
   std::vector<Leida> lista;
   if (!MarcaDe(contenido)) {
     return lista;
@@ -315,12 +325,36 @@ std::vector<Leida> TomarArbolLeido(content::WebContents* contenido) {
   }
   for (const base::Value& valor : *leido) {
     const base::DictValue* dict = valor.GetIfDict();
+    if (const std::string* id = dict ? dict->FindString("espacio") : nullptr;
+        id && espacio_id) {
+      *espacio_id = *id;
+      continue;
+    }
     std::optional<Leida> leida = dict ? LeerCarpeta(*dict) : std::nullopt;
     if (leida && !Datos().borradas.contains(leida->id)) {
       lista.push_back(std::move(*leida));
     }
   }
   return lista;
+}
+
+std::string IdSincroDe(const tab_groups::TabGroupId& espacio) {
+  const auto it = Datos().ids_sincro.find(espacio);
+  return it == Datos().ids_sincro.end() ? std::string() : it->second;
+}
+
+void PonerIdSincro(const tab_groups::TabGroupId& espacio,
+                   const std::string& id) {
+  Datos().ids_sincro[espacio] = id;
+}
+
+std::optional<tab_groups::TabGroupId> EspacioDeIdSincro(const std::string& id) {
+  for (const auto& [espacio, suyo] : Datos().ids_sincro) {
+    if (suyo == id) {
+      return espacio;
+    }
+  }
+  return std::nullopt;
 }
 
 base::CallbackListSubscription AlCambiar(base::RepeatingClosure aviso) {

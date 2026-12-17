@@ -10,7 +10,10 @@
 
 #include "rumba/importar_arc/lector_arc.h"
 
+#include <cstdint>
+
 class BrowserWindowInterface;
+class Profile;
 
 namespace rumba::importar_arc {
 
@@ -30,6 +33,9 @@ arc::Datos DatosDeVentana(BrowserWindowInterface* ventana);
 // `ventana` (archivo.cc). Ver docs/exportar-importar.md.
 void ExportarEspacios(BrowserWindowInterface* ventana);
 void ImportarEspacios(BrowserWindowInterface* ventana);
+
+// Ver aviso.h: MarcadoresACarpetas.
+void MarcadoresEnCarpetas(Profile* perfil, int64_t carpeta);
 
 }  // namespace rumba::importar_arc
 

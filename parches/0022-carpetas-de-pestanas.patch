@@ -130,10 +130,10 @@ index 359b914e32..3e7b1db755 100644
    contextual_tasks::ContextualTasksTabRestoreData::RestoreFromExtraData(
        web_contents.get(), extra_data);
 diff --git a/chrome/browser/ui/tabs/tab_menu_model.cc b/chrome/browser/ui/tabs/tab_menu_model.cc
-index 7dcdbcfdbf..e2a5dc488e 100644
+index 7dcdbcfdbf..44c65bb12f 100644
 --- a/chrome/browser/ui/tabs/tab_menu_model.cc
 +++ b/chrome/browser/ui/tabs/tab_menu_model.cc
-@@ -4,6 +4,12 @@
+@@ -4,9 +4,19 @@
  
  #include "chrome/browser/ui/tabs/tab_menu_model.h"
  
@@ -142,11 +142,18 @@ index 7dcdbcfdbf..e2a5dc488e 100644
 +#include "rumba/carpetas/menu_carpetas.h"  // Rumba
 +
 +#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
++#include "rumba/barra_lateral/iconos.h"  // Rumba
 +
++#include <map>  // Rumba
  #include <memory>
  #include <optional>
  
-@@ -382,7 +388,41 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
++#include "base/memory/raw_ref.h"  // Rumba
++
+ #include "base/command_line.h"
+ #include "base/containers/flat_set.h"
+ #include "base/feature_list.h"
+@@ -382,7 +392,41 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
      SetElementIdentifierAt(GetItemCount() - 1, kArrangeSplitTabsMenuItem);
    }
  
@@ -189,7 +196,7 @@ index 7dcdbcfdbf..e2a5dc488e 100644
        base::FeatureList::IsEnabled(features::kTabGroupsFocusing) &&
        std::ranges::none_of(tabs, [](tabs::TabHandle tab) {
          tabs::TabInterface* t = tab.Get();
-@@ -466,13 +506,27 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
+@@ -466,13 +510,27 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
                ui::kColorMenuIcon, ui::SimpleMenuModel::kDefaultIconSize));
      }
    }
@@ -218,7 +225,7 @@ index 7dcdbcfdbf..e2a5dc488e 100644
          AddItemWithStringId(TabStripModel::CommandRemoveFromGroup,
                              IDS_TAB_CXMENU_REMOVE_TAB_FROM_GROUP);
          break;
-@@ -521,6 +575,14 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
+@@ -521,6 +579,14 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
    AddItemWithStringId(
        TabStripModel::CommandTogglePinned,
        will_pin ? IDS_TAB_CXMENU_PIN_TAB : IDS_TAB_CXMENU_UNPIN_TAB);
@@ -233,7 +240,7 @@ index 7dcdbcfdbf..e2a5dc488e 100644
  
    if (features::IsMenuSimplificationEnabled()) {
      SetIconForCommandId(
-@@ -700,6 +762,12 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
+@@ -700,6 +766,12 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
    // Separator Close Tab items
    AddSeparator(ui::NORMAL_SEPARATOR);
    AddItemWithStringId(TabStripModel::CommandCloseTab, IDS_TAB_CXMENU_CLOSETAB);
@@ -246,11 +253,115 @@ index 7dcdbcfdbf..e2a5dc488e 100644
    AddItemWithStringId(TabStripModel::CommandCloseOtherTabs,
                        IDS_TAB_CXMENU_CLOSEOTHERTABS);
  
+@@ -714,6 +786,93 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
+   SetEnabledAt(GetItemCount() - 1,
+                tab_strip_->IsContextMenuCommandEnabled(
+                    context_tab, TabStripModel::CommandCloseTabsToRight));
++
++  if (rumba_espacios) {
++    RumbaSimplificar(num_tabs == 1);
++  }
++}
++
++void TabMenuModel::RumbaSimplificar(bool una) {
++  struct Entrada {
++    ui::MenuModel::ItemType tipo;
++    std::u16string texto;
++    raw_ptr<ui::MenuModel> submenu;
++    bool activa;
++  };
++  std::map<int, Entrada> hay;
++  for (size_t i = 0; i < GetItemCount(); ++i) {
++    if (GetTypeAt(i) == ui::MenuModel::TYPE_SEPARATOR || !IsVisibleAt(i)) {
++      continue;
++    }
++    hay[GetCommandIdAt(i)] = {GetTypeAt(i), GetLabelAt(i),
++                              GetSubmenuModelAt(i), IsEnabledAt(i)};
++  }
++  const bool es = rumba::carpetas::EnEspanol();
++  if (una) {
++    hay[TabStripModel::CommandCopyURL] = {
++        ui::MenuModel::TYPE_COMMAND, es ? u"Copiar el enlace" : u"Copy link",
++        nullptr, true};
++  }
++  if (auto c = hay.find(TabStripModel::CommandCloseTab); c != hay.end()) {
++    c->second.texto = es ? u"Cerrar" : u"Close";
++  }
++
++  struct Pieza {
++    int id;
++    raw_ref<const gfx::VectorIcon> icono;
++  };
++  const std::vector<std::vector<Pieza>> grupos = {
++      // Lo de la web.
++      {{TabStripModel::CommandRumbaVolverAFijada,
++        raw_ref(vector_icons::kUndoIcon)},
++       {TabStripModel::CommandRumbaFijarEstaPagina, raw_ref(kKeepIcon)},
++       {TabStripModel::CommandCopyURL, raw_ref(vector_icons::kLinkIcon)},
++       {TabStripModel::CommandReload, raw_ref(vector_icons::kRefreshIcon)},
++       {TabStripModel::CommandDuplicate,
++        raw_ref(vector_icons::kContentCopyIcon)},
++       {TabStripModel::CommandToggleSiteMuted,
++        raw_ref(vector_icons::kVolumeOffIcon)}},
++      // Organizar.
++      {{TabStripModel::CommandTogglePinned, raw_ref(kStarIcon)},
++       {TabStripModel::CommandRumbaFijar, raw_ref(kKeepIcon)},
++       {TabStripModel::CommandRumbaCarpeta,
++        raw_ref(vector_icons::kFolderOpenIcon)},
++       {TabStripModel::CommandAddToExistingGroup, raw_ref(kGridViewIcon)},
++       {TabStripModel::CommandAddToNewGroup, raw_ref(kGridViewIcon)},
++       {TabStripModel::CommandAddToSplit, raw_ref(kSplitSceneIcon)},
++       {TabStripModel::CommandSwapWithActiveSplit, raw_ref(kSplitSceneIcon)},
++       {TabStripModel::CommandArrangeSplit, raw_ref(kSplitSceneIcon)}},
++      // Cerrar.
++      {{TabStripModel::CommandCloseTab, raw_ref(kCloseIcon)},
++       {TabStripModel::CommandRumbaCerrarYQuitar, raw_ref(kDeleteIcon)},
++       {TabStripModel::CommandCloseOtherTabs, raw_ref(kTabIcon)},
++       {TabStripModel::CommandCloseTabsToRight, raw_ref(kTabIcon)}},
++  };
++
++  Clear();
++  for (const std::vector<Pieza>& grupo : grupos) {
++    bool primera = true;
++    for (const Pieza& pieza : grupo) {
++      const auto e = hay.find(pieza.id);
++      if (e == hay.end()) {
++        continue;
++      }
++      if (primera && GetItemCount() > 0) {
++        AddSeparator(ui::NORMAL_SEPARATOR);
++      }
++      primera = false;
++      const ui::ImageModel icono = ui::ImageModel::FromVectorIcon(
++          *pieza.icono, ui::kColorMenuIcon, kTabMenuIconSize);
++      if (e->second.tipo == ui::MenuModel::TYPE_SUBMENU &&
++          e->second.submenu) {
++        AddSubMenuWithIcon(pieza.id, e->second.texto, e->second.submenu,
++                           icono);
++      } else {
++        AddItemWithIcon(pieza.id, e->second.texto, icono);
++      }
++      SetEnabledAt(GetItemCount() - 1, e->second.activa);
++    }
++  }
+ }
+ 
+ DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(TabMenuModel,
 diff --git a/chrome/browser/ui/tabs/tab_menu_model.h b/chrome/browser/ui/tabs/tab_menu_model.h
-index 4f56e951ba..69dd6771ce 100644
+index 4f56e951ba..69189b4580 100644
 --- a/chrome/browser/ui/tabs/tab_menu_model.h
 +++ b/chrome/browser/ui/tabs/tab_menu_model.h
-@@ -105,6 +105,7 @@ class TabMenuModel : public ui::SimpleMenuModel {
+@@ -80,6 +80,9 @@ class TabMenuModel : public ui::SimpleMenuModel {
+ 
+  private:
+   void Build(tabs::TabHandle context_tab);
++  // Rumba: el menú corto y con iconos, como el principal: lo de la web,
++  // organizar y cerrar.
++  void RumbaSimplificar(bool una);
+   void BuildForWebApp(tabs::TabHandle context_tab);
+   void BuildSendTabToSelfItem(tabs::TabHandle context_tab,
+                               const std::vector<tabs::TabHandle>& tabs);
+@@ -105,6 +108,7 @@ class TabMenuModel : public ui::SimpleMenuModel {
    std::unique_ptr<ui::SimpleMenuModel> swap_with_split_submenu_;
    std::unique_ptr<ui::SimpleMenuModel> arrange_split_view_submenu_;
    std::unique_ptr<ui::SimpleMenuModel> split_mute_submenu_;
@@ -259,7 +370,7 @@ index 4f56e951ba..69dd6771ce 100644
    std::unique_ptr<ui::SimpleMenuModel> contextual_tasks_tab_sub_menu_model_;
    std::unique_ptr<ui::SimpleMenuModel> send_tab_to_self_submenu_;
 diff --git a/chrome/browser/ui/tabs/tab_strip_model.cc b/chrome/browser/ui/tabs/tab_strip_model.cc
-index c8c2b057b1..c37b82c648 100644
+index c8c2b057b1..18a954c2bc 100644
 --- a/chrome/browser/ui/tabs/tab_strip_model.cc
 +++ b/chrome/browser/ui/tabs/tab_strip_model.cc
 @@ -4,6 +4,10 @@
@@ -298,6 +409,16 @@ index c8c2b057b1..c37b82c648 100644
  bool TabStripModel::IsTabPinned(int index) const {
    CHECK(ContainsIndex(index)) << index;
    return index < IndexOfFirstNonPinnedTab();
+@@ -3398,8 +3413,8 @@ bool TabStripModel::IsContextMenuCommandEnabled(
+       return false;
+     }
+ 
++    // Rumba: el menú de pestaña también la usa (tab_menu_model.cc).
+     case CommandCopyURL:
+-      CHECK(delegate()->IsForWebApp(), base::NotFatalUntil::M162);
+       return true;
+ 
+     case CommandGoBack:
 @@ -3412,6 +3427,11 @@ bool TabStripModel::IsContextMenuCommandEnabled(
        return true;
  

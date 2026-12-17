@@ -304,3 +304,53 @@ small {
     min-height: 60vh;
   }
 }
+
+/* Sincronización. */
+#seccion-sincro .fila {
+  margin-bottom: 10px;
+}
+
+.estado-sincro {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  margin: 4px 0 16px;
+}
+
+#punto-sincro {
+  background: var(--suave);
+  border-radius: 50%;
+  height: 10px;
+  width: 10px;
+}
+
+#punto-sincro[data-estado='3'] {
+  background: #2F9E5F;
+}
+
+#punto-sincro[data-estado='1'],
+#punto-sincro[data-estado='2'] {
+  animation: latido 1.4s ease-in-out infinite;
+  background: var(--violeta);
+}
+
+#punto-sincro[data-estado='4'] {
+  background: #E2A400;
+}
+
+@keyframes latido {
+  50% {
+    opacity: .35;
+  }
+}
+
+#codigo-sincro {
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  font-size: 13px;
+  letter-spacing: .04em;
+  overflow-wrap: anywhere;
+  padding: 8px 12px;
+  user-select: all;
+}

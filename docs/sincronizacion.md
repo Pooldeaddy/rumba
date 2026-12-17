@@ -1,0 +1,107 @@
+# Sincronización sin nube (diseño)
+
+> Estado (2026-12-17): diseño aprobado en lo esencial. Hecho: el relevo (`servidor/sincro/relevo.py`, probado con `prueba_relevo.py`) y, en el navegador, `core/sincro/` (cadena, almacén con sus pruebas, conexión y servicio) con la pantalla **Biblioteca → Sincronización**. Viajan los ajustes de aspecto, los espacios (nombre, color, orden, carpetas y webs fijadas), los favoritos, los marcadores, las contraseñas y la lista de extensiones (que en los demás se instalan con un clic, no solas). Va antes del lanzamiento.
+
+## En el código
+
+| Pieza | Archivo |
+| --- | --- |
+| Secreto, código, sala y cifrado | `core/sincro/cadena.{h,cc}` |
+| Registros, reloj de Lamport, mezcla, lápidas | `core/sincro/almacen.{h,cc}` (`rumba_sincro_unittests`) |
+| WebSocket al relevo, sin cookies | `core/sincro/tubo.{h,cc}` |
+| Servicio por perfil (no en incógnito ni invitado) | `core/sincro/servicio.{h,cc}`; se crea en `chrome_browser_main_extra_parts_profiles.cc` |
+| Espacios, carpetas, fijadas y favoritos | `core/sincro/lateral.{h,cc}` (se compila con el lateral y se registra desde el selector de espacios) y `carpetas::Retratar`/`Igualar` en `core/carpetas/carpetas.cc` |
+| Marcadores | `core/sincro/marcadores.{h,cc}`: un registro por marcador y por carpeta, con su uuid de Chromium; las carpetas fijas (barra, otros, móvil) tienen el mismo uuid en todas partes |
+| Extensiones | `core/sincro/extensiones.{h,cc}`: solo las de la tienda instaladas a mano; en los demás aparecen en Biblioteca → Sincronización con «Instalar» |
+| Contraseñas | `core/sincro/contrasenas.{h,cc}`: un registro por contraseña; el identificador es el SHA-256 de su clave única (web, campos y usuario). No viajan las de «nunca guardar» ni las de inicio con otra cuenta |
+| Pantalla | `core/paginas/biblioteca.{html,ts,css}` y `core/biblioteca/biblioteca_ui.cc` |
+
+- El código de la cadena se guarda en `rumba.sincro.cadena`, cifrado con el cifrado del sistema (DPAPI en Windows, Llavero en Mac).
+- Lo sincronizado se guarda en `Rumba sincro.json` dentro del perfil, cifrado con el cifrado del sistema (como la cadena); se escribe dos segundos después del último cambio y al cerrar.
+- **El lateral**: cada espacio es un registro con todo su contenido (`{"n","c","o","f":[…]}`), y los favoritos otro. Cada 4 segundos se compara el lateral con lo último visto y se manda lo que ha cambiado; lo que llega se aplica reaprovechando las pestañas que ya están (por su dirección), abriendo sin cargar las que faltan y cerrando las que sobran. Un espacio solo se borra en los demás si se cierra con su ventana abierta: cerrar una ventana o Rumba no borra nada. El identificador de cada espacio se guarda con la sesión, junto a sus carpetas; si no se puede leer, se recupera por el nombre.
+- Dos cambios al mismo espacio a la vez en dos dispositivos: gana el último entero (los espacios no se mezclan por dentro todavía). Con una sola persona es raro; si molesta, se pasa a un registro por carpeta y por web.
+- Para probar en un equipo: `python servidor/sincro/relevo.py` y dos perfiles con `--rumba-relevo=ws://127.0.0.1:8090/sala/`.
+- Probado así el 2026-12-17 con dos perfiles: espacios y carpetas, marcadores (alta, cambio y borrado), contraseñas (alta y borrado) y ajustes de aspecto, en los dos sentidos. En esa prueba salió que el relevo usaba mal la constante del saludo WebSocket (RFC 6455) y ningún navegador habría podido conectar; corregido, y `prueba_relevo.py` ahora comprueba la respuesta del saludo.
+- Mensajes: `{"t":"hola","vector":{…}}` al llegar otro dispositivo y `{"t":"registros","r":[…]}` con lotes de 200 como máximo; todo cifrado con AES-256-GCM.
+
+## Montar el relevo
+
+1. Copia `servidor/sincro/relevo.py` a `/srv/rumba/` y `rumba-sincro.service` a `/etc/systemd/system/`; `systemctl enable --now rumba-sincro`.
+2. El `Caddyfile` de `servidor/actualizaciones/` ya lleva `sincro.rumbabrowser.com` (proxy a `127.0.0.1:8090`, sin registros).
+3. Prueba local: `python servidor/sincro/prueba_relevo.py`.
+
+Rumba sincroniza espacios, carpetas, ajustes y contraseñas entre los equipos de una persona **sin que ningún servidor guarde sus datos**. Los datos viajan cifrados de extremo a extremo de un dispositivo a otro y solo viven en ellos.
+
+## Diferencia con Brave
+
+Brave Sync también cifra en el dispositivo, pero **guarda** los datos cifrados en su servidor para que un equipo que se enciende más tarde los recoja. Rumba no guarda nada: el servidor solo hace de cartero entre dispositivos **encendidos a la vez** y olvida cada mensaje al entregarlo.
+
+Consecuencias, explicadas así a quien lo use:
+
+- Los cambios pasan cuando dos dispositivos coinciden encendidos. Si cambias algo en el portátil y lo apagas, el sobremesa lo recibe la próxima vez que coincidan.
+- Si se pierden todos los dispositivos, no hay copia en ningún sitio. Para eso sigue el archivo de exportación (`docs/exportar-importar.md`).
+
+## Piezas
+
+```
+ Rumba (portátil)                relevo (VPS)                  Rumba (sobremesa)
+ ┌──────────────┐   wss://   ┌──────────────────┐   wss://   ┌──────────────┐
+ │ registro de  │──cifrado──▶│ sala = huella de │──cifrado──▶│ registro de  │
+ │ cambios      │◀───────────│ la cadena; no    │◀───────────│ cambios      │
+ └──────────────┘            │ guarda ni anota  │            └──────────────┘
+                             └──────────────────┘
+```
+
+1. **La cadena** (los dispositivos de una persona). Al crearla, Rumba genera un secreto aleatorio de 32 bytes. Para añadir otro dispositivo se muestra como **código de 55 letras y números** (11 grupos de 5, con comprobación para detectar erratas). Más adelante, también como QR. El secreto nunca sale de los dispositivos.
+2. **Claves**, derivadas del secreto con HKDF-SHA256:
+   - `sala` = HKDF(secreto, sal "rumba-sincro", info "sala"): identifica la cadena ante el relevo. No permite descifrar nada.
+   - `clave` = HKDF(secreto, sal "rumba-sincro", info "clave"): cifra cada mensaje con AES-256-GCM y un nonce aleatorio de 12 bytes.
+3. **El relevo** (`servidor/sincro/`, en `sincro.rumbabrowser.com`): un WebSocket que junta a los dispositivos de la misma sala y reenvía los mensajes de uno a los demás.
+   - No guarda mensajes, ni IPs, ni registros. No escribe nada en disco.
+   - Si un dispositivo está solo en su sala, el mensaje se descarta.
+   - Límites: mensajes de 1 MB como máximo, 20 dispositivos por sala y frecuencia limitada por conexión.
+4. **El registro de cambios**, en cada dispositivo (`Sincro/` en el perfil): cada cosa sincronizada es un *registro* con su clave, su valor y su marca de tiempo lógica.
+
+## Cómo casan los cambios
+
+- **Cosa a cosa**: cada ajuste, espacio, carpeta, web fijada, favorito y contraseña es un registro aparte. Cambiar cosas distintas en dos equipos no choca nunca.
+- **Gana el más reciente**, con un reloj lógico (Lamport: contador + identificador del dispositivo) en vez de la hora del equipo. Así un equipo con la hora mal no manda sobre los demás.
+- **Listas y árboles** (espacios, carpetas, fijadas): cada elemento guarda su padre y su posición (índice fraccionario). Mover, añadir o renombrar son cambios de un solo registro, así que se mezclan sin perder nada.
+- **Borrados**: dejan una lápida (registro «borrado») durante 90 días, para que otro equipo no resucite lo borrado.
+- **Borrar en un sitio y cambiar en otro**: gana el cambio posterior; si lo último fue editar, el elemento se conserva (propuesto al usuario el 2026-12-17, sin objeción).
+- **Contraseñas**: «gana el último», como lo demás. Pendiente: guardar la versión anterior 30 días para poder recuperarla.
+
+## Al conectarse
+
+1. Cada dispositivo manda su **vector de versiones** (el último contador que ha visto de cada dispositivo).
+2. Cada uno responde con los registros que al otro le faltan, en lotes cifrados.
+3. A partir de ahí, cada cambio local se manda al momento a los demás dispositivos conectados.
+
+**Al unirse a una cadena** el dispositivo no publica nada suyo hasta recibir la primera ronda de los demás (la respuesta al saludo, aunque venga vacía; queda apuntado en `rumba.sincro.recien_unido` por si se cierra antes). Así su espacio «Personal» de serie no llega a los demás como uno más: al aplicar lo recibido, un espacio de aquí aún sin sincronizar y con el mismo nombre se toma como el mismo. Después de aplicar lo recibido solo se da por visto lo que ha llegado; lo demás de aquí se manda en la siguiente revisión.
+
+## Qué se sincroniza (por orden)
+
+| Fase | Qué | De dónde sale |
+| --- | --- | --- |
+| 1 | Espacios (nombre, emoji, color, orden), webs fijadas, carpetas (con su color), favoritos | `core/espacios`, `core/carpetas` |
+| 1 | Ajustes de aspecto y de Rumba (lista cerrada de preferencias) | `core/aspecto`, `core/preferencias` |
+| 2 | Marcadores | `BookmarkModel` |
+| 2 | Lista de extensiones (se instalan desde la tienda en el otro equipo) | `ExtensionRegistry` |
+| 3 | Contraseñas | `PasswordStore` |
+| — | Historial y pestañas abiertas | Más adelante, si se pide |
+
+## En la interfaz
+
+- **Biblioteca → Sincronización** (hecho): «Empezar en este dispositivo» o «Unirme» con el código de otro; el estado («Esperando a tus otros dispositivos», «Sincronizada con N dispositivos», «Sin conexión»), «Ver el código» y «Dejar de sincronizar este dispositivo».
+- Más adelante: lista de dispositivos con su nombre, qué tipos se sincronizan y el QR.
+- Un indicador discreto en el menú de Rumba: «Sincronizado» o «Esperando a tus otros dispositivos».
+- Sin cuentas, sin correo y sin contraseña.
+
+## Lo que se le dice a quien lo use
+
+> Tus datos solo viven en tus dispositivos. Viajan cifrados de uno a otro a través de nuestro servidor, que no puede leerlos y no guarda nada. Nadie más tiene la clave, tampoco nosotros.
+
+## Pendiente de decidir más adelante
+
+- Conexión directa en la misma red (sin pasar por el relevo).
+- Móvil: no hay Rumba para móvil; si llega, usa el mismo protocolo.

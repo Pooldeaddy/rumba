@@ -22,6 +22,8 @@
 #include "components/tabs/public/tab_interface.h"
 #include "rumba/carpetas/arbol.h"
 #include "rumba/carpetas/cabecera_carpeta.h"
+#include "ui/gfx/animation/animation_delegate.h"
+#include "ui/gfx/animation/slide_animation.h"
 #include "ui/gfx/geometry/point.h"
 
 class BrowserWindowInterface;
@@ -43,7 +45,8 @@ class CabeceraEspacio;
 class LineaEspacio;
 
 class CarpetasEnGrupo : public TabStripModelObserver,
-                        public CabeceraCarpeta::Delegado {
+                        public CabeceraCarpeta::Delegado,
+                        public gfx::AnimationDelegate {
  public:
   // `reparto` devuelve dónde va cada vista, sin animaciones.
   CarpetasEnGrupo(
@@ -70,6 +73,8 @@ class CarpetasEnGrupo : public TabStripModelObserver,
     bool visible = true;
     // Alto, si no es una pestaña: esas dicen el suyo.
     std::optional<int> alto;
+    // Parte del alto que ocupa mientras su carpeta se abre o se cierra.
+    float escala = 1.0f;
     // Vacío en el nombre del espacio.
     std::optional<carpetas::Fila> fila;
   };
@@ -120,7 +125,13 @@ class CarpetasEnGrupo : public TabStripModelObserver,
   void NuevaCarpetaEnCarpeta(const std::string& id) override;
   void DeshacerCarpeta(const std::string& id) override;
   void CerrarCarpeta(const std::string& id) override;
+  void ColorearCarpeta(const std::string& id, int color) override;
   void ArrastrarCarpeta(const std::string& id, int y) override;
+
+  // gfx::AnimationDelegate:
+  void AnimationProgressed(const gfx::Animation* animacion) override;
+  void AnimationEnded(const gfx::Animation* animacion) override;
+  void AnimationCanceled(const gfx::Animation* animacion) override;
 
  private:
   // Crea y quita cabeceras para que haya una por carpeta.
@@ -160,6 +171,11 @@ class CarpetasEnGrupo : public TabStripModelObserver,
 
   std::string por_abrir_;
   base::OneShotTimer abrir_;
+
+  // La carpeta que se está abriendo o cerrando: su contenido crece o mengua.
+  std::string animada_;
+  bool cerrando_ = false;
+  gfx::SlideAnimation despliegue_{this};
 
   base::CallbackListSubscription aviso_;
   base::WeakPtrFactory<CarpetasEnGrupo> weak_factory_{this};

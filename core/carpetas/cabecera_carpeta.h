@@ -1,4 +1,6 @@
-// Cabecera de una carpeta en el lateral: icono, nombre y flecha.
+// Cabecera de una carpeta en el lateral: icono, nombre y flecha. Como en Arc,
+// la carpeta es de color (cada una el suyo, que se puede cambiar) y abre la
+// tapa al desplegarse.
 //
 // Clic: plegar o desplegar. Doble clic o F2: cambiar el nombre ahí mismo.
 // Clic derecho: menú. Arrastrar: cambiar la carpeta de sitio.
@@ -12,10 +14,13 @@
 #include "base/callback_list.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
+#include "third_party/skia/include/core/SkColor.h"
 #include "ui/base/metadata/metadata_header_macros.h"
+#include "ui/gfx/animation/slide_animation.h"
 #include "ui/menus/simple_menu_model.h"
 #include "ui/views/context_menu_controller.h"
 #include "ui/views/controls/textfield/textfield_controller.h"
+#include "ui/views/animation/animation_delegate_views.h"
 #include "ui/views/view.h"
 
 namespace views {
@@ -27,6 +32,7 @@ class Textfield;
 namespace rumba {
 
 class CabeceraCarpeta : public views::View,
+                        public views::AnimationDelegateViews,
                         public views::ContextMenuController,
                         public views::TextfieldController,
                         public ui::SimpleMenuModel::Delegate {
@@ -43,6 +49,7 @@ class CabeceraCarpeta : public views::View,
     virtual void NuevaCarpetaEnCarpeta(const std::string& id) = 0;
     virtual void DeshacerCarpeta(const std::string& id) = 0;
     virtual void CerrarCarpeta(const std::string& id) = 0;
+    virtual void ColorearCarpeta(const std::string& id, int color) = 0;
     // El ratón está en `y`, en coordenadas de la vista que contiene la
     // cabecera.
     virtual void ArrastrarCarpeta(const std::string& id, int y) = 0;
@@ -56,9 +63,19 @@ class CabeceraCarpeta : public views::View,
   CabeceraCarpeta& operator=(const CabeceraCarpeta&) = delete;
   ~CabeceraCarpeta() override;
 
+  // Algo más alta que una pestaña, como en Arc.
+  static int Alto();
+  // Los colores que se pueden elegir y el que lleva una carpeta: `color` es
+  // el elegido o -1 para el que le toca por su identificador.
+  static int NumeroDeColores();
+  static SkColor ColorDe(const std::string& id, int color);
+
   const std::string& id() const { return id_; }
 
-  void Poner(const std::u16string& nombre, bool plegada, int pestanas);
+  void Poner(const std::u16string& nombre,
+             bool plegada,
+             int pestanas,
+             int color);
 
   // Cambia el nombre por una casilla para escribirlo.
   void EditarNombre();
@@ -91,6 +108,9 @@ class CabeceraCarpeta : public views::View,
   // ui::SimpleMenuModel::Delegate:
   void ExecuteCommand(int comando, int event_flags) override;
 
+  // views::AnimationDelegateViews:
+  void AnimationProgressed(const gfx::Animation* animacion) override;
+
  private:
   void TerminarNombre(bool guardar);
 
@@ -100,6 +120,10 @@ class CabeceraCarpeta : public views::View,
   raw_ptr<views::Textfield> casilla_ = nullptr;
   bool plegada_ = false;
   int pestanas_ = 0;
+  int color_ = -1;
+  // De 0 (cerrada) a 1 (abierta): la tapa y la flecha se mueven con ella.
+  gfx::SlideAnimation apertura_{this};
+  std::unique_ptr<ui::SimpleMenuModel> menu_colores_;
   bool encima_ = false;
   bool arrastrando_ = false;
   bool doble_clic_ = false;

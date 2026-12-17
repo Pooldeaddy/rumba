@@ -36,6 +36,8 @@ struct Carpeta {
   std::optional<tab_groups::TabGroupId> espacio;
   // Ver CarpetaDelArbol::antes.
   int antes = -1;
+  // Su color, de los de CabeceraCarpeta. -1: uno según la carpeta.
+  int color = -1;
 };
 
 // Claves de los datos de una pestaña en la sesión.
@@ -85,7 +87,8 @@ std::string ParaSesion(const content::WebContents* contenido);
 std::string ArbolParaSesion(const content::WebContents* contenido);
 // Pone o quita ese encargo. Dice si ha cambiado algo.
 bool EncargarArbol(content::WebContents* contenido, const std::string& texto);
-std::string EscribirArbol(const Arbol& arbol);
+// `espacio_id`: el que lo identifica al sincronizar (ver IdSincroDe), o vacío.
+std::string EscribirArbol(const Arbol& arbol, const std::string& espacio_id);
 
 void RestaurarDeSesion(content::WebContents* contenido,
                        const std::map<std::string, std::string>& datos);
@@ -96,7 +99,18 @@ struct Leida {
   std::string id;
   Carpeta carpeta;
 };
-std::vector<Leida> TomarArbolLeido(content::WebContents* contenido);
+// En `espacio_id`, el identificador de sincronización que traía, si lo hay.
+std::vector<Leida> TomarArbolLeido(content::WebContents* contenido,
+                                   std::string* espacio_id);
+
+// El identificador de un espacio para la sincronización entre dispositivos:
+// el mismo en todos y entre sesiones (se guarda con sus carpetas). Vacío si
+// aún no tiene.
+std::string IdSincroDe(const tab_groups::TabGroupId& espacio);
+void PonerIdSincro(const tab_groups::TabGroupId& espacio,
+                   const std::string& id);
+// El espacio con ese identificador, si está abierto.
+std::optional<tab_groups::TabGroupId> EspacioDeIdSincro(const std::string& id);
 
 // Avisa al lateral de todas las ventanas de que ha cambiado alguna carpeta.
 base::CallbackListSubscription AlCambiar(base::RepeatingClosure aviso);

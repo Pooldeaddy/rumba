@@ -15,6 +15,7 @@
     <a href="#archivo" data-es="Pestañas archivadas" data-en="Archived tabs"></a>
     <a href="#notas" data-es="Notas" data-en="Notes"></a>
     <a href="#espacios" data-es="Espacios y enlaces" data-en="Spaces and links"></a>
+    <a href="#sincro" data-es="Sincronización" data-en="Sync"></a>
   </nav>
 
   <main>
@@ -94,6 +95,46 @@
         <span><b data-es="Botón del asistente en la barra superior" data-en="Assistant button in the top bar"></b></span>
         <input id="boton-asistente" class="interruptor" type="checkbox">
       </label>
+    </section>
+
+    <!-- Sincronización -->
+    <section id="seccion-sincro" hidden>
+      <header><h2 data-es="Sincronización" data-en="Sync"></h2></header>
+      <p class="explica" data-es="Tus dispositivos se pasan los datos entre ellos, cifrados con una clave que solo tienen ellos. Ningún servidor los guarda: si pierdes todos tus dispositivos, no se pueden recuperar. Viajan tus espacios con sus carpetas y webs fijadas, los favoritos, los marcadores, las contraseñas, la lista de extensiones y el aspecto de Rumba." data-en="Your devices pass data to each other, encrypted with a key only they hold. No server keeps it: if you lose all your devices, it can't be recovered. Your spaces with their folders and pinned sites, favorites, bookmarks, passwords, your list of extensions and Rumba's appearance travel."></p>
+
+      <div id="sincro-apagada" hidden>
+        <div class="fila">
+          <button id="crear-cadena" class="primario" data-es="Empezar en este dispositivo" data-en="Start on this device"></button>
+        </div>
+        <form id="unirse-cadena" class="fila">
+          <input id="codigo-cadena" required autocomplete="off" spellcheck="false" data-es-placeholder="Código de otro dispositivo" data-en-placeholder="Code from another device" data-es-aria-label="Código de otro dispositivo" data-en-aria-label="Code from another device">
+          <button class="plano" data-es="Unirme" data-en="Join"></button>
+        </form>
+        <p id="error-cadena" class="error" role="alert"></p>
+      </div>
+
+      <div id="sincro-encendida" hidden>
+        <p class="estado-sincro"><span id="punto-sincro" aria-hidden="true"></span><b id="estado-sincro" aria-live="polite"></b></p>
+        <label class="ajuste">
+          <span>
+            <b data-es="Código para añadir otro dispositivo" data-en="Code to add another device"></b>
+            <small data-es="Escríbelo en Rumba en el otro dispositivo, en Biblioteca → Sincronización. Quien lo tenga puede ver tus datos: no lo compartas." data-en="Type it into Rumba on the other device, under Library → Sync. Anyone who has it can see your data: don't share it."></small>
+          </span>
+        </label>
+        <div class="fila">
+          <code id="codigo-sincro" hidden></code>
+          <button id="ver-codigo" class="plano" data-es="Ver el código" data-en="Show the code"></button>
+          <button id="copiar-codigo" class="plano" hidden data-es="Copiar" data-en="Copy"></button>
+        </div>
+        <div id="extensiones-sincro" hidden>
+          <header><h2 data-es="Extensiones de tus otros dispositivos" data-en="Extensions from your other devices"></h2></header>
+          <p class="explica" data-es="No se instalan solas: elige cuáles quieres aquí." data-en="They don't install on their own: choose the ones you want here."></p>
+          <div id="lista-extensiones-sincro"></div>
+        </div>
+        <div class="fila">
+          <button id="salir-cadena" class="plano peligro" data-es="Dejar de sincronizar este dispositivo" data-en="Stop syncing this device"></button>
+        </div>
+      </div>
     </section>
   </main>
 

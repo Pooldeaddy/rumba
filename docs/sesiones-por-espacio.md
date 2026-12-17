@@ -28,3 +28,15 @@ Chromium borra al arrancar las particiones que no son de ninguna extensión: el 
 | Identificadores, uso y borrado | `core/sesiones/sesiones.cc` |
 | Poner a cada pestaña la de su espacio | `core/sesiones/sesiones_ventana.cc` |
 | Elegir la partición en la navegación | `content/browser/rumba_particion.cc`, `navigation_request.cc` (parche 0024) |
+
+## Al abrir Rumba
+
+En Configuración → **Al iniciar** se elige qué abre Rumba:
+
+| Opción | Qué hace |
+| --- | --- |
+| **Continuar donde lo dejaste** (de serie) | Todo como estaba: espacios, carpetas y pestañas. |
+| **Abrir la página Nueva pestaña** | Vuelven los espacios, las carpetas, las webs fijadas y los favoritos. Las demás pestañas pasan a «Pestañas archivadas» (se recuperan con un clic) y se abre una pestaña nueva en el espacio activo. |
+| **Abrir una página o un conjunto de páginas** | Igual, pero se abren esas páginas en vez de la pestaña nueva. |
+
+Los espacios son grupos de pestañas y se perderían si no se restaurase la sesión. Por eso, con las dos últimas opciones, Rumba restaura igual y después archiva: lo hace el selector de espacios cuando termina la restauración (`core/sesiones/al_abrir.cc`, `SelectorEspacios::DespuesDeRestaurar`, y el arranque de Chromium en `startup_browser_creator.cc`). Como en «Limpiar», cada espacio conserva al menos una pestaña, y tampoco se archivan las que están en una vista dividida. Antes de archivar espera a que cargue el servicio de grupos guardados de Chromium: al unir cada espacio restaurado con su copia guardada repone las pestañas que falten y desharía el archivado. Si en el espacio ya queda una pestaña nueva, va a ella en vez de abrir otra. Solo se aplica con el lateral de Rumba (sin `--rumba-barra-clasica`).

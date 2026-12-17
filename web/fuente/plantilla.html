@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{titulo}}</title>
+  <meta name="description" content="{{descripcion}}">
+  <link rel="icon" href="/marca/logo.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://rumbabrowser.com/{{lang}}/">
+{{alternativas}}
+  <link rel="stylesheet" href="/estilos.css">
+  <meta property="og:title" content="{{titulo}}">
+  <meta property="og:description" content="{{og_descripcion}}">
+  <meta property="og:url" content="https://rumbabrowser.com/{{lang}}/">
+  <meta property="og:image" content="https://rumbabrowser.com/marca/logotipo-oscuro.svg">
+</head>
+<body>
+
+<header class="arriba">
+  <div class="ancho">
+    <a href="/{{lang}}/" aria-label="{{inicio}}">
+      <img class="logotipo oscuro" src="/marca/logotipo-oscuro.svg" alt="Rumba">
+      <img class="logotipo blanco" src="/marca/logotipo-blanco.svg" alt="Rumba">
+    </a>
+    <nav class="menu">
+      <a href="#funciones">{{nav_funciones}}</a>
+      <a href="#arc">{{nav_arc}}</a>
+      <a href="#privacidad">{{nav_privacidad}}</a>
+      <details class="idiomas">
+        <summary aria-label="{{idioma}}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3Z"/></svg>{{nombre_idioma}}</summary>
+        <ul>
+{{menu_idiomas}}
+        </ul>
+      </details>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="portada ancho">
+    <span class="etiqueta">{{etiqueta}}</span>
+    <h1>{{h1_a}} <span class="ola">{{h1_ola}}</span></h1>
+    <p class="entradilla">{{entradilla}}</p>
+    <div class="acciones">
+      <a class="boton principal" href="/descargar/windows">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
+        {{descargar_windows}}
+      </a>
+      <a class="boton secundario" href="#arc">{{vienes_arc}}</a>
+    </div>
+    <p class="nota">{{nota}}</p>
+
+    <div class="navegador" aria-hidden="true">
+      <div class="lateral">
+        <div class="direccion">duckduckgo.com</div>
+        <div class="fijadas"><span></span><span></span><span></span></div>
+        <div class="carpeta"><i></i>{{demo_carpeta}}</div>
+        <div class="pestana activa"><i></i>{{demo_p1}}</div>
+        <div class="pestana"><i style="--c: var(--violeta)"></i>{{demo_p2}}</div>
+        <div class="separador"></div>
+        <div class="pestana"><i style="--c: #f5b041"></i>{{demo_p3}}</div>
+        <div class="pestana"><i style="--c: #48c9b0"></i>{{demo_p4}}</div>
+        <div class="pestana"><i style="--c: #5dade2"></i>{{demo_p5}}</div>
+        <div class="espacios"><span></span><span></span><span></span></div>
+      </div>
+      <div class="web">
+        <div class="panel"><b></b><span></span><span></span><span></span><div class="imagen"></div></div>
+        <div class="panel"><b></b><span></span><span></span><span></span><div class="imagen"></div></div>
+        <div class="comandos">
+          <div class="busqueda">{{demo_busqueda}}</div>
+          <ul>
+            <li>{{demo_c1}}</li>
+            <li>{{demo_c2}}</li>
+            <li>{{demo_c3}}</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section id="funciones">
+    <div class="ancho">
+      <h2>{{funciones_h2}}</h2>
+      <p class="intro">{{funciones_intro}}</p>
+      <div class="rejilla">
+        <article class="funcion">
+          <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></div>
+          <h3>{{f1_h}}</h3><p>{{f1_p}}</p>
+        </article>
+        <article class="funcion">
+          <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg></div>
+          <h3>{{f2_h}}</h3><p>{{f2_p}}</p>
+        </article>
+        <article class="funcion">
+          <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></div>
+          <h3>{{f3_h}}</h3><p>{{f3_p}}</p>
+        </article>
+        <article class="funcion">
+          <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M12 4v16"/></svg></div>
+          <h3>{{f4_h}}</h3><p>{{f4_p}}</p>
+        </article>
+        <article class="funcion">
+          <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M6.3 6.3l2.1 2.1m7.2 7.2 2.1 2.1m0-11.4-2.1 2.1m-7.2 7.2-2.1 2.1"/></svg></div>
+          <h3>{{f5_h}}</h3><p>{{f5_p}}</p>
+        </article>
+        <article class="funcion">
+          <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="7" width="15" height="13" rx="3"/><path d="M3 15V6a3 3 0 0 1 3-3h9"/></svg></div>
+          <h3>{{f6_h}}</h3><p>{{f6_p}}</p>
+        </article>
+        <article class="funcion">
+          <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 9.5 4-1.2 7-5 7-9.5V6l-7-3Z"/></svg></div>
+          <h3>{{f7_h}}</h3><p>{{f7_p}}</p>
+        </article>
+        <article class="funcion">
+          <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 10v4m0 3h.01"/></svg></div>
+          <h3>{{f8_h}}</h3><p>{{f8_p}}</p>
+        </article>
+        <article class="funcion">
+          <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg></div>
+          <h3>{{f9_h}}</h3><p>{{f9_p}}</p>
+        </article>
+        <article class="funcion">
+          <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18M3.5 9h17M3.5 15h17"/></svg></div>
+          <h3>{{f10_h}}</h3><p>{{f10_p}}</p>
+        </article>
+        <article class="funcion">
+          <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3h4v3a2 2 0 1 0 4 0V3h3v7h-3a2 2 0 1 0 0 4h3v7h-7v-3a2 2 0 1 0-4 0v3H3v-7h3a2 2 0 1 0 0-4H3V3h7Z"/></svg></div>
+          <h3>{{f11_h}}</h3><p>{{f11_p}}</p>
+        </article>
+        <article class="funcion">
+          <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></div>
+          <h3>{{f12_h}}</h3><p>{{f12_p}}</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="arc">
+    <div class="ancho">
+      <div class="arc">
+        <div>
+          <h2>{{arc_h2}}</h2>
+          <p>{{arc_p}}</p>
+          <a class="boton principal" href="/descargar/windows">{{arc_boton}}</a>
+        </div>
+        <ol>
+          <li>{{arc_1}}</li>
+          <li>{{arc_2}}</li>
+          <li>{{arc_3}}</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="privacidad">
+    <div class="ancho">
+      <h2>{{priv_h2}}</h2>
+      <p class="intro">{{priv_intro}}</p>
+      <ul class="lista-privacidad">
+        <li><div><b>{{p1_b}}</b><span>{{p1_s}}</span></div></li>
+        <li><div><b>{{p2_b}}</b><span>{{p2_s}}</span></div></li>
+        <li><div><b>{{p3_b}}</b><span>{{p3_s}}</span></div></li>
+        <li><div><b>{{p4_b}}</b><span>{{p4_s}}</span></div></li>
+        <li><div><b>{{p5_b}}</b><span>{{p5_s}}</span></div></li>
+        <li><div><b>{{p6_b}}</b><span>{{p6_s}}</span></div></li>
+      </ul>
+
+      <div class="sincro">
+        <div class="dispositivos" aria-hidden="true">
+          <span class="equipo portatil"></span>
+          <span class="enlace"><i></i><i></i><i></i></span>
+          <span class="equipo sobremesa"></span>
+        </div>
+        <div>
+          <span class="etiqueta">{{sync_etiqueta}}</span>
+          <h3>{{sync_h}}</h3>
+          <p>{{sync_p}}</p>
+          <ul>
+            <li>{{sync_1}}</li>
+            <li>{{sync_2}}</li>
+            <li>{{sync_3}}</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="descarga">
+    <div class="ancho">
+      <img src="/marca/logo.svg" alt="">
+      <h2>{{descarga_h2}}</h2>
+      <p class="intro">{{descarga_intro}}</p>
+      <a class="boton principal" href="/descargar/windows">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
+        {{descargar_windows}}
+      </a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="ancho">
+    <span>{{pie_hecho}}</span>
+    <span>{{pie_basado}}</span>
+  </div>
+</footer>
+
+</body>
+</html>

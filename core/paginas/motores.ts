@@ -54,7 +54,8 @@ export const MOTORES: Preparado[] = [
     nombre: 'Claude (Anthropic)',
     url: 'https://api.anthropic.com/v1',
     local: false,
-    modelo: 'claude-opus-5-5',
+    // El rápido: en el navegador se pregunta mucho y poco cada vez.
+    modelo: 'claude-haiku-5-5',
     web: 'https://platform.claude.com/settings/keys',
   },
   {

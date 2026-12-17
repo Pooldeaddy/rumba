@@ -59,7 +59,10 @@ Conexion::Conexion(scoped_refptr<network::SharedURLLoaderFactory> red,
       al_acabar_(std::move(al_acabar)) {
   auto peticion = std::make_unique<network::ResourceRequest>();
   peticion->url = GURL(base::StrCat({base, ruta}));
-  peticion->method = cuerpo.empty() ? "GET" : "POST";
+  // Ollama borra modelos con DELETE.
+  peticion->method = ruta == "/api/delete" ? "DELETE"
+                     : cuerpo.empty()      ? "GET"
+                                           : "POST";
   peticion->credentials_mode = network::mojom::CredentialsMode::kOmit;
   peticion->load_flags = net::LOAD_DISABLE_CACHE;
   // Una redirección podría llevarse la clave a otro sitio.

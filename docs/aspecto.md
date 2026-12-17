@@ -11,6 +11,8 @@ Rumba no usa los temas de Chromium para su ventana. Usa el material de cada sist
 | **Material de la ventana** | Windows 11: Mica, Mica Alt, acrílico o color sólido. macOS: los materiales equivalentes del sistema |
 | **Degradado** | Con los dos colores de la paleta, o un color liso |
 | **Color de cada espacio** | El espacio activo tiñe la parte baja de la ventana |
+| **Barra de direcciones centrada en la web** | Si se quita, se centra en toda la ventana |
+| **Botones con fondo y sombra** | Los botones de arriba, en relieve; más al pasar el ratón |
 
 Todo cambia al momento, en todas las ventanas del perfil. Las ventanas de incógnito llevan el material, sin color.
 

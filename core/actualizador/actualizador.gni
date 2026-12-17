@@ -1,12 +1,12 @@
 # Ajustes del actualizador de Rumba. Ver docs/actualizaciones.md.
 
 declare_args() {
-  # Servidor de actualizaciones (el VPS propio), sin barra final. Hay que
-  # ponerlo en args.gn antes de publicar.
-  rumba_servidor_actualizaciones = "https://actualizaciones.rumba.invalid"
+  # Servidor de actualizaciones (el VPS propio), sin barra final. El dominio
+  # tiene que apuntar al VPS antes de publicar (docs/actualizaciones.md).
+  rumba_servidor_actualizaciones = "https://actualizaciones.rumbabrowser.com"
 
   # Página de ayuda que enlaza el instalador si algo falla.
-  rumba_web_ayuda = "https://rumba.invalid/ayuda"
+  rumba_web_ayuda = "https://rumbabrowser.com/ayuda"
 
   # Huella (SHA-256 en base64) de la clave pública que firma los paquetes
   # CRX3 de Rumba: claves_publicas/crx-rumba.pub.der. El actualizador solo

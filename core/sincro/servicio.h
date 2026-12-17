@@ -1,0 +1,173 @@
+// La sincronización de un perfil: guarda la cadena (cifrada con la cuenta del
+// sistema), mantiene la conexión con el relevo, intercambia registros con los
+// otros dispositivos y aplica lo que llega. Ver docs/sincronizacion.md.
+
+#ifndef RUMBA_SINCRO_SERVICIO_H_
+#define RUMBA_SINCRO_SERVICIO_H_
+
+#include <memory>
+#include <optional>
+#include <string>
+#include <vector>
+
+#include "base/memory/raw_ptr.h"
+#include "base/memory/scoped_refptr.h"
+#include "base/memory/weak_ptr.h"
+#include "base/observer_list.h"
+#include "base/observer_list_types.h"
+#include "base/task/sequenced_task_runner.h"
+#include "base/timer/timer.h"
+#include "base/values.h"
+#include "components/keyed_service/core/keyed_service.h"
+#include "components/prefs/pref_change_registrar.h"
+#include "rumba/sincro/almacen.h"
+#include "rumba/sincro/cadena.h"
+#include "rumba/sincro/lateral.h"
+
+class PrefRegistrySimple;
+class Profile;
+
+namespace os_crypt_async {
+class Encryptor;
+}
+
+namespace rumba::sincro {
+
+class Contrasenas;
+class Tubo;
+
+// Preferencias del perfil.
+inline constexpr char kPrefCadena[] = "rumba.sincro.cadena";  // cifrada
+inline constexpr char kPrefDispositivo[] = "rumba.sincro.dispositivo";
+inline constexpr char kPrefNombre[] = "rumba.sincro.nombre";
+// Recién unido a una cadena: no publica lo suyo hasta recibir lo de los demás
+// (si no, su espacio «Personal» de serie llegaría como uno más).
+inline constexpr char kPrefRecienUnido[] = "rumba.sincro.recien_unido";
+
+// La dirección del relevo (sin la sala).
+inline constexpr char kRelevo[] = "wss://sincro.rumbabrowser.com/sala/";
+
+void RegistrarPreferenciasSincro(PrefRegistrySimple* registry);
+
+// La parte del lateral (lateral.h) se compila con la interfaz, que no puede
+// ser dependencia de este servicio: la registra el selector de espacios.
+struct FuncionesLateral {
+  std::optional<lateral::Foto> (*hacer)(Profile*, const lateral::Conocidos&) =
+      nullptr;
+  int (*ventanas)(Profile*) = nullptr;
+  bool (*aplicar)(Profile*, const std::vector<Registro>&) = nullptr;
+  bool (*instalada)(Profile*, const std::string&) = nullptr;
+};
+void RegistrarLateral(const FuncionesLateral& funciones);
+
+// Crea la fábrica del servicio. Se llama al arrancar, antes de crear los
+// perfiles (chrome_browser_main_extra_parts_profiles.cc).
+void AsegurarFabricaSincro();
+
+class Servicio : public KeyedService {
+ public:
+  enum class Estado {
+    kApagada,      // Sin cadena.
+    kConectando,
+    kEsperando,    // Conectada, sin otros dispositivos encendidos.
+    kSincronizada, // Con al menos otro dispositivo.
+    kSinConexion,  // Sin relevo; se reintenta sola.
+  };
+
+  class Observador : public base::CheckedObserver {
+   public:
+    virtual void AlCambiarEstado() = 0;
+  };
+
+  explicit Servicio(Profile* perfil);
+  Servicio(const Servicio&) = delete;
+  Servicio& operator=(const Servicio&) = delete;
+  ~Servicio() override;
+
+  static Servicio* De(Profile* perfil);
+
+  Estado estado() const { return estado_; }
+  // Otros dispositivos conectados ahora mismo.
+  int otros() const { return otros_; }
+  // El código para añadir otro dispositivo; vacío si está apagada.
+  std::string Codigo() const;
+
+  // Crea una cadena nueva con este dispositivo.
+  void Crear();
+  // Se une a la cadena de un código. False si el código no vale.
+  bool Unirse(std::string_view codigo);
+  // Sale de la cadena y olvida lo sincronizado (los datos del navegador se
+  // quedan como estén).
+  void Salir();
+
+  // Extensiones de otros dispositivos que no están en este: id y nombre.
+  std::vector<std::pair<std::string, std::string>> ExtensionesQueFaltan()
+      const;
+
+  void AnadirObservador(Observador* observador);
+  void QuitarObservador(Observador* observador);
+
+  // KeyedService:
+  void Shutdown() override;
+
+ private:
+  void AlTenerCifrador(scoped_refptr<os_crypt_async::Encryptor> cifrador);
+  void Empezar(Cadena cadena, bool guardar);
+  // Corta la conexión y olvida lo de memoria (no lo guardado).
+  void Detener();
+  void Conectar();
+  void AlAbrir(bool bien);
+  void AlRecibir(bool texto, std::vector<uint8_t> datos);
+  void AlCerrar();
+  void Reintentar();
+  void PonerEstado(Estado estado);
+
+  void Saludar();
+  void MandarRegistros(const std::vector<Registro>& registros,
+                       bool aunque_vacio = false);
+  void Mandar(const base::DictValue& mensaje);
+  void Aplicar(const Registro& registro);
+
+  // Ajustes: lista cerrada de preferencias que viajan.
+  void VigilarAjustes();
+  void AlCambiarAjuste(const std::string& nombre);
+
+  // Mira si el lateral ha cambiado y lo manda; aplica lo que haya llegado.
+  void RevisarLateral();
+  void AplicarLateral();
+
+  void CargarAlmacen();
+  void AlCargarAlmacen(std::optional<std::string> contenido);
+  void GuardarAlmacen();
+
+  raw_ptr<Profile> perfil_;
+  // Lectura y escritura del archivo, en orden.
+  scoped_refptr<base::SequencedTaskRunner> archivo_;
+  scoped_refptr<os_crypt_async::Encryptor> cifrador_;
+  std::optional<Cadena> cadena_;
+  std::unique_ptr<Almacen> almacen_;
+  std::unique_ptr<Tubo> tubo_;
+  std::unique_ptr<Contrasenas> contrasenas_;
+  Estado estado_ = Estado::kApagada;
+  int otros_ = 0;
+  int intentos_ = 0;
+  bool aplicando_ = false;
+  bool cargado_ = false;
+  base::OneShotTimer reintento_;
+  base::OneShotTimer guardado_;
+  base::RepeatingTimer lateral_;
+  base::OneShotTimer aplicar_lateral_;
+  const base::TimeTicks inicio_ = base::TimeTicks::Now();
+  // Lo que se vio la última vez, y con cuántas ventanas.
+  std::optional<lateral::Foto> ultima_foto_;
+  int ventanas_ = 0;
+  // Lo que ha llegado y aún no se ha podido poner.
+  std::vector<Registro> pendientes_;
+  PrefChangeRegistrar ajustes_;
+  base::ObserverList<Observador> observadores_;
+  base::WeakPtrFactory<Servicio> weak_factory_{this};
+};
+
+}  // namespace rumba::sincro
+
+#endif  // RUMBA_SINCRO_SERVICIO_H_
