@@ -784,7 +784,7 @@ index 12c6d09eab..0c7ddc0a2d 100644
      views::ElementTrackerViews::GetInstance()->NotifyCustomEvent(
          browsing_data_important_sites_util::
 diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
-index 9a3cbaabc1..0f77275756 100644
+index 9a3cbaabc1..5cd3c518a5 100644
 --- a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
 +++ b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
 @@ -61,6 +61,13 @@
@@ -831,7 +831,7 @@ index 9a3cbaabc1..0f77275756 100644
                            horizontal_layout.vertical_tab_strip_width) *
            vertical_tab_strip_animation.expand_on_hover_width;
  
-@@ -950,6 +971,54 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -950,6 +971,56 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
              gfx::Insets::TLBR(views::Separator::kThickness, 0, 0, 0));
        }
  
@@ -873,7 +873,9 @@ index 9a3cbaabc1..0f77275756 100644
 +            visible - vertical_tab_strip_bounds.width(), 0);
 +        // Flotando, acaba a la altura de la web, y algo antes.
 +        vertical_tab_strip_bounds.Inset(gfx::Insets::TLBR(
-+            separado, 0,
++            gfx::Tween::IntValueBetween(flota, 0,
++                                        rumba::kSeparacionFlotanteArriba),
++            0,
 +            gfx::Tween::IntValueBetween(desplegada, rumba::kMargenContenido,
 +                                        0) +
 +                gfx::Tween::IntValueBetween(flota, 0,
@@ -886,7 +888,7 @@ index 9a3cbaabc1..0f77275756 100644
        views().vertical_tab_strip_region_view->SetOrganizerPanelShowPercent(
            layout_data_->organizer_panel_animation.location ==
                        OrganizerPanelLocation::kVerticalTabStrip ||
-@@ -969,8 +1038,8 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -969,8 +1040,8 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
              gfx::Outsets::TLBR(0, 0, 0, extra_amount));
        }
  
@@ -897,7 +899,7 @@ index 9a3cbaabc1..0f77275756 100644
        params.InsetHorizontal(inset_amount, /*leading=*/true);
  
        // Let the vertical tab strip animate out over the content.
-@@ -978,10 +1047,14 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -978,10 +1049,14 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
          clip_content_for_animation =
              vertical_tab_strip_animation.is_expanding_or_collapsing();
          unclipped_contents_region.Inset(
@@ -915,7 +917,7 @@ index 9a3cbaabc1..0f77275756 100644
        }
      }
      layout.AddChild(views().vertical_tab_strip_region_view,
-@@ -1005,6 +1078,7 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1005,6 +1080,7 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
      gfx::Rect corner_bounds;
      const double top_corner = layout_data_->vertical_tabs_top_corner();
      const bool top_corner_visible =
@@ -923,7 +925,7 @@ index 9a3cbaabc1..0f77275756 100644
          layout_data_->tab_strip_type == TabStripType::kVertical &&
          top_corner > 0.0;
  
-@@ -1028,6 +1102,7 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1028,6 +1104,7 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
      gfx::Rect corner_bounds;
      const double bottom_corner = layout_data_->vertical_tabs_bottom_corner();
      const bool bottom_corner_visible =
@@ -931,7 +933,7 @@ index 9a3cbaabc1..0f77275756 100644
          layout_data_->tab_strip_type == TabStripType::kVertical &&
          bottom_corner > 0.0;
      if (bottom_corner_visible) {
-@@ -1045,6 +1120,42 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1045,6 +1122,42 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
                      bottom_corner_visible);
    }
  
@@ -974,7 +976,7 @@ index 9a3cbaabc1..0f77275756 100644
    // When the tabstrip isn't at the top or in constrained widths, the top
    // container is laid out before all side panels.
    if (horizontal_layout.force_top_container_to_top &&
-@@ -1081,7 +1192,12 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1081,7 +1194,12 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
    ProposedLayout* main_background_layout = nullptr;
    if (IsParentedTo(views().main_background_region, views().browser_view)) {
      gfx::Rect main_background_bounds;
@@ -988,7 +990,7 @@ index 9a3cbaabc1..0f77275756 100644
        // In the future this should just be a 1px shim to avoid covering
        // transparency in the frame/tab strip, instead of extending the entire
        // background to the window edge.
-@@ -1092,12 +1208,22 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1092,12 +1210,22 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
      } else {
        main_background_bounds = params.visual_client_area;
      }
@@ -1012,7 +1014,7 @@ index 9a3cbaabc1..0f77275756 100644
    // Lay out toolbar-height side panel.
    bool side_panel_leading = false;
    const double side_panel_reveal_amount =
-@@ -1174,6 +1300,16 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1174,6 +1302,16 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
      if (!side_panel_is_animating) {
        unclipped_contents_region.Inset(shadow_overlay_insets);
      }
@@ -1029,7 +1031,7 @@ index 9a3cbaabc1..0f77275756 100644
    }
  
    // Lay out the shadow overlay.
-@@ -1183,7 +1319,9 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1183,7 +1321,9 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
    // Lay out top container. The top container is laid out after the
    // toolbar-height side panel with a horizontal tabstrip if the browser is wide
    // enough.
@@ -1040,7 +1042,7 @@ index 9a3cbaabc1..0f77275756 100644
        IsParentedTo(views().top_container, views().browser_view)) {
      auto& top_container_layout =
          layout.AddChild(views().top_container, gfx::Rect());
-@@ -1217,7 +1355,9 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1217,7 +1357,9 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
            gfx::Rect(params.visual_client_area.x(),
                      params.visual_client_area.y() + additional_offset,
                      params.visual_client_area.width(), infobar_height);
@@ -1051,7 +1053,7 @@ index 9a3cbaabc1..0f77275756 100644
      }
      layout.AddChild(views().infobar_container, infobar_bounds, infobar_visible);
    }
-@@ -1236,17 +1376,18 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1236,17 +1378,18 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
          layout_data_->window_state == WindowState::kFullscreen ||
          infobar_visible;
      const bool include_leading_inset =
@@ -1073,7 +1075,7 @@ index 9a3cbaabc1..0f77275756 100644
          include_leading_inset ? default_inset : panel_side_inset, default_inset,
          include_trailing_inset ? default_inset : panel_side_inset);
  
-@@ -1348,7 +1489,10 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1348,7 +1491,10 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
      int caption_button_width = 0;
  
      // If the toolbar is not in the browser, then the exclusion isn't either.
@@ -1085,7 +1087,7 @@ index 9a3cbaabc1..0f77275756 100644
        // Calculate the toolbar height adjacent to the tabstrip. This will be
        // zero if the toolbar is in e.g. an immersive mode overlay, or is not
        // aligned with the tabstrip (which can happen in collapsed mode with
-@@ -1514,7 +1658,10 @@ void BrowserViewTabbedLayoutImpl::ConfigureTopContainerBackground(
+@@ -1514,7 +1660,10 @@ void BrowserViewTabbedLayoutImpl::ConfigureTopContainerBackground(
    // parented to the `top_container()` and the frame header is not visible.
    // In these cases, the top container's background color should match the
    // frame color to ensure visual consistency.
@@ -1097,7 +1099,7 @@ index 9a3cbaabc1..0f77275756 100644
        IsParentedTo(views().horizontal_tab_strip_region_view,
                     views().top_container)) {
      background->SetPrimaryColor(ui::kColorFrameActive);
-@@ -1575,6 +1722,10 @@ void BrowserViewTabbedLayoutImpl::DoPreLayoutComputations(
+@@ -1575,6 +1724,10 @@ void BrowserViewTabbedLayoutImpl::DoPreLayoutComputations(
    layout_data_->window_state = delegate().GetBrowserWindowState();
    layout_data_->tab_strip_type = delegate().GetTabStripType();
    layout_data_->organizer_panel_animation = CalculateOrganizerPanelAnimation();
@@ -1108,7 +1110,7 @@ index 9a3cbaabc1..0f77275756 100644
    layout_data_->horizontal_layout =
        CalculateHorizontalLayout(layout_data_->revised_params);
    layout_data_->vertical_tab_strip_animation =
-@@ -1582,6 +1733,50 @@ void BrowserViewTabbedLayoutImpl::DoPreLayoutComputations(
+@@ -1582,6 +1735,50 @@ void BrowserViewTabbedLayoutImpl::DoPreLayoutComputations(
    layout_data_->separator_info = CalculateSeparatorInfo();
    layout_data_->side_panel_content_animation =
        CalculateSidePanelContentAnimation();
@@ -1159,7 +1161,7 @@ index 9a3cbaabc1..0f77275756 100644
  }
  
  void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
-@@ -1603,6 +1798,12 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1603,6 +1800,12 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
        }
      }
      views().multi_contents_view->SetBackgroundRadii(content_corners);
@@ -1172,7 +1174,7 @@ index 9a3cbaabc1..0f77275756 100644
    }
  
    // Want to cut the vertical tabstrip and its decorations out of the top
-@@ -1652,13 +1853,21 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1652,13 +1855,21 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
      // Ensure that corners of the window remain rounded.
      CustomCornersBackground::Corners vertical_tabs_corners;
      if (layout_data_->window_state == WindowState::kNormal) {
@@ -1195,7 +1197,7 @@ index 9a3cbaabc1..0f77275756 100644
  
      // When the vertical tabs are below the toolbar but next to the bookmarks
      // bar, draw a curved corner.
-@@ -1687,6 +1896,17 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1687,6 +1898,17 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
                             vertical_tabs_bottom_corner_amount);
        vertical_tabs_corners[CornerOrientation::kBottomTrailing].radius =
            vertical_tabs_bottom_corner_size;
@@ -1213,7 +1215,7 @@ index 9a3cbaabc1..0f77275756 100644
      }
  
      vertical_tabs_background->SetCorners(vertical_tabs_corners);
-@@ -1710,7 +1930,8 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1710,7 +1932,8 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
                                            vertical_tabs_bottom_corner_amount),
      };
      // Vertical tab strip always draws trailing edge.
@@ -1223,7 +1225,7 @@ index 9a3cbaabc1..0f77275756 100644
      // Top edge is drawn when the tabstrip is not flush with the edge of the
      // screen, or with a visual element that provides a natural border.
      if (animation.expand_on_hover_width > 0.0 || top_corner < 0.0 ||
-@@ -1900,6 +2121,13 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1900,6 +2123,13 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
    }
    toolbar_background->SetCorners(toolbar_corners);
  
@@ -1237,7 +1239,7 @@ index 9a3cbaabc1..0f77275756 100644
    auto* const top_container_background =
        views().top_container->background()->AsA<CustomCornersBackground>();
    CHECK(top_container_background)
-@@ -1997,6 +2225,13 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1997,6 +2227,13 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
        main_background->SetCornerColor(frame_color);
      }
  
@@ -1251,7 +1253,7 @@ index 9a3cbaabc1..0f77275756 100644
      CustomCornersBackground::Corners main_background_corners;
  
      // Frame-colored corners are shown at the top in horizontal tabstrip mode.
-@@ -2029,6 +2264,27 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -2029,6 +2266,27 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
  
      main_background->SetCorners(main_background_corners);
    }

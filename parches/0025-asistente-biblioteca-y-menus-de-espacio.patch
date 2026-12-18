@@ -1251,7 +1251,7 @@ index 46ebbbe673..8a022e7652 100644
                                              : IDS_COLLAPSE_VERTICAL_TABS;
        break;
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
-index 26693c7a06..2003bcbdc6 100644
+index 26693c7a06..054fc5dac5 100644
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 +++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 @@ -63,6 +63,7 @@
@@ -1315,7 +1315,24 @@ index 26693c7a06..2003bcbdc6 100644
         .bounds = gfx::Rect(
             horizontal_padding, 0,
             blending_with_organizer_tray
-@@ -806,7 +818,7 @@ gfx::Point VerticalTabStripRegionView::GetLinkDropArrowPosition(
+@@ -741,6 +753,16 @@ bool VerticalTabStripRegionView::ShouldTrapFocusForOrganizerPanel() const {
+ }
+ 
+ void VerticalTabStripRegionView::HandleMouseExited() {
++  // Rumba: flotando, entre el borde de la ventana y el lateral queda un hueco
++  // que no es suyo. Al cruzarlo para entrar en él, o al pasar por encima o
++  // por debajo, no se esconde: se vuelve a mirar en un momento.
++  if (RumbaRatonCerca()) {
++    mouse_exit_timer_.Start(
++        FROM_HERE, base::Milliseconds(100),
++        base::BindOnce(&VerticalTabStripRegionView::HandleMouseExited,
++                       base::Unretained(this)));
++    return;
++  }
+   // On Windows, we get mouse exit events when moving between the caption area
+   // and client as well as when we transition between web contents area
+   // underneath the expanded on hover overlay to outside it.
+@@ -806,7 +828,7 @@ gfx::Point VerticalTabStripRegionView::GetLinkDropArrowPosition(
      // down at the tab. We don't support dropping a tab in the middle of a
      // split view.
      if ((tab->IsPinned() || (tab->IsSplit() && replace_index)) &&
@@ -1324,7 +1341,7 @@ index 26693c7a06..2003bcbdc6 100644
        if (replace_index) {
          target_x = target_view->GetBoundsInScreen().CenterPoint().x();
        } else {
-@@ -924,6 +936,9 @@ bool VerticalTabStripRegionView::IsCollapsing() {
+@@ -924,6 +946,9 @@ bool VerticalTabStripRegionView::IsCollapsing() {
  }
  
  void VerticalTabStripRegionView::RequestCollapse(bool collapse) {
@@ -1334,7 +1351,7 @@ index 26693c7a06..2003bcbdc6 100644
    target_collapse_state_.collapsed = collapse;
    if (collapse) {
      suppress_expand_on_hover_ = IsCollapseButtonHovered();
-@@ -959,7 +974,31 @@ void VerticalTabStripRegionView::UpdatePanelClipAndOpacity() {
+@@ -959,7 +984,47 @@ void VerticalTabStripRegionView::UpdatePanelClipAndOpacity() {
      bg->ClipViewToBackground(organizer_panel_view_);
      organizer_panel_view_->layer()->SetOpacity(organizer_panel_show_percent_);
    }
@@ -1345,6 +1362,22 @@ index 26693c7a06..2003bcbdc6 100644
 +
 +bool VerticalTabStripRegionView::RumbaOculto() const {
 +  return rumba_volviendo_ || state_controller_->RumbaOculto();
++}
++
++bool VerticalTabStripRegionView::RumbaRatonCerca() const {
++  if (!state_controller_->RumbaOculto() || !is_expanded_on_hover_ ||
++      !GetWidget() || !GetWidget()->IsMouseEventsEnabled()) {
++    return false;
++  }
++  // Desde el borde izquierdo de la ventana hasta un poco más allá del
++  // lateral, y con el hueco de arriba y el de abajo.
++  gfx::Rect zona = GetBoundsInScreen();
++  const int izquierda =
++      std::min(zona.x(), GetWidget()->GetWindowBoundsInScreen().x());
++  zona.SetHorizontalBounds(izquierda, zona.right() + rumba::kMargenContenido);
++  zona.Outset(gfx::Outsets::TLBR(rumba::kSeparacionFlotanteArriba, 0,
++                                 rumba::kRecorteFlotante, 0));
++  return zona.Contains(display::Screen::Get()->GetCursorScreenPoint());
 +}
 +
 +void VerticalTabStripRegionView::RumbaPonerAsomo(double asomo) {
@@ -1367,7 +1400,7 @@ index 26693c7a06..2003bcbdc6 100644
  }
  
  VerticalTabStripRegionView::RegionViewFocusListener::RegionViewFocusListener(
-@@ -1082,13 +1121,23 @@ gfx::Rect VerticalTabStripRegionView::GetTabStripDraggableBounds() const {
+@@ -1082,13 +1147,23 @@ gfx::Rect VerticalTabStripRegionView::GetTabStripDraggableBounds() const {
        GetLayoutConstant(
            LayoutConstant::kVerticalTabStripUncollapsedVerticalPadding) -
        tab_strip_draggable_bounds.y());
@@ -1392,7 +1425,7 @@ index 26693c7a06..2003bcbdc6 100644
      return false;
    }
    const bool collapsed = state_controller_->GetCollapseState() !=
-@@ -1167,6 +1216,12 @@ void VerticalTabStripRegionView::UpdateExpandOnHoverState(
+@@ -1167,6 +1242,12 @@ void VerticalTabStripRegionView::UpdateExpandOnHoverState(
      return;
    }
  
@@ -1405,7 +1438,7 @@ index 26693c7a06..2003bcbdc6 100644
    const bool should_expand =
        !suppress_expand_on_hover_ &&
        state_controller_->IsExpandOnHoverEnabled() &&
-@@ -1248,7 +1303,9 @@ void VerticalTabStripRegionView::CalculateMouseVelocityForExpandOnHover() {
+@@ -1248,7 +1329,9 @@ void VerticalTabStripRegionView::CalculateMouseVelocityForExpandOnHover() {
    // more fully inside the tab strip.
    const int distance_from_inside_edge =
        std::abs(current_point.x() - GetContentsBounds().right());
@@ -1417,10 +1450,10 @@ index 26693c7a06..2003bcbdc6 100644
            GetLayoutConstant(
                LayoutConstant::kVerticalTabStripHorizontalPadding)) {
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
-index b59c975477..2125a1183a 100644
+index b59c975477..3662bac608 100644
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
 +++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h
-@@ -134,6 +134,13 @@ class VerticalTabStripRegionView final
+@@ -134,6 +134,16 @@ class VerticalTabStripRegionView final
        base::RepeatingCallback<void(bool)> callback) override;
    bool IsCollapsing() override;
    void RequestCollapse(bool collapse) override;
@@ -1431,10 +1464,13 @@ index b59c975477..2125a1183a 100644
 +  // Cuánto asoma (0 a 1), estando oculto. Con 0 solo queda la franja del borde,
 +  // vacía, que es la que lo hace salir.
 +  void RumbaPonerAsomo(double asomo);
++  // Rumba: flotando, si el ratón está sobre el lateral o en el hueco que lo
++  // separa del borde de la ventana.
++  bool RumbaRatonCerca() const;
  
    void SetOrganizerPanelShowPercent(double percent);
    void UpdatePanelClipAndOpacity();
-@@ -234,6 +241,9 @@ class VerticalTabStripRegionView final
+@@ -234,6 +244,9 @@ class VerticalTabStripRegionView final
    // Organizer panel:
    raw_ptr<views::View> organizer_panel_view_ = nullptr;
    double organizer_panel_show_percent_ = 0.0;
