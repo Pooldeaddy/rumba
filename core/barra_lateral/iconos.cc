@@ -15,40 +15,49 @@ constexpr gfx::PathElement kLuna[] = {
     ARC_TO, 6, 6, 0, 0, 1, 8.36f, 3.19f,
     CLOSE};
 
-// Escudo.
+// Escudo con los hombros curvos y una marca blanca dentro: protegido.
 constexpr gfx::PathElement kEscudo[] = {
     CANVAS_DIMENSIONS, 20,
-    MOVE_TO, 10, 2,
-    LINE_TO, 16.5f, 4.5f,
-    V_LINE_TO, 9.5f,
-    CUBIC_TO, 16.5f, 13.5f, 13.7f, 16.6f, 10, 18,
-    CUBIC_TO, 6.3f, 16.6f, 3.5f, 13.5f, 3.5f, 9.5f,
-    V_LINE_TO, 4.5f,
-    CLOSE};
+    MOVE_TO, 10, 1.8f,
+    CUBIC_TO, 12.1f, 3.1f, 14.3f, 3.8f, 16.5f, 3.9f,
+    V_LINE_TO, 9.4f,
+    CUBIC_TO, 16.5f, 13.6f, 13.8f, 16.7f, 10, 18.2f,
+    CUBIC_TO, 6.2f, 16.7f, 3.5f, 13.6f, 3.5f, 9.4f,
+    V_LINE_TO, 3.9f,
+    CUBIC_TO, 5.7f, 3.8f, 7.9f, 3.1f, 10, 1.8f,
+    CLOSE,
+    NEW_PATH,
+    PATH_COLOR_ARGB, 0xFF, 0xFF, 0xFF, 0xFF,
+    STROKE, 1.7f,
+    MOVE_TO, 7, 9.9f,
+    LINE_TO, 9.2f, 12.1f,
+    LINE_TO, 13.2f, 7.8f};
 
 // Escudo solo con el contorno, para páginas donde los escudos no actúan
 // (las internas de Rumba, archivos locales…).
 constexpr gfx::PathElement kEscudoContorno[] = {
     CANVAS_DIMENSIONS, 20,
     STROKE, 1.5f,
-    MOVE_TO, 10, 2.8f,
-    LINE_TO, 15.75f, 5,
-    V_LINE_TO, 9.5f,
-    CUBIC_TO, 15.75f, 13, 13.3f, 15.7f, 10, 17.2f,
-    CUBIC_TO, 6.7f, 15.7f, 4.25f, 13, 4.25f, 9.5f,
-    V_LINE_TO, 5,
+    MOVE_TO, 10, 2.7f,
+    CUBIC_TO, 12, 3.9f, 14, 4.5f, 15.75f, 4.6f,
+    V_LINE_TO, 9.4f,
+    CUBIC_TO, 15.75f, 13.1f, 13.4f, 15.9f, 10, 17.3f,
+    CUBIC_TO, 6.6f, 15.9f, 4.25f, 13.1f, 4.25f, 9.4f,
+    V_LINE_TO, 4.6f,
+    CUBIC_TO, 6, 4.5f, 8, 3.9f, 10, 2.7f,
     CLOSE};
 
 // Escudo en contorno y tachado: escudos quitados en esta web.
 constexpr gfx::PathElement kEscudoApagado[] = {
     CANVAS_DIMENSIONS, 20,
     STROKE, 1.5f,
-    MOVE_TO, 10, 2.8f,
-    LINE_TO, 15.75f, 5,
-    V_LINE_TO, 9.5f,
-    CUBIC_TO, 15.75f, 13, 13.3f, 15.7f, 10, 17.2f,
-    CUBIC_TO, 6.7f, 15.7f, 4.25f, 13, 4.25f, 9.5f,
-    V_LINE_TO, 5,
+    MOVE_TO, 10, 2.7f,
+    CUBIC_TO, 12, 3.9f, 14, 4.5f, 15.75f, 4.6f,
+    V_LINE_TO, 9.4f,
+    CUBIC_TO, 15.75f, 13.1f, 13.4f, 15.9f, 10, 17.3f,
+    CUBIC_TO, 6.6f, 15.9f, 4.25f, 13.1f, 4.25f, 9.4f,
+    V_LINE_TO, 4.6f,
+    CUBIC_TO, 6, 4.5f, 8, 3.9f, 10, 2.7f,
     CLOSE,
     NEW_PATH,
     STROKE, 1.5f,

@@ -2022,7 +2022,7 @@ index babf845b41..743f27ea4c 100644
      "//cc/paint",
      "//chrome/app:branded_strings",
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-index 6c8c3d3fb1..dbc770dea9 100644
+index 6c8c3d3fb1..587a6d3de8 100644
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
 @@ -4,6 +4,31 @@
@@ -2057,7 +2057,23 @@ index 6c8c3d3fb1..dbc770dea9 100644
  #include <algorithm>
  #include <memory>
  #include <utility>
-@@ -159,6 +184,9 @@
+@@ -135,6 +160,7 @@
+ #include "components/strings/grit/components_strings.h"
+ #include "content/public/browser/render_view_host.h"
+ #include "content/public/browser/web_contents.h"
++#include "cc/paint/paint_flags.h"  // Rumba
+ #include "third_party/skia/include/core/SkPath.h"
+ #include "third_party/skia/include/core/SkPathBuilder.h"
+ #include "ui/accessibility/ax_node_data.h"
+@@ -147,6 +173,7 @@
+ #include "ui/base/window_open_disposition_utils.h"
+ #include "ui/color/color_id.h"
+ #include "ui/color/color_provider.h"
++#include "ui/gfx/geometry/rect_f.h"  // Rumba
+ #include "ui/compositor/layer.h"
+ #include "ui/gfx/canvas.h"
+ #include "ui/gfx/geometry/insets.h"
+@@ -159,6 +186,9 @@
  #include "ui/views/cascading_property.h"
  #include "ui/views/controls/button/label_button.h"
  #include "ui/views/controls/separator.h"
@@ -2067,7 +2083,7 @@ index 6c8c3d3fb1..dbc770dea9 100644
  #include "ui/views/layout/fill_layout.h"
  #include "ui/views/layout/flex_layout.h"
  #include "ui/views/layout/flex_layout_view.h"
-@@ -188,6 +216,317 @@ DEFINE_UI_CLASS_PROPERTY_KEY(ActionItemEngagedIndicatorStyle,
+@@ -188,6 +218,345 @@ DEFINE_UI_CLASS_PROPERTY_KEY(ActionItemEngagedIndicatorStyle,
  
  namespace {
  
@@ -2147,6 +2163,31 @@ index 6c8c3d3fb1..dbc770dea9 100644
 +  raw_ptr<BrowserWindowInterface> browser_;
 +};
 +
++// Rumba: fondo del contador de los escudos. Una píldora oscura con un
++// cerco del color de la barra, que la separa del escudo que queda debajo.
++class FondoInsignia : public views::Background {
++ public:
++  void Paint(gfx::Canvas* canvas, views::View* view) const override {
++    const ui::ColorProvider* colores = view->GetColorProvider();
++    if (!colores) {
++      return;
++    }
++    const bool activa =
++        view->GetWidget() && view->GetWidget()->ShouldPaintAsActive();
++    gfx::RectF caja(view->GetLocalBounds());
++    cc::PaintFlags pincel;
++    pincel.setAntiAlias(true);
++    pincel.setColor(colores->GetColor(activa ? ui::kColorFrameActive
++                                             : ui::kColorFrameInactive));
++    canvas->DrawRoundRect(caja, caja.height() / 2, pincel);
++    caja.Inset(kCerco);
++    pincel.setColor(SkColorSetRGB(0x26, 0x1C, 0x1B));
++    canvas->DrawRoundRect(caja, caja.height() / 2, pincel);
++  }
++
++  static constexpr float kCerco = 1.5f;
++};
++
 +// Rumba: botón de los escudos. Enseña si protegen la web actual: escudo
 +// relleno y de color si están activos, en contorno y tachado si se han
 +// quitado en esa web, y solo en contorno donde no actúan.
@@ -2161,17 +2202,21 @@ index 6c8c3d3fb1..dbc770dea9 100644
 +        browser_(browser) {
 +    observacion_.Observe(
 +        HostContentSettingsMapFactory::GetForProfile(browser_->GetProfile()));
-+    // Contador de lo bloqueado en la página, sobre el escudo.
++    // Contador de lo bloqueado en la página, encima del escudo: en su propia
++    // capa, para que el icono no lo tape.
 +    insignia_ = AddChildView(std::make_unique<views::Label>());
++    insignia_->SetPaintToLayer();
++    insignia_->layer()->SetFillsBoundsOpaquely(false);
 +    insignia_->SetProperty(views::kViewIgnoredByLayoutKey, true);
 +    insignia_->SetFontList(
 +        gfx::FontList().DeriveWithSizeDelta(-3).DeriveWithWeight(
 +            gfx::Font::Weight::BOLD));
 +    insignia_->SetEnabledColor(SK_ColorWHITE);
 +    insignia_->SetAutoColorReadabilityEnabled(false);
++    // En una capa transparente, sin el suavizado de colores de ClearType.
++    insignia_->SetSubpixelRenderingEnabled(false);
 +    insignia_->SetHorizontalAlignment(gfx::ALIGN_CENTER);
-+    insignia_->SetBackground(
-+        views::CreateRoundedRectBackground(rumba::kColorEscudoActivo, 6));
++    insignia_->SetBackground(std::make_unique<FondoInsignia>());
 +    insignia_->SetCanProcessEventsWithinSubtree(false);
 +    insignia_->SetVisible(false);
 +    suscripcion_ = rumba::escudos::AlCambiarBloqueados(base::BindRepeating(
@@ -2278,16 +2323,15 @@ index 6c8c3d3fb1..dbc770dea9 100644
 +    }
 +  }
 +
-+  // Abajo a la derecha del escudo, sin taparlo del todo.
++  // Abajo a la derecha del escudo, encima de él, sin taparle la marca.
 +  void ColocarInsignia() {
 +    if (!insignia_->GetVisible()) {
 +      return;
 +    }
 +    const gfx::Size texto = insignia_->GetPreferredSize();
-+    const int alto = 12;
-+    const int ancho = std::max(alto, texto.width() + 6);
-+    insignia_->SetBounds(width() - ancho - 1, height() - alto - 3, ancho,
-+                         alto);
++    const int alto = 14;
++    const int ancho = std::max(alto, texto.width() + 8);
++    insignia_->SetBounds(width() - ancho, height() - alto - 1, ancho, alto);
 +  }
 +
 +  Estado Calcular() const {
@@ -2385,7 +2429,7 @@ index 6c8c3d3fb1..dbc770dea9 100644
  // Gets the display mode for a given browser.
  ToolbarView::DisplayMode GetDisplayMode(BrowserWindowInterface* browser) {
    // Checked in this order because even tabbed PWAs use the CUSTOM_TAB
-@@ -304,6 +643,9 @@ ToolbarView::ToolbarView(BrowserWindowInterface* browser,
+@@ -304,6 +673,9 @@ ToolbarView::ToolbarView(BrowserWindowInterface* browser,
  }
  
  ToolbarView::~ToolbarView() {
@@ -2395,7 +2439,7 @@ index 6c8c3d3fb1..dbc770dea9 100644
    if (glic_split_button_controller_) {
      glic_split_button_controller_->SetVerticalTabsDelegate(nullptr);
    }
-@@ -338,6 +680,9 @@ void ToolbarView::Init() {
+@@ -338,6 +710,9 @@ void ToolbarView::Init() {
    aura::WindowOcclusionTracker::ScopedPause pause_occlusion;
  #endif
  
@@ -2405,7 +2449,7 @@ index 6c8c3d3fb1..dbc770dea9 100644
    std::unique_ptr<LocationBarView> location_bar_view;
    std::unique_ptr<WebUILocationBar> webui_location_bar;
    if (features::IsWebUILocationBarEnabled() &&
-@@ -381,7 +726,11 @@ void ToolbarView::Init() {
+@@ -381,7 +756,11 @@ void ToolbarView::Init() {
      pinned_toolbar_actions_container_ = AddChildView(
          std::make_unique<PinnedToolbarActionsContainer>(browser_view_, this));
      pinned_toolbar_actions_ = pinned_toolbar_actions_container_;
@@ -2418,7 +2462,7 @@ index 6c8c3d3fb1..dbc770dea9 100644
      SetLayoutManager(std::make_unique<views::FlexLayout>())
          ->SetOrientation(views::LayoutOrientation::kHorizontal)
          .SetCrossAxisAlignment(views::LayoutAlignment::kCenter)
-@@ -475,6 +824,104 @@ void ToolbarView::Init() {
+@@ -475,6 +854,104 @@ void ToolbarView::Init() {
      location_bar_ = toolbar_webview_->GetLocationBar();
    }
  
@@ -2523,7 +2567,7 @@ index 6c8c3d3fb1..dbc770dea9 100644
    if (features::IsWebUIGlicButtonEnabled() && toolbar_webview_ &&
        glic::GlicEnabling::IsProfileEligible(browser_view_->GetProfile()) &&
        base::FeatureList::IsEnabled(features::kGlicActorUi) &&
-@@ -686,6 +1133,49 @@ void ToolbarView::Init() {
+@@ -686,6 +1163,49 @@ void ToolbarView::Init() {
  
    InitLayout();
  
@@ -2573,7 +2617,7 @@ index 6c8c3d3fb1..dbc770dea9 100644
    for (auto* button : std::array<views::Button*, 5>{back_, forward_, reload_,
                                                      home_, avatar_}) {
      if (button) {
-@@ -1275,6 +1765,11 @@ void ToolbarView::Update(WebContents* tab) {
+@@ -1275,6 +1795,11 @@ void ToolbarView::Update(WebContents* tab) {
      location_bar_->Update(tab);
    }
  
@@ -2585,7 +2629,7 @@ index 6c8c3d3fb1..dbc770dea9 100644
    if (custom_tab_bar_) {
      custom_tab_bar_->UpdateContents();
    }
-@@ -1482,6 +1977,14 @@ gfx::Size ToolbarView::CalculatePreferredSize(
+@@ -1482,6 +2007,14 @@ gfx::Size ToolbarView::CalculatePreferredSize(
        size = location_bar_->PreferredSize();
        break;
      case DisplayMode::kNormal:
@@ -2600,7 +2644,7 @@ index 6c8c3d3fb1..dbc770dea9 100644
        size = AccessiblePaneView::CalculatePreferredSize(available_size);
        // Because there are odd cases where something causes one of the views in
        // the toolbar to report an unreasonable height (see crbug.com/41471763),
-@@ -1538,6 +2041,17 @@ gfx::Size ToolbarView::GetMinimumSize() const {
+@@ -1538,6 +2071,17 @@ gfx::Size ToolbarView::GetMinimumSize() const {
    return size;
  }
  
@@ -2618,7 +2662,7 @@ index 6c8c3d3fb1..dbc770dea9 100644
  void ToolbarView::Layout(PassKey) {
    // If we have not been initialized yet just do nothing.
    if (!initialized_) {
-@@ -1557,13 +2071,31 @@ void ToolbarView::Layout(PassKey) {
+@@ -1557,13 +2101,31 @@ void ToolbarView::Layout(PassKey) {
      LayoutCommon();
    }
  
@@ -2651,7 +2695,7 @@ index 6c8c3d3fb1..dbc770dea9 100644
      if (was_overflow_button_visible != show_overflow_button) {
        views::ManualLayoutUtil(layout_manager_)
            .SetViewHidden(toolbar_controller_->overflow_button(),
-@@ -1574,6 +2106,13 @@ void ToolbarView::Layout(PassKey) {
+@@ -1574,6 +2136,13 @@ void ToolbarView::Layout(PassKey) {
      }
    }
  

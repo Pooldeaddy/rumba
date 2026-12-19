@@ -10,9 +10,9 @@ namespace rumba {
 
 // Luna: modo oscuro para webs.
 extern const gfx::VectorIcon kIconoLuna;
-// Escudo: bloqueo de anuncios y rastreadores. Relleno y de color cuando
-// protege la web actual; en contorno y tachado cuando se ha quitado en ella;
-// solo en contorno donde no actúa.
+// Escudo: bloqueo de anuncios y rastreadores. Relleno, de color y con una
+// marca blanca cuando protege la web actual; en contorno y tachado cuando se
+// ha quitado en ella; solo en contorno donde no actúa.
 extern const gfx::VectorIcon kIconoEscudo;
 extern const gfx::VectorIcon kIconoEscudoApagado;
 extern const gfx::VectorIcon kIconoEscudoContorno;
