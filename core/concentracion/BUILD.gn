@@ -1,0 +1,28 @@
+# Modo concentración. Ver docs/concentracion.md. La píldora de la ventana
+# (pildora.cc) se compila con el marco de la ventana, en
+# chrome/browser/ui/views/frame/BUILD.gn.
+source_set("concentracion") {
+  sources = [
+    "concentracion.cc",
+    "concentracion.h",
+  ]
+  public_deps = [ "//base" ]
+  deps = [ "//components/prefs" ]
+}
+
+# El aviso en las webs que distraen. Lo usa chrome/browser.
+source_set("freno") {
+  sources = [
+    "freno.cc",
+    "freno.h",
+  ]
+  deps = [
+    ":concentracion",
+    "//chrome/browser:browser_process",
+    "//chrome/browser/profiles:profile",
+    "//components/prefs",
+    "//content/public/browser",
+    "//net",
+    "//url",
+  ]
+}

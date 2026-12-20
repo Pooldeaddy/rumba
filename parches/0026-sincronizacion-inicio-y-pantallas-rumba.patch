@@ -113,6 +113,18 @@ index fe116570f9..47b78a1d95 100644
    protected onSelectedAvatarChanged_(e: CustomEvent<{value: AvatarIcon}>) {
      this.profileAvatar_ = e.detail.value;
    }
+diff --git a/chrome/browser/ui/browser_window/internal/BUILD.gn b/chrome/browser/ui/browser_window/internal/BUILD.gn
+index 1168a108e2..7f0b32cf63 100644
+--- a/chrome/browser/ui/browser_window/internal/BUILD.gn
++++ b/chrome/browser/ui/browser_window/internal/BUILD.gn
+@@ -15,6 +15,7 @@ source_set("internal") {
+     "profile_browser_collection.cc",
+   ]
+   deps = [
++    "//rumba/concentracion",  # Rumba
+     "//base",
+     "//chrome/browser:browser_process",
+     "//chrome/browser:global_features",
 diff --git a/chrome/browser/ui/startup/startup_browser_creator.cc b/chrome/browser/ui/startup/startup_browser_creator.cc
 index e9687f7f8b..c1fc10d6f6 100644
 --- a/chrome/browser/ui/startup/startup_browser_creator.cc

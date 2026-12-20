@@ -34,6 +34,7 @@ extern const gfx::VectorIcon kIconoAnterior;
 extern const gfx::VectorIcon kIconoSiguiente;
 extern const gfx::VectorIcon kIconoFlotante;
 extern const gfx::VectorIcon kIconoCerrar;
+extern const gfx::VectorIcon kIconoDiana;
 
 // Color del escudo activo: el coral de Rumba.
 inline constexpr SkColor kColorEscudoActivo = SkColorSetRGB(0xFF, 0x6B, 0x57);

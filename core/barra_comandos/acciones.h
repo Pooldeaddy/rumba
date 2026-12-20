@@ -30,6 +30,9 @@ constexpr int kCarpetaVacia = -18;
 constexpr int kFijar = -19;
 constexpr int kNuevoEspacio = -20;
 constexpr int kPredeterminado = -21;
+constexpr int kConcentrarme25 = -22;
+constexpr int kConcentrarme50 = -23;
+constexpr int kDejarDeConcentrarme = -24;
 
 // Hace una de las de arriba, menos kOcultarBarra, o un comando IDC_.
 void EjecutarAccion(BrowserWindowInterface* browser, int accion);

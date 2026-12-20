@@ -97,6 +97,14 @@ constexpr gfx::PathElement kPunto[] = {
     CANVAS_DIMENSIONS, 20,
     CIRCLE, 10, 10, 5.5f};
 
+// Diana del modo concentración.
+constexpr gfx::PathElement kDiana[] = {
+    CANVAS_DIMENSIONS, 20,
+    STROKE, 1.6f,
+    CIRCLE, 10, 10, 7.2f,
+    CIRCLE, 10, 10, 3.8f,
+    CIRCLE, 10, 10, 0.7f};
+
 constexpr gfx::PathElement kCorazon[] = {
     CANVAS_DIMENSIONS, 20,
     STROKE, 1.5f,
@@ -128,6 +136,7 @@ constexpr gfx::PathElement kImportar[] = {
 constexpr gfx::VectorIconRep kRumbaRep[] = {{kRumba}};
 constexpr gfx::VectorIconRep kPuntoRep[] = {{kPunto}};
 constexpr gfx::VectorIconRep kCorazonRep[] = {{kCorazon}};
+constexpr gfx::VectorIconRep kDianaRep[] = {{kDiana}};
 constexpr gfx::VectorIconRep kImportarRep[] = {{kImportar}};
 constexpr gfx::VectorIconRep kChispaRep[] = {{kChispa}};
 constexpr gfx::VectorIconRep kLunaRep[] = {{kLuna}};
@@ -193,6 +202,7 @@ constexpr gfx::VectorIcon kIconoFlotante(kFlotanteRep, 1, "rumba::kIconoFlotante
 constexpr gfx::VectorIcon kIconoCerrar(kCerrarRep, 1, "rumba::kIconoCerrar");
 constexpr gfx::VectorIcon kIconoPunto(kPuntoRep, 1, "rumba::kIconoPunto");
 constexpr gfx::VectorIcon kIconoCorazon(kCorazonRep, 1, "rumba::kIconoCorazon");
+constexpr gfx::VectorIcon kIconoDiana(kDianaRep, 1, "rumba::kIconoDiana");
 constexpr gfx::VectorIcon kIconoImportar(kImportarRep,
                                          1,
                                          "rumba::kIconoImportar");

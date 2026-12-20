@@ -21,19 +21,20 @@ index c0914fd561..c3d77db0cb 100644
  #define IDC_TOGGLE_MULTISELECT          34064
  #define IDC_OPEN_TAB_STRIP_CONTEXT_MENU 34065
 diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/chrome_content_browser_client.cc
-index 3e90c02af7..a50d8ce9ca 100644
+index 3e90c02af7..0305876278 100644
 --- a/chrome/browser/chrome_content_browser_client.cc
 +++ b/chrome/browser/chrome_content_browser_client.cc
-@@ -4,6 +4,8 @@
+@@ -4,6 +4,9 @@
  
  #include "chrome/browser/chrome_content_browser_client.h"
  
++#include "rumba/concentracion/freno.h"  // Rumba
 +#include "rumba/escudos/peligrosas.h"  // Rumba
 +
  #include <algorithm>
  #include <iterator>
  #include <map>
-@@ -871,6 +873,7 @@ using web_app::ChromeContentBrowserClientIsolatedWebAppsPart;
+@@ -871,6 +874,7 @@ using web_app::ChromeContentBrowserClientIsolatedWebAppsPart;
  #endif
  
  #if BUILDFLAG(IS_WIN)
@@ -41,7 +42,7 @@ index 3e90c02af7..a50d8ce9ca 100644
  namespace features {
  // When enabled, renderer processes loading a separate renderer DLL (either via
  // `SeparateRendererBinary` or Dynamic Patching) use dedicated Windows App
-@@ -2696,6 +2699,33 @@ bool ChromeContentBrowserClient::ShouldEmbeddedFramesTryToReuseExistingProcess(
+@@ -2696,6 +2700,33 @@ bool ChromeContentBrowserClient::ShouldEmbeddedFramesTryToReuseExistingProcess(
  
  namespace {
  
@@ -75,7 +76,7 @@ index 3e90c02af7..a50d8ce9ca 100644
  class NTPUserData : public base::SupportsUserData::Data {
   public:
    NTPUserData() = default;
-@@ -4928,8 +4958,9 @@ void ChromeContentBrowserClient::OverrideWebPreferences(
+@@ -4928,8 +4959,9 @@ void ChromeContentBrowserClient::OverrideWebPreferences(
    web_prefs->enable_touchpad_overscroll_history_navigation = prefs->GetBoolean(
        prefs::kAccessibilityTouchpadOverscrollHistoryNavigation);
  #endif
@@ -87,7 +88,7 @@ index 3e90c02af7..a50d8ce9ca 100644
  
  #if BUILDFLAG(IS_CHROMEOS)
    web_prefs->always_show_focus =
-@@ -5270,6 +5301,15 @@ bool ChromeContentBrowserClient::OverrideWebPreferencesAfterNavigation(
+@@ -5270,6 +5302,15 @@ bool ChromeContentBrowserClient::OverrideWebPreferencesAfterNavigation(
      return prefs_changed;
    }
  
@@ -103,16 +104,18 @@ index 3e90c02af7..a50d8ce9ca 100644
    const auto old_in_forced_colors = web_prefs->in_forced_colors;
    const auto old_is_forced_colors_disabled =
        web_prefs->is_forced_colors_disabled;
-@@ -5911,6 +5951,8 @@ void ChromeContentBrowserClient::RemovePresentationObserver(
+@@ -5911,6 +5952,10 @@ void ChromeContentBrowserClient::RemovePresentationObserver(
  void ChromeContentBrowserClient::CreateThrottlesForNavigation(
      content::NavigationThrottleRegistry& registry) {
    CreateAndAddChromeThrottlesForNavigation(registry);
 +  // Rumba: aviso de webs peligrosas (escudos).
 +  rumba::escudos::AvisarDeWebsPeligrosas(registry);
++  // Rumba: modo concentración.
++  rumba::concentracion::FrenarDistracciones(registry);
  }
  
  void ChromeContentBrowserClient::CreateThrottlesForCommitWithoutUrlLoader(
-@@ -7866,6 +7908,14 @@ bool ChromeContentBrowserClient::HandleWebUI(
+@@ -7866,6 +7911,14 @@ bool ChromeContentBrowserClient::HandleWebUI(
      content::BrowserContext* browser_context) {
    CHECK(browser_context, base::NotFatalUntil::M163);
  
@@ -127,7 +130,7 @@ index 3e90c02af7..a50d8ce9ca 100644
    // Rewrite chrome://omnibox to chrome://omnibox-internals, keeping the path,
    // query, and fragment. This must happen before the internal debug pages check
    // below. HandleWebUIReverse() makes the new URL the displayed one.
-@@ -8016,6 +8066,13 @@ bool ChromeContentBrowserClient::ShowPaymentHandlerWindow(
+@@ -8016,6 +8069,13 @@ bool ChromeContentBrowserClient::ShowPaymentHandlerWindow(
  bool ChromeContentBrowserClient::HandleWebUIReverse(
      GURL* url,
      content::BrowserContext* browser_context) {
@@ -499,7 +502,7 @@ index 02afcf24ad..1e139cc5aa 100644
  BASE_FEATURE_PARAM(bool, kTabGroupsFocusFreezing, &kTabGroupsFocusing, true);
  
 diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
-index c5d86ed076..1af6fefc09 100644
+index c5d86ed076..a7901fdf1f 100644
 --- a/chrome/browser/ui/views/frame/BUILD.gn
 +++ b/chrome/browser/ui/views/frame/BUILD.gn
 @@ -534,6 +534,7 @@ source_set("vertical_tab_strip_region_view") {
@@ -518,7 +521,7 @@ index c5d86ed076..1af6fefc09 100644
      ":safe_invoke",
      "//base",
      "//chrome/browser:browser_process",
-@@ -756,9 +758,28 @@ source_set("browser_view_header") {
+@@ -756,9 +758,31 @@ source_set("browser_view_header") {
  }
  
  source_set("browser_view") {
@@ -530,6 +533,8 @@ index c5d86ed076..1af6fefc09 100644
 +    # autocompletado sin dependencias circulares.
 +    "//rumba/barra_comandos/barra_comandos.cc",
 +    "//rumba/barra_comandos/barra_comandos.h",
++    "//rumba/concentracion/pildora.cc",
++    "//rumba/concentracion/pildora.h",
 +  ]
    public_deps = [ ":browser_view_header" ]
    deps = [
@@ -539,6 +544,7 @@ index c5d86ed076..1af6fefc09 100644
 +    "//rumba/barra_comandos:calculadora",  # Rumba
 +    "//rumba/biblioteca:abrir",  # Rumba
 +    "//rumba/notas",  # Rumba
++    "//rumba/concentracion",  # Rumba
 +    "//rumba/carpetas",  # Rumba
 +    "//rumba/sesiones:ventana",  # Rumba
 +    "//rumba/escudos:excepciones",  # Rumba
@@ -548,7 +554,7 @@ index c5d86ed076..1af6fefc09 100644
      ":app_menu_button",
      ":browser_frame_view",
      ":browser_native_widget",
-@@ -1242,11 +1263,15 @@ source_set("themed_background_impl") {
+@@ -1242,11 +1266,15 @@ source_set("themed_background_impl") {
    deps = [
      ":top_container_view",
      "//base",
@@ -564,7 +570,7 @@ index c5d86ed076..1af6fefc09 100644
      "//ui/base",
      "//ui/color",
      "//ui/gfx",
-@@ -1299,6 +1324,9 @@ if (is_win) {
+@@ -1299,6 +1327,9 @@ if (is_win) {
      sources = [ "browser_desktop_window_tree_host_win.cc" ]
      public_deps = [ ":browser_desktop_window_tree_host_win" ]
      deps = [
@@ -574,7 +580,7 @@ index c5d86ed076..1af6fefc09 100644
        ":browser_frame_view",
        ":browser_frame_view_win",
        ":browser_widget",
-@@ -1464,8 +1492,10 @@ source_set("multi_contents_view_drop_target_controller") {
+@@ -1464,8 +1495,10 @@ source_set("multi_contents_view_drop_target_controller") {
      "//chrome/browser/ui/tabs",
      "//chrome/browser/ui/tabs:features",
      "//chrome/browser/ui/views/tabs/dragging",
@@ -585,7 +591,7 @@ index c5d86ed076..1af6fefc09 100644
      "//ui/base",
      "//ui/base/dragdrop:types",
      "//ui/compositor",
-@@ -1493,6 +1523,7 @@ source_set("multi_contents_view_delegate") {
+@@ -1493,6 +1526,7 @@ source_set("multi_contents_view_delegate") {
      "//components/tabs:public",
      "//content/public/browser",
      "//content/public/common",
@@ -593,7 +599,7 @@ index c5d86ed076..1af6fefc09 100644
      "//ui/base",
      "//url",
    ]
-@@ -1791,6 +1822,8 @@ if (is_win) {
+@@ -1791,6 +1825,8 @@ if (is_win) {
      public_deps = [ ":browser_frame_view_win" ]
  
      deps = [
@@ -602,7 +608,7 @@ index c5d86ed076..1af6fefc09 100644
        ":browser_caption_button_container_win",
        ":browser_view_header",
        ":frame",
-@@ -1937,6 +1970,8 @@ if (is_mac) {
+@@ -1937,6 +1973,8 @@ if (is_mac) {
        "//ui/gfx/geometry",
      ]
      deps = [
@@ -611,7 +617,7 @@ index c5d86ed076..1af6fefc09 100644
        ":browser_native_widget",
        ":browser_view_header",
        ":browser_widget",
-@@ -1994,6 +2029,10 @@ if (is_mac) {
+@@ -1994,6 +2032,10 @@ if (is_mac) {
      sources = [ "browser_native_widget_mac.mm" ]
      public_deps = [ ":browser_native_widget_mac" ]
      deps = [
@@ -622,7 +628,7 @@ index c5d86ed076..1af6fefc09 100644
        ":browser_frame_view",
        ":browser_widget",
        ":glass_frame_service",
-@@ -3122,6 +3161,7 @@ source_set("browser_view_tabbed_layout_impl") {
+@@ -3122,6 +3164,7 @@ source_set("browser_view_tabbed_layout_impl") {
      "//base",
      "//build:buildflag_header_h",
      "//chrome/browser/ui:layout_constants",
@@ -630,7 +636,7 @@ index c5d86ed076..1af6fefc09 100644
      "//chrome/browser/ui:ui_features",
      "//chrome/browser/ui/browser_window",
      "//chrome/browser/ui/color:color_headers",
-@@ -3370,6 +3410,7 @@ source_set("top_container_view_impl") {
+@@ -3370,6 +3413,7 @@ source_set("top_container_view_impl") {
  source_set("browser_widget") {
    public = [ "browser_widget.h" ]
    public_deps = [
@@ -638,7 +644,7 @@ index c5d86ed076..1af6fefc09 100644
      "//base",
      "//build:buildflag_header_h",
      "//content/public/browser",
-@@ -3383,6 +3424,10 @@ source_set("browser_widget_impl") {
+@@ -3383,6 +3427,10 @@ source_set("browser_widget_impl") {
    sources = [ "browser_widget.cc" ]
    public_deps = [ ":browser_widget" ]
    deps = [

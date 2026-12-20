@@ -9,6 +9,7 @@ source_set("preferencias") {
     "//components/prefs",
     "//rumba/archivo",
     "//rumba/asistente:ajustes",
+    "//rumba/concentracion",
     "//rumba/aspecto",
     "//rumba/enlaces:reglas",
     "//rumba/escudos:estadisticas",

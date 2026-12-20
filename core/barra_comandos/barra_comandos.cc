@@ -57,6 +57,8 @@
 #include "components/omnibox/browser/vector_icons.h"
 #include "rumba/biblioteca/abrir.h"
 #include "rumba/carpetas/carpetas.h"
+#include "rumba/concentracion/concentracion.h"
+#include "rumba/concentracion/pildora.h"
 #include "rumba/carpetas/datos_carpeta.h"
 #include "rumba/escudos/excepciones.h"
 #include "rumba/importar_arc/aviso.h"
@@ -193,6 +195,14 @@ constexpr Accion kAcciones[] = {
      &kCodeIcon},
     {u"Ver el código fuente", u"View page source", IDC_VIEW_SOURCE,
      &kCodeIcon},
+    {u"Concentrarme 25 minutos (modo concentración)",
+     u"Focus for 25 minutes (focus mode)", kConcentrarme25,
+     &kTimerIcon},
+    {u"Concentrarme 50 minutos (modo concentración)",
+     u"Focus for 50 minutes (focus mode)", kConcentrarme50,
+     &kTimerIcon},
+    {u"Dejar de concentrarme", u"Stop focusing", kDejarDeConcentrarme,
+     &kTimerIcon},
     {u"Importar desde Arc", u"Import from Arc", kImportarArc,
      &kIconoImportar},
     {u"Importar desde otro navegador (Chrome, Edge, Firefox…)",
@@ -451,6 +461,13 @@ class BarraComandos : public views::View,
 
   // En incógnito no hay asistente ni se guarda nada: esas acciones no salen.
   bool Sirve(const Accion& accion) const {
+    switch (accion.comando) {
+      case kConcentrarme25:
+      case kConcentrarme50:
+        return !concentracion::Activa(browser_->GetProfile()->GetPrefs());
+      case kDejarDeConcentrarme:
+        return concentracion::Activa(browser_->GetProfile()->GetPrefs());
+    }
     if (!browser_->GetProfile()->IsOffTheRecord()) {
       return true;
     }
@@ -909,6 +926,11 @@ void EjecutarAccion(BrowserWindowInterface* browser, int comando) {
     if (const auto espacio = browser->GetTabStripModel()->GetFocusedGroup()) {
       carpetas::Pedir(*espacio, carpetas::Peticion::kNuevoEspacio);
     }
+  } else if (comando == kConcentrarme25 || comando == kConcentrarme50) {
+    concentracion::EmpezarEnVentanas(
+        browser, base::Minutes(comando == kConcentrarme25 ? 25 : 50));
+  } else if (comando == kDejarDeConcentrarme) {
+    concentracion::Terminar(browser->GetProfile()->GetPrefs());
   } else if (comando == kPredeterminado) {
     chrome::ShowSettingsSubPage(browser, "defaultBrowser");
   } else {
