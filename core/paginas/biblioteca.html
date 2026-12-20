@@ -14,6 +14,7 @@
     <h1 data-es="Biblioteca" data-en="Library"></h1>
     <a href="#archivo" data-es="Pestañas archivadas" data-en="Archived tabs"></a>
     <a href="#notas" data-es="Notas" data-en="Notes"></a>
+    <a href="#recordar" data-es="Recordar" data-en="Recall"></a>
     <a href="#espacios" data-es="Espacios y enlaces" data-en="Spaces and links"></a>
     <a href="#escudos" data-es="Escudos" data-en="Shields"></a>
     <a href="#sincro" data-es="Sincronización" data-en="Sync"></a>
@@ -42,6 +43,20 @@
       </label>
       <div id="lista-archivo"></div>
       <p id="archivo-vacio" class="vacio" hidden></p>
+    </section>
+
+    <!-- Recordar: el historial por lo que se recuerda -->
+    <section id="seccion-recordar" hidden>
+      <header>
+        <h2 data-es="Recordar" data-en="Recall"></h2>
+      </header>
+      <p class="explica" data-es="Describe lo que recuerdas de una página que viste: la IA de este equipo la busca en tu historial. Nada sale del equipo." data-en="Describe what you remember about a page you saw: the AI on this computer looks for it in your history. Nothing leaves this computer."></p>
+      <form id="form-recordar" class="fila">
+        <input id="texto-recordar" type="search" autocomplete="off" data-es-placeholder="Esa receta de arroz que vi la semana pasada…" data-en-placeholder="That rice recipe I saw last week…" data-es-aria-label="Lo que recuerdas" data-en-aria-label="What you remember">
+        <button id="boton-recordar" type="submit" data-es="Buscar" data-en="Search"></button>
+      </form>
+      <p id="estado-recordar" class="vacio" hidden></p>
+      <div id="lista-recordar"></div>
     </section>
 
     <!-- Notas -->

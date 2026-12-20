@@ -712,7 +712,7 @@ async function cargarCaptura() {
 // --- Arranque ---
 
 const SECCIONES =
-    ['archivo', 'notas', 'espacios', 'escudos', 'sincro', 'captura'];
+    ['archivo', 'notas', 'recordar', 'espacios', 'escudos', 'sincro', 'captura'];
 
 // La nota pedida con «#notas/<id>» (desde la barra de comandos).
 let notaPedida = '';
@@ -743,7 +743,15 @@ function irASeccion() {
       enlace?.removeAttribute('aria-current');
     }
   }
-  if (actual === 'espacios') {
+  if (actual === 'recordar') {
+    // «#recordar/<texto>» desde la barra de comandos: busca al momento.
+    if (id) {
+      $<HTMLInputElement>('texto-recordar').value = decodeURIComponent(id);
+      buscarRecuerdo();
+    } else {
+      $('texto-recordar').focus();
+    }
+  } else if (actual === 'espacios') {
     cargarEspacios();
   } else if (actual === 'escudos') {
     cargarEscudos();
@@ -751,6 +759,51 @@ function irASeccion() {
     cargarCaptura();
   }
 }
+
+// --- Recordar ---
+
+let turnoRecordar = 0;
+
+async function buscarRecuerdo() {
+  const texto = $<HTMLInputElement>('texto-recordar').value.trim();
+  if (!texto) {
+    return;
+  }
+  const turno = ++turnoRecordar;
+  const estado = $('estado-recordar');
+  const lista = $('lista-recordar');
+  lista.replaceChildren();
+  estado.hidden = false;
+  estado.textContent = t('Buscando en tu historial…', 'Searching your history…');
+  $<HTMLButtonElement>('boton-recordar').disabled = true;
+  const {aviso, paginas} = await navegador.recordar(texto);
+  if (turno !== turnoRecordar) {
+    return;
+  }
+  $<HTMLButtonElement>('boton-recordar').disabled = false;
+  estado.hidden = paginas.length > 0;
+  estado.textContent = aviso;
+  for (const p of paginas) {
+    lista.append(el(
+        'div', {className: 'archivada'},
+        el('button', {
+             className: 'abrir',
+             title: p.url,
+             onclick: () => navegador.abrirDireccion(p.url),
+           },
+           el('span', {className: 'corta'}, p.titulo || p.url),
+           el('small', {className: 'corta'}, dominio(p.url))),
+        el('small', {},
+           p.dias === 0 ? t('hoy', 'today') :
+               p.dias === 1 ? t('ayer', 'yesterday') :
+                              t(`hace ${p.dias} días`, `${p.dias} days ago`))));
+  }
+}
+
+$('form-recordar').addEventListener('submit', e => {
+  e.preventDefault();
+  buscarRecuerdo();
+});
 
 // --- Escudos ---
 

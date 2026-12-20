@@ -1,0 +1,20 @@
+# Buscar en el historial por recuerdo, con la IA de este equipo. Ver
+# docs/recordar.md.
+source_set("recordar") {
+  sources = [
+    "recordar.cc",
+    "recordar.h",
+  ]
+  public_deps = [
+    "//base",
+    "//url",
+  ]
+  deps = [
+    "//chrome/browser:browser_process",
+    "//chrome/browser/history",
+    "//chrome/browser/profiles:profile",
+    "//components/history/core/browser",
+    "//components/keyed_service/core",
+    "//rumba/asistente:preguntar",
+  ]
+}

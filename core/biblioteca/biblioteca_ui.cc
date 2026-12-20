@@ -1,5 +1,6 @@
 #include "rumba/biblioteca/biblioteca_ui.h"
 
+#include <algorithm>
 #include <optional>
 #include <string>
 #include <utility>
@@ -10,6 +11,8 @@
 #include "base/memory/weak_ptr.h"
 #include "base/base64.h"
 #include "base/strings/utf_string_conversions.h"
+#include "mojo/public/cpp/bindings/callback_helpers.h"
+#include "rumba/recordar/recordar.h"
 #include "base/uuid.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
@@ -317,6 +320,25 @@ class BibliotecaHandler : public mojom::PageHandler,
         p->GetBoolean(enlaces::kPrefVentanaPequena),
         p->GetBoolean(asistente::kPrefBoton),
         p->GetBoolean(escudos::kPrefRechazarCookies)));
+  }
+
+  void Recordar(const std::string& descripcion,
+                RecordarCallback callback) override {
+    recordar::Buscar(
+        perfil_, descripcion.substr(0, 500),
+        base::BindOnce(
+            [](RecordarCallback callback, recordar::Recuerdo recuerdo) {
+              std::vector<mojom::RecordadaPtr> paginas;
+              for (const recordar::Pagina& p : recuerdo.paginas) {
+                paginas.push_back(mojom::Recordada::New(
+                    base::UTF16ToUTF8(p.titulo), p.url.spec(),
+                    std::max(0, (base::Time::Now() - p.cuando).InDays())));
+              }
+              std::move(callback).Run(recuerdo.aviso, std::move(paginas));
+            },
+            mojo::WrapCallbackWithDefaultInvokeIfNotRun(
+                std::move(callback), std::string(),
+                std::vector<mojom::RecordadaPtr>())));
   }
 
   void ObtenerEscudos(ObtenerEscudosCallback callback) override {

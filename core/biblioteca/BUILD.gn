@@ -58,6 +58,7 @@ source_set("biblioteca") {
     "//rumba/espacios:modelo",
     "//rumba/notas",
     "//rumba/paginas:resources",
+    "//rumba/recordar",
     "//rumba/sesiones:ventana",
     "//rumba/sincro:servicio",
     "//ui/base",

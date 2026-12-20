@@ -53,6 +53,7 @@
 #include "rumba/barra_lateral/iconos.h"
 #include "rumba/barra_comandos/acciones.h"
 #include "rumba/barra_comandos/calculadora.h"
+#include "base/strings/escape.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "components/omnibox/browser/vector_icons.h"
@@ -690,6 +691,14 @@ class BarraComandos : public views::View,
       }
     }
 
+    // Tres palabras o más: buscarlo en el historial por recuerdo, con la IA.
+    size_t recordar = 0;
+    if (!escrita && !browser_->GetProfile()->IsOffTheRecord() &&
+        std::ranges::count(base::CollapseWhitespace(buscado, true), u' ') >= 2) {
+      PonerRecordar(base::CollapseWhitespace(texto, true));
+      recordar = 1;
+    }
+
     const size_t max_acciones =
         buscado.empty() ? kMaxAcciones : kMaxAccionesConTexto;
     size_t puestas = escrita ? 1 : 0;
@@ -710,7 +719,8 @@ class BarraComandos : public views::View,
       PonerAccion(accion);
       ++puestas;
     }
-    lista_->SetVisible(calculos + visitadas + sugerencias + con_notas + puestas >
+    lista_->SetVisible(calculos + visitadas + sugerencias + con_notas +
+                           recordar + puestas >
                        0);
     if (GetWidget() && GetWidget()->widget_delegate()->AsBubbleDialogDelegate()) {
       GetWidget()->widget_delegate()->AsBubbleDialogDelegate()->SizeToContents();
@@ -800,6 +810,31 @@ class BarraComandos : public views::View,
                             kTamanoIcono));
     fila->SetElideBehavior(gfx::ELIDE_TAIL);
     lista_->AddChildView(std::move(fila));
+  }
+
+  // «Buscar en mi historial con IA: …»: abre Recordar en la Biblioteca.
+  void PonerRecordar(const std::u16string& texto) {
+    auto fila = std::make_unique<Fila>(
+        base::BindRepeating(&BarraComandos::AbrirRecordar,
+                            base::Unretained(this), texto),
+        (EnEspanol() ? u"Buscar en mi historial con IA: «"
+                     : u"Search my history with AI: “") +
+            texto + (EnEspanol() ? u"»" : u"”"));
+    fila->SetImageModel(views::Button::STATE_NORMAL,
+                        ui::ImageModel::FromVectorIcon(
+                            kIconoChispa, ui::kColorIcon, kTamanoIcono));
+    fila->SetElideBehavior(gfx::ELIDE_TAIL);
+    lista_->AddChildView(std::move(fila));
+  }
+
+  void AbrirRecordar(const std::u16string& texto) {
+    BrowserWindowInterface* browser = browser_;
+    GetWidget()->Close();
+    biblioteca::Abrir(
+        browser,
+        base::StrCat({"recordar/", base::EscapeAllExceptUnreserved(
+                                       base::UTF16ToUTF8(texto))})
+            .c_str());
   }
 
   void AbrirNota(const std::string& id) {
