@@ -420,3 +420,53 @@ small {
 .columna small {
   color: var(--suave);
 }
+
+/* Notas con captura. */
+#imagen-nota {
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  margin-top: 10px;
+  max-height: 45vh;
+  object-fit: contain;
+  object-position: left top;
+}
+
+/* Captura con notas. */
+.herramientas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.herramientas [aria-pressed='true'] {
+  background: color-mix(in srgb, var(--acento) 18%, transparent);
+  border-color: var(--acento);
+}
+
+.acciones-captura {
+  margin: 8px 0 14px;
+}
+
+.acciones-captura small {
+  color: var(--suave);
+  flex: 1;
+}
+
+.lienzo {
+  position: relative;
+}
+
+#lienzo-captura {
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  cursor: crosshair;
+  display: block;
+  max-height: calc(100vh - 190px);
+  max-width: 100%;
+  touch-action: none;
+}
+
+.lienzo input {
+  font: 600 18px system-ui, sans-serif;
+  position: absolute;
+}

@@ -57,6 +57,7 @@
         <div class="editor">
           <input id="titulo-nota" data-es-placeholder="Título" data-en-placeholder="Title" data-es-aria-label="Título de la nota" data-en-aria-label="Note title">
           <a id="origen-nota" href="#" hidden></a>
+          <img id="imagen-nota" alt="" hidden>
           <textarea id="texto-nota" data-es-placeholder="Escribe aquí. Se guarda solo." data-en-placeholder="Write here. It saves itself." data-es-aria-label="Texto de la nota" data-en-aria-label="Note text"></textarea>
           <div class="fila pie">
             <small id="estado-nota" aria-live="polite"></small>
@@ -65,6 +66,31 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <!-- Captura con notas. No sale en el menú: la abre la barra de comandos. -->
+    <section id="seccion-captura" hidden>
+      <header>
+        <h2 data-es="Captura" data-en="Capture"></h2>
+        <div id="herramientas" class="herramientas" role="toolbar" data-es-aria-label="Herramientas" data-en-aria-label="Tools">
+          <button data-herramienta="recortar" data-es="Recortar" data-en="Crop"></button>
+          <button data-herramienta="lapiz" data-es="Lápiz" data-en="Pen"></button>
+          <button data-herramienta="caja" data-es="Recuadro" data-en="Box"></button>
+          <button data-herramienta="flecha" data-es="Flecha" data-en="Arrow"></button>
+          <button data-herramienta="texto" data-es="Texto" data-en="Text"></button>
+          <button id="deshacer-captura" class="plano" data-es="Deshacer" data-en="Undo"></button>
+        </div>
+      </header>
+      <div class="fila acciones-captura">
+        <small id="estado-captura" aria-live="polite"></small>
+        <button id="copiar-captura" data-es="Copiar" data-en="Copy"></button>
+        <button id="archivo-captura" data-es="Guardar como archivo" data-en="Save as a file"></button>
+        <button id="nota-captura" class="primario" data-es="A notas" data-en="To notes"></button>
+      </div>
+      <div id="lienzo" class="lienzo">
+        <canvas id="lienzo-captura" data-es-aria-label="Captura" data-en-aria-label="Capture"></canvas>
+      </div>
+      <p id="captura-vacia" class="vacio" hidden data-es="No hay ninguna captura. Hazla desde la barra de comandos (Ctrl+T): «Captura con notas»." data-en="There is no capture. Take one from the command bar (Ctrl+T): “Capture with notes”."></p>
     </section>
 
     <!-- Espacios y enlaces -->

@@ -8,7 +8,9 @@
 #include "base/functional/bind.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
+#include "base/base64.h"
 #include "base/strings/utf_string_conversions.h"
+#include "base/uuid.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/navigator/browser_navigator.h"
@@ -24,6 +26,7 @@
 #include "rumba/archivo/archivo.h"
 #include "rumba/asistente/ajustes.h"
 #include "rumba/biblioteca/abrir.h"
+#include "rumba/captura/captura.h"
 #include "rumba/enlaces/reglas.h"
 #include "rumba/escudos/cookies.h"
 #include "rumba/escudos/estadisticas.h"
@@ -189,7 +192,8 @@ class BibliotecaHandler : public mojom::PageHandler,
                          lista.push_back(mojom::Nota::New(
                              std::move(n.id), std::move(n.titulo),
                              std::move(n.texto), std::move(n.url),
-                             n.fecha.InMillisecondsFSinceUnixEpoch()));
+                             n.fecha.InMillisecondsFSinceUnixEpoch(),
+                             std::move(n.imagen)));
                        }
                        std::move(callback).Run(std::move(lista));
                      },
@@ -202,11 +206,56 @@ class BibliotecaHandler : public mojom::PageHandler,
         perfil_, {.id = nota->id,
                   .titulo = nota->titulo,
                   .texto = nota->texto,
-                  .url = nota->url}));
+                  .url = nota->url,
+                  .imagen = nota->imagen}));
   }
 
   void BorrarNota(const std::string& id) override {
     notas::Borrar(perfil_, id);
+    // Si llevaba captura, se va con ella.
+    captura::BorrarImagen(perfil_->GetPath(), id);
+  }
+
+  void ObtenerCaptura(ObtenerCapturaCallback callback) override {
+    captura::LeerPendiente(
+        perfil_->GetPath(),
+        base::BindOnce(
+            [](ObtenerCapturaCallback callback, captura::Pendiente p) {
+              std::move(callback).Run(mojom::Captura::New(
+                  base::Base64Encode(p.png), std::move(p.titulo),
+                  std::move(p.url)));
+            },
+            std::move(callback)));
+  }
+
+  void GuardarCaptura(mojom::CapturaPtr datos,
+                      GuardarCapturaCallback callback) override {
+    std::optional<std::vector<uint8_t>> png = base::Base64Decode(datos->png);
+    if (!png || png->empty() || perfil_->IsOffTheRecord()) {
+      std::move(callback).Run(std::string());
+      return;
+    }
+    const GURL url(datos->url);
+    notas::Nota nota;
+    // El título lo pone la página («Captura de …»), en su idioma.
+    nota.titulo = datos->titulo;
+    nota.url = url.SchemeIsHTTPOrHTTPS() ? url.spec() : std::string();
+    // La nota y su imagen llevan el mismo id.
+    nota.id = base::Uuid::GenerateRandomV4().AsLowercaseString();
+    nota.imagen = nota.id;
+    captura::GuardarImagen(perfil_->GetPath(), nota.id, std::move(*png));
+    std::move(callback).Run(notas::Guardar(perfil_, std::move(nota)));
+  }
+
+  void ObtenerImagen(const std::string& id,
+                     ObtenerImagenCallback callback) override {
+    captura::LeerImagen(
+        perfil_->GetPath(), id,
+        base::BindOnce(
+            [](ObtenerImagenCallback callback, std::vector<uint8_t> png) {
+              std::move(callback).Run(base::Base64Encode(png));
+            },
+            std::move(callback)));
   }
 
   void AbrirDireccion(const std::string& direccion) override {

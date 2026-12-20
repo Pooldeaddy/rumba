@@ -502,7 +502,7 @@ index 02afcf24ad..1e139cc5aa 100644
  BASE_FEATURE_PARAM(bool, kTabGroupsFocusFreezing, &kTabGroupsFocusing, true);
  
 diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
-index c5d86ed076..a7901fdf1f 100644
+index c5d86ed076..a1f644cb51 100644
 --- a/chrome/browser/ui/views/frame/BUILD.gn
 +++ b/chrome/browser/ui/views/frame/BUILD.gn
 @@ -534,6 +534,7 @@ source_set("vertical_tab_strip_region_view") {
@@ -521,7 +521,7 @@ index c5d86ed076..a7901fdf1f 100644
      ":safe_invoke",
      "//base",
      "//chrome/browser:browser_process",
-@@ -756,9 +758,31 @@ source_set("browser_view_header") {
+@@ -756,9 +758,32 @@ source_set("browser_view_header") {
  }
  
  source_set("browser_view") {
@@ -545,6 +545,7 @@ index c5d86ed076..a7901fdf1f 100644
 +    "//rumba/biblioteca:abrir",  # Rumba
 +    "//rumba/notas",  # Rumba
 +    "//rumba/concentracion",  # Rumba
++    "//rumba/captura",  # Rumba
 +    "//rumba/carpetas",  # Rumba
 +    "//rumba/sesiones:ventana",  # Rumba
 +    "//rumba/escudos:excepciones",  # Rumba
@@ -554,7 +555,7 @@ index c5d86ed076..a7901fdf1f 100644
      ":app_menu_button",
      ":browser_frame_view",
      ":browser_native_widget",
-@@ -1242,11 +1266,15 @@ source_set("themed_background_impl") {
+@@ -1242,11 +1267,15 @@ source_set("themed_background_impl") {
    deps = [
      ":top_container_view",
      "//base",
@@ -570,7 +571,7 @@ index c5d86ed076..a7901fdf1f 100644
      "//ui/base",
      "//ui/color",
      "//ui/gfx",
-@@ -1299,6 +1327,9 @@ if (is_win) {
+@@ -1299,6 +1328,9 @@ if (is_win) {
      sources = [ "browser_desktop_window_tree_host_win.cc" ]
      public_deps = [ ":browser_desktop_window_tree_host_win" ]
      deps = [
@@ -580,7 +581,7 @@ index c5d86ed076..a7901fdf1f 100644
        ":browser_frame_view",
        ":browser_frame_view_win",
        ":browser_widget",
-@@ -1464,8 +1495,10 @@ source_set("multi_contents_view_drop_target_controller") {
+@@ -1464,8 +1496,10 @@ source_set("multi_contents_view_drop_target_controller") {
      "//chrome/browser/ui/tabs",
      "//chrome/browser/ui/tabs:features",
      "//chrome/browser/ui/views/tabs/dragging",
@@ -591,7 +592,7 @@ index c5d86ed076..a7901fdf1f 100644
      "//ui/base",
      "//ui/base/dragdrop:types",
      "//ui/compositor",
-@@ -1493,6 +1526,7 @@ source_set("multi_contents_view_delegate") {
+@@ -1493,6 +1527,7 @@ source_set("multi_contents_view_delegate") {
      "//components/tabs:public",
      "//content/public/browser",
      "//content/public/common",
@@ -599,7 +600,7 @@ index c5d86ed076..a7901fdf1f 100644
      "//ui/base",
      "//url",
    ]
-@@ -1791,6 +1825,8 @@ if (is_win) {
+@@ -1791,6 +1826,8 @@ if (is_win) {
      public_deps = [ ":browser_frame_view_win" ]
  
      deps = [
@@ -608,7 +609,7 @@ index c5d86ed076..a7901fdf1f 100644
        ":browser_caption_button_container_win",
        ":browser_view_header",
        ":frame",
-@@ -1937,6 +1973,8 @@ if (is_mac) {
+@@ -1937,6 +1974,8 @@ if (is_mac) {
        "//ui/gfx/geometry",
      ]
      deps = [
@@ -617,7 +618,7 @@ index c5d86ed076..a7901fdf1f 100644
        ":browser_native_widget",
        ":browser_view_header",
        ":browser_widget",
-@@ -1994,6 +2032,10 @@ if (is_mac) {
+@@ -1994,6 +2033,10 @@ if (is_mac) {
      sources = [ "browser_native_widget_mac.mm" ]
      public_deps = [ ":browser_native_widget_mac" ]
      deps = [
@@ -628,7 +629,7 @@ index c5d86ed076..a7901fdf1f 100644
        ":browser_frame_view",
        ":browser_widget",
        ":glass_frame_service",
-@@ -3122,6 +3164,7 @@ source_set("browser_view_tabbed_layout_impl") {
+@@ -3122,6 +3165,7 @@ source_set("browser_view_tabbed_layout_impl") {
      "//base",
      "//build:buildflag_header_h",
      "//chrome/browser/ui:layout_constants",
@@ -636,7 +637,7 @@ index c5d86ed076..a7901fdf1f 100644
      "//chrome/browser/ui:ui_features",
      "//chrome/browser/ui/browser_window",
      "//chrome/browser/ui/color:color_headers",
-@@ -3370,6 +3413,7 @@ source_set("top_container_view_impl") {
+@@ -3370,6 +3414,7 @@ source_set("top_container_view_impl") {
  source_set("browser_widget") {
    public = [ "browser_widget.h" ]
    public_deps = [
@@ -644,7 +645,7 @@ index c5d86ed076..a7901fdf1f 100644
      "//base",
      "//build:buildflag_header_h",
      "//content/public/browser",
-@@ -3383,6 +3427,10 @@ source_set("browser_widget_impl") {
+@@ -3383,6 +3428,10 @@ source_set("browser_widget_impl") {
    sources = [ "browser_widget.cc" ]
    public_deps = [ ":browser_widget" ]
    deps = [

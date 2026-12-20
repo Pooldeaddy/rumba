@@ -23,6 +23,8 @@ struct Nota {
   // La página de la que sale, si sale de alguna.
   std::string url;
   base::Time fecha;
+  // Si lleva una captura: su id en rumba/captura (el de la nota).
+  std::string imagen;
 };
 
 // De la última cambiada a la más antigua.

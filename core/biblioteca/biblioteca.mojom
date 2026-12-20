@@ -20,6 +20,16 @@ struct Nota {
   // La página de la que sale, o vacío.
   string url;
   double fecha;
+  // Si lleva una captura, su id para ObtenerImagen(); si no, vacío.
+  string imagen;
+};
+
+// La última captura sin guardar (rumba/captura). png en base64, vacío si no
+// hay.
+struct Captura {
+  string png;
+  string titulo;
+  string url;
 };
 
 struct Espacio {
@@ -93,6 +103,12 @@ interface PageHandler {
   GuardarNota(Nota nota) => (string id);
   BorrarNota(string id);
   AbrirDireccion(string url);
+
+  // Captura con notas (#captura).
+  ObtenerCaptura() => (Captura captura);
+  // Crea una nota con la captura marcada (png en base64) y devuelve su id.
+  GuardarCaptura(Captura captura) => (string id);
+  ObtenerImagen(string id) => (string png);
 
   ObtenerEspacios() => (array<Espacio> espacios);
   // Al apagarla se borran los datos de esa sesión.

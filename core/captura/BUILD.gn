@@ -1,0 +1,14 @@
+# Captura con notas. Ver docs/captura.md.
+source_set("captura") {
+  sources = [
+    "captura.cc",
+    "captura.h",
+  ]
+  public_deps = [ "//base" ]
+  deps = [
+    "//components/viz/common",
+    "//content/public/browser",
+    "//skia",
+    "//ui/gfx/codec",
+  ]
+}

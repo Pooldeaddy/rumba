@@ -33,6 +33,7 @@ constexpr int kPredeterminado = -21;
 constexpr int kConcentrarme25 = -22;
 constexpr int kConcentrarme50 = -23;
 constexpr int kDejarDeConcentrarme = -24;
+constexpr int kCaptura = -25;
 
 // Hace una de las de arriba, menos kOcultarBarra, o un comando IDC_.
 void EjecutarAccion(BrowserWindowInterface* browser, int accion);

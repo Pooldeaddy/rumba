@@ -37,7 +37,8 @@ void Obtener(content::BrowserContext* contexto,
           todas.push_back(
               {Texto(datos, "id"), Texto(datos, "titulo"),
                Texto(datos, "texto"), Texto(datos, "url"),
-               base::ValueToTime(datos.Find("fecha")).value_or(base::Time())});
+               base::ValueToTime(datos.Find("fecha")).value_or(base::Time()),
+               Texto(datos, "imagen")});
         }
         std::ranges::stable_sort(todas, std::ranges::greater(), &Nota::fecha);
         std::move(listo).Run(std::move(todas));
@@ -59,6 +60,9 @@ std::string Guardar(content::BrowserContext* contexto, Nota nota) {
   datos.Set("titulo", nota.titulo);
   datos.Set("texto", nota.texto);
   datos.Set("url", nota.url);
+  if (!nota.imagen.empty()) {
+    datos.Set("imagen", nota.imagen);
+  }
   datos.Set("fecha", base::TimeToValue(base::Time::Now()));
   almacen->Cambiar(base::BindOnce(
       [](base::DictValue datos, base::ListValue& lista) {

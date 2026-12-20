@@ -54,8 +54,10 @@
 #include "rumba/barra_comandos/acciones.h"
 #include "rumba/barra_comandos/calculadora.h"
 #include "base/strings/strcat.h"
+#include "base/strings/string_number_conversions.h"
 #include "components/omnibox/browser/vector_icons.h"
 #include "rumba/biblioteca/abrir.h"
+#include "rumba/captura/captura.h"
 #include "rumba/carpetas/carpetas.h"
 #include "rumba/concentracion/concentracion.h"
 #include "rumba/concentracion/pildora.h"
@@ -195,6 +197,9 @@ constexpr Accion kAcciones[] = {
      &kCodeIcon},
     {u"Ver el código fuente", u"View page source", IDC_VIEW_SOURCE,
      &kCodeIcon},
+    {u"Captura con notas (marcar, recortar, copiar)",
+     u"Capture with notes (mark up, crop, copy)", kCaptura,
+     &kScreenshotRegionIcon},
     {u"Concentrarme 25 minutos (modo concentración)",
      u"Focus for 25 minutes (focus mode)", kConcentrarme25,
      &kTimerIcon},
@@ -478,6 +483,7 @@ class BarraComandos : public views::View,
       case kSesionPropia:
       case kAsistente:
       case kResumir:
+      case kCaptura:
         return false;
       default:
         return true;
@@ -926,6 +932,25 @@ void EjecutarAccion(BrowserWindowInterface* browser, int comando) {
     if (const auto espacio = browser->GetTabStripModel()->GetFocusedGroup()) {
       carpetas::Pedir(*espacio, carpetas::Peticion::kNuevoEspacio);
     }
+  } else if (comando == kCaptura) {
+    // La web visible, a la Biblioteca para marcarla.
+    captura::Capturar(
+        browser->GetTabStripModel()->GetActiveWebContents(),
+        base::BindOnce(
+            [](base::WeakPtr<BrowserWindowInterface> ventana, bool hecha) {
+              // Con la hora, para que una Biblioteca ya abierta en #captura
+              // cambie de dirección y cargue la nueva.
+              if (ventana && hecha) {
+                biblioteca::Abrir(
+                    ventana.get(),
+                    base::StrCat({"captura/",
+                                  base::NumberToString(
+                                      base::Time::Now()
+                                          .InMillisecondsSinceUnixEpoch())})
+                        .c_str());
+              }
+            },
+            browser->GetWeakPtr()));
   } else if (comando == kConcentrarme25 || comando == kConcentrarme50) {
     concentracion::EmpezarEnVentanas(
         browser, base::Minutes(comando == kConcentrarme25 ? 25 : 50));

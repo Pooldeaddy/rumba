@@ -92,7 +92,7 @@ let guardado = 0;
 let guardando: Promise<void> = Promise.resolve();
 
 function notaNueva(): Nota {
-  return {id: '', titulo: '', texto: '', url: '', fecha: 0};
+  return {id: '', titulo: '', texto: '', url: '', fecha: 0, imagen: ''};
 }
 
 function pintarNotas() {
@@ -126,6 +126,17 @@ async function abrirNota(nota: Nota) {
   origen.hidden = !nota.url;
   origen.textContent = dominio(nota.url);
   origen.title = nota.url;
+  const imagen = $<HTMLImageElement>('imagen-nota');
+  imagen.hidden = !nota.imagen;
+  imagen.removeAttribute('src');
+  if (nota.imagen) {
+    const pedida = nota.imagen;
+    navegador.obtenerImagen(pedida).then(({png}) => {
+      if (png && abierta.imagen === pedida) {
+        imagen.src = `data:image/png;base64,${png}`;
+      }
+    });
+  }
   $('estado-nota').textContent = '';
   pintarNotas();
 }
@@ -396,9 +407,312 @@ function enlazarSincro() {
   cargarSincro();
 }
 
+
+// --- Captura con notas (#captura) ---
+// La imagen se queda como está; encima van las marcas, y el recorte se aplica
+// al copiarla, guardarla o llevarla a las notas.
+
+type Punto = {x: number, y: number};
+type Marca = {tipo: 'lapiz', puntos: Punto[]}|
+             {tipo: 'caja'|'flecha', desde: Punto, hasta: Punto}|
+             {tipo: 'texto', en: Punto, texto: string};
+type Herramienta = 'recortar'|'lapiz'|'caja'|'flecha'|'texto';
+
+const CORAL = '#e0533d';
+const lienzo = $<HTMLCanvasElement>('lienzo-captura');
+const pincel = lienzo.getContext('2d')!;
+const foto = new Image();
+let captura = {titulo: '', url: ''};
+let marcas: Marca[] = [];
+let recorte: {desde: Punto, hasta: Punto}|null = null;
+let herramienta: Herramienta = 'caja';
+// Lo que se está dibujando con el ratón pulsado.
+let enCurso: Marca|{tipo: 'recortar', desde: Punto, hasta: Punto}|null = null;
+
+function grosor(): number {
+  return Math.max(3, Math.round(lienzo.width / 400));
+}
+
+function enLienzo(e: PointerEvent): Punto {
+  const caja = lienzo.getBoundingClientRect();
+  return {
+    x: (e.clientX - caja.left) * lienzo.width / caja.width,
+    y: (e.clientY - caja.top) * lienzo.height / caja.height,
+  };
+}
+
+function caja(desde: Punto, hasta: Punto) {
+  return {
+    x: Math.min(desde.x, hasta.x),
+    y: Math.min(desde.y, hasta.y),
+    w: Math.abs(hasta.x - desde.x),
+    h: Math.abs(hasta.y - desde.y),
+  };
+}
+
+function trazar(c: CanvasRenderingContext2D, marca: Marca) {
+  c.strokeStyle = CORAL;
+  c.fillStyle = CORAL;
+  c.lineWidth = grosor();
+  c.lineCap = 'round';
+  c.lineJoin = 'round';
+  if (marca.tipo === 'lapiz') {
+    c.beginPath();
+    marca.puntos.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y));
+    c.stroke();
+  } else if (marca.tipo === 'caja') {
+    const r = caja(marca.desde, marca.hasta);
+    c.beginPath();
+    c.roundRect(r.x, r.y, r.w, r.h, grosor() * 2);
+    c.stroke();
+  } else if (marca.tipo === 'flecha') {
+    const {desde, hasta} = marca;
+    const angulo = Math.atan2(hasta.y - desde.y, hasta.x - desde.x);
+    const punta = grosor() * 5;
+    c.beginPath();
+    c.moveTo(desde.x, desde.y);
+    c.lineTo(hasta.x, hasta.y);
+    c.stroke();
+    c.beginPath();
+    c.moveTo(hasta.x, hasta.y);
+    c.lineTo(hasta.x - punta * Math.cos(angulo - 0.45),
+             hasta.y - punta * Math.sin(angulo - 0.45));
+    c.lineTo(hasta.x - punta * Math.cos(angulo + 0.45),
+             hasta.y - punta * Math.sin(angulo + 0.45));
+    c.closePath();
+    c.fill();
+  } else if (marca.tipo === 'texto') {
+    c.font = `600 ${grosor() * 7}px system-ui, sans-serif`;
+    c.textBaseline = 'top';
+    c.lineWidth = grosor() * 1.5;
+    c.strokeStyle = '#fff';
+    c.strokeText(marca.texto, marca.en.x, marca.en.y);
+    c.fillText(marca.texto, marca.en.x, marca.en.y);
+  }
+}
+
+function pintarCaptura() {
+  pincel.clearRect(0, 0, lienzo.width, lienzo.height);
+  pincel.drawImage(foto, 0, 0);
+  for (const marca of marcas) {
+    trazar(pincel, marca);
+  }
+  if (enCurso && enCurso.tipo !== 'recortar') {
+    trazar(pincel, enCurso);
+  }
+  const zona = enCurso?.tipo === 'recortar' ? enCurso : recorte;
+  if (zona) {
+    // Lo que queda fuera, oscurecido.
+    const r = caja(zona.desde, zona.hasta);
+    pincel.save();
+    pincel.fillStyle = 'rgba(0, 0, 0, 0.5)';
+    pincel.beginPath();
+    pincel.rect(0, 0, lienzo.width, lienzo.height);
+    pincel.rect(r.x, r.y, r.w, r.h);
+    pincel.fill('evenodd');
+    pincel.setLineDash([grosor() * 3, grosor() * 2]);
+    pincel.strokeStyle = '#fff';
+    pincel.lineWidth = Math.max(1, grosor() / 2);
+    pincel.strokeRect(r.x, r.y, r.w, r.h);
+    pincel.restore();
+  }
+}
+
+// La imagen final: recortada y con las marcas.
+function imagenFinal(): HTMLCanvasElement {
+  const r = recorte ? caja(recorte.desde, recorte.hasta) :
+                      {x: 0, y: 0, w: lienzo.width, h: lienzo.height};
+  const final = document.createElement('canvas');
+  final.width = Math.max(1, Math.round(r.w));
+  final.height = Math.max(1, Math.round(r.h));
+  const c = final.getContext('2d')!;
+  c.translate(-r.x, -r.y);
+  c.drawImage(foto, 0, 0);
+  for (const marca of marcas) {
+    trazar(c, marca);
+  }
+  return final;
+}
+
+function elegirHerramienta(nueva: Herramienta) {
+  herramienta = nueva;
+  for (const boton of $('herramientas').querySelectorAll<HTMLElement>(
+           '[data-herramienta]')) {
+    boton.setAttribute(
+        'aria-pressed', String(boton.dataset['herramienta'] === nueva));
+  }
+}
+
+function escribirTexto(en: Punto, e: PointerEvent) {
+  const caja = lienzo.getBoundingClientRect();
+  const marco = $('lienzo').getBoundingClientRect();
+  const entrada = el('input', {
+    type: 'text',
+    ariaLabel: t('Texto de la marca', 'Note text'),
+  });
+  entrada.style.left = `${e.clientX - marco.left}px`;
+  entrada.style.top = `${e.clientY - marco.top}px`;
+  entrada.style.width = `${Math.max(120, caja.right - e.clientX - 8)}px`;
+  let hecho = false;
+  const acabar = (guardar: boolean) => {
+    if (hecho) {
+      return;
+    }
+    hecho = true;
+    const texto = entrada.value.trim();
+    entrada.remove();
+    if (guardar && texto) {
+      marcas.push({tipo: 'texto', en, texto});
+      pintarCaptura();
+    }
+  };
+  entrada.onkeydown = (k: KeyboardEvent) => {
+    if (k.key === 'Enter' || k.key === 'Escape') {
+      k.preventDefault();
+      acabar(k.key === 'Enter');
+    }
+  };
+  entrada.onblur = () => acabar(true);
+  $('lienzo').append(entrada);
+  setTimeout(() => entrada.focus());
+}
+
+lienzo.onpointerdown = (e: PointerEvent) => {
+  if (!foto.naturalWidth || e.button !== 0) {
+    return;
+  }
+  const p = enLienzo(e);
+  if (herramienta === 'texto') {
+    e.preventDefault();
+    escribirTexto(p, e);
+    return;
+  }
+  try {
+    lienzo.setPointerCapture(e.pointerId);
+  } catch {
+    // Sin captura del puntero también se dibuja, aunque se salga del lienzo.
+  }
+  enCurso = herramienta === 'lapiz' ? {tipo: 'lapiz', puntos: [p]} :
+      herramienta === 'recortar'    ? {tipo: 'recortar', desde: p, hasta: p} :
+                                      {tipo: herramienta, desde: p, hasta: p};
+};
+
+lienzo.onpointermove = (e: PointerEvent) => {
+  if (!enCurso) {
+    return;
+  }
+  const p = enLienzo(e);
+  if (enCurso.tipo === 'lapiz') {
+    enCurso.puntos.push(p);
+  } else if (enCurso.tipo !== 'texto') {
+    enCurso.hasta = p;
+  }
+  pintarCaptura();
+};
+
+lienzo.onpointerup = () => {
+  const hecho = enCurso;
+  enCurso = null;
+  if (!hecho) {
+    return;
+  }
+  if (hecho.tipo === 'recortar') {
+    const r = caja(hecho.desde, hecho.hasta);
+    // Un clic sin arrastrar quita el recorte.
+    recorte = r.w > 8 && r.h > 8 ? {desde: hecho.desde, hasta: hecho.hasta} :
+                                   null;
+  } else if (hecho.tipo !== 'lapiz' || hecho.puntos.length > 1) {
+    marcas.push(hecho);
+  }
+  pintarCaptura();
+};
+
+$('herramientas').onclick = (e: MouseEvent) => {
+  const boton = (e.target as HTMLElement).closest<HTMLElement>(
+      '[data-herramienta]');
+  if (boton) {
+    elegirHerramienta(boton.dataset['herramienta'] as Herramienta);
+  }
+};
+
+$('deshacer-captura').onclick = () => {
+  if (marcas.length) {
+    marcas.pop();
+  } else {
+    recorte = null;
+  }
+  pintarCaptura();
+};
+
+function avisoCaptura(texto: string) {
+  $('estado-captura').textContent = texto;
+}
+
+$('copiar-captura').onclick = () => {
+  imagenFinal().toBlob(async (blob) => {
+    if (!blob) {
+      return;
+    }
+    try {
+      await navigator.clipboard.write([new ClipboardItem({'image/png': blob})]);
+      avisoCaptura(t('Copiada. Pégala donde quieras.',
+                     'Copied. Paste it anywhere.'));
+    } catch {
+      avisoCaptura(t('No se ha podido copiar.', 'It could not be copied.'));
+    }
+  }, 'image/png');
+};
+
+$('archivo-captura').onclick = () => {
+  const fecha = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
+  el('a', {
+    href: imagenFinal().toDataURL('image/png'),
+    download: `${t('captura', 'capture')}-${fecha}.png`,
+  }).click();
+};
+
+$('nota-captura').onclick = async () => {
+  const png = imagenFinal().toDataURL('image/png').split(',')[1] || '';
+  const sitio = captura.titulo || dominio(captura.url);
+  const {id} = await navegador.guardarCaptura({
+    png,
+    titulo: t('Captura de ', 'Capture of ') + sitio,
+    url: captura.url,
+  });
+  if (id) {
+    location.hash = `#notas/${id}`;
+  } else {
+    avisoCaptura(t('No se ha podido guardar.', 'It could not be saved.'));
+  }
+};
+
+async function cargarCaptura() {
+  const {captura: datos} = await navegador.obtenerCaptura();
+  captura = {titulo: datos.titulo, url: datos.url};
+  marcas = [];
+  recorte = null;
+  avisoCaptura('');
+  $('captura-vacia').hidden = !!datos.png;
+  $('lienzo').hidden = !datos.png;
+  $('nota-captura').toggleAttribute('disabled', !datos.png);
+  $('copiar-captura').toggleAttribute('disabled', !datos.png);
+  $('archivo-captura').toggleAttribute('disabled', !datos.png);
+  if (!datos.png) {
+    return;
+  }
+  foto.onload = () => {
+    lienzo.width = foto.naturalWidth;
+    lienzo.height = foto.naturalHeight;
+    pintarCaptura();
+  };
+  foto.src = `data:image/png;base64,${datos.png}`;
+  elegirHerramienta('caja');
+}
+
 // --- Arranque ---
 
-const SECCIONES = ['archivo', 'notas', 'espacios', 'escudos', 'sincro'];
+const SECCIONES =
+    ['archivo', 'notas', 'espacios', 'escudos', 'sincro', 'captura'];
 
 // La nota pedida con «#notas/<id>» (desde la barra de comandos).
 let notaPedida = '';
@@ -420,18 +734,21 @@ function irASeccion() {
   const actual = SECCIONES.includes(pedida) ? pedida : 'archivo';
   for (const s of SECCIONES) {
     $(`seccion-${s}`).hidden = s !== actual;
-    const enlace = document.querySelector(`nav a[href="#${s}"]`)!;
+    // La captura no sale en el menú.
+    const enlace = document.querySelector(`nav a[href="#${s}"]`);
     if (s === actual) {
-      enlace.setAttribute('aria-current', 'page');
-      document.title = enlace.textContent!;
+      enlace?.setAttribute('aria-current', 'page');
+      document.title = enlace?.textContent || t('Captura', 'Capture');
     } else {
-      enlace.removeAttribute('aria-current');
+      enlace?.removeAttribute('aria-current');
     }
   }
   if (actual === 'espacios') {
     cargarEspacios();
   } else if (actual === 'escudos') {
     cargarEscudos();
+  } else if (actual === 'captura') {
+    cargarCaptura();
   }
 }
 

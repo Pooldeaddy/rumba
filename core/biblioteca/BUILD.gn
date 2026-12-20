@@ -52,6 +52,7 @@ source_set("biblioteca") {
     "//components/tabs:public",
     "//rumba/archivo",
     "//rumba/asistente:ajustes",
+    "//rumba/captura",
     "//rumba/enlaces:reglas",
     "//rumba/escudos:estadisticas",
     "//rumba/espacios:modelo",
