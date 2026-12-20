@@ -135,9 +135,62 @@ constexpr gfx::VectorIconRep kEscudoRep[] = {{kEscudo}};
 constexpr gfx::VectorIconRep kEscudoContornoRep[] = {{kEscudoContorno}};
 constexpr gfx::VectorIconRep kEscudoApagadoRep[] = {{kEscudoApagado}};
 
+constexpr gfx::PathElement kReproducir[] = {
+    CANVAS_DIMENSIONS, 20,
+    MOVE_TO, 6.5f, 4.2f,
+    LINE_TO, 15.8f, 10,
+    LINE_TO, 6.5f, 15.8f,
+    CLOSE};
+constexpr gfx::PathElement kPausa[] = {
+    CANVAS_DIMENSIONS, 20,
+    ROUND_RECT, 5.5f, 4.5f, 3, 11, 1,
+    NEW_PATH,
+    ROUND_RECT, 11.5f, 4.5f, 3, 11, 1};
+constexpr gfx::PathElement kAnterior[] = {
+    CANVAS_DIMENSIONS, 20,
+    ROUND_RECT, 4.5f, 5, 2, 10, 0.8f,
+    NEW_PATH,
+    MOVE_TO, 15.5f, 5,
+    LINE_TO, 15.5f, 15,
+    LINE_TO, 7.5f, 10,
+    CLOSE};
+constexpr gfx::PathElement kSiguiente[] = {
+    CANVAS_DIMENSIONS, 20,
+    ROUND_RECT, 13.5f, 5, 2, 10, 0.8f,
+    NEW_PATH,
+    MOVE_TO, 4.5f, 5,
+    LINE_TO, 4.5f, 15,
+    LINE_TO, 12.5f, 10,
+    CLOSE};
+constexpr gfx::PathElement kFlotante[] = {
+    CANVAS_DIMENSIONS, 20,
+    STROKE, 1.5f,
+    ROUND_RECT, 2.75f, 4.25f, 14.5f, 11.5f, 2,
+    NEW_PATH,
+    ROUND_RECT, 9.5f, 9.5f, 5.5f, 4, 1};
+constexpr gfx::PathElement kCerrar[] = {
+    CANVAS_DIMENSIONS, 20,
+    STROKE, 1.6f,
+    MOVE_TO, 5.5f, 5.5f,
+    LINE_TO, 14.5f, 14.5f,
+    MOVE_TO, 14.5f, 5.5f,
+    LINE_TO, 5.5f, 14.5f};
+constexpr gfx::VectorIconRep kReproducirRep[] = {{kReproducir}};
+constexpr gfx::VectorIconRep kPausaRep[] = {{kPausa}};
+constexpr gfx::VectorIconRep kAnteriorRep[] = {{kAnterior}};
+constexpr gfx::VectorIconRep kSiguienteRep[] = {{kSiguiente}};
+constexpr gfx::VectorIconRep kFlotanteRep[] = {{kFlotante}};
+constexpr gfx::VectorIconRep kCerrarRep[] = {{kCerrar}};
+
 }  // namespace
 
 constexpr gfx::VectorIcon kIconoRumba(kRumbaRep, 1, "rumba::kIconoRumba");
+constexpr gfx::VectorIcon kIconoReproducir(kReproducirRep, 1, "rumba::kIconoReproducir");
+constexpr gfx::VectorIcon kIconoPausa(kPausaRep, 1, "rumba::kIconoPausa");
+constexpr gfx::VectorIcon kIconoAnterior(kAnteriorRep, 1, "rumba::kIconoAnterior");
+constexpr gfx::VectorIcon kIconoSiguiente(kSiguienteRep, 1, "rumba::kIconoSiguiente");
+constexpr gfx::VectorIcon kIconoFlotante(kFlotanteRep, 1, "rumba::kIconoFlotante");
+constexpr gfx::VectorIcon kIconoCerrar(kCerrarRep, 1, "rumba::kIconoCerrar");
 constexpr gfx::VectorIcon kIconoPunto(kPuntoRep, 1, "rumba::kIconoPunto");
 constexpr gfx::VectorIcon kIconoCorazon(kCorazonRep, 1, "rumba::kIconoCorazon");
 constexpr gfx::VectorIcon kIconoImportar(kImportarRep,

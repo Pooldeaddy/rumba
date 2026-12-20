@@ -15,6 +15,7 @@
     <a href="#archivo" data-es="Pestañas archivadas" data-en="Archived tabs"></a>
     <a href="#notas" data-es="Notas" data-en="Notes"></a>
     <a href="#espacios" data-es="Espacios y enlaces" data-en="Spaces and links"></a>
+    <a href="#escudos" data-es="Escudos" data-en="Shields"></a>
     <a href="#sincro" data-es="Sincronización" data-en="Sync"></a>
   </nav>
 
@@ -94,6 +95,28 @@
       <label class="ajuste">
         <span><b data-es="Botón del asistente en la barra superior" data-en="Assistant button in the top bar"></b></span>
         <input id="boton-asistente" class="interruptor" type="checkbox">
+      </label>
+    </section>
+
+    <!-- Escudos -->
+    <section id="seccion-escudos" hidden>
+      <header><h2 data-es="Escudos" data-en="Shields"></h2></header>
+      <p class="explica" data-es="Lo que han hecho por ti esta semana. Solo se guardan números por día, en este equipo: ni webs ni direcciones." data-en="What they did for you this week. Only daily numbers are kept, on this device: no websites, no addresses."></p>
+      <div class="cifras">
+        <div><small data-es="Anuncios y rastreadores bloqueados" data-en="Ads and trackers blocked"></small><b id="cifra-bloqueos">0</b></div>
+        <div><small data-es="Avisos de cookies rechazados" data-en="Cookie notices rejected"></small><b id="cifra-cookies">0</b></div>
+        <div><small data-es="Webs peligrosas paradas" data-en="Dangerous sites stopped"></small><b id="cifra-peligrosas">0</b></div>
+      </div>
+      <div id="barras-escudos" class="barras" role="img"></div>
+      <p id="mes-escudos" class="explica"></p>
+
+      <header><h2 data-es="Ajustes" data-en="Settings"></h2></header>
+      <label class="ajuste">
+        <span>
+          <b data-es="Rechazar los avisos de cookies" data-en="Reject cookie notices"></b>
+          <small data-es="Rumba pulsa «Rechazar» o «Solo las necesarias» por ti. Nunca acepta. Con los escudos quitados en una web, tampoco lo hace en ella." data-en="Rumba clicks “Reject” or “Only necessary” for you. It never accepts. Where shields are off, it doesn't either."></small>
+        </span>
+        <input id="rechazar-cookies" class="interruptor" type="checkbox">
       </label>
     </section>
 

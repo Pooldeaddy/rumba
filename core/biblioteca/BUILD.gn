@@ -53,6 +53,7 @@ source_set("biblioteca") {
     "//rumba/archivo",
     "//rumba/asistente:ajustes",
     "//rumba/enlaces:reglas",
+    "//rumba/escudos:estadisticas",
     "//rumba/espacios:modelo",
     "//rumba/notas",
     "//rumba/paginas:resources",

@@ -354,3 +354,69 @@ small {
   padding: 8px 12px;
   user-select: all;
 }
+
+/* Escudos */
+
+.cifras {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 18px;
+}
+
+.cifras > div {
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  padding: 14px 16px;
+}
+
+.cifras small {
+  color: var(--suave);
+  display: block;
+}
+
+.cifras b {
+  display: block;
+  font-size: 28px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  margin-top: 4px;
+}
+
+.barras {
+  align-items: stretch;
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: 14px;
+  display: flex;
+  gap: 10px;
+  height: 180px;
+  margin-bottom: 10px;
+  padding: 16px 18px 10px;
+}
+
+.columna {
+  align-items: center;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.barra {
+  background: color-mix(in srgb, var(--coral) 55%, transparent);
+  border-radius: 6px 6px 2px 2px;
+  height: var(--alto);
+  min-height: 3px;
+  width: 100%;
+}
+
+.barra.hoy {
+  background: var(--coral);
+}
+
+.columna small {
+  color: var(--suave);
+}

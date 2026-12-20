@@ -45,6 +45,17 @@ struct Ajustes {
   bool ventana_pequena;
   // El botón del asistente en la barra superior.
   bool boton_asistente;
+  // Rechazar solo los avisos de cookies (rumba/escudos/cookies.h).
+  bool rechazar_cookies;
+};
+
+// Lo que hicieron los escudos un día (rumba/escudos/estadisticas.h).
+struct DiaEscudos {
+  // AAAA-MM-DD.
+  string dia;
+  int32 bloqueos;
+  int32 cookies;
+  int32 peligrosas;
 };
 
 // La sincronización sin nube (rumba/sincro/servicio.h).
@@ -93,6 +104,9 @@ interface PageHandler {
 
   ObtenerAjustes() => (Ajustes ajustes);
   PonerAjustes(Ajustes ajustes);
+
+  // Los últimos 30 días, del más antiguo a hoy.
+  ObtenerEscudos() => (array<DiaEscudos> dias);
 
   ObtenerSincro() => (Sincro sincro);
   CrearCadena();

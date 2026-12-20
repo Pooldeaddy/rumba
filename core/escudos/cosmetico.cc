@@ -1,6 +1,8 @@
 #include "rumba/escudos/cosmetico.h"
 
 #include "rumba/escudos/actualizar_listas.h"
+#include "rumba/escudos/cookies.h"
+#include "rumba/escudos/estadisticas.h"
 
 #include <map>
 #include <memory>
@@ -245,6 +247,13 @@ class Cosmetico : public content::WebContentsObserver,
 
   void Sumar(uint32_t cuantos) {
     bloqueados_ += cuantos;
+    // A las estadísticas de la Biblioteca (solo el número del día).
+    Profile* perfil =
+        Profile::FromBrowserContext(web_contents()->GetBrowserContext());
+    if (perfil && !perfil->IsOffTheRecord()) {
+      ::rumba::escudos::Sumar(perfil->GetPrefs(), Dato::kBloqueos,
+                              static_cast<int>(cuantos));
+    }
     VLOG(1) << "Escudos: " << bloqueados_ << " bloqueos en "
             << web_contents()->GetLastCommittedURL().host();
     Avisar();
@@ -264,7 +273,7 @@ class Cosmetico : public content::WebContentsObserver,
     }
     const Reglas* reglas = Almacen::Get().reglas();
     const GURL& url = navegacion->GetURL();
-    if (!reglas || !url.SchemeIsHTTPOrHTTPS()) {
+    if (!url.SchemeIsHTTPOrHTTPS()) {
       return;
     }
     content::RenderFrameHost* marco = navegacion->GetRenderFrameHost();
@@ -284,6 +293,11 @@ class Cosmetico : public content::WebContentsObserver,
     if (!mapa || mapa->GetContentSetting(principal, GURL(),
                                          ContentSettingsType::ADS) ==
                      CONTENT_SETTING_ALLOW) {
+      return;
+    }
+
+    RechazarCookies(navegacion);
+    if (!reglas) {
       return;
     }
 

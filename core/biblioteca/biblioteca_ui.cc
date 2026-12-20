@@ -25,6 +25,8 @@
 #include "rumba/asistente/ajustes.h"
 #include "rumba/biblioteca/abrir.h"
 #include "rumba/enlaces/reglas.h"
+#include "rumba/escudos/cookies.h"
+#include "rumba/escudos/estadisticas.h"
 #include "rumba/espacios/modelo_espacios.h"
 #include "rumba/grit/rumba_paginas_resources.h"
 #include "rumba/grit/rumba_paginas_resources_map.h"
@@ -264,7 +266,21 @@ class BibliotecaHandler : public mojom::PageHandler,
     std::move(callback).Run(mojom::Ajustes::New(
         p->GetInteger(archivo::kPrefHoras),
         p->GetBoolean(enlaces::kPrefVentanaPequena),
-        p->GetBoolean(asistente::kPrefBoton)));
+        p->GetBoolean(asistente::kPrefBoton),
+        p->GetBoolean(escudos::kPrefRechazarCookies)));
+  }
+
+  void ObtenerEscudos(ObtenerEscudosCallback callback) override {
+    std::vector<mojom::DiaEscudosPtr> dias;
+    for (const base::Value& v :
+         escudos::Ultimos(perfil_->GetPrefs(), 30)) {
+      const base::DictValue& d = v.GetDict();
+      dias.push_back(mojom::DiaEscudos::New(
+          *d.FindString("dia"), d.FindInt("bloqueos").value_or(0),
+          d.FindInt("cookies").value_or(0),
+          d.FindInt("peligrosas").value_or(0)));
+    }
+    std::move(callback).Run(std::move(dias));
   }
 
   void PonerAjustes(mojom::AjustesPtr ajustes) override {
@@ -276,6 +292,7 @@ class BibliotecaHandler : public mojom::PageHandler,
     p->SetInteger(archivo::kPrefHoras, std::max(0, ajustes->horas_archivo));
     p->SetBoolean(enlaces::kPrefVentanaPequena, ajustes->ventana_pequena);
     p->SetBoolean(asistente::kPrefBoton, ajustes->boton_asistente);
+    p->SetBoolean(escudos::kPrefRechazarCookies, ajustes->rechazar_cookies);
   }
 
  private:

@@ -3,6 +3,7 @@
 #include "rumba/escudos/peligrosas.h"
 
 #include "rumba/escudos/actualizar_listas.h"
+#include "rumba/escudos/estadisticas.h"
 
 #include <algorithm>
 #include <memory>
@@ -27,6 +28,7 @@
 #include "base/task/thread_pool.h"
 #include "base/unguessable_token.h"
 #include "chrome/browser/browser_process.h"
+#include "chrome/browser/profiles/profile.h"
 #include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/navigation_handle.h"
 #include "content/public/browser/navigation_throttle.h"
@@ -293,6 +295,11 @@ class Aviso : public content::NavigationThrottle {
     if (url.has_ref() && url.ref() == Ficha()) {
       Permitidas().insert(dominio);
       return PROCEED;
+    }
+    Profile* perfil = Profile::FromBrowserContext(
+        navigation_handle()->GetWebContents()->GetBrowserContext());
+    if (perfil && !perfil->IsOffTheRecord()) {
+      Sumar(perfil->GetPrefs(), Dato::kPeligrosas, 1);
     }
     return ThrottleCheckResult(BLOCK_REQUEST, net::ERR_BLOCKED_BY_CLIENT,
                                Pagina(url, dominio));

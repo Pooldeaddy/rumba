@@ -12,6 +12,8 @@
 #include "rumba/asistente/ajustes.h"
 #include "rumba/aspecto/aspecto.h"
 #include "rumba/enlaces/reglas.h"
+#include "rumba/escudos/cookies.h"
+#include "rumba/escudos/estadisticas.h"
 #include "rumba/sesiones/sesiones.h"
 #include "rumba/sesiones/tras_fallo.h"
 
@@ -46,6 +48,8 @@ void RegistrarPreferenciasDePerfil(PrefRegistrySimple* registry) {
   sesiones::RegistrarPreferencias(registry);
   sesiones::RegistrarPreferenciasTrasFallo(registry);
   asistente::RegistrarPreferencias(registry);
+  registry->RegisterBooleanPref(escudos::kPrefRechazarCookies, true);
+  escudos::RegistrarEstadisticas(registry);
 }
 
 void CambiarPreferenciasDePerfil(PrefRegistry* registry) {

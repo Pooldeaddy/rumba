@@ -26,6 +26,15 @@ extern const gfx::VectorIcon kIconoPunto;
 extern const gfx::VectorIcon kIconoCorazon;
 extern const gfx::VectorIcon kIconoImportar;
 
+// Mini reproductor: reproducir, pausa, anterior, siguiente, imagen sobre
+// imagen y cerrar.
+extern const gfx::VectorIcon kIconoReproducir;
+extern const gfx::VectorIcon kIconoPausa;
+extern const gfx::VectorIcon kIconoAnterior;
+extern const gfx::VectorIcon kIconoSiguiente;
+extern const gfx::VectorIcon kIconoFlotante;
+extern const gfx::VectorIcon kIconoCerrar;
+
 // Color del escudo activo: el coral de Rumba.
 inline constexpr SkColor kColorEscudoActivo = SkColorSetRGB(0xFF, 0x6B, 0x57);
 

@@ -17,6 +17,9 @@ Rumba bloquea anuncios y rastreadores en todas las webs, sin extensiones, con Ea
 - Cuando una web tenía algo bloqueado, la barra de direcciones lo indica con el icono de anuncios bloqueados; su aviso permite quitar los escudos en esa web.
 - **Webs peligrosas**: antes de abrir una web que aparece en una lista pública de estafa o suplantación (*phishing*), Rumba enseña un aviso con «Volver a un sitio seguro» y «Entrar de todos modos». Si se entra, esa web (y sus subdominios) ya no avisa hasta cerrar Rumba. No usa la Navegación segura de Google: no se manda nada a nadie, la lista va con Rumba. Esto funciona aunque se quiten los escudos en la web.
 
+- **Avisos de cookies**: Rumba pulsa por ti «Rechazar», «Solo las necesarias» o «Continuar sin aceptar». Nunca pulsa «Aceptar». Se apaga en la Biblioteca → «Escudos». Con los escudos quitados en una web, tampoco lo hace en ella.
+- **Estadísticas**: la Biblioteca → «Escudos» enseña lo bloqueado, los avisos de cookies rechazados y las webs peligrosas paradas en los últimos 7 días (con una barra por día) y el total de 30 días. Solo se guarda un número por día y tipo, en el perfil: ni webs ni direcciones. En incógnito no se cuenta nada.
+
 ## Cómo está hecho
 
 Usa el **filtro de subrecursos** de Chromium, el que Chrome usa para quitar anuncios abusivos. Lo hace el propio navegador: no gasta memoria de extensión ni procesos de más.
@@ -44,6 +47,22 @@ Usa el **filtro de subrecursos** de Chromium, el que Chrome usa para quitar anun
 | Textos de los escudos en ajustes y avisos | `ESCUDOS` en `core/herramientas/marca.py`; mensajes de la consola en `subresource_filter_constants.h` y sin «Más información» de Google en `content_setting_bubble_model.cc` (parche 0018) |
 | Listas al día por la red | `core/escudos/actualizar_listas.cc` (lo arranca `PublicarListaEscudos`); en el servidor, `scripts/windows/publicar-listas.ps1` y `/listas/` en el `Caddyfile` |
 | Meter las listas en el instalador | `chrome/installer/mini_installer/` (parche 0012) |
+
+### Avisos de cookies
+
+`core/escudos/cookies.cc`, llamado desde `cosmetico.cc` al terminar cada navegación, en todos los marcos (muchos avisos van en un marco propio). Mete un script en un mundo aislado, que la web no ve:
+
+1. Busca los botones de rechazar de los gestores más usados (OneTrust, Didomi, Cookiebot, Usercentrics, CookieYes, Complianz, iubenda, TrustArc, Sourcepoint, Google Funding Choices, Osano, consentmanager…), también dentro de sombras abiertas.
+2. Si no hay ninguno, busca un botón o enlace cuyo texto entero sea de rechazar («Rechazar todo», «Solo las necesarias», «Reject all», «Tout refuser», «Alle ablehnen»… en 10 idiomas) y que esté dentro de un aviso: un antepasado cercano se llama como uno (`cookie`, `consent`, `cmp`…) o es fijo y habla de cookies.
+3. Lo pulsa una vez y para. Mira la página cuando cambia, como mucho cada 400 ms, durante 20 s.
+
+A los 21 s pregunta si pulsó, para las estadísticas. Preferencia: `rumba.escudos.rechazar_cookies` (encendida de serie).
+
+Probado el 2026-12-20: Stack Overflow (OneTrust), La Vanguardia (Didomi) y cookiebot.com quedan con solo las cookies necesarias. No puede con los avisos que solo dejan «Aceptar» o pagar (Xataka) ni con los que piden entrar en «Gestionar» para rechazar (The Guardian): ahí el aviso se queda.
+
+### Estadísticas
+
+`core/escudos/estadisticas.cc`: preferencia `rumba.escudos.estadisticas`, un diccionario `{"AAAA-MM-DD": [bloqueos, cookies, peligrosas]}` con los últimos 60 días. Suman `cosmetico.cc` (cada bloqueo), `cookies.cc` y `peligrosas.cc` (cada aviso de web peligrosa). La página está en `core/paginas/biblioteca.*` (`ObtenerEscudos` en `biblioteca.mojom`).
 
 ### Ocultar los huecos
 

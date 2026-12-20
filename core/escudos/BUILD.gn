@@ -34,3 +34,15 @@ source_set("excepciones") {
     "//url",
   ]
 }
+
+# Lo que hacen los escudos cada día (página de la Biblioteca).
+source_set("estadisticas") {
+  sources = [
+    "estadisticas.cc",
+    "estadisticas.h",
+  ]
+  deps = [
+    "//base",
+    "//components/prefs",
+  ]
+}

@@ -2,7 +2,7 @@
 // sesiones y sus enlaces. Habla con core/biblioteca/biblioteca_ui.cc.
 
 import {browserProxyFactory} from './biblioteca.mojom-webui.js';
-import type {Ajustes, Archivada, Espacio, Nota, Regla, Sincro} from './biblioteca.mojom-webui.js';
+import type {Ajustes, Archivada, DiaEscudos, Espacio, Nota, Regla, Sincro} from './biblioteca.mojom-webui.js';
 import {$, confirmar, dominio, el, enEspanol, sinTildes, t, traducir} from './comun.js';
 
 const {handler: navegador, callbackRouter: avisos} =
@@ -396,7 +396,7 @@ function enlazarSincro() {
 
 // --- Arranque ---
 
-const SECCIONES = ['archivo', 'notas', 'espacios', 'sincro'];
+const SECCIONES = ['archivo', 'notas', 'espacios', 'escudos', 'sincro'];
 
 function irASeccion() {
   const pedida = location.hash.slice(1);
@@ -413,10 +413,54 @@ function irASeccion() {
   }
   if (actual === 'espacios') {
     cargarEspacios();
+  } else if (actual === 'escudos') {
+    cargarEscudos();
   }
 }
 
-function enlazar(id: string, clave: 'ventanaPequena'|'botonAsistente') {
+// --- Escudos ---
+
+const numero = (n: number) => n.toLocaleString(enEspanol ? 'es' : 'en');
+
+async function cargarEscudos() {
+  const {dias} = await navegador.obtenerEscudos();
+  const semana: DiaEscudos[] = dias.slice(-7);
+  const suma = (lista: DiaEscudos[], c: 'bloqueos'|'cookies'|'peligrosas') =>
+      lista.reduce((s, d) => s + d[c], 0);
+  $('cifra-bloqueos').textContent = numero(suma(semana, 'bloqueos'));
+  $('cifra-cookies').textContent = numero(suma(semana, 'cookies'));
+  $('cifra-peligrosas').textContent = numero(suma(semana, 'peligrosas'));
+
+  const barras = $('barras-escudos');
+  barras.replaceChildren();
+  const maximo = Math.max(1, ...semana.map(d => d.bloqueos));
+  const nombres = enEspanol ? ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'] :
+                                ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const resumen: string[] = [];
+  semana.forEach((d, i) => {
+    const [a, m, dd] = d.dia.split('-').map(Number);
+    const nombre = i === semana.length - 1 ? t('hoy', 'today') :
+                                             nombres[new Date(a!, m! - 1, dd).getDay()];
+    const barra = el('div', {className: 'barra'});
+    barra.style.setProperty('--alto', `${Math.round(100 * d.bloqueos / maximo)}%`);
+    barra.title = `${nombre}: ${numero(d.bloqueos)}`;
+    if (i === semana.length - 1) {
+      barra.classList.add('hoy');
+    }
+    barras.append(el('div', {className: 'columna'}, barra,
+                     el('small', {textContent: nombre})));
+    resumen.push(`${nombre} ${numero(d.bloqueos)}`);
+  });
+  barras.setAttribute('aria-label',
+      t('Bloqueos por día: ', 'Blocked per day: ') + resumen.join(', '));
+  $('mes-escudos').textContent = t(
+      `En los últimos 30 días: ${numero(suma(dias, 'bloqueos'))} bloqueos y ` +
+          `${numero(suma(dias, 'cookies'))} avisos de cookies rechazados.`,
+      `In the last 30 days: ${numero(suma(dias, 'bloqueos'))} blocked and ` +
+          `${numero(suma(dias, 'cookies'))} cookie notices rejected.`);
+}
+
+function enlazar(id: string, clave: 'ventanaPequena'|'botonAsistente'|'rechazarCookies') {
   const interruptor = $<HTMLInputElement>(id);
   interruptor.checked = ajustes[clave];
   interruptor.onchange = () => {
@@ -461,6 +505,8 @@ async function empezar() {
   addEventListener('focus', () => {
     if (location.hash === '#espacios') {
       cargarEspacios();
+    } else if (location.hash === '#escudos') {
+      cargarEscudos();
     }
   });
   document.addEventListener('visibilitychange', () => {
@@ -489,6 +535,7 @@ async function empezar() {
   };
   enlazar('ventana-pequena', 'ventanaPequena');
   enlazar('boton-asistente', 'botonAsistente');
+  enlazar('rechazar-cookies', 'rechazarCookies');
   enlazarSincro();
 }
 

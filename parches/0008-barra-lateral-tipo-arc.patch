@@ -1826,16 +1826,18 @@ index 613d9b9633..2c5ef144ec 100644
      browser_view_->browser_widget()->SetUserColorOverride(color);
    }
 diff --git a/chrome/browser/ui/views/tabs/vertical/BUILD.gn b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
-index f641b90561..9d898f58be 100644
+index f641b90561..373c8ab199 100644
 --- a/chrome/browser/ui/views/tabs/vertical/BUILD.gn
 +++ b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
-@@ -36,6 +36,20 @@ source_set("vertical") {
+@@ -36,6 +36,22 @@ source_set("vertical") {
  
  source_set("impl") {
    sources = [
 +    # Rumba: espacios, en el lateral.
 +    "//rumba/espacios/selector_espacios.cc",
 +    "//rumba/espacios/selector_espacios.h",
++    "//rumba/reproductor/mini_reproductor.cc",
++    "//rumba/reproductor/mini_reproductor.h",
 +    # Rumba: importar desde Arc, lo llama el selector de espacios.
 +    "//rumba/importar_arc/archivo.cc",
 +    "//rumba/importar_arc/importar_arc.cc",
@@ -1850,11 +1852,13 @@ index f641b90561..9d898f58be 100644
      "top_container_button.cc",
      "vertical_tab_strip_bottom_container.cc",
      "vertical_tab_strip_expand_on_hover_lock.cc",
-@@ -45,6 +59,23 @@ source_set("impl") {
+@@ -45,6 +61,25 @@ source_set("impl") {
    ]
  
    deps = [
 +    "//chrome/browser:browser_process",  # Rumba
++    "//components/favicon/content",  # Rumba: mini reproductor
++    "//services/media_session/public/cpp",  # Rumba: mini reproductor
 +    "//chrome/browser/bookmarks",  # Rumba
 +    "//chrome/browser/history",  # Rumba
 +    "//chrome/browser/ui:browser_tabrestore",  # Rumba
@@ -1874,7 +1878,7 @@ index f641b90561..9d898f58be 100644
      "//chrome/browser:primitives",
      "//chrome/browser/glic",
      "//chrome/browser/glic/browser_ui:glow",
-@@ -78,6 +109,8 @@ source_set("impl") {
+@@ -78,6 +113,8 @@ source_set("impl") {
      "//components/contextual_tasks/public:feature_list",
      "//components/performance_manager",
      "//components/tab_groups",
@@ -1884,20 +1888,21 @@ index f641b90561..9d898f58be 100644
      "//content/public/browser",
      "//skia",
 diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
-index 64150f80cf..1c133a47aa 100644
+index 64150f80cf..732e0cbb94 100644
 --- a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
 +++ b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
-@@ -11,6 +11,9 @@
+@@ -11,6 +11,10 @@
  #include "chrome/browser/ui/views/frame/browser_view.h"
  #include "chrome/browser/ui/views/tabs/shared/new_tab_button.h"
  #include "chrome/browser/ui/views/tabs/shared/tab_strip_flat_edge_button.h"
 +#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 +#include "chrome/browser/ui/tabs/tab_strip_model.h"
 +#include "rumba/espacios/selector_espacios.h"  // Rumba
++#include "rumba/reproductor/mini_reproductor.h"  // Rumba
  #include "ui/actions/actions.h"
  #include "ui/base/metadata/metadata_impl_macros.h"
  #include "ui/views/view_class_properties.h"
-@@ -41,6 +44,23 @@ VerticalTabStripBottomContainer::VerticalTabStripBottomContainer(
+@@ -41,6 +45,26 @@ VerticalTabStripBottomContainer::VerticalTabStripBottomContainer(
  
    new_tab_button_ = AddChildView(std::move(new_tab_button));
  
@@ -1912,6 +1917,9 @@ index 64150f80cf..1c133a47aa 100644
 +        views::FlexSpecification(views::LayoutOrientation::kVertical,
 +                                 views::MinimumFlexSizeRule::kScaleToZero,
 +                                 views::MaximumFlexSizeRule::kUnbounded));
++    // El mini reproductor, al pie, sobre los espacios (como en Arc).
++    mini_reproductor_ =
++        AddChildView(std::make_unique<rumba::MiniReproductor>(browser_));
 +    selector_espacios_ =
 +        AddChildView(std::make_unique<rumba::SelectorEspacios>(browser_));
 +    selector_espacios_->SetProperty(views::kMarginsKey,
@@ -1921,7 +1929,7 @@ index 64150f80cf..1c133a47aa 100644
    OnCollapseStateChanged(state_controller->GetCollapseState());
    collapsed_state_change_subscription_ =
        state_controller->RegisterOnCollapseChanged(base::BindRepeating(
-@@ -54,7 +74,9 @@ VerticalTabStripBottomContainer::~VerticalTabStripBottomContainer() = default;
+@@ -54,7 +78,9 @@ VerticalTabStripBottomContainer::~VerticalTabStripBottomContainer() = default;
  bool VerticalTabStripBottomContainer::IsPositionInWindowCaption(
      const gfx::Point& point) {
    for (views::View* child : children()) {
@@ -1932,7 +1940,7 @@ index 64150f80cf..1c133a47aa 100644
        continue;
      }
      gfx::Point point_in_child = point;
-@@ -86,20 +108,29 @@ void VerticalTabStripBottomContainer::OnNewTabButtonContextMenuClosed() {
+@@ -86,20 +112,30 @@ void VerticalTabStripBottomContainer::OnNewTabButtonContextMenuClosed() {
  }
  
  void VerticalTabStripBottomContainer::UpdateButtonStyles(bool collapsed) {
@@ -1946,6 +1954,7 @@ index 64150f80cf..1c133a47aa 100644
 +  if (selector_espacios_) {
 +    selector_espacios_->SetVisible(!collapsed);
 +    hueco_espacios_->SetVisible(!collapsed);
++    mini_reproductor_->PonerPlegado(collapsed);
 +  }
  
    // Setting button's layout based on collapsed state
@@ -1969,26 +1978,28 @@ index 64150f80cf..1c133a47aa 100644
  
    new_tab_button_->SetInsets(GetLayoutInsets(
 diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h
-index b3583ec76a..e7cd38092c 100644
+index b3583ec76a..af2ea1ef26 100644
 --- a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h
 +++ b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h
-@@ -11,6 +11,10 @@
+@@ -11,6 +11,11 @@
  #include "ui/views/layout/flex_layout_view.h"
  
  class BrowserWindowInterface;
 +
 +namespace rumba {
++class MiniReproductor;
 +class SelectorEspacios;
 +}
  class ExpandOnHoverLock;
  class TabStripFlatEdgeButton;
  
-@@ -47,6 +51,10 @@ class VerticalTabStripBottomContainer : public views::FlexLayoutView {
+@@ -47,6 +52,11 @@ class VerticalTabStripBottomContainer : public views::FlexLayoutView {
    raw_ptr<BrowserWindowInterface> browser_ = nullptr;
    raw_ptr<actions::ActionItem> root_action_item_ = nullptr;
    raw_ptr<TabStripFlatEdgeButton> new_tab_button_ = nullptr;
 +  // Rumba: puntos de los espacios, debajo del botón de pestaña nueva.
 +  raw_ptr<rumba::SelectorEspacios> selector_espacios_ = nullptr;
++  raw_ptr<rumba::MiniReproductor> mini_reproductor_ = nullptr;
 +  // Rumba: hueco que lleva la barra de los espacios al pie de la ventana.
 +  raw_ptr<views::View> hueco_espacios_ = nullptr;
    base::CallbackListSubscription collapsed_state_change_subscription_;
