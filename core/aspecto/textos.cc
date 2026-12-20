@@ -2,6 +2,7 @@
 
 #include "base/strings/string_util.h"
 #include "build/build_config.h"
+#include "rumba/idioma/idioma.h"
 
 namespace rumba {
 namespace {
@@ -80,10 +81,10 @@ constexpr Texto kTextos[] = {
 
 std::vector<std::pair<std::string, std::u16string>> TextosAjustes(
     std::string_view idioma) {
-  const bool es = base::StartsWith(idioma, "es");
   std::vector<std::pair<std::string, std::u16string>> textos;
   for (const Texto& t : kTextos) {
-    textos.emplace_back(t.clave, es ? t.es : t.en);
+    textos.emplace_back(
+        t.clave, base::StartsWith(idioma, "es") ? t.es : rumba::idioma::Texto(t.es, t.en));
   }
   return textos;
 }

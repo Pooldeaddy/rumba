@@ -37,13 +37,10 @@
 #include "ui/views/layout/box_layout.h"
 #include "ui/views/view.h"
 #include "ui/views/view_class_properties.h"
+#include "rumba/idioma/idioma.h"
 
 namespace rumba::enlaces {
 namespace {
-
-bool EnEspanol() {
-  return base::StartsWith(g_browser_process->GetApplicationLocale(), "es");
-}
 
 constexpr int kMenuDividir = 1;
 constexpr int kMenuPrimerEspacio = 100;
@@ -97,7 +94,6 @@ class AbrirEn : public views::View, public ui::SimpleMenuModel::Delegate {
 
  public:
   explicit AbrirEn(BrowserWindowInterface* ventana) : ventana_(ventana) {
-    const bool es = EnEspanol();
     auto* caja = SetLayoutManager(std::make_unique<views::BoxLayout>(
         views::BoxLayout::Orientation::kHorizontal, gfx::Insets::VH(2, 6), 2));
     caja->set_cross_axis_alignment(
@@ -112,8 +108,8 @@ class AbrirEn : public views::View, public ui::SimpleMenuModel::Delegate {
       }
     }
     const std::u16string texto =
-        nombre.empty() ? (es ? u"Abrir en Rumba" : u"Open in Rumba")
-                       : (es ? u"Abrir en " : u"Open in ") + nombre;
+        nombre.empty() ? (idioma::Texto(u"Abrir en Rumba", u"Open in Rumba"))
+                       : (idioma::Texto(u"Abrir en ", u"Open in ")) + nombre;
     auto* boton = AddChildView(std::make_unique<views::MdTextButton>(
         base::BindRepeating(&AbrirEn::Elegir, base::Unretained(this),
                             std::nullopt, /*dividir=*/false),
@@ -127,7 +123,7 @@ class AbrirEn : public views::View, public ui::SimpleMenuModel::Delegate {
         base::BindRepeating(&AbrirEn::MostrarMenu, base::Unretained(this)),
         vector_icons::kKeyboardArrowDownIcon, 16);
     const std::u16string texto_mas =
-        es ? u"Elegir otro espacio" : u"Choose another space";
+        idioma::Texto(u"Elegir otro espacio", u"Choose another space");
     mas->SetTooltipText(texto_mas);
     mas->GetViewAccessibility().SetName(texto_mas);
     mas->SetPreferredSize(gfx::Size(24, 24));
@@ -155,19 +151,17 @@ class AbrirEn : public views::View, public ui::SimpleMenuModel::Delegate {
     if (normal) {
       lista_ = espacios::Lista(normal->GetTabStripModel());
     }
-    const bool es = EnEspanol();
     for (size_t i = 0; i < lista_.size(); ++i) {
       menu_->AddItem(kMenuPrimerEspacio + static_cast<int>(i),
                      lista_[i].nombre.empty()
-                         ? (es ? u"Espacio sin nombre" : u"Unnamed space")
+                         ? (idioma::Texto(u"Espacio sin nombre", u"Unnamed space"))
                          : lista_[i].nombre);
     }
     if (!lista_.empty()) {
       menu_->AddSeparator(ui::NORMAL_SEPARATOR);
     }
     menu_->AddItem(kMenuDividir,
-                   es ? u"En vista dividida, con la pestaña actual"
-                      : u"In split view, with the current tab");
+                   idioma::Texto(u"En vista dividida, con la pestaña actual", u"In split view, with the current tab"));
     menu_runner_ = std::make_unique<views::MenuRunner>(
         menu_.get(), views::MenuRunner::HAS_MNEMONICS);
     menu_runner_->RunMenuAt(GetWidget(), nullptr, mas_->GetBoundsInScreen(),

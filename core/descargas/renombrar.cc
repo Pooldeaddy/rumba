@@ -46,6 +46,7 @@
 #include "ui/views/view.h"
 #include "ui/views/view_observer.h"
 #include "ui/views/widget/widget.h"
+#include "rumba/idioma/idioma.h"
 
 namespace rumba::descargas {
 namespace {
@@ -53,12 +54,8 @@ namespace {
 constexpr int kMargen = 10;
 constexpr base::TimeDelta kDura = base::Seconds(25);
 
-bool EnEspanol() {
-  return base::StartsWith(g_browser_process->GetApplicationLocale(), "es");
-}
-
 std::u16string Texto(const char* es, const char* en) {
-  return base::UTF8ToUTF16(EnEspanol() ? es : en);
+  return base::UTF8ToUTF16(idioma::Texto8(es, en));
 }
 
 constexpr char kInstrucciones[] =

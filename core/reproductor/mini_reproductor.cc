@@ -34,6 +34,7 @@
 #include "ui/views/layout/box_layout.h"
 #include "ui/views/layout/flex_layout.h"
 #include "ui/views/style/typography.h"
+#include "rumba/idioma/idioma.h"
 
 namespace rumba {
 namespace {
@@ -47,9 +48,7 @@ constexpr int kIcono = 16;
 constexpr int kBoton = 16;
 
 std::u16string Texto(const char* es, const char* en) {
-  return base::UTF8ToUTF16(
-      base::StartsWith(g_browser_process->GetApplicationLocale(), "es") ? es
-                                                                         : en);
+  return base::UTF8ToUTF16(idioma::Texto8(es, en));
 }
 
 content::MediaSession* Sesion(content::WebContents* web) {

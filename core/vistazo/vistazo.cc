@@ -42,6 +42,7 @@
 #include "ui/views/style/typography.h"
 #include "ui/views/view.h"
 #include "ui/views/widget/widget.h"
+#include "rumba/idioma/idioma.h"
 
 namespace rumba::vistazo {
 namespace {
@@ -69,12 +70,8 @@ constexpr net::NetworkTrafficAnnotationTag kAnotacion =
           policy_exception_justification: "Not implemented."
         })");
 
-bool EnEspanol() {
-  return base::StartsWith(g_browser_process->GetApplicationLocale(), "es");
-}
-
 std::u16string Texto(const char* es, const char* en) {
-  return base::UTF8ToUTF16(EnEspanol() ? es : en);
+  return base::UTF8ToUTF16(idioma::Texto8(es, en));
 }
 
 constexpr char kInstrucciones[] =

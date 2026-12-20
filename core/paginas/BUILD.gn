@@ -23,6 +23,7 @@ build_webui("build") {
     "formato.ts",
     "motores.ts",
     "ollama.ts",
+    "traducciones.ts",
   ]
 
   mojo_files_deps = [

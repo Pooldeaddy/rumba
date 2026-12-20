@@ -39,6 +39,7 @@
 #include "net/base/net_errors.h"
 #include "url/gurl.h"
 #include "url/url_constants.h"
+#include "rumba/idioma/idioma.h"
 
 namespace rumba::escudos {
 
@@ -204,19 +205,17 @@ const std::string& Ficha() {
 }
 
 std::string Pagina(const GURL& url, const std::string& dominio) {
-  const bool es =
-      base::StartsWith(g_browser_process->GetApplicationLocale(), "es");
   GURL::Replacements cambio;
   cambio.SetRefStr(Ficha());
   const std::string continuar =
       base::EscapeForHTML(url.ReplaceComponents(cambio).spec());
   const std::string web = base::EscapeForHTML(dominio);
   return base::StrCat(
-      {"<!doctype html><html lang=\"", es ? "es" : "en",
+      {"<!doctype html><html lang=\"", idioma::Codigo(),
        "\"><head><meta charset=\"utf-8\">"
        "<meta name=\"viewport\" content=\"width=device-width\">"
        "<title>",
-       es ? "Web peligrosa" : "Dangerous site",
+       idioma::Texto8("Web peligrosa", "Dangerous site"),
        "</title><style>"
        ":root{color-scheme:light dark;--fondo:#fff7f5;--texto:#3b1d17;"
        "--suave:#7a4b42;--coral:#e0533d}"
@@ -240,20 +239,19 @@ std::string Pagina(const GURL& url, const std::string& dominio) {
        "<path d=\"M12 2 4 5v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V5l-8-3zm-1 "
        "6h2v6h-2V8zm0 8h2v2h-2v-2z\"/></svg>"
        "<h1>",
-       es ? "Rumba ha parado esta web" : "Rumba stopped this site",
+       idioma::Texto8("Rumba ha parado esta web", "Rumba stopped this site"),
        "</h1><p>",
-       es ? "<b>" : "<b>", web,
-       es ? "</b> aparece en una lista pública de webs de estafa o "
+       idioma::Texto8("<b>", "<b>"), web,
+       idioma::Texto8("</b> aparece en una lista pública de webs de estafa o "
             "suplantación (<i>phishing</i>). Puede hacerse pasar por otra "
-            "para robarte contraseñas, datos personales o dinero."
-          : "</b> is on a public list of scam or phishing sites. It may "
+            "para robarte contraseñas, datos personales o dinero.", "</b> is on a public list of scam or phishing sites. It may "
             "pretend to be another site to steal your passwords, personal "
-            "details or money.",
+            "details or money."),
        "</p><div class=\"botones\">"
        "<button id=\"volver\" autofocus>",
-       es ? "Volver a un sitio seguro" : "Back to safety",
+       idioma::Texto8("Volver a un sitio seguro", "Back to safety"),
        "</button><a href=\"", continuar, "\">",
-       es ? "Entrar de todos modos" : "Visit anyway",
+       idioma::Texto8("Entrar de todos modos", "Visit anyway"),
        "</a></div></main><script>"
        "document.getElementById('volver').onclick=function(){"
        "if(history.length>1){history.back();}else{location.replace("

@@ -4,7 +4,7 @@
 
 import {browserProxyFactory, FaseOllama} from './asistente.mojom-webui.js';
 import type {EquipoOllama, EstadoOllama, Motor} from './asistente.mojom-webui.js';
-import {$, confirmar, el, enEspanol, t} from './comun.js';
+import {$, confirmar, el, idiomaPagina, t} from './comun.js';
 
 const {handler: navegador, callbackRouter: avisos} =
     browserProxyFactory.getInstance();
@@ -22,7 +22,7 @@ let alCambiarModo: () => void = () => {};
 
 function tamano(bytes: number): string {
   const gigas = bytes >= 1e9;
-  return (bytes / (gigas ? 1e9 : 1e6)).toLocaleString(enEspanol ? 'es' : 'en', {
+  return (bytes / (gigas ? 1e9 : 1e6)).toLocaleString(idiomaPagina === 'en' ? 'en' : navigator.language, {
     maximumFractionDigits: gigas ? 1 : 0,
   }) + (gigas ? ' GB' : ' MB');
 }
@@ -131,8 +131,7 @@ function pintarProgreso(e: EstadoOllama) {
     barra.removeAttribute('value');
   }
   $('ollama-cuenta').textContent = e.total > 0 ?
-      t(`${tamano(e.hecho)} de ${tamano(e.total)}`,
-        `${tamano(e.hecho)} of ${tamano(e.total)}`) +
+      `${tamano(e.hecho)} ${t('de', 'of')} ${tamano(e.total)}` +
           queda() :
       '';
   $('ollama-cancelar').hidden = e.fase === FaseOllama.kQuitando;

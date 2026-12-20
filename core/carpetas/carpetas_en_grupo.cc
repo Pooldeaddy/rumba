@@ -31,6 +31,7 @@
 #include "ui/views/layout/proposed_layout.h"
 #include "ui/views/view.h"
 #include "url/gurl.h"
+#include "rumba/idioma/idioma.h"
 
 namespace rumba {
 namespace {
@@ -421,16 +422,13 @@ bool CarpetasEnGrupo::AlCruzar(const std::optional<gfx::Point>& punto,
     nombre_->Avisar(std::u16string());
     return true;
   }
-  const bool es = carpetas::EnEspanol();
   const carpetas::Destino destino = DestinoEn(*punto);
   if (!destino.fijada) {
-    nombre_->Avisar(es ? u"Suelta para dejarla en el espacio"
-                       : u"Drop to keep it in the space");
+    nombre_->Avisar(idioma::Texto(u"Suelta para dejarla en el espacio", u"Drop to keep it in the space"));
   } else if (destino.padre.empty()) {
-    nombre_->Avisar(es ? u"Suelta para fijarla en el espacio"
-                       : u"Drop to pin it in the space");
+    nombre_->Avisar(idioma::Texto(u"Suelta para fijarla en el espacio", u"Drop to pin it in the space"));
   } else {
-    nombre_->Avisar((es ? u"Suelta para meterla en " : u"Drop to move it to ") +
+    nombre_->Avisar((idioma::Texto(u"Suelta para meterla en ", u"Drop to move it to ")) +
                     carpetas::Buscar(destino.padre).nombre);
   }
   return true;

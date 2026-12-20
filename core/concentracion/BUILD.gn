@@ -17,6 +17,7 @@ source_set("freno") {
     "freno.h",
   ]
   deps = [
+    "//rumba/idioma",
     ":concentracion",
     "//chrome/browser:browser_process",
     "//chrome/browser/profiles:profile",

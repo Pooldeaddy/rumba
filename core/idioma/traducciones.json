@@ -1,0 +1,1686 @@
+{
+ "Asistente": {
+  "pt": "Assistente",
+  "fr": "Assistant"
+ },
+ "Paleta de color": {
+  "pt": "Paleta de cores",
+  "fr": "Palette de couleurs"
+ },
+ "El color que predomina en la ventana, los botones y las páginas de Rumba": {
+  "pt": "A cor principal da janela, dos botões e das páginas do Rumba",
+  "fr": "La couleur principale de la fenêtre, des boutons et des pages de Rumba"
+ },
+ "Del sistema": {
+  "pt": "Do sistema",
+  "fr": "Du système"
+ },
+ "Océano": {
+  "pt": "Oceano",
+  "fr": "Océan"
+ },
+ "Bosque": {
+  "pt": "Floresta",
+  "fr": "Forêt"
+ },
+ "Atardecer": {
+  "pt": "Pôr do sol",
+  "fr": "Coucher de soleil"
+ },
+ "Lavanda": {
+  "pt": "Lavanda",
+  "fr": "Lavande"
+ },
+ "Cereza": {
+  "pt": "Cereja",
+  "fr": "Cerise"
+ },
+ "Arena": {
+  "pt": "Areia",
+  "fr": "Sable"
+ },
+ "Grafito": {
+  "pt": "Grafite",
+  "fr": "Graphite"
+ },
+ "Tu color": {
+  "pt": "Sua cor",
+  "fr": "Votre couleur"
+ },
+ "Material de la ventana": {
+  "pt": "Material da janela",
+  "fr": "Matière de la fenêtre"
+ },
+ "El de macOS": {
+  "pt": "O do macOS",
+  "fr": "Celle de macOS"
+ },
+ "El de macOS, con más color": {
+  "pt": "O do macOS, com mais cor",
+  "fr": "Celle de macOS, plus colorée"
+ },
+ "Translúcido": {
+  "pt": "Translúcido",
+  "fr": "Translucide"
+ },
+ "Mica (el de Windows 11)": {
+  "pt": "Mica (o do Windows 11)",
+  "fr": "Mica (celle de Windows 11)"
+ },
+ "Mica con más color": {
+  "pt": "Mica com mais cor",
+  "fr": "Mica plus colorée"
+ },
+ "Acrílico (translúcido)": {
+  "pt": "Acrílico (translúcido)",
+  "fr": "Acrylique (translucide)"
+ },
+ "Sólido": {
+  "pt": "Sólido",
+  "fr": "Unie"
+ },
+ "Intensidad del color": {
+  "pt": "Intensidade da cor",
+  "fr": "Intensité de la couleur"
+ },
+ "Neutro": {
+  "pt": "Neutro",
+  "fr": "Neutre"
+ },
+ "Vivo": {
+  "pt": "Viva",
+  "fr": "Vive"
+ },
+ "Degradado": {
+  "pt": "Degradê",
+  "fr": "Dégradé"
+ },
+ "Si lo quitas, la ventana lleva un color liso": {
+  "pt": "Desative para uma cor lisa",
+  "fr": "Désactivez pour une couleur unie"
+ },
+ "Añadir el color de cada espacio": {
+  "pt": "Adicionar a cor de cada espaço",
+  "fr": "Ajouter la couleur de chaque espace"
+ },
+ "El espacio activo tiñe la parte baja de la ventana": {
+  "pt": "O espaço ativo tinge a parte de baixo da janela",
+  "fr": "L'espace actif teinte le bas de la fenêtre"
+ },
+ "Barra de direcciones centrada en la web": {
+  "pt": "Barra de endereços centralizada na página",
+  "fr": "Barre d'adresse centrée sur la page"
+ },
+ "Si lo quitas, se centra en toda la ventana": {
+  "pt": "Desative para centralizá-la na janela inteira",
+  "fr": "Désactivez pour la centrer sur toute la fenêtre"
+ },
+ "Usar una foto tuya…": {
+  "pt": "Usar uma foto sua…",
+  "fr": "Utiliser votre propre photo…"
+ },
+ "Elige una imagen del equipo: se recorta en cuadrado y sale la primera de la lista": {
+  "pt": "Escolha uma imagem do computador: ela é cortada em quadrado e aparece primeiro na lista",
+  "fr": "Choisissez une image sur l'ordinateur : elle est recadrée en carré et apparaît en premier dans la liste"
+ },
+ "Botones con fondo y sombra": {
+  "pt": "Botões com fundo e sombra",
+  "fr": "Boutons avec fond et ombre"
+ },
+ "Los botones de arriba se ven en relieve, y más al pasar el ratón": {
+  "pt": "Os botões de cima ficam em relevo, e mais ainda ao passar o mouse",
+  "fr": "Les boutons du haut paraissent en relief, encore plus au survol"
+ },
+ "Escudos: webs con excepciones": {
+  "pt": "Escudos: sites com exceções",
+  "fr": "Boucliers : sites en exception"
+ },
+ "Mira, añade o quita las webs en las que los escudos no actúan": {
+  "pt": "Veja, adicione ou remova os sites em que os escudos não atuam",
+  "fr": "Voyez, ajoutez ou retirez les sites où les boucliers sont désactivés"
+ },
+ "Copiar la dirección de esta página": {
+  "pt": "Copiar o endereço desta página",
+  "fr": "Copier l'adresse de cette page"
+ },
+ "Resumir esta página": {
+  "pt": "Resumir esta página",
+  "fr": "Résumer cette page"
+ },
+ "Reabrir la pestaña cerrada": {
+  "pt": "Reabrir a guia fechada",
+  "fr": "Rouvrir l'onglet fermé"
+ },
+ "Vista dividida con una pestaña nueva": {
+  "pt": "Tela dividida com uma nova guia",
+  "fr": "Écran partagé avec un nouvel onglet"
+ },
+ "Fijar esta pestaña en el espacio (o dejar de fijarla)": {
+  "pt": "Fixar esta guia no espaço (ou desafixá-la)",
+  "fr": "Épingler cet onglet dans l'espace (ou le désépingler)"
+ },
+ "Buscar en esta página": {
+  "pt": "Procurar nesta página",
+  "fr": "Rechercher dans cette page"
+ },
+ "Buscar entre las pestañas abiertas": {
+  "pt": "Procurar nas guias abertas",
+  "fr": "Rechercher dans les onglets ouverts"
+ },
+ "Modo oscuro para esta web": {
+  "pt": "Modo escuro para este site",
+  "fr": "Mode sombre pour ce site"
+ },
+ "Modo oscuro para todas las webs": {
+  "pt": "Modo escuro para todos os sites",
+  "fr": "Mode sombre pour tous les sites"
+ },
+ "Ocultar o mostrar la barra lateral": {
+  "pt": "Ocultar ou mostrar a barra lateral",
+  "fr": "Masquer ou afficher la barre latérale"
+ },
+ "Vista dividida con la pestaña siguiente": {
+  "pt": "Tela dividida com a guia seguinte",
+  "fr": "Écran partagé avec l'onglet suivant"
+ },
+ "Separar la vista dividida": {
+  "pt": "Separar a tela dividida",
+  "fr": "Séparer l'écran partagé"
+ },
+ "Intercambiar los lados de la vista dividida": {
+  "pt": "Trocar os lados da tela dividida",
+  "fr": "Inverser les côtés de l'écran partagé"
+ },
+ "Duplicar esta pestaña": {
+  "pt": "Duplicar esta guia",
+  "fr": "Dupliquer cet onglet"
+ },
+ "Cerrar esta pestaña": {
+  "pt": "Fechar esta guia",
+  "fr": "Fermer cet onglet"
+ },
+ "Nueva carpeta": {
+  "pt": "Nova pasta",
+  "fr": "Nouveau dossier"
+ },
+ "Nueva carpeta con esta pestaña": {
+  "pt": "Nova pasta com esta guia",
+  "fr": "Nouveau dossier avec cet onglet"
+ },
+ "Traducir esta página": {
+  "pt": "Traduzir esta página",
+  "fr": "Traduire cette page"
+ },
+ "Añadir a marcadores": {
+  "pt": "Adicionar aos favoritos",
+  "fr": "Ajouter aux favoris"
+ },
+ "Imprimir": {
+  "pt": "Imprimir",
+  "fr": "Imprimer"
+ },
+ "Guardar la página como…": {
+  "pt": "Salvar a página como…",
+  "fr": "Enregistrer la page sous…"
+ },
+ "Ampliar (zoom +)": {
+  "pt": "Ampliar (zoom +)",
+  "fr": "Agrandir (zoom +)"
+ },
+ "Reducir (zoom −)": {
+  "pt": "Reduzir (zoom −)",
+  "fr": "Réduire (zoom −)"
+ },
+ "Tamaño normal (zoom 100 %)": {
+  "pt": "Tamanho normal (zoom 100 %)",
+  "fr": "Taille normale (zoom 100 %)"
+ },
+ "Pantalla completa": {
+  "pt": "Tela cheia",
+  "fr": "Plein écran"
+ },
+ "Pestañas archivadas": {
+  "pt": "Guias arquivadas",
+  "fr": "Onglets archivés"
+ },
+ "Notas": {
+  "pt": "Notas",
+  "fr": "Notes"
+ },
+ "Sesión separada para este espacio (ponerla o quitarla)": {
+  "pt": "Sessão separada para este espaço (ativar ou desativar)",
+  "fr": "Session séparée pour cet espace (activer ou désactiver)"
+ },
+ "Espacios, sesiones y reglas de enlaces": {
+  "pt": "Espaços, sessões e regras de links",
+  "fr": "Espaces, sessions et règles de liens"
+ },
+ "Nueva ventana": {
+  "pt": "Nova janela",
+  "fr": "Nouvelle fenêtre"
+ },
+ "Nueva ventana de incógnito": {
+  "pt": "Nova janela anônima",
+  "fr": "Nouvelle fenêtre de navigation privée"
+ },
+ "Webs sin escudos": {
+  "pt": "Sites sem escudos",
+  "fr": "Sites sans boucliers"
+ },
+ "Aspecto: paleta de color y material": {
+  "pt": "Aparência: paleta de cores e material",
+  "fr": "Apparence : palette de couleurs et matière"
+ },
+ "Historial": {
+  "pt": "Histórico",
+  "fr": "Historique"
+ },
+ "Descargas": {
+  "pt": "Downloads",
+  "fr": "Téléchargements"
+ },
+ "Marcadores": {
+  "pt": "Favoritos",
+  "fr": "Favoris"
+ },
+ "Contraseñas": {
+  "pt": "Senhas",
+  "fr": "Mots de passe"
+ },
+ "Extensiones": {
+  "pt": "Extensões",
+  "fr": "Extensions"
+ },
+ "Configuración": {
+  "pt": "Configurações",
+  "fr": "Paramètres"
+ },
+ "Borrar datos de navegación": {
+  "pt": "Limpar dados de navegação",
+  "fr": "Effacer les données de navigation"
+ },
+ "Administrador de tareas": {
+  "pt": "Gerenciador de tarefas",
+  "fr": "Gestionnaire de tâches"
+ },
+ "Herramientas para desarrolladores": {
+  "pt": "Ferramentas do desenvolvedor",
+  "fr": "Outils de développement"
+ },
+ "Ver el código fuente": {
+  "pt": "Ver o código-fonte",
+  "fr": "Afficher le code source"
+ },
+ "Captura con notas (marcar, recortar, copiar)": {
+  "pt": "Captura com notas (marcar, recortar, copiar)",
+  "fr": "Capture annotée (annoter, recadrer, copier)"
+ },
+ "Leer en voz alta (la página o lo seleccionado)": {
+  "pt": "Ler em voz alta (a página ou a seleção)",
+  "fr": "Lire à voix haute (la page ou la sélection)"
+ },
+ "Dejar de leer en voz alta": {
+  "pt": "Parar de ler em voz alta",
+  "fr": "Arrêter la lecture à voix haute"
+ },
+ "Enviar esta pestaña a mis otros dispositivos": {
+  "pt": "Enviar esta guia para meus outros dispositivos",
+  "fr": "Envoyer cet onglet vers mes autres appareils"
+ },
+ "Añadir esta web como panel del lateral": {
+  "pt": "Adicionar este site como painel lateral",
+  "fr": "Ajouter ce site comme panneau latéral"
+ },
+ "Concentrarme 25 minutos (modo concentración)": {
+  "pt": "Concentrar-me 25 minutos (modo foco)",
+  "fr": "Me concentrer 25 minutes (mode concentration)"
+ },
+ "Concentrarme 50 minutos (modo concentración)": {
+  "pt": "Concentrar-me 50 minutos (modo foco)",
+  "fr": "Me concentrer 50 minutes (mode concentration)"
+ },
+ "Dejar de concentrarme": {
+  "pt": "Parar de me concentrar",
+  "fr": "Arrêter la concentration"
+ },
+ "Importar desde Arc": {
+  "pt": "Importar do Arc",
+  "fr": "Importer depuis Arc"
+ },
+ "Importar desde otro navegador (Chrome, Edge, Firefox…)": {
+  "pt": "Importar de outro navegador (Chrome, Edge, Firefox…)",
+  "fr": "Importer depuis un autre navigateur (Chrome, Edge, Firefox…)"
+ },
+ "Exportar mis espacios a un archivo": {
+  "pt": "Exportar meus espaços para um arquivo",
+  "fr": "Exporter mes espaces dans un fichier"
+ },
+ "Importar espacios de un archivo": {
+  "pt": "Importar espaços de um arquivo",
+  "fr": "Importer des espaces depuis un fichier"
+ },
+ "Recibir las versiones beta de Rumba": {
+  "pt": "Receber as versões beta do Rumba",
+  "fr": "Recevoir les versions bêta de Rumba"
+ },
+ "Volver a las versiones estables de Rumba": {
+  "pt": "Voltar às versões estáveis do Rumba",
+  "fr": "Revenir aux versions stables de Rumba"
+ },
+ "Exportar marcadores (desde el administrador de marcadores)": {
+  "pt": "Exportar favoritos (no gerenciador de favoritos)",
+  "fr": "Exporter les favoris (depuis le gestionnaire de favoris)"
+ },
+ "Exportar contraseñas (desde el gestor de contraseñas)": {
+  "pt": "Exportar senhas (no gerenciador de senhas)",
+  "fr": "Exporter les mots de passe (depuis le gestionnaire de mots de passe)"
+ },
+ "Busca o escribe una dirección": {
+  "pt": "Pesquise ou digite um endereço",
+  "fr": "Recherchez ou saisissez une adresse"
+ },
+ "Barra de comandos": {
+  "pt": "Barra de comandos",
+  "fr": "Barre de commandes"
+ },
+ "Las que más usas": {
+  "pt": "As que você mais usa",
+  "fr": "Les plus visités"
+ },
+ "Acciones": {
+  "pt": "Ações",
+  "fr": "Actions"
+ },
+ "  ·  Ir a la pestaña": {
+  "pt": "  ·  Ir para a guia",
+  "fr": "  ·  Aller à l'onglet"
+ },
+ "  ·  Intro para copiar": {
+  "pt": "  ·  Enter para copiar",
+  "fr": "  ·  Entrée pour copier"
+ },
+ "  ·  Nota": {
+  "pt": "  ·  Nota",
+  "fr": "  ·  Note"
+ },
+ "Buscar en mi historial con IA: «": {
+  "pt": "Pesquisar no meu histórico com IA: “",
+  "fr": "Rechercher dans mon historique avec l'IA : «"
+ },
+ "Azul": {
+  "pt": "Azul",
+  "fr": "Bleu"
+ },
+ "Morado": {
+  "pt": "Roxo",
+  "fr": "Violet"
+ },
+ "Rosa": {
+  "pt": "Rosa",
+  "fr": "Rose"
+ },
+ "Rojo": {
+  "pt": "Vermelho",
+  "fr": "Rouge"
+ },
+ "Naranja": {
+  "pt": "Laranja",
+  "fr": "Orange"
+ },
+ "Amarillo": {
+  "pt": "Amarelo",
+  "fr": "Jaune"
+ },
+ "Verde": {
+  "pt": "Verde",
+  "fr": "Vert"
+ },
+ "Turquesa": {
+  "pt": "Turquesa",
+  "fr": "Turquoise"
+ },
+ "Gris": {
+  "pt": "Cinza",
+  "fr": "Gris"
+ },
+ " pestaña": {
+  "pt": " guia",
+  "fr": " onglet"
+ },
+ " pestañas": {
+  "pt": " guias",
+  "fr": " onglets"
+ },
+ "Carpeta ": {
+  "pt": "Pasta ",
+  "fr": "Dossier "
+ },
+ "Nombre de la carpeta": {
+  "pt": "Nome da pasta",
+  "fr": "Nom du dossier"
+ },
+ "El que le toca": {
+  "pt": "Automática",
+  "fr": "Automatique"
+ },
+ "Nueva pestaña en la carpeta": {
+  "pt": "Nova guia na pasta",
+  "fr": "Nouvel onglet dans le dossier"
+ },
+ "Nueva carpeta dentro": {
+  "pt": "Nova pasta dentro",
+  "fr": "Nouveau dossier à l'intérieur"
+ },
+ "Cambiar el nombre": {
+  "pt": "Renomear",
+  "fr": "Renommer"
+ },
+ "Deshacer la carpeta (deja las pestañas)": {
+  "pt": "Desfazer a pasta (mantém as guias)",
+  "fr": "Défaire le dossier (garde les onglets)"
+ },
+ "Cerrar la carpeta y sus pestañas": {
+  "pt": "Fechar a pasta e suas guias",
+  "fr": "Fermer le dossier et ses onglets"
+ },
+ "Eliminar la carpeta": {
+  "pt": "Excluir a pasta",
+  "fr": "Supprimer le dossier"
+ },
+ "Limpiar": {
+  "pt": "Limpar",
+  "fr": "Nettoyer"
+ },
+ "Espacio sin nombre": {
+  "pt": "Espaço sem nome",
+  "fr": "Espace sans nom"
+ },
+ "Espacio ": {
+  "pt": "Espaço ",
+  "fr": "Espace "
+ },
+ "Archivar las pestañas sin fijar": {
+  "pt": "Arquivar as guias não fixadas",
+  "fr": "Archiver les onglets non épinglés"
+ },
+ "Repartir las pestañas del día en carpetas, con la IA de este equipo": {
+  "pt": "Distribuir as guias do dia em pastas, com a IA deste computador",
+  "fr": "Ranger les onglets du jour dans des dossiers, avec l'IA de cet ordinateur"
+ },
+ "Carpeta nueva": {
+  "pt": "Nova pasta",
+  "fr": "Nouveau dossier"
+ },
+ "Suelta para dejarla en el espacio": {
+  "pt": "Solte para deixá-la no espaço",
+  "fr": "Déposez pour la garder dans l'espace"
+ },
+ "Suelta para fijarla en el espacio": {
+  "pt": "Solte para fixá-la no espaço",
+  "fr": "Déposez pour l'épingler dans l'espace"
+ },
+ "Suelta para meterla en ": {
+  "pt": "Solte para colocá-la em ",
+  "fr": "Déposez pour la mettre dans "
+ },
+ "Sacar de la carpeta": {
+  "pt": "Tirar da pasta",
+  "fr": "Sortir du dossier"
+ },
+ "Mover a una carpeta": {
+  "pt": "Mover para uma pasta",
+  "fr": "Déplacer vers un dossier"
+ },
+ "Nueva pestaña": {
+  "pt": "Nova guia",
+  "fr": "Nouvel onglet"
+ },
+ "Nombre y color del espacio…": {
+  "pt": "Nome e cor do espaço…",
+  "fr": "Nom et couleur de l'espace…"
+ },
+ "Ordenar las pestañas del día con IA": {
+  "pt": "Organizar as guias do dia com IA",
+  "fr": "Ranger les onglets du jour avec l'IA"
+ },
+ "Añadir esta web como panel": {
+  "pt": "Adicionar este site como painel",
+  "fr": "Ajouter ce site comme panneau"
+ },
+ "Nuevo espacio": {
+  "pt": "Novo espaço",
+  "fr": "Nouvel espace"
+ },
+ "Ordenar": {
+  "pt": "Organizar",
+  "fr": "Ranger"
+ },
+ "Ordenando…": {
+  "pt": "Organizando…",
+  "fr": "Rangement…"
+ },
+ "Deshacer": {
+  "pt": "Desfazer",
+  "fr": "Annuler"
+ },
+ "Necesita IA local": {
+  "pt": "Precisa de IA local",
+  "fr": "IA locale requise"
+ },
+ "Nada que ordenar": {
+  "pt": "Nada para organizar",
+  "fr": "Rien à ranger"
+ },
+ "sin lateral ni distracciones": {
+  "pt": "sem barra lateral nem distrações",
+  "fr": "sans barre latérale ni distractions"
+ },
+ "Abrir en Rumba": {
+  "pt": "Abrir no Rumba",
+  "fr": "Ouvrir dans Rumba"
+ },
+ "Abrir en ": {
+  "pt": "Abrir em ",
+  "fr": "Ouvrir dans "
+ },
+ "Elegir otro espacio": {
+  "pt": "Escolher outro espaço",
+  "fr": "Choisir un autre espace"
+ },
+ "En vista dividida, con la pestaña actual": {
+  "pt": "Em tela dividida, com a guia atual",
+  "fr": "En écran partagé, avec l'onglet actuel"
+ },
+ "Trabajo": {
+  "pt": "Trabalho",
+  "fr": "Travail"
+ },
+ "Estudio": {
+  "pt": "Estudo",
+  "fr": "Études"
+ },
+ "Limpiar: archivar las pestañas sin fijar. Clic derecho: más": {
+  "pt": "Limpar: arquivar as guias não fixadas. Clique direito: mais",
+  "fr": "Nettoyer : archiver les onglets non épinglés. Clic droit : plus"
+ },
+ "Archivar las demás pestañas del espacio": {
+  "pt": "Arquivar as outras guias do espaço",
+  "fr": "Archiver les autres onglets de l'espace"
+ },
+ "Espacios, sesiones y enlaces…": {
+  "pt": "Espaços, sessões e links…",
+  "fr": "Espaces, sessions et liens…"
+ },
+ "Nombre del espacio": {
+  "pt": "Nome do espaço",
+  "fr": "Nom de l'espace"
+ },
+ "Nueva pestaña en el espacio": {
+  "pt": "Nova guia no espaço",
+  "fr": "Nouvel onglet dans l'espace"
+ },
+ "Mover el espacio a una ventana nueva": {
+  "pt": "Mover o espaço para uma nova janela",
+  "fr": "Déplacer l'espace dans une nouvelle fenêtre"
+ },
+ "Sesión propia y enlaces…": {
+  "pt": "Sessão própria e links…",
+  "fr": "Session propre et liens…"
+ },
+ "Eliminar los espacios": {
+  "pt": "Excluir os espaços",
+  "fr": "Supprimer les espaces"
+ },
+ "Eliminar el espacio": {
+  "pt": "Excluir o espaço",
+  "fr": "Supprimer l'espace"
+ },
+ "¿Eliminar los espacios?": {
+  "pt": "Excluir os espaços?",
+  "fr": "Supprimer les espaces ?"
+ },
+ "¿Eliminar el espacio?": {
+  "pt": "Excluir o espaço?",
+  "fr": "Supprimer l'espace ?"
+ },
+ "Se cierran sus pestañas, también las de sus carpetas. Si tienen sesión propia, habrá que volver a entrar en sus cuentas.": {
+  "pt": "Suas guias são fechadas, inclusive as das pastas. Se tiverem sessão própria, será preciso entrar de novo nas contas.",
+  "fr": "Leurs onglets sont fermés, y compris ceux des dossiers. S'ils ont leur propre session, il faudra se reconnecter à vos comptes."
+ },
+ "Se cierran sus pestañas, también las de sus carpetas. Si tiene sesión propia, habrá que volver a entrar en sus cuentas.": {
+  "pt": "Suas guias são fechadas, inclusive as das pastas. Se tiver sessão própria, será preciso entrar de novo nas contas.",
+  "fr": "Ses onglets sont fermés, y compris ceux des dossiers. S'il a sa propre session, il faudra se reconnecter à vos comptes."
+ },
+ "¿Cerrar y eliminar los espacios?": {
+  "pt": "Fechar e excluir os espaços?",
+  "fr": "Fermer et supprimer les espaces ?"
+ },
+ "¿Cerrar y eliminar el espacio?": {
+  "pt": "Fechar e excluir o espaço?",
+  "fr": "Fermer et supprimer l'espace ?"
+ },
+ "No les quedan más pestañas, y un espacio sin pestañas desaparece.": {
+  "pt": "Não restam outras guias, e um espaço sem guias desaparece.",
+  "fr": "Il ne leur reste aucun onglet, et un espace sans onglets disparaît."
+ },
+ "No le quedan más pestañas, y un espacio sin pestañas desaparece.": {
+  "pt": "Não restam outras guias, e um espaço sem guias desaparece.",
+  "fr": "Il ne lui reste aucun onglet, et un espace sans onglets disparaît."
+ },
+ "Importado de ": {
+  "pt": "Importado de ",
+  "fr": "Importé depuis "
+ },
+ "Otros marcadores": {
+  "pt": "Outros favoritos",
+  "fr": "Autres favoris"
+ },
+ "Marcadores del móvil": {
+  "pt": "Favoritos do celular",
+  "fr": "Favoris sur mobile"
+ },
+ "hoy": {
+  "pt": "hoje",
+  "fr": "aujourd'hui"
+ },
+ "ayer": {
+  "pt": "ontem",
+  "fr": "hier"
+ },
+ "hace $1 días": {
+  "pt": "há $1 dias",
+  "fr": "il y a $1 jours"
+ },
+ "Pestaña enviada desde ": {
+  "pt": "Guia enviada de ",
+  "fr": "Onglet envoyé depuis "
+ },
+ "Ver": {
+  "pt": "Ver",
+  "fr": "Afficher"
+ },
+ "Luego": {
+  "pt": "Depois",
+  "fr": "Plus tard"
+ },
+ "Dejar de leer": {
+  "pt": "Parar de ler",
+  "fr": "Arrêter la lecture"
+ },
+ "Lectura en pausa": {
+  "pt": "Leitura em pausa",
+  "fr": "Lecture en pause"
+ },
+ "Leyendo en voz alta": {
+  "pt": "Lendo em voz alta",
+  "fr": "Lecture à voix haute"
+ },
+ "Seguir": {
+  "pt": "Continuar",
+  "fr": "Reprendre"
+ },
+ "Pausa": {
+  "pt": "Pausar",
+  "fr": "Pause"
+ },
+ "Quedan $1 min": {
+  "pt": "Faltam $1 min",
+  "fr": "Encore $1 min"
+ },
+ "Estás concentrado": {
+  "pt": "Você está em modo foco",
+  "fr": "Vous êtes en mode concentration"
+ },
+ " está en tu lista de webs que distraen. Vuelve cuando acabes.": {
+  "pt": " está na sua lista de sites que distraem. Volte quando terminar.",
+  "fr": " figure dans votre liste de sites qui distraient. Revenez quand vous aurez fini."
+ },
+ "Volver": {
+  "pt": "Voltar",
+  "fr": "Retour"
+ },
+ "Entrar igual": {
+  "pt": "Entrar mesmo assim",
+  "fr": "Y aller quand même"
+ },
+ "¿Le cambio el nombre a la descarga?": {
+  "pt": "Renomear o download?",
+  "fr": "Renommer ce téléchargement ?"
+ },
+ "Renombrar": {
+  "pt": "Renomear",
+  "fr": "Renommer"
+ },
+ "Dejarlo así": {
+  "pt": "Deixar assim",
+  "fr": "Laisser ainsi"
+ },
+ "No preguntar más": {
+  "pt": "Não perguntar mais",
+  "fr": "Ne plus demander"
+ },
+ "Web peligrosa": {
+  "pt": "Site perigoso",
+  "fr": "Site dangereux"
+ },
+ "Rumba ha parado esta web": {
+  "pt": "O Rumba bloqueou este site",
+  "fr": "Rumba a arrêté ce site"
+ },
+ "</b> aparece en una lista pública de webs de estafa o suplantación (<i>phishing</i>). Puede hacerse pasar por otra para robarte contraseñas, datos personales o dinero.": {
+  "pt": "</b> está em uma lista pública de sites de golpe ou falsificação (<i>phishing</i>). Ele pode se passar por outro site para roubar suas senhas, dados pessoais ou dinheiro.",
+  "fr": "</b> figure sur une liste publique de sites d'arnaque ou d'usurpation (<i>hameçonnage</i>). Il peut se faire passer pour un autre site afin de voler vos mots de passe, vos données personnelles ou votre argent."
+ },
+ "Volver a un sitio seguro": {
+  "pt": "Voltar para um site seguro",
+  "fr": "Revenir en lieu sûr"
+ },
+ "Entrar de todos modos": {
+  "pt": "Entrar mesmo assim",
+  "fr": "Y aller quand même"
+ },
+ "Quitar el panel": {
+  "pt": "Remover o painel",
+  "fr": "Retirer le panneau"
+ },
+ "Abrir en una pestaña": {
+  "pt": "Abrir em uma guia",
+  "fr": "Ouvrir dans un onglet"
+ },
+ "Cerrar el panel": {
+  "pt": "Fechar o painel",
+  "fr": "Fermer le panneau"
+ },
+ "Paneles web": {
+  "pt": "Painéis web",
+  "fr": "Panneaux web"
+ },
+ "Volver a la pestaña": {
+  "pt": "Voltar para a guia",
+  "fr": "Revenir à l'onglet"
+ },
+ "Mini reproductor": {
+  "pt": "Mini player",
+  "fr": "Mini-lecteur"
+ },
+ "Volver a ": {
+  "pt": "Voltar para ",
+  "fr": "Revenir à "
+ },
+ "Reproducir": {
+  "pt": "Reproduzir",
+  "fr": "Lire"
+ },
+ "Leyendo la página…": {
+  "pt": "Lendo a página…",
+  "fr": "Lecture de la page…"
+ },
+ "No se ha podido leer la página.": {
+  "pt": "Não foi possível ler a página.",
+  "fr": "Impossible de lire la page."
+ },
+ "Para ver un resumen, elige una IA de este equipo en el asistente.": {
+  "pt": "Para ver um resumo, escolha uma IA deste computador no assistente.",
+  "fr": "Pour voir un résumé, choisissez une IA de cet ordinateur dans l'assistant."
+ },
+ "Resumiendo…": {
+  "pt": "Resumindo…",
+  "fr": "Résumé en cours…"
+ },
+ "La IA no ha podido resumirla.": {
+  "pt": "A IA não conseguiu resumi-la.",
+  "fr": "L'IA n'a pas pu la résumer."
+ },
+ "Cambiar de motor": {
+  "pt": "Trocar de motor",
+  "fr": "Changer de moteur"
+ },
+ "Empezar otra conversación": {
+  "pt": "Começar outra conversa",
+  "fr": "Commencer une autre conversation"
+ },
+ "Pregunta o pide algo": {
+  "pt": "Pergunte ou peça algo",
+  "fr": "Posez une question ou demandez quelque chose"
+ },
+ "Mensaje para el asistente": {
+  "pt": "Mensagem para o assistente",
+  "fr": "Message pour l'assistant"
+ },
+ "español": {
+  "pt": "português",
+  "fr": "français"
+ },
+ "Incluir esta página en lo que preguntes: ${resumen.url}": {
+  "pt": "Incluir esta página no que você perguntar: ${resumen.url}",
+  "fr": "Inclure cette page dans votre question : ${resumen.url}"
+ },
+ "Copiar": {
+  "pt": "Copiar",
+  "fr": "Copier"
+ },
+ "Copiado": {
+  "pt": "Copiado",
+  "fr": "Copié"
+ },
+ "Guardar en notas": {
+  "pt": "Salvar nas notas",
+  "fr": "Enregistrer dans les notes"
+ },
+ "Guardada. Ver notas": {
+  "pt": "Salva. Ver notas",
+  "fr": "Enregistrée. Voir les notes"
+ },
+ "Parar": {
+  "pt": "Parar",
+  "fr": "Arrêter"
+ },
+ "Enviar": {
+  "pt": "Enviar",
+  "fr": "Envoyer"
+ },
+ "No encuentro ${nombre} en este equipo. ¿Está abierto?": {
+  "pt": "Não encontro ${nombre} neste computador. Está aberto?",
+  "fr": "${nombre} ne répond pas sur cet ordinateur. Est-il ouvert ?"
+ },
+ "No he podido conectar con ${nombre}.": {
+  "pt": "Não consegui conectar com ${nombre}.",
+  "fr": "Impossible de se connecter à ${nombre}."
+ },
+ "${nombre} ha devuelto un error (${estado}).": {
+  "pt": "${nombre} retornou um erro (${estado}).",
+  "fr": "${nombre} a renvoyé une erreur (${estado})."
+ },
+ "${nombre} no acepta la clave.": {
+  "pt": "${nombre} não aceita a chave.",
+  "fr": "${nombre} refuse la clé."
+ },
+ "${nombre} dice que has llegado al límite de uso.": {
+  "pt": "${nombre} diz que você chegou ao limite de uso.",
+  "fr": "${nombre} indique que vous avez atteint la limite d'utilisation."
+ },
+ "${nombre} ha cortado la respuesta.": {
+  "pt": "${nombre} interrompeu a resposta.",
+  "fr": "${nombre} a interrompu la réponse."
+ },
+ "Cambiar la clave": {
+  "pt": "Trocar a chave",
+  "fr": "Changer la clé"
+ },
+ "Reintentar": {
+  "pt": "Tentar de novo",
+  "fr": "Réessayer"
+ },
+ "Se ha quedado a medias por ser demasiado larga.": {
+  "pt": "Ficou pela metade por ser longa demais.",
+  "fr": "Interrompue car elle était trop longue."
+ },
+ "No": {
+  "pt": "Não",
+  "fr": "Non"
+ },
+ "Permitir": {
+  "pt": "Permitir",
+  "fr": "Autoriser"
+ },
+ "¿Puede leer esta página?": {
+  "pt": "Pode ler esta página?",
+  "fr": "Peut-il lire cette page ?"
+ },
+ "He leído ${dominio(resumen.url)}": {
+  "pt": "Li ${dominio(resumen.url)}",
+  "fr": "J'ai lu ${dominio(resumen.url)}"
+ },
+ "¿Pulsa este elemento (${elemento.tipo})?": {
+  "pt": "Clica neste elemento (${elemento.tipo})?",
+  "fr": "Cliquer sur cet élément (${elemento.tipo}) ?"
+ },
+ "Pulsado ${donde}": {
+  "pt": "Clicado ${donde}",
+  "fr": "Cliqué ${donde}"
+ },
+ "¿Escribe esto y lo envía?": {
+  "pt": "Escreve isto e envia?",
+  "fr": "Écrire ceci et l'envoyer ?"
+ },
+ "¿Escribe esto?": {
+  "pt": "Escreve isto?",
+  "fr": "Écrire ceci ?"
+ },
+ "Escrito en ${donde}": {
+  "pt": "Escrito em ${donde}",
+  "fr": "Écrit dans ${donde}"
+ },
+ "¿Abre esta dirección?": {
+  "pt": "Abre este endereço?",
+  "fr": "Ouvrir cette adresse ?"
+ },
+ "Abierto ${dominio(url)}": {
+  "pt": "Aberto ${dominio(url)}",
+  "fr": "Ouvert ${dominio(url)}"
+ },
+ "¿Puede ver los títulos y las direcciones de estas pestañas?": {
+  "pt": "Pode ver os títulos e os endereços destas guias?",
+  "fr": "Peut-il voir les titres et les adresses de ces onglets ?"
+ },
+ "Nota guardada": {
+  "pt": "Nota salva",
+  "fr": "Note enregistrée"
+ },
+ "No ha contestado nada.": {
+  "pt": "Não respondeu nada.",
+  "fr": "Aucune réponse."
+ },
+ "Lleva muchos pasos seguidos. ¿Continúa?": {
+  "pt": "São muitos passos seguidos. Continuar?",
+  "fr": "Cela fait beaucoup d'étapes d'affilée. Continuer ?"
+ },
+ "Continuar": {
+  "pt": "Continuar",
+  "fr": "Continuer"
+ },
+ "Resume esta página en pocas frases y después sus puntos principales.": {
+  "pt": "Resuma esta página em poucas frases e depois os pontos principais. Responda em português.",
+  "fr": "Résume cette page en quelques phrases, puis ses points principaux. Réponds en français."
+ },
+ "Explicármelo fácil": {
+  "pt": "Explicar de forma simples",
+  "fr": "Me l'expliquer simplement"
+ },
+ "Explícame esta página (o lo que tengo seleccionado) con palabras sencillas.": {
+  "pt": "Explique esta página (ou o que tenho selecionado) com palavras simples. Responda em português.",
+  "fr": "Explique-moi cette page (ou ma sélection) avec des mots simples. Réponds en français."
+ },
+ "Traducir la selección": {
+  "pt": "Traduzir a seleção",
+  "fr": "Traduire la sélection"
+ },
+ "Traduce al español lo que tengo seleccionado. Si no hay nada seleccionado, traduce lo principal de la página.": {
+  "pt": "Traduza para o português o que tenho selecionado. Se não houver nada selecionado, traduza o principal da página.",
+  "fr": "Traduis en français ce que j'ai sélectionné. Si rien n'est sélectionné, traduis l'essentiel de la page."
+ },
+ "Datos, fechas y precios": {
+  "pt": "Dados, datas e preços",
+  "fr": "Faits, dates et prix"
+ },
+ "Saca en una tabla los datos concretos de esta página: cifras, fechas, precios, nombres y condiciones.": {
+  "pt": "Coloque numa tabela os dados concretos desta página: números, datas, preços, nomes e condições. Responda em português.",
+  "fr": "Mets dans un tableau les données concrètes de cette page : chiffres, dates, prix, noms et conditions. Réponds en français."
+ },
+ "¿Me puedo fiar?": {
+  "pt": "Posso confiar?",
+  "fr": "Puis-je m'y fier ?"
+ },
+ "¿Quién publica esta página, qué afirma sin demostrarlo y qué convendría comprobar?": {
+  "pt": "Quem publica esta página, o que ela afirma sem provar e o que convém verificar? Responda em português.",
+  "fr": "Qui publie cette page, qu'affirme-t-elle sans le prouver et que faudrait-il vérifier ? Réponds en français."
+ },
+ "Recomendado: gratis y en tu equipo": {
+  "pt": "Recomendado: grátis e no seu computador",
+  "fr": "Recommandé : gratuit, sur votre ordinateur"
+ },
+ "En tu equipo": {
+  "pt": "No seu computador",
+  "fr": "Sur votre ordinateur"
+ },
+ "Tu servidor": {
+  "pt": "Seu servidor",
+  "fr": "Votre serveur"
+ },
+ "Con tu clave": {
+  "pt": "Com sua chave",
+  "fr": "Avec votre clé"
+ },
+ "Guardada": {
+  "pt": "Salva",
+  "fr": "Enregistrée"
+ },
+ "${motor.nombre} es un programa gratuito aparte. Ábrelo con un modelo descargado y pulsa Conectar. Nada sale de tu equipo.": {
+  "pt": "${motor.nombre} é um programa gratuito à parte. Abra-o com um modelo baixado e clique em Conectar. Nada sai do seu computador.",
+  "fr": "${motor.nombre} est une application gratuite à part. Ouvrez-la avec un modèle téléchargé et cliquez sur Connecter. Rien ne quitte votre ordinateur."
+ },
+ "Lo que preguntes y las páginas que incluyas se enviarán a este servicio, con tu cuenta y según sus condiciones. La clave se guarda cifrada en este equipo.": {
+  "pt": "O que você perguntar e as páginas que incluir serão enviados a este serviço, com sua conta e segundo as condições dele. A chave fica guardada criptografada neste computador.",
+  "fr": "Vos questions et les pages incluses seront envoyées à ce service, avec votre compte et selon ses conditions. La clé est stockée chiffrée sur cet ordinateur."
+ },
+ "Conseguir ${motor.nombre}": {
+  "pt": "Obter ${motor.nombre}",
+  "fr": "Obtenir ${motor.nombre}"
+ },
+ "Conseguir una clave": {
+  "pt": "Obter uma chave",
+  "fr": "Obtenir une clé"
+ },
+ "Conectar": {
+  "pt": "Conectar",
+  "fr": "Connecter"
+ },
+ "La dirección tiene que empezar por https:// (o http:// si es este equipo).": {
+  "pt": "O endereço precisa começar com https:// (ou http:// se for este computador).",
+  "fr": "L'adresse doit commencer par https:// (ou http:// pour cet ordinateur)."
+ },
+ "No se ha podido guardar la clave cifrada.": {
+  "pt": "Não foi possível guardar a chave criptografada.",
+  "fr": "Impossible d'enregistrer la clé chiffrée."
+ },
+ "No encuentro ${motor.nombre}. Ábrelo y vuelve a probar.": {
+  "pt": "Não encontro ${motor.nombre}. Abra-o e tente de novo.",
+  "fr": "${motor.nombre} ne répond pas. Ouvrez-le et réessayez."
+ },
+ "No se ha podido conectar.": {
+  "pt": "Não foi possível conectar.",
+  "fr": "Connexion impossible."
+ },
+ "El servicio no acepta la clave.": {
+  "pt": "O serviço não aceita a chave.",
+  "fr": "Le service refuse la clé."
+ },
+ "El servicio ha contestado con un error (${estado}). ": {
+  "pt": "O serviço respondeu com um erro (${estado}). ",
+  "fr": "Le service a renvoyé une erreur (${estado}). "
+ },
+ "${motor.nombre} no tiene ningún modelo. Descarga uno desde su programa y vuelve a probar.": {
+  "pt": "${motor.nombre} não tem nenhum modelo. Baixe um no programa e tente de novo.",
+  "fr": "${motor.nombre} n'a aucun modèle. Téléchargez-en un depuis l'application et réessayez."
+ },
+ "El servicio no ofrece ningún modelo.": {
+  "pt": "O serviço não oferece nenhum modelo.",
+  "fr": "Le service ne propose aucun modèle."
+ },
+ "Empezar": {
+  "pt": "Começar",
+  "fr": "Commencer"
+ },
+ "Buscar": {
+  "pt": "Pesquisar",
+  "fr": "Rechercher"
+ },
+ "Buscar en las pestañas archivadas": {
+  "pt": "Pesquisar nas guias arquivadas",
+  "fr": "Rechercher dans les onglets archivés"
+ },
+ "Esa receta de arroz que vi la semana pasada…": {
+  "pt": "Aquela receita de arroz que vi na semana passada…",
+  "fr": "Cette recette de riz vue la semaine dernière…"
+ },
+ "Lo que recuerdas": {
+  "pt": "O que você lembra",
+  "fr": "Ce dont vous vous souvenez"
+ },
+ "Buscar una acción": {
+  "pt": "Pesquisar uma ação",
+  "fr": "Rechercher une action"
+ },
+ "Buscar en las notas": {
+  "pt": "Pesquisar nas notas",
+  "fr": "Rechercher dans les notes"
+ },
+ "Título": {
+  "pt": "Título",
+  "fr": "Titre"
+ },
+ "Título de la nota": {
+  "pt": "Título da nota",
+  "fr": "Titre de la note"
+ },
+ "Escribe aquí. Se guarda solo.": {
+  "pt": "Escreva aqui. Salva sozinho.",
+  "fr": "Écrivez ici. L'enregistrement est automatique."
+ },
+ "Texto de la nota": {
+  "pt": "Texto da nota",
+  "fr": "Texte de la note"
+ },
+ "Herramientas": {
+  "pt": "Ferramentas",
+  "fr": "Outils"
+ },
+ "Captura": {
+  "pt": "Captura",
+  "fr": "Capture"
+ },
+ "Web": {
+  "pt": "Site",
+  "fr": "Site"
+ },
+ "Espacio": {
+  "pt": "Espaço",
+  "fr": "Espace"
+ },
+ "Código de otro dispositivo": {
+  "pt": "Código de outro dispositivo",
+  "fr": "Code d'un autre appareil"
+ },
+ "Quitar de la lista": {
+  "pt": "Remover da lista",
+  "fr": "Retirer de la liste"
+ },
+ "Ver más": {
+  "pt": "Ver mais",
+  "fr": "Voir plus"
+ },
+ "Nada con ese texto.": {
+  "pt": "Nada com esse texto.",
+  "fr": "Aucun résultat."
+ },
+ "Aquí quedarán las pestañas que se archiven.": {
+  "pt": "Aqui ficarão as guias arquivadas.",
+  "fr": "Les onglets archivés apparaîtront ici."
+ },
+ "Sin título": {
+  "pt": "Sem título",
+  "fr": "Sans titre"
+ },
+ "¿Borrar esta nota? No se puede recuperar.": {
+  "pt": "Apagar esta nota? Não dá para recuperar.",
+  "fr": "Supprimer cette note ? Elle ne pourra pas être récupérée."
+ },
+ "Borrar": {
+  "pt": "Apagar",
+  "fr": "Supprimer"
+ },
+ "Nota": {
+  "pt": "Nota",
+  "fr": "Note"
+ },
+ "Se borrarán las cookies y los datos de «${nombreDe(espacio)}» y se recargarán sus pestañas. Tendrás que volver a entrar en tus cuentas.": {
+  "pt": "Os cookies e os dados de “${nombreDe(espacio)}” serão apagados e as guias serão recarregadas. Você terá que entrar de novo nas suas contas.",
+  "fr": "Les cookies et les données de « ${nombreDe(espacio)} » seront supprimés et ses onglets rechargés. Vous devrez vous reconnecter à vos comptes."
+ },
+ "Quitar la sesión": {
+  "pt": "Desativar a sessão",
+  "fr": "Désactiver la session"
+ },
+ "1 pestaña": {
+  "pt": "1 guia",
+  "fr": "1 onglet"
+ },
+ "${espacio.pestanas} pestañas": {
+  "pt": "${espacio.pestanas} guias",
+  "fr": "${espacio.pestanas} onglets"
+ },
+ " (no hay ningún espacio con ese nombre)": {
+  "pt": " (não há nenhum espaço com esse nome)",
+  "fr": " (aucun espace ne porte ce nom)"
+ },
+ "Quitar": {
+  "pt": "Remover",
+  "fr": "Retirer"
+ },
+ "Escribe una web, como github.com, y elige un espacio con nombre.": {
+  "pt": "Digite um site, como github.com, e escolha um espaço com nome.",
+  "fr": "Saisissez un site, comme github.com, et choisissez un espace nommé."
+ },
+ "Conectando…": {
+  "pt": "Conectando…",
+  "fr": "Connexion…"
+ },
+ "Esperando a tus otros dispositivos. Se ponen al día al abrir Rumba en ellos.": {
+  "pt": "Esperando seus outros dispositivos. Eles se atualizam quando o Rumba é aberto neles.",
+  "fr": "En attente de vos autres appareils. Ils se mettent à jour à l'ouverture de Rumba."
+ },
+ "Sincronizada con 1 dispositivo": {
+  "pt": "Sincronizada com 1 dispositivo",
+  "fr": "Synchronisée avec 1 appareil"
+ },
+ "Sincronizada con ${s.otros} dispositivos": {
+  "pt": "Sincronizada com ${s.otros} dispositivos",
+  "fr": "Synchronisée avec ${s.otros} appareils"
+ },
+ "Sin conexión. Se vuelve a intentar sola.": {
+  "pt": "Sem conexão. Tenta de novo sozinha.",
+  "fr": "Hors ligne. Nouvel essai automatique."
+ },
+ "Instalar": {
+  "pt": "Instalar",
+  "fr": "Installer"
+ },
+ "Ver el código": {
+  "pt": "Ver o código",
+  "fr": "Voir le code"
+ },
+ "Ocultar": {
+  "pt": "Ocultar",
+  "fr": "Masquer"
+ },
+ "¿Dejar de sincronizar este dispositivo? Lo que ya tiene se queda; los demás siguen sincronizándose entre ellos.": {
+  "pt": "Parar de sincronizar este dispositivo? O que ele já tem fica; os outros continuam sincronizando entre si.",
+  "fr": "Arrêter de synchroniser cet appareil ? Ce qu'il a déjà reste ; les autres continuent à se synchroniser entre eux."
+ },
+ "Dejar de sincronizar": {
+  "pt": "Parar de sincronizar",
+  "fr": "Arrêter la synchronisation"
+ },
+ "Texto de la marca": {
+  "pt": "Texto da marcação",
+  "fr": "Texte de l'annotation"
+ },
+ "Copiada. Pégala donde quieras.": {
+  "pt": "Copiada. Cole onde quiser.",
+  "fr": "Copiée. Collez-la où vous voulez."
+ },
+ "No se ha podido copiar.": {
+  "pt": "Não foi possível copiar.",
+  "fr": "Impossible de copier."
+ },
+ "captura": {
+  "pt": "captura",
+  "fr": "capture"
+ },
+ "Captura de ": {
+  "pt": "Captura de ",
+  "fr": "Capture de "
+ },
+ "No se ha podido guardar.": {
+  "pt": "Não foi possível salvar.",
+  "fr": "Impossible d'enregistrer."
+ },
+ "${tecla - 0x60} (teclado numérico)": {
+  "pt": "${tecla - 0x60} (teclado numérico)",
+  "fr": "${tecla - 0x60} (pavé numérique)"
+ },
+ "Tecla ${tecla}": {
+  "pt": "Tecla ${tecla}",
+  "fr": "Touche ${tecla}"
+ },
+ "Mayús": {
+  "pt": "Shift",
+  "fr": "Maj"
+ },
+ "Pulsa la combinación… (Esc para cancelar)": {
+  "pt": "Pressione a combinação… (Esc para cancelar)",
+  "fr": "Appuyez sur la combinaison… (Échap pour annuler)"
+ },
+ "Sin atajo": {
+  "pt": "Sem atalho",
+  "fr": "Aucun"
+ },
+ "Cambiar": {
+  "pt": "Trocar",
+  "fr": "Modifier"
+ },
+ "Poner": {
+  "pt": "Definir",
+  "fr": "Définir"
+ },
+ "Esa combinación no vale: hace falta Ctrl o Alt, o una tecla F.": {
+  "pt": "Essa combinação não vale: precisa de Ctrl ou Alt, ou uma tecla F.",
+  "fr": "Cette combinaison n'est pas valide : il faut Ctrl ou Alt, ou une touche F."
+ },
+ "Se ha quitado de «${n}», que la tenía.": {
+  "pt": "Foi removida de “${n}”, que a tinha.",
+  "fr": "Retirée de « ${n} », qui l'avait."
+ },
+ "Buscando en tu historial…": {
+  "pt": "Pesquisando no seu histórico…",
+  "fr": "Recherche dans votre historique…"
+ },
+ "hace ${p.dias} días": {
+  "pt": "há ${p.dias} dias",
+  "fr": "il y a ${p.dias} jours"
+ },
+ "Bloqueos por día: ": {
+  "pt": "Bloqueios por dia: ",
+  "fr": "Blocages par jour : "
+ },
+ "¿Olvidar todas las pestañas archivadas?": {
+  "pt": "Esquecer todas as guias arquivadas?",
+  "fr": "Oublier tous les onglets archivés ?"
+ },
+ "Vaciar": {
+  "pt": "Esvaziar",
+  "fr": "Vider"
+ },
+ "Las condiciones de Google piden usar el plan de pago en el Espacio Económico Europeo, Suiza y el Reino Unido.": {
+  "pt": "As condições do Google pedem o plano pago no Espaço Econômico Europeu, na Suíça e no Reino Unido.",
+  "fr": "Les conditions de Google exigent l'offre payante dans l'Espace économique européen, en Suisse et au Royaume-Uni."
+ },
+ "Otro compatible": {
+  "pt": "Outro compatível",
+  "fr": "Autre compatible"
+ },
+ "El servicio no ha querido contestar a esto.": {
+  "pt": "O serviço não quis responder a isso.",
+  "fr": "Le service a refusé de répondre."
+ },
+ " · menos de un minuto": {
+  "pt": " · menos de um minuto",
+  "fr": " · moins d'une minute"
+ },
+ " · quedan unos ${minutos} min": {
+  "pt": " · faltam uns ${minutos} min",
+  "fr": " · encore environ ${minutos} min"
+ },
+ " · quedan unas ${Math.round(minutos / 60)} h": {
+  "pt": " · faltam umas ${Math.round(minutos / 60)} h",
+  "fr": " · encore environ ${Math.round(minutos / 60)} h"
+ },
+ "Se ha cortado la descarga. Lo que ya ha llegado está guardado: comprueba la conexión y sigue cuando quieras.": {
+  "pt": "O download foi interrompido. O que já chegou está salvo: verifique a conexão e continue quando quiser.",
+  "fr": "Le téléchargement a été interrompu. Ce qui est arrivé est conservé : vérifiez la connexion et reprenez quand vous voulez."
+ },
+ "El archivo descargado no es el que tenía que ser, así que se ha borrado sin abrirlo. Prueba otra vez.": {
+  "pt": "O arquivo baixado não é o esperado, então foi apagado sem ser aberto. Tente de novo.",
+  "fr": "Le fichier téléchargé n'est pas celui attendu, il a donc été supprimé sans être ouvert. Réessayez."
+ },
+ "No se ha podido guardar Ollama en el disco. Puede que el antivirus lo esté mirando: espera un momento y prueba otra vez.": {
+  "pt": "Não foi possível salvar o Ollama no disco. Talvez o antivírus o esteja verificando: espere um momento e tente de novo.",
+  "fr": "Impossible d'enregistrer Ollama sur le disque. L'antivirus est peut-être en train de l'analyser : patientez un instant et réessayez."
+ },
+ "Ollama está descargado, pero no arranca. Prueba otra vez; si sigue igual, mira si el antivirus lo ha bloqueado.": {
+  "pt": "O Ollama foi baixado, mas não inicia. Tente de novo; se continuar assim, veja se o antivírus o bloqueou.",
+  "fr": "Ollama est téléchargé mais ne démarre pas. Réessayez ; si le problème persiste, vérifiez si l'antivirus l'a bloqué."
+ },
+ "No se ha podido borrar todo. Prueba otra vez dentro de un momento.": {
+  "pt": "Não foi possível apagar tudo. Tente de novo daqui a pouco.",
+  "fr": "Impossible de tout supprimer. Réessayez dans un instant."
+ },
+ "No se ha podido descargar el modelo.": {
+  "pt": "Não foi possível baixar o modelo.",
+  "fr": "Impossible de télécharger le modèle."
+ },
+ "Descargando Ollama": {
+  "pt": "Baixando o Ollama",
+  "fr": "Téléchargement d'Ollama"
+ },
+ "Preparando Ollama": {
+  "pt": "Preparando o Ollama",
+  "fr": "Préparation d'Ollama"
+ },
+ "Arrancando Ollama": {
+  "pt": "Iniciando o Ollama",
+  "fr": "Démarrage d'Ollama"
+ },
+ "Descargando el modelo": {
+  "pt": "Baixando o modelo",
+  "fr": "Téléchargement du modèle"
+ },
+ "Quitando Ollama": {
+  "pt": "Removendo o Ollama",
+  "fr": "Suppression d'Ollama"
+ },
+ "Usar": {
+  "pt": "Usar",
+  "fr": "Utiliser"
+ },
+ "Seguir con la descarga": {
+  "pt": "Continuar o download",
+  "fr": "Reprendre le téléchargement"
+ },
+ "Preparar todo": {
+  "pt": "Preparar tudo",
+  "fr": "Tout préparer"
+ },
+ "Descargar y usar": {
+  "pt": "Baixar e usar",
+  "fr": "Télécharger et utiliser"
+ },
+ "Se descargan unos ${tamano(bajar)}. Puedes seguir navegando mientras tanto, y cerrar este panel.": {
+  "pt": "Serão baixados cerca de ${tamano(bajar)}. Você pode continuar navegando enquanto isso e fechar este painel.",
+  "fr": "Environ ${tamano(bajar)} seront téléchargés. Vous pouvez continuer à naviguer et fermer ce panneau."
+ },
+ "Que lo prepare Rumba": {
+  "pt": "Deixar o Rumba preparar",
+  "fr": "Laisser Rumba s'en charger"
+ },
+ "Ya tengo Ollama: conectar a mano": {
+  "pt": "Já tenho o Ollama: conectar manualmente",
+  "fr": "J'ai déjà Ollama : connecter manuellement"
+ },
+ " · para tu equipo": {
+  "pt": " · para o seu computador",
+  "fr": " · pour votre ordinateur"
+ },
+ "Se borrarán Ollama y sus modelos (${tamano(equipo!.ocupa)}). Podrás volver a prepararlo cuando quieras.": {
+  "pt": "O Ollama e seus modelos serão apagados (${tamano(equipo!.ocupa)}). Você poderá prepará-lo de novo quando quiser.",
+  "fr": "Ollama et ses modèles seront supprimés (${tamano(equipo!.ocupa)}). Vous pourrez le préparer de nouveau quand vous voulez."
+ },
+ "de": {
+  "pt": "de",
+  "fr": "sur"
+ },
+ "Nueva": {
+  "pt": "Nova",
+  "fr": "Nouvelle"
+ },
+ "¿Qué hacemos con esta página?": {
+  "pt": "O que fazemos com esta página?",
+  "fr": "Que fait-on de cette page ?"
+ },
+ "Elige qué inteligencia usar": {
+  "pt": "Escolha qual inteligência usar",
+  "fr": "Choisissez quelle IA utiliser"
+ },
+ "Rumba no trae ninguna ni manda nada a nadie por su cuenta. Puedes usar una en tu propio equipo, gratis y sin que nada salga de él, o conectar la tuya en la nube con su clave.": {
+  "pt": "O Rumba não traz nenhuma nem envia nada a ninguém por conta própria. Você pode usar uma no seu computador, grátis e sem que nada saia dele, ou conectar a sua na nuvem com a chave dela.",
+  "fr": "Rumba n'en intègre aucune et n'envoie rien à personne de lui-même. Vous pouvez en utiliser une sur votre ordinateur, gratuitement et sans que rien n'en sorte, ou connecter la vôtre dans le cloud avec sa clé."
+ },
+ "Un programa gratuito que funciona en tu equipo: lo que preguntas no sale de él. Rumba lo descarga, lo prepara y lo arranca cuando hace falta.": {
+  "pt": "Um programa gratuito que funciona no seu computador: o que você pergunta não sai dele. O Rumba o baixa, prepara e inicia quando precisa.",
+  "fr": "Une application gratuite qui fonctionne sur votre ordinateur : vos questions n'en sortent pas. Rumba la télécharge, la prépare et la lance quand il le faut."
+ },
+ "Modelo": {
+  "pt": "Modelo",
+  "fr": "Modèle"
+ },
+ "Cancelar": {
+  "pt": "Cancelar",
+  "fr": "Annuler"
+ },
+ "Actualizar Ollama": {
+  "pt": "Atualizar o Ollama",
+  "fr": "Mettre à jour Ollama"
+ },
+ "Quitar Ollama y sus modelos": {
+  "pt": "Remover o Ollama e seus modelos",
+  "fr": "Supprimer Ollama et ses modèles"
+ },
+ "Dirección": {
+  "pt": "Endereço",
+  "fr": "Adresse"
+ },
+ "Clave (API key)": {
+  "pt": "Chave (API key)",
+  "fr": "Clé (API key)"
+ },
+ "Olvidar": {
+  "pt": "Esquecer",
+  "fr": "Oublier"
+ },
+ "Biblioteca": {
+  "pt": "Biblioteca",
+  "fr": "Bibliothèque"
+ },
+ "Recordar": {
+  "pt": "Lembrar",
+  "fr": "Retrouver"
+ },
+ "Espacios y enlaces": {
+  "pt": "Espaços e links",
+  "fr": "Espaces et liens"
+ },
+ "Atajos de teclado": {
+  "pt": "Atalhos de teclado",
+  "fr": "Raccourcis clavier"
+ },
+ "Escudos": {
+  "pt": "Escudos",
+  "fr": "Boucliers"
+ },
+ "Sincronización": {
+  "pt": "Sincronização",
+  "fr": "Synchronisation"
+ },
+ "Archivar las pestañas que no uses": {
+  "pt": "Arquivar as guias que você não usa",
+  "fr": "Archiver les onglets inutilisés"
+ },
+ "Se cierran solas y quedan aquí. Nunca los favoritos, las de carpetas, la que suena ni la última de cada espacio.": {
+  "pt": "Elas se fecham sozinhas e ficam aqui. Nunca os favoritos, as guias de pastas, a que está tocando nem a última de cada espaço.",
+  "fr": "Ils se ferment tout seuls et restent ici. Jamais les favoris, les onglets des dossiers, celui qui joue du son ni le dernier de chaque espace."
+ },
+ "A las 12 horas": {
+  "pt": "Depois de 12 horas",
+  "fr": "Après 12 heures"
+ },
+ "Al día": {
+  "pt": "Depois de um dia",
+  "fr": "Après un jour"
+ },
+ "A la semana": {
+  "pt": "Depois de uma semana",
+  "fr": "Après une semaine"
+ },
+ "Al mes": {
+  "pt": "Depois de um mês",
+  "fr": "Après un mois"
+ },
+ "Nunca": {
+  "pt": "Nunca",
+  "fr": "Jamais"
+ },
+ "Describe lo que recuerdas de una página que viste: la IA de este equipo la busca en tu historial. Nada sale del equipo.": {
+  "pt": "Descreva o que você lembra de uma página que viu: a IA deste computador a procura no seu histórico. Nada sai do computador.",
+  "fr": "Décrivez ce dont vous vous souvenez d'une page vue : l'IA de cet ordinateur la cherche dans votre historique. Rien ne quitte l'ordinateur."
+ },
+ "Pon a cualquier acción de la barra de comandos la combinación que quieras. Hace falta Ctrl o Alt, o una tecla F. Tus atajos mandan sobre los de serie.": {
+  "pt": "Dê a qualquer ação da barra de comandos a combinação que quiser. Precisa de Ctrl ou Alt, ou uma tecla F. Seus atalhos valem mais que os de fábrica.",
+  "fr": "Attribuez à n'importe quelle action de la barre de commandes la combinaison de votre choix. Il faut Ctrl ou Alt, ou une touche F. Vos raccourcis priment sur ceux d'origine."
+ },
+ "Guardar como archivo": {
+  "pt": "Salvar como arquivo",
+  "fr": "Enregistrer comme fichier"
+ },
+ "Recortar": {
+  "pt": "Recortar",
+  "fr": "Recadrer"
+ },
+ "Lápiz": {
+  "pt": "Lápis",
+  "fr": "Crayon"
+ },
+ "Recuadro": {
+  "pt": "Retângulo",
+  "fr": "Cadre"
+ },
+ "Flecha": {
+  "pt": "Seta",
+  "fr": "Flèche"
+ },
+ "Texto": {
+  "pt": "Texto",
+  "fr": "Texte"
+ },
+ "A notas": {
+  "pt": "Para as notas",
+  "fr": "Vers les notes"
+ },
+ "No hay ninguna captura. Hazla desde la barra de comandos (Ctrl+T): «Captura con notas».": {
+  "pt": "Não há nenhuma captura. Faça uma pela barra de comandos (Ctrl+T): “Captura com notas”.",
+  "fr": "Aucune capture. Faites-en une depuis la barre de commandes (Ctrl+T) : « Capture annotée »."
+ },
+ "Sesión separada por espacio": {
+  "pt": "Sessão separada por espaço",
+  "fr": "Session séparée par espace"
+ },
+ "Un espacio con sesión separada tiene sus propias cookies: puedes entrar con otra cuenta en la misma web. Al quitarla se borran sus datos y se recargan sus pestañas. Las extensiones y las contraseñas guardadas son las mismas en todos.": {
+  "pt": "Um espaço com sessão separada tem seus próprios cookies: você pode entrar com outra conta no mesmo site. Ao desativá-la, os dados são apagados e as guias recarregadas. As extensões e as senhas salvas são as mesmas em todos.",
+  "fr": "Un espace avec une session séparée a ses propres cookies : vous pouvez vous connecter au même site avec un autre compte. La désactiver supprime ses données et recharge ses onglets. Les extensions et les mots de passe enregistrés sont communs à tous."
+ },
+ "Abrir siempre en un espacio": {
+  "pt": "Abrir sempre em um espaço",
+  "fr": "Toujours ouvrir dans un espace"
+ },
+ "Los enlaces a estas webs que abren una pestaña o llegan de otra aplicación van a su espacio. Vale un dominio (github.com) o parte de una web (google.com/maps).": {
+  "pt": "Os links para estes sites que abrem uma guia ou chegam de outro aplicativo vão para o seu espaço. Vale um domínio (github.com) ou parte de um site (google.com/maps).",
+  "fr": "Les liens vers ces sites qui ouvrent un onglet ou viennent d'une autre application vont dans leur espace. Un domaine (github.com) ou une partie de site (google.com/maps) convient."
+ },
+ "Añadir": {
+  "pt": "Adicionar",
+  "fr": "Ajouter"
+ },
+ "Otros": {
+  "pt": "Outros",
+  "fr": "Autres"
+ },
+ "Enlaces de otras aplicaciones, en una ventana pequeña": {
+  "pt": "Links de outros aplicativos, em uma janela pequena",
+  "fr": "Liens des autres applications, dans une petite fenêtre"
+ },
+ "Para mirarlos sin meterlos en ningún espacio. Un botón los pasa al que quieras.": {
+  "pt": "Para olhá-los sem colocá-los em nenhum espaço. Um botão os passa para o que você quiser.",
+  "fr": "Pour les consulter sans les mettre dans un espace. Un bouton les envoie dans celui de votre choix."
+ },
+ "Botón del asistente en la barra superior": {
+  "pt": "Botão do assistente na barra superior",
+  "fr": "Bouton de l'assistant dans la barre du haut"
+ },
+ "Lo que han hecho por ti esta semana. Solo se guardan números por día, en este equipo: ni webs ni direcciones.": {
+  "pt": "O que fizeram por você esta semana. Só são guardados números por dia, neste computador: nem sites nem endereços.",
+  "fr": "Ce qu'ils ont fait pour vous cette semaine. Seuls des chiffres par jour sont conservés, sur cet appareil : ni sites ni adresses."
+ },
+ "Anuncios y rastreadores bloqueados": {
+  "pt": "Anúncios e rastreadores bloqueados",
+  "fr": "Publicités et traqueurs bloqués"
+ },
+ "Avisos de cookies rechazados": {
+  "pt": "Avisos de cookies recusados",
+  "fr": "Bannières de cookies refusées"
+ },
+ "Webs peligrosas paradas": {
+  "pt": "Sites perigosos bloqueados",
+  "fr": "Sites dangereux arrêtés"
+ },
+ "Ajustes": {
+  "pt": "Ajustes",
+  "fr": "Réglages"
+ },
+ "Rechazar los avisos de cookies": {
+  "pt": "Recusar os avisos de cookies",
+  "fr": "Refuser les bannières de cookies"
+ },
+ "Rumba pulsa «Rechazar» o «Solo las necesarias» por ti. Nunca acepta. Con los escudos quitados en una web, tampoco lo hace en ella.": {
+  "pt": "O Rumba clica em “Recusar” ou “Só os necessários” por você. Nunca aceita. Com os escudos desativados em um site, também não faz isso nele.",
+  "fr": "Rumba clique sur « Refuser » ou « Uniquement les nécessaires » pour vous. Il n'accepte jamais. Sur un site où les boucliers sont désactivés, il ne le fait pas non plus."
+ },
+ "Tus dispositivos se pasan los datos entre ellos, cifrados con una clave que solo tienen ellos. Ningún servidor los guarda: si pierdes todos tus dispositivos, no se pueden recuperar. Viajan tus espacios con sus carpetas y webs fijadas, los favoritos, los marcadores, las contraseñas, la lista de extensiones y el aspecto de Rumba.": {
+  "pt": "Seus dispositivos passam os dados entre si, criptografados com uma chave que só eles têm. Nenhum servidor os guarda: se você perder todos os seus dispositivos, não dá para recuperá-los. Viajam seus espaços com pastas e sites fixados, os favoritos, as senhas, a lista de extensões e a aparência do Rumba.",
+  "fr": "Vos appareils s'échangent les données, chiffrées avec une clé qu'eux seuls possèdent. Aucun serveur ne les conserve : si vous perdez tous vos appareils, elles sont irrécupérables. Voyagent vos espaces avec leurs dossiers et sites épinglés, les favoris, les mots de passe, la liste des extensions et l'apparence de Rumba."
+ },
+ "Empezar en este dispositivo": {
+  "pt": "Começar neste dispositivo",
+  "fr": "Commencer sur cet appareil"
+ },
+ "Unirme": {
+  "pt": "Entrar",
+  "fr": "Rejoindre"
+ },
+ "Código para añadir otro dispositivo": {
+  "pt": "Código para adicionar outro dispositivo",
+  "fr": "Code pour ajouter un autre appareil"
+ },
+ "Escríbelo en Rumba en el otro dispositivo, en Biblioteca → Sincronización. Quien lo tenga puede ver tus datos: no lo compartas.": {
+  "pt": "Digite-o no Rumba do outro dispositivo, em Biblioteca → Sincronização. Quem tiver o código pode ver seus dados: não o compartilhe.",
+  "fr": "Saisissez-le dans Rumba sur l'autre appareil, dans Bibliothèque → Synchronisation. Quiconque l'a peut voir vos données : ne le partagez pas."
+ },
+ "Extensiones de tus otros dispositivos": {
+  "pt": "Extensões dos seus outros dispositivos",
+  "fr": "Extensions de vos autres appareils"
+ },
+ "No se instalan solas: elige cuáles quieres aquí.": {
+  "pt": "Não se instalam sozinhas: escolha aqui quais você quer.",
+  "fr": "Elles ne s'installent pas toutes seules : choisissez ici celles que vous voulez."
+ },
+ "Dejar de sincronizar este dispositivo": {
+  "pt": "Parar de sincronizar este dispositivo",
+  "fr": "Arrêter de synchroniser cet appareil"
+ },
+ "En los últimos 30 días: ${numero(suma(dias, 'bloqueos'))} bloqueos y ${numero(suma(dias, 'cookies'))} avisos de cookies rechazados.": {
+  "pt": "Nos últimos 30 dias: ${numero(suma(dias, 'bloqueos'))} bloqueios e ${numero(suma(dias, 'cookies'))} avisos de cookies recusados.",
+  "fr": "Ces 30 derniers jours : ${numero(suma(dias, 'bloqueos'))} blocages et ${numero(suma(dias, 'cookies'))} bannières de cookies refusées."
+ },
+ "No hay sitio en el disco: hacen falta ${tamano(e.total)} libres y hay ${tamano(e.hecho)}.": {
+  "pt": "Não há espaço no disco: são necessários ${tamano(e.total)} livres e há ${tamano(e.hecho)}.",
+  "fr": "Pas assez d'espace disque : il faut ${tamano(e.total)} libres et il y a ${tamano(e.hecho)}."
+ }
+}

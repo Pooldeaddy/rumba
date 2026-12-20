@@ -5,6 +5,7 @@
 
 #include "chrome/browser/ui/tabs/tab_group_model.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
+#include "rumba/idioma/idioma.h"
 
 namespace rumba {
 namespace {
@@ -50,8 +51,7 @@ MenuCarpetas::MenuCarpetas(TabStripModel* modelo,
     comun_.clear();
   }
 
-  const bool es = carpetas::EnEspanol();
-  AddItem(kNueva, es ? u"Nueva carpeta" : u"New folder");
+  AddItem(kNueva, idioma::Texto(u"Nueva carpeta", u"New folder"));
   if (!carpetas_.empty()) {
     AddSeparator(ui::NORMAL_SEPARATOR);
     for (size_t i = 0; i < carpetas_.size(); ++i) {
@@ -63,7 +63,7 @@ MenuCarpetas::MenuCarpetas(TabStripModel* modelo,
   }
   if (alguna) {
     AddSeparator(ui::NORMAL_SEPARATOR);
-    AddItem(kSacar, es ? u"Sacar de la carpeta" : u"Remove from folder");
+    AddItem(kSacar, idioma::Texto(u"Sacar de la carpeta", u"Remove from folder"));
   }
 }
 
@@ -71,7 +71,7 @@ MenuCarpetas::~MenuCarpetas() = default;
 
 // static
 std::u16string MenuCarpetas::Titulo() {
-  return carpetas::EnEspanol() ? u"Mover a una carpeta" : u"Move to folder";
+  return idioma::Texto(u"Mover a una carpeta", u"Move to folder");
 }
 
 bool MenuCarpetas::IsCommandIdChecked(int comando) const {

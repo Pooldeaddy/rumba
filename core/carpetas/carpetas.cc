@@ -25,6 +25,7 @@
 #include "content/public/browser/web_contents.h"
 #include "ui/gfx/range/range.h"
 #include "url/gurl.h"
+#include "rumba/idioma/idioma.h"
 
 namespace rumba::carpetas {
 namespace {
@@ -385,7 +386,7 @@ void GuardarCarpetas(TabStripModel* modelo,
 }
 
 std::u16string NombreNuevo() {
-  return EnEspanol() ? u"Carpeta nueva" : u"New folder";
+  return idioma::Texto(u"Carpeta nueva", u"New folder");
 }
 
 void AnadirEn(TabStripModel* modelo,

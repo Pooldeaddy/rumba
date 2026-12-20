@@ -1,5 +1,5 @@
-// Textos de la bienvenida. El español es el idioma principal de Rumba; el
-// inglés se usa para cualquier otro idioma hasta que haya traducciones.
+// Textos de la bienvenida. El español es el idioma principal de Rumba; hay
+// portugués y francés, y el inglés para cualquier otro idioma.
 
 const ES = {
   holaTitulo: 'Hola, esto es Rumba',
@@ -106,12 +106,117 @@ const EN: Textos = {
   listoBoton: 'Start browsing',
 };
 
+const PT: Textos = {
+  holaTitulo: 'Olá, este é o Rumba',
+  holaTexto: 'Um navegador que segue o seu ritmo e protege a sua ' +
+      'privacidade desde o primeiro clique.',
+  holaBoton: 'Começar',
+  origen: 'Feito em Málaga, Andaluzia, com amor para o mundo',
+  continuar: 'Continuar',
+  atras: 'Voltar',
+  ahoraNo: 'Agora não',
+  arcTitulo: 'Vem do Arc?',
+  arcTexto: 'O Rumba encontrou o Arc neste computador. Traga seus espaços ' +
+      'e continue exatamente de onde parou.',
+  arcEspacio: '$1 espaço, com seu nome e sua cor',
+  arcEspacios: '$1 espaços, com seu nome e sua cor',
+  arcFavorito: '$1 favorito',
+  arcFavoritos: '$1 favoritos',
+  arcPestana: '$1 guia fixada ou aberta',
+  arcPestanas: '$1 guias fixadas ou abertas',
+  arcHistorial: 'Seu histórico e suas pastas, como favoritos',
+  arcExtension: '$1 extensão, para reinstalar com um clique em Favoritos → Arc',
+  arcExtensiones: '$1 extensões, para reinstalar com um clique em Favoritos → Arc',
+  arcOtrosPerfiles: 'Os espaços dos seus outros perfis do Arc também vêm, ' +
+      'para esta mesma janela.',
+  arcContrasenas: 'As senhas não são tocadas: exporte-as do Arc e ' +
+      'importe-as em Configurações → Senhas.',
+  arcBoton: 'Trazer meus espaços',
+  buscadorTitulo: 'Escolha seu buscador',
+  buscadorTexto: 'É o que a barra de endereços vai usar. Você pode ' +
+      'trocá-lo quando quiser em Configurações.',
+  buscadoresEtiqueta: 'Buscadores disponíveis',
+  temaTitulo: 'Como você gosta do Rumba?',
+  temaTexto: 'Escolha a aparência. Você também pode trocá-la depois.',
+  temaSistema: 'Como o sistema',
+  temaClaro: 'Claro',
+  temaOscuro: 'Escuro',
+  predeterminadoTitulo: 'Abra seus links com o Rumba',
+  predeterminadoTexto: 'Faça do Rumba seu navegador padrão e os links ' +
+      'de outros aplicativos vão abrir aqui.',
+  predeterminadoNotaWindows:
+      'O Windows vai pedir que você confirme nas configurações dele.',
+  predeterminadoBoton: 'Usar o Rumba',
+  listoTitulo: 'Tudo pronto',
+  listoTexto: 'O Rumba já vem protegido de fábrica.',
+  listoCookies: 'Cookies de terceiros bloqueados',
+  listoRastreo: 'Sem pré-carregamento de páginas nem avisos de cada clique',
+  listoCuenta: 'Sem pedir nenhuma conta',
+  listoBuscador: 'Você pesquisa com $1',
+  listoArc: 'Seus espaços do Arc estão esperando',
+  listoBoton: 'Começar a navegar',
+};
+
+const FR: Textos = {
+  holaTitulo: 'Bonjour, voici Rumba',
+  holaTexto: 'Un navigateur qui va à votre rythme et protège votre vie ' +
+      'privée dès le premier clic.',
+  holaBoton: 'Commencer',
+  origen: 'Fait à Malaga, en Andalousie, avec amour pour le monde entier',
+  continuar: 'Continuer',
+  atras: 'Retour',
+  ahoraNo: 'Pas maintenant',
+  arcTitulo: 'Vous venez d’Arc ?',
+  arcTexto: 'Rumba a trouvé Arc sur cet ordinateur. Apportez vos espaces ' +
+      'et reprenez là où vous en étiez.',
+  arcEspacio: '$1 espace, avec son nom et sa couleur',
+  arcEspacios: '$1 espaces, avec leur nom et leur couleur',
+  arcFavorito: '$1 favori',
+  arcFavoritos: '$1 favoris',
+  arcPestana: '$1 onglet épinglé ou ouvert',
+  arcPestanas: '$1 onglets épinglés ou ouverts',
+  arcHistorial: 'Votre historique et vos dossiers, en favoris',
+  arcExtension: '$1 extension, à réinstaller d’un clic depuis Favoris → Arc',
+  arcExtensiones: '$1 extensions, à réinstaller d’un clic depuis Favoris → Arc',
+  arcOtrosPerfiles: 'Les espaces de vos autres profils Arc viennent aussi, ' +
+      'dans cette même fenêtre.',
+  arcContrasenas: 'Les mots de passe ne sont pas touchés : exportez-les ' +
+      'depuis Arc et importez-les dans Paramètres → Mots de passe.',
+  arcBoton: 'Apporter mes espaces',
+  buscadorTitulo: 'Choisissez votre moteur de recherche',
+  buscadorTexto: 'C’est celui qu’utilisera la barre d’adresse. Vous pouvez ' +
+      'le changer quand vous voulez dans les Paramètres.',
+  buscadoresEtiqueta: 'Moteurs de recherche disponibles',
+  temaTitulo: 'Comment aimez-vous Rumba ?',
+  temaTexto: 'Choisissez l’apparence. Vous pourrez aussi la changer plus tard.',
+  temaSistema: 'Comme le système',
+  temaClaro: 'Clair',
+  temaOscuro: 'Sombre',
+  predeterminadoTitulo: 'Ouvrez vos liens avec Rumba',
+  predeterminadoTexto: 'Faites de Rumba votre navigateur par défaut et les ' +
+      'liens des autres applications s’ouvriront ici.',
+  predeterminadoNotaWindows:
+      'Windows vous demandera de le confirmer dans ses paramètres.',
+  predeterminadoBoton: 'Utiliser Rumba',
+  listoTitulo: 'Tout est prêt',
+  listoTexto: 'Rumba est protégé d’origine.',
+  listoCookies: 'Cookies tiers bloqués',
+  listoRastreo: 'Pas de préchargement des pages ni de suivi des clics',
+  listoCuenta: 'Aucun compte demandé',
+  listoBuscador: 'Vous recherchez avec $1',
+  listoArc: 'Vos espaces Arc vous attendent',
+  listoBoton: 'Commencer à naviguer',
+};
+
 export type ClaveTexto = keyof Textos;
 
+const lengua = navigator.language.toLowerCase();
+export const idioma: string = lengua.startsWith('es') ? 'es' :
+    lengua.startsWith('pt')                           ? 'pt' :
+    lengua.startsWith('fr')                           ? 'fr' :
+                                                        'en';
 const textos: Textos =
-    navigator.language.toLowerCase().startsWith('es') ? ES : EN;
-
-export const idioma: string = textos === ES ? 'es' : 'en';
+    {es: ES, pt: PT, fr: FR}[idioma as 'es'|'pt'|'fr'] ?? EN;
 
 export function texto(clave: ClaveTexto, ...sustitutos: string[]): string {
   return textos[clave].replace(

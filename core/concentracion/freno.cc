@@ -7,6 +7,7 @@
 #include "base/no_destructor.h"
 #include "base/strings/escape.h"
 #include "base/strings/strcat.h"
+#include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
 #include "base/unguessable_token.h"
@@ -21,6 +22,7 @@
 #include "net/base/net_errors.h"
 #include "rumba/concentracion/concentracion.h"
 #include "url/gurl.h"
+#include "rumba/idioma/idioma.h"
 
 namespace rumba::concentracion {
 namespace {
@@ -39,10 +41,6 @@ std::set<std::string>& PermitidasHasta(base::Time fin) {
     permitidas->dominios.clear();
   }
   return permitidas->dominios;
-}
-
-bool EnEspanol() {
-  return base::StartsWith(g_browser_process->GetApplicationLocale(), "es");
 }
 
 // Marca del enlace «Entrar igual», distinta en cada sesión.
@@ -74,21 +72,20 @@ std::string Distrae(const PrefService* prefs, std::string_view host) {
 std::string Pagina(const PrefService* prefs,
                    const GURL& url,
                    const std::string& dominio) {
-  const bool es = EnEspanol();
   GURL::Replacements cambio;
   cambio.SetRefStr(Ficha());
   const std::string entrar =
       base::EscapeForHTML(url.ReplaceComponents(cambio).spec());
   const int minutos =
       std::max<int>(1, (Quedan(prefs) + base::Seconds(59)).InMinutes());
-  const std::string quedan =
-      es ? base::StringPrintf("Quedan %d min", minutos)
-         : base::StringPrintf("%d min left", minutos);
+  std::string quedan = idioma::Texto8("Quedan $1 min", "$1 min left");
+  base::ReplaceFirstSubstringAfterOffset(&quedan, 0, "$1",
+                                         base::NumberToString(minutos));
   return base::StrCat(
-      {"<!doctype html><html lang=\"", es ? "es" : "en",
+      {"<!doctype html><html lang=\"", idioma::Codigo(),
        "\"><head><meta charset=\"utf-8\">"
        "<meta name=\"viewport\" content=\"width=device-width\"><title>",
-       es ? "Estás concentrado" : "You're focusing",
+       idioma::Texto8("Estás concentrado", "You're focusing"),
        "</title><style>"
        ":root{color-scheme:light dark;--fondo:#f6f5f2;--texto:#22211f;"
        "--suave:#6b6861;--acento:#e0533d}"
@@ -114,15 +111,14 @@ std::string Pagina(const PrefService* prefs,
        "r=\"9\"/><circle cx=\"12\" cy=\"12\" r=\"5\"/><circle cx=\"12\" "
        "cy=\"12\" r=\"1\" fill=\"currentColor\"/></svg>"
        "<h1>",
-       es ? "Estás concentrado" : "You're focusing",
+       idioma::Texto8("Estás concentrado", "You're focusing"),
        "</h1><div class=\"quedan\">", quedan, "</div><p><b>",
        base::EscapeForHTML(dominio), "</b>",
-       es ? " está en tu lista de webs que distraen. Vuelve cuando acabes."
-          : " is on your list of distracting sites. Come back when you're "
-            "done.",
+       idioma::Texto8(" está en tu lista de webs que distraen. Vuelve cuando acabes.", " is on your list of distracting sites. Come back when you're "
+            "done."),
        "</p><div class=\"botones\"><button id=\"volver\" autofocus>",
-       es ? "Volver" : "Go back", "</button><a href=\"", entrar, "\">",
-       es ? "Entrar igual" : "Visit anyway",
+       idioma::Texto8("Volver", "Go back"), "</button><a href=\"", entrar, "\">",
+       idioma::Texto8("Entrar igual", "Visit anyway"),
        "</a></div></main><script>"
        "document.getElementById('volver').onclick=function(){"
        "if(history.length>1){history.back();}else{location.replace("

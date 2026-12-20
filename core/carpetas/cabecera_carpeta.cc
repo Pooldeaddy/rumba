@@ -39,6 +39,7 @@
 #include "ui/views/controls/menu/menu_runner.h"
 #include "ui/views/controls/textfield/textfield.h"
 #include "ui/views/widget/widget.h"
+#include "rumba/idioma/idioma.h"
 
 namespace rumba {
 namespace {
@@ -244,10 +245,10 @@ void CabeceraCarpeta::Poner(const std::u16string& nombre,
   pestanas_ = pestanas;
   color_ = color;
   nombre_->SetText(nombre);
-  const bool es = carpetas::EnEspanol();
-  const std::u16string que = es ? (pestanas == 1 ? u" pestaña" : u" pestañas")
-                                : (pestanas == 1 ? u" tab" : u" tabs");
-  GetViewAccessibility().SetName((es ? u"Carpeta " : u"Folder ") + nombre +
+  const std::u16string que = pestanas == 1
+                                 ? idioma::Texto(u" pestaña", u" tab")
+                                 : idioma::Texto(u" pestañas", u" tabs");
+  GetViewAccessibility().SetName((idioma::Texto(u"Carpeta ", u"Folder ")) + nombre +
                                  u", " + base::NumberToString16(pestanas) +
                                  que);
   if (plegada) {
@@ -269,7 +270,7 @@ void CabeceraCarpeta::EditarNombre() {
   casilla->set_controller(this);
   casilla->SetBorder(views::CreateEmptyBorder(gfx::Insets::VH(0, 4)));
   casilla->GetViewAccessibility().SetName(std::u16string(
-      carpetas::EnEspanol() ? u"Nombre de la carpeta" : u"Folder name"));
+      idioma::Texto(u"Nombre de la carpeta", u"Folder name")));
   casilla_ = AddChildView(std::move(casilla));
   nombre_->SetVisible(false);
   InvalidateLayout();
@@ -502,47 +503,44 @@ void CabeceraCarpeta::ShowContextMenuForViewImpl(
     views::View* origen,
     const gfx::Point& punto,
     ui::mojom::MenuSourceType tipo) {
-  const bool es = carpetas::EnEspanol();
   auto icono = [](const gfx::VectorIcon& icono) {
     return ui::ImageModel::FromVectorIcon(icono, ui::kColorMenuIcon, 16);
   };
   menu_colores_ = std::make_unique<ui::SimpleMenuModel>(this);
   const bool elegido = color_ >= 0 && color_ < NumeroDeColores();
   menu_colores_->AddItemWithIcon(
-      kColor - 1, es ? u"El que le toca" : u"Automatic",
+      kColor - 1, idioma::Texto(u"El que le toca", u"Automatic"),
       MuestraDe(ColorDe(id_, -1), !elegido));
   menu_colores_->AddSeparator(ui::NORMAL_SEPARATOR);
   for (int i = 0; i < NumeroDeColores(); ++i) {
     menu_colores_->AddItemWithIcon(kColor + i,
-                                   es ? kColores[i].es : kColores[i].en,
+                                   idioma::Texto(kColores[i].es, kColores[i].en),
                                    MuestraDe(kColores[i].color, color_ == i));
   }
 
   menu_ = std::make_unique<ui::SimpleMenuModel>(this);
   menu_->AddItemWithIcon(
-      kNuevaPestana, es ? u"Nueva pestaña en la carpeta" : u"New tab in folder",
+      kNuevaPestana, idioma::Texto(u"Nueva pestaña en la carpeta", u"New tab in folder"),
       icono(kAddIcon));
   menu_->AddItemWithIcon(
-      kNuevaCarpeta, es ? u"Nueva carpeta dentro" : u"New folder inside",
+      kNuevaCarpeta, idioma::Texto(u"Nueva carpeta dentro", u"New folder inside"),
       icono(vector_icons::kFolderOpenIcon));
-  menu_->AddItemWithIcon(kRenombrar, es ? u"Cambiar el nombre" : u"Rename",
+  menu_->AddItemWithIcon(kRenombrar, idioma::Texto(u"Cambiar el nombre", u"Rename"),
                          icono(vector_icons::kEditIcon));
-  menu_->AddSubMenuWithIcon(kMenuColores, es ? u"Color" : u"Color",
+  menu_->AddSubMenuWithIcon(kMenuColores, idioma::Texto(u"Color", u"Color"),
                             menu_colores_.get(),
                             MuestraDe(ColorDe(id_, color_), false));
   menu_->AddSeparator(ui::NORMAL_SEPARATOR);
   if (pestanas_ > 0) {
     menu_->AddItemWithIcon(kDeshacer,
-                           es ? u"Deshacer la carpeta (deja las pestañas)"
-                              : u"Ungroup folder (keep tabs)",
+                           idioma::Texto(u"Deshacer la carpeta (deja las pestañas)", u"Ungroup folder (keep tabs)"),
                            icono(kTabIcon));
     menu_->AddItemWithIcon(kCerrar,
-                           es ? u"Cerrar la carpeta y sus pestañas"
-                              : u"Close folder and its tabs",
+                           idioma::Texto(u"Cerrar la carpeta y sus pestañas", u"Close folder and its tabs"),
                            icono(kCloseIcon));
   } else {
     menu_->AddItemWithIcon(kCerrar,
-                           es ? u"Eliminar la carpeta" : u"Delete folder",
+                           idioma::Texto(u"Eliminar la carpeta", u"Delete folder"),
                            icono(kDeleteIcon));
   }
   menu_abierto_ = std::make_unique<views::MenuRunner>(

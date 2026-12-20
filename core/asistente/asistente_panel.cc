@@ -22,6 +22,7 @@
 #include "ui/base/models/image_model.h"
 #include "ui/color/color_id.h"
 #include "url/gurl.h"
+#include "rumba/idioma/idioma.h"
 
 namespace rumba {
 
@@ -101,9 +102,7 @@ void AsistentePanel::Abrir(const std::string& orden, bool alternar) {
 std::unique_ptr<actions::ActionItem> CrearAccionAsistente(
     BrowserWindowInterface* ventana) {
   const std::u16string titulo =
-      base::StartsWith(g_browser_process->GetApplicationLocale(), "es")
-          ? u"Asistente"
-          : u"Assistant";
+      idioma::Texto(u"Asistente", u"Assistant");
   return actions::ActionItem::Builder(
              base::BindRepeating(
                  [](BrowserWindowInterface* ventana, actions::ActionItem*,

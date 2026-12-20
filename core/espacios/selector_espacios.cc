@@ -59,6 +59,7 @@
 #include "ui/views/controls/button/image_button_factory.h"
 #include "ui/views/controls/menu/menu_runner.h"
 #include "ui/views/layout/box_layout.h"
+#include "rumba/idioma/idioma.h"
 
 namespace rumba {
 
@@ -72,22 +73,17 @@ constexpr int kMenuArchivo = 2;
 constexpr int kMenuNotas = 3;
 constexpr int kMenuEspacios = 4;
 
-bool EnEspanol() {
-  return base::StartsWith(g_browser_process->GetApplicationLocale(), "es");
-}
-
 // Nombres y colores de los espacios nuevos, por orden.
 std::u16string NombrePorDefecto(size_t n) {
-  const bool es = EnEspanol();
   switch (n) {
     case 0:
       return u"Personal";
     case 1:
-      return es ? u"Trabajo" : u"Work";
+      return idioma::Texto(u"Trabajo", u"Work");
     case 2:
-      return es ? u"Estudio" : u"Study";
+      return idioma::Texto(u"Estudio", u"Study");
     default:
-      return (es ? u"Espacio " : u"Space ") + base::NumberToString16(n + 1);
+      return (idioma::Texto(u"Espacio ", u"Space ")) + base::NumberToString16(n + 1);
   }
 }
 
@@ -229,9 +225,8 @@ class BotonLimpiar : public views::Button {
     SetTriggerableEventFlags(ui::EF_LEFT_MOUSE_BUTTON |
                              ui::EF_RIGHT_MOUSE_BUTTON);
     const std::u16string texto =
-        EnEspanol() ? u"Limpiar: archivar las pestañas sin fijar. Clic "
-                      u"derecho: más"
-                    : u"Clean up: archive unpinned tabs. Right-click: more";
+        idioma::Texto(u"Limpiar: archivar las pestañas sin fijar. Clic "
+                      u"derecho: más", u"Clean up: archive unpinned tabs. Right-click: more");
     SetTooltipText(texto);
     GetViewAccessibility().SetName(texto);
   }
@@ -628,7 +623,7 @@ void SelectorEspacios::Reconstruir() {
     const bool activo = foco == grupo;
     std::u16string nombre = datos->title();
     if (nombre.empty()) {
-      nombre = EnEspanol() ? u"Espacio sin nombre" : u"Unnamed space";
+      nombre = idioma::Texto(u"Espacio sin nombre", u"Unnamed space");
     }
     if (activo) {
       fila->PonerActivo(fila->children().size());
@@ -648,7 +643,7 @@ void SelectorEspacios::Reconstruir() {
                           base::Unretained(this)),
       vector_icons::kAdd2Icon, 16);
   const std::u16string texto_nuevo =
-      EnEspanol() ? u"Nuevo espacio" : u"New space";
+      idioma::Texto(u"Nuevo espacio", u"New space");
   nuevo->SetTooltipText(texto_nuevo);
   nuevo->GetViewAccessibility().SetName(texto_nuevo);
   nuevo->SetPreferredSize(gfx::Size(kTamanoPunto, kTamanoPunto));
@@ -780,16 +775,13 @@ void SelectorEspacios::PulsarCaja(const ui::Event& evento) {
     }
     return;
   }
-  const bool es = EnEspanol();
   menu_ = std::make_unique<ui::SimpleMenuModel>(this);
-  menu_->AddItem(kMenuLimpiar, es ? u"Archivar las demás pestañas del espacio"
-                                  : u"Archive the other tabs in this space");
+  menu_->AddItem(kMenuLimpiar, idioma::Texto(u"Archivar las demás pestañas del espacio", u"Archive the other tabs in this space"));
   menu_->AddSeparator(ui::NORMAL_SEPARATOR);
-  menu_->AddItem(kMenuArchivo, es ? u"Pestañas archivadas" : u"Archived tabs");
-  menu_->AddItem(kMenuNotas, es ? u"Notas" : u"Notes");
+  menu_->AddItem(kMenuArchivo, idioma::Texto(u"Pestañas archivadas", u"Archived tabs"));
+  menu_->AddItem(kMenuNotas, idioma::Texto(u"Notas", u"Notes"));
   menu_->AddItem(kMenuEspacios,
-                 es ? u"Espacios, sesiones y enlaces…"
-                    : u"Spaces, sessions and links…");
+                 idioma::Texto(u"Espacios, sesiones y enlaces…", u"Spaces, sessions and links…"));
   menu_runner_ = std::make_unique<views::MenuRunner>(
       menu_.get(), views::MenuRunner::CONTEXT_MENU);
   menu_runner_->RunMenuAt(GetWidget(), nullptr, caja_->GetBoundsInScreen(),

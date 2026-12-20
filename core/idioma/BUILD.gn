@@ -1,0 +1,13 @@
+# Los textos propios de Rumba en portugués y francés. Ver docs/idiomas.md.
+source_set("idioma") {
+  sources = [
+    "idioma.cc",
+    "idioma.h",
+    "traducciones.cc",
+    "traducciones.h",
+  ]
+  deps = [
+    "//base",
+    "//chrome/browser:browser_process",
+  ]
+}

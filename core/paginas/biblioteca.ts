@@ -3,12 +3,12 @@
 
 import {browserProxyFactory} from './biblioteca.mojom-webui.js';
 import type {Ajustes, Archivada, Atajo, DiaEscudos, Espacio, Nota, Regla, Sincro} from './biblioteca.mojom-webui.js';
-import {$, confirmar, dominio, el, enEspanol, sinTildes, t, traducir} from './comun.js';
+import {$, confirmar, dominio, el, idiomaPagina, sinTildes, t, traducir} from './comun.js';
 
 const {handler: navegador, callbackRouter: avisos} =
     browserProxyFactory.getInstance();
 
-const idioma = enEspanol ? navigator.language : 'en';
+const idioma = idiomaPagina === 'en' ? 'en' : navigator.language;
 
 // --- Pestañas archivadas ---
 
@@ -897,10 +897,10 @@ document.addEventListener('keydown', async evento => {
     return;  // Sigue esperando otra.
   }
   grabando = null;
-  avisoAtajos(otra ?
-      t(`Se ha quitado de «${otra.nombre}», que la tenía.`,
-        `Removed from “${otra.nombreEn}”, which had it.`) :
-      '');
+  const n = otra ? t(otra.nombre, otra.nombreEn) : '';
+  avisoAtajos(otra ? t(`Se ha quitado de «${n}», que la tenía.`,
+                       `Removed from “${n}”, which had it.`) :
+                     '');
   await cargarAtajos();
 }, true);
 
@@ -953,7 +953,7 @@ $('form-recordar').addEventListener('submit', e => {
 
 // --- Escudos ---
 
-const numero = (n: number) => n.toLocaleString(enEspanol ? 'es' : 'en');
+const numero = (n: number) => n.toLocaleString(idioma);
 
 async function cargarEscudos() {
   const {dias} = await navegador.obtenerEscudos();
@@ -967,13 +967,12 @@ async function cargarEscudos() {
   const barras = $('barras-escudos');
   barras.replaceChildren();
   const maximo = Math.max(1, ...semana.map(d => d.bloqueos));
-  const nombres = enEspanol ? ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'] :
-                                ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const diaCorto = new Intl.DateTimeFormat(idioma, {weekday: 'short'});
   const resumen: string[] = [];
   semana.forEach((d, i) => {
     const [a, m, dd] = d.dia.split('-').map(Number);
     const nombre = i === semana.length - 1 ? t('hoy', 'today') :
-                                             nombres[new Date(a!, m! - 1, dd).getDay()];
+                                             diaCorto.format(new Date(a!, m! - 1, dd));
     const barra = el('div', {className: 'barra'});
     barra.style.setProperty('--alto', `${Math.round(100 * d.bloqueos / maximo)}%`);
     barra.title = `${nombre}: ${numero(d.bloqueos)}`;

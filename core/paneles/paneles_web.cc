@@ -44,6 +44,7 @@
 #include "ui/views/style/typography.h"
 #include "ui/views/view_class_properties.h"
 #include "ui/views/widget/widget.h"
+#include "rumba/idioma/idioma.h"
 
 namespace rumba {
 namespace {
@@ -52,12 +53,8 @@ constexpr int kAncho = 420;
 constexpr int kMargen = 8;
 constexpr int kIcono = 18;
 
-bool EnEspanol() {
-  return base::StartsWith(g_browser_process->GetApplicationLocale(), "es");
-}
-
 std::u16string Texto(const char* es, const char* en) {
-  return base::UTF8ToUTF16(EnEspanol() ? es : en);
+  return base::UTF8ToUTF16(idioma::Texto8(es, en));
 }
 
 std::u16string Nombre(const paneles::Panel& panel) {

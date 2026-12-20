@@ -28,6 +28,7 @@ source_set("textos") {
     "textos.h",
   ]
   deps = [
+    "//rumba/idioma",
     "//base",
     "//chrome/browser:browser_process",
   ]

@@ -2,13 +2,13 @@
 
 #include "base/strings/string_util.h"
 #include "chrome/browser/browser_process.h"
+#include "rumba/idioma/idioma.h"
 
 namespace rumba::espacios {
 namespace {
 
 std::u16string T(const char16_t* es, const char16_t* en) {
-  return base::StartsWith(g_browser_process->GetApplicationLocale(), "es") ? es
-                                                                           : en;
+  return idioma::Texto(es, en);
 }
 
 }  // namespace

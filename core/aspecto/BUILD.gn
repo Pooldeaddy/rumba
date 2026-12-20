@@ -13,6 +13,7 @@ source_set("aspecto") {
     "//ui/color",
   ]
   deps = [
+    "//rumba/idioma",
     "//base",
     "//components/prefs",
     "//ui/gfx",

@@ -40,6 +40,7 @@
 #include "ui/views/view.h"
 #include "ui/views/view_observer.h"
 #include "ui/views/widget/widget.h"
+#include "rumba/idioma/idioma.h"
 
 namespace rumba::voz {
 namespace {
@@ -48,10 +49,6 @@ constexpr int kArriba = 10;
 constexpr size_t kMaxTexto = 100000;
 // Trozos para la voz: por párrafos, de hasta este largo.
 constexpr size_t kTrozo = 1200;
-
-bool EnEspanol() {
-  return base::StartsWith(g_browser_process->GetApplicationLocale(), "es");
-}
 
 // Lo seleccionado o lo principal de la página, y su idioma. En un mundo de
 // JavaScript aparte: la web no lo ve. Sin formularios, menús ni pies.
@@ -196,20 +193,18 @@ class Pildora : public views::View {
     auto* parar = AddChildView(views::CreateVectorImageButtonWithNativeTheme(
         base::BindRepeating([] { Lector::Get().Parar(); }),
         vector_icons::kCloseIcon, 14));
-    parar->SetTooltipText(EnEspanol() ? u"Dejar de leer" : u"Stop reading");
+    parar->SetTooltipText(idioma::Texto(u"Dejar de leer", u"Stop reading"));
     PonerPausado(false);
   }
 
   void PonerPausado(bool pausado) {
-    texto_->SetText(pausado ? (EnEspanol() ? u"Lectura en pausa"
-                                           : u"Reading paused")
-                            : (EnEspanol() ? u"Leyendo en voz alta"
-                                           : u"Reading aloud"));
+    texto_->SetText(pausado ? (idioma::Texto(u"Lectura en pausa", u"Reading paused"))
+                            : (idioma::Texto(u"Leyendo en voz alta", u"Reading aloud")));
     views::SetImageFromVectorIconWithColor(
         pausa_, pausado ? kIconoReproducir : kIconoPausa, 14,
         views::IconColors(ui::kColorIcon, ui::kColorIconDisabled));
-    pausa_->SetTooltipText(pausado ? (EnEspanol() ? u"Seguir" : u"Resume")
-                                   : (EnEspanol() ? u"Pausa" : u"Pause"));
+    pausa_->SetTooltipText(pausado ? (idioma::Texto(u"Seguir", u"Resume"))
+                                   : (idioma::Texto(u"Pausa", u"Pause")));
   }
 
  private:

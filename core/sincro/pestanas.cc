@@ -33,16 +33,13 @@
 #include "ui/views/view_observer.h"
 #include "ui/views/widget/widget.h"
 #include "url/gurl.h"
+#include "rumba/idioma/idioma.h"
 
 namespace rumba::sincro::pestanas {
 namespace {
 
 constexpr int kMargen = 10;
 constexpr base::TimeDelta kDura = base::Seconds(10);
-
-bool EnEspanol() {
-  return base::StartsWith(g_browser_process->GetApplicationLocale(), "es");
-}
 
 class Aviso : public views::View {
  public:
@@ -63,7 +60,7 @@ class Aviso : public views::View {
       l->SetElideBehavior(gfx::ELIDE_TAIL);
       l->SetMaximumWidthSingleLine(320);
     };
-    linea((EnEspanol() ? u"Pestaña enviada desde " : u"Tab sent from ") + de,
+    linea((idioma::Texto(u"Pestaña enviada desde ", u"Tab sent from ")) + de,
           views::style::STYLE_SECONDARY);
     linea(titulo, views::style::STYLE_BODY_3_EMPHASIS);
     auto* botones = AddChildView(std::make_unique<views::View>());
@@ -71,10 +68,10 @@ class Aviso : public views::View {
         views::BoxLayout::Orientation::kHorizontal, gfx::Insets(), 6));
     botones
         ->AddChildView(std::make_unique<views::MdTextButton>(
-            std::move(ver), EnEspanol() ? u"Ver" : u"Show"))
+            std::move(ver), idioma::Texto(u"Ver", u"Show")))
         ->SetStyle(ui::ButtonStyle::kProminent);
     botones->AddChildView(std::make_unique<views::MdTextButton>(
-        std::move(cerrar), EnEspanol() ? u"Luego" : u"Later"));
+        std::move(cerrar), idioma::Texto(u"Luego", u"Later")));
   }
 };
 

@@ -1487,7 +1487,7 @@ index b59c975477..3662bac608 100644
    raw_ptr<views::View> content_area_view_ = nullptr;
    raw_ptr<VerticalTabStripTopContainer> top_button_container_ = nullptr;
 diff --git a/chrome/browser/ui/views/side_panel/BUILD.gn b/chrome/browser/ui/views/side_panel/BUILD.gn
-index 7c55c0b486..1d2bc106ee 100644
+index 7c55c0b486..9d2fbc1711 100644
 --- a/chrome/browser/ui/views/side_panel/BUILD.gn
 +++ b/chrome/browser/ui/views/side_panel/BUILD.gn
 @@ -15,6 +15,9 @@ source_set("side_panel") {
@@ -1500,7 +1500,15 @@ index 7c55c0b486..1d2bc106ee 100644
      "history/history_side_panel_coordinator.cc",
      "history/history_side_panel_coordinator.h",
      "history_clusters/history_clusters_side_panel_controller.cc",
-@@ -136,6 +139,9 @@ source_set("side_panel") {
+@@ -91,6 +94,7 @@ source_set("side_panel") {
+     "//url",
+   ]
+   deps = [
++    "//rumba/idioma",  # Rumba
+     "//base:i18n",
+     "//chrome/app:generated_resources",
+     "//chrome/app:generated_resources_grit",
+@@ -136,6 +140,9 @@ source_set("side_panel") {
      "//chrome/browser/ui/webui/side_panel/history",
      "//chrome/browser/ui/webui/side_panel/history_clusters",
      "//chrome/browser/ui/webui/side_panel/tabs_from_other_devices",

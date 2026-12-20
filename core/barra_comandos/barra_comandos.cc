@@ -104,6 +104,7 @@
 #include "ui/views/layout/box_layout.h"
 #include "ui/views/widget/widget.h"
 #include "ui/views/widget/widget_delegate.h"
+#include "rumba/idioma/idioma.h"
 
 namespace rumba {
 
@@ -365,11 +366,9 @@ class BarraComandos : public views::View,
 
     texto_ = AddChildView(std::make_unique<views::Textfield>());
     texto_->set_controller(this);
-    texto_->SetPlaceholderText(EnEspanol()
-                                   ? u"Busca o escribe una dirección"
-                                   : u"Search or enter address");
+    texto_->SetPlaceholderText(idioma::Texto(u"Busca o escribe una dirección", u"Search or enter address"));
     texto_->GetViewAccessibility().SetName(
-        EnEspanol() ? u"Barra de comandos" : u"Command bar");
+        idioma::Texto(u"Barra de comandos", u"Command bar"));
     texto_->SetBorder(nullptr);
     texto_->SetFontList(texto_->GetFontList().DeriveWithSizeDelta(3));
     texto_->SetBackgroundEnabled(false);
@@ -526,8 +525,8 @@ class BarraComandos : public views::View,
     }
     for (const Accion& accion : kAcciones) {
       if (Sirve(accion) &&
-          base::i18n::ToLower(std::u16string_view(EnEspanol() ? accion.es
-                                                              : accion.en))
+          base::i18n::ToLower(std::u16string_view(idioma::Texto(accion.es,
+                                                              accion.en)))
               .starts_with(buscado)) {
         return &accion;
       }
@@ -539,7 +538,7 @@ class BarraComandos : public views::View,
     Fila* fila = lista_->AddChildView(std::make_unique<Fila>(
         base::BindRepeating(&BarraComandos::Ejecutar, base::Unretained(this),
                             accion.comando),
-        EnEspanol() ? accion.es : accion.en));
+        idioma::Texto(accion.es, accion.en)));
     if (accion.icono) {
       fila->SetImageModel(views::Button::STATE_NORMAL,
                           ui::ImageModel::FromVectorIcon(
@@ -661,7 +660,7 @@ class BarraComandos : public views::View,
 
     size_t visitadas = 0;
     if (buscado.empty() && !mas_visitadas_.empty()) {
-      PonerTitulo(es ? u"Las que más usas" : u"Most visited");
+      PonerTitulo(idioma::Texto(u"Las que más usas", u"Most visited"));
       for (const history::MostVisitedURL& una : mas_visitadas_) {
         AutocompleteMatch coincidencia;
         coincidencia.destination_url = una.url;
@@ -672,7 +671,7 @@ class BarraComandos : public views::View,
         PonerSugerencia(coincidencia);
         ++visitadas;
       }
-      PonerTitulo(es ? u"Acciones" : u"Actions");
+      PonerTitulo(idioma::Texto(u"Acciones", u"Actions"));
     }
 
     size_t sugerencias = 0;
@@ -723,7 +722,7 @@ class BarraComandos : public views::View,
       if (&accion == escrita || !Sirve(accion)) {
         continue;
       }
-      const std::u16string_view nombre = EnEspanol() ? accion.es : accion.en;
+      const std::u16string_view nombre = idioma::Texto(accion.es, accion.en);
       // Sin texto solo se enseñan las primeras; con texto, las que lo
       // contengan.
       if (!buscado.empty() &&
@@ -764,7 +763,7 @@ class BarraComandos : public views::View,
       }
     }
     if (pestana) {
-      texto += EnEspanol() ? u"  ·  Ir a la pestaña" : u"  ·  Switch to tab";
+      texto += idioma::Texto(u"  ·  Ir a la pestaña", u"  ·  Switch to tab");
     }
     auto fila = std::make_unique<Fila>(
         base::BindRepeating(&BarraComandos::AbrirSugerencia,
@@ -789,8 +788,7 @@ class BarraComandos : public views::View,
     auto fila = std::make_unique<Fila>(
         base::BindRepeating(&BarraComandos::Copiar, base::Unretained(this),
                             cuenta.valor),
-        cuenta.texto + (EnEspanol() ? u"  ·  Intro para copiar"
-                                    : u"  ·  Enter to copy"));
+        cuenta.texto + (idioma::Texto(u"  ·  Intro para copiar", u"  ·  Enter to copy")));
     fila->SetImageModel(views::Button::STATE_NORMAL,
                         ui::ImageModel::FromVectorIcon(
                             omnibox::kCalculatorChromeRefreshOldIcon, ui::kColorIcon,
@@ -817,7 +815,7 @@ class BarraComandos : public views::View,
     auto fila = std::make_unique<Fila>(
         base::BindRepeating(&BarraComandos::AbrirNota, base::Unretained(this),
                             nota.id),
-        titulo + (EnEspanol() ? u"  ·  Nota" : u"  ·  Note"));
+        titulo + (idioma::Texto(u"  ·  Nota", u"  ·  Note")));
     fila->SetImageModel(views::Button::STATE_NORMAL,
                         ui::ImageModel::FromVectorIcon(
                             kNotesIcon, ui::kColorIcon,
@@ -831,9 +829,8 @@ class BarraComandos : public views::View,
     auto fila = std::make_unique<Fila>(
         base::BindRepeating(&BarraComandos::AbrirRecordar,
                             base::Unretained(this), texto),
-        (EnEspanol() ? u"Buscar en mi historial con IA: «"
-                     : u"Search my history with AI: “") +
-            texto + (EnEspanol() ? u"»" : u"”"));
+        (idioma::Texto(u"Buscar en mi historial con IA: «", u"Search my history with AI: “")) +
+            texto + (idioma::Texto(u"»", u"”")));
     fila->SetImageModel(views::Button::STATE_NORMAL,
                         ui::ImageModel::FromVectorIcon(
                             kIconoChispa, ui::kColorIcon, kTamanoIcono));

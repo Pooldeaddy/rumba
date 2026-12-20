@@ -10,6 +10,7 @@ source_set("recordar") {
     "//url",
   ]
   deps = [
+    "//rumba/idioma",
     "//chrome/browser:browser_process",
     "//chrome/browser/history",
     "//chrome/browser/profiles:profile",

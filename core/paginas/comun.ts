@@ -1,23 +1,79 @@
 // Lo que comparten la biblioteca y el asistente.
 
-export const enEspanol = navigator.language.toLowerCase().startsWith('es');
+import {TRADUCCIONES} from './traducciones.js';
 
-// El español es el idioma principal; el inglés, para los demás.
+const lengua = navigator.language.toLowerCase();
+export const enEspanol = lengua.startsWith('es');
+// El de la interfaz: 'es', 'pt', 'fr' o 'en' (para cualquier otro).
+export const idiomaPagina = enEspanol ? 'es' :
+    lengua.startsWith('pt')           ? 'pt' :
+    lengua.startsWith('fr')           ? 'fr' :
+                                        'en';
+
+// Los textos con ${…} de la tabla, como expresiones: se buscan con los
+// valores ya puestos y se ponen en la traducción en el mismo orden.
+let conHuecos: Array<{patron: RegExp, pt: string, fr: string}>|null = null;
+const HUECO = /\$\{[^}]*\}/g;
+
+function traducirConHuecos(es: string): string|null {
+  if (!conHuecos) {
+    conHuecos = Object.entries(TRADUCCIONES)
+                    // Con texto fijo suficiente para no casar con cualquier
+                    // frase (« de » casaría con casi todo).
+                    .filter(([clave]) => clave.includes('${') &&
+                                clave.replace(HUECO, '').trim().length >= 5)
+                    .map(([clave, [pt, fr]]) => ({
+                           patron: new RegExp(
+                               '^' +
+                               clave.split(HUECO)
+                                   .map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+                                   .join('([\\s\\S]*?)') +
+                               '$'),
+                           pt,
+                           fr,
+                         }));
+  }
+  for (const {patron, pt, fr} of conHuecos) {
+    const m = es.match(patron);
+    if (m) {
+      let i = 1;
+      return (idiomaPagina === 'pt' ? pt : fr).replace(HUECO, () => m[i++] ?? '');
+    }
+  }
+  return null;
+}
+
+// El español es el idioma principal; el portugués y el francés salen de la
+// tabla (core/idioma/traducciones.json); el inglés, para los demás y para lo
+// que no esté traducido.
 export function t(es: string, en: string): string {
-  return enEspanol ? es : en;
+  if (idiomaPagina === 'es') {
+    return es;
+  }
+  if (idiomaPagina === 'en') {
+    return en;
+  }
+  const fila = TRADUCCIONES[es];
+  if (fila) {
+    return idiomaPagina === 'pt' ? fila[0] : fila[1];
+  }
+  return traducirConHuecos(es) ?? en;
 }
 
 // Textos de la página: data-es y data-en en cada elemento, y lo mismo para
 // los atributos (data-es-placeholder, data-en-aria-label…).
 export function traducir() {
-  document.documentElement.lang = enEspanol ? 'es' : 'en';
-  const propio = enEspanol ? 'data-es' : 'data-en';
-  for (const e of document.querySelectorAll<HTMLElement>(`[${propio}]`)) {
-    e.textContent = e.getAttribute(propio);
+  document.documentElement.lang = idiomaPagina;
+  for (const e of document.querySelectorAll<HTMLElement>('[data-es]')) {
+    e.textContent =
+        t(e.getAttribute('data-es')!, e.getAttribute('data-en') ?? '');
   }
   for (const atributo of ['placeholder', 'title', 'aria-label']) {
-    for (const e of document.querySelectorAll(`[${propio}-${atributo}]`)) {
-      e.setAttribute(atributo, e.getAttribute(`${propio}-${atributo}`)!);
+    for (const e of document.querySelectorAll(`[data-es-${atributo}]`)) {
+      e.setAttribute(
+          atributo,
+          t(e.getAttribute(`data-es-${atributo}`)!,
+            e.getAttribute(`data-en-${atributo}`) ?? ''));
     }
   }
 }

@@ -36,15 +36,12 @@
 #include "ui/views/widget/widget.h"
 #include "ui/views/widget/widget_delegate.h"
 #include "components/vector_icons/vector_icons.h"
+#include "rumba/idioma/idioma.h"
 
 namespace rumba::concentracion {
 namespace {
 
 constexpr int kArriba = 10;
-
-bool EnEspanol() {
-  return base::StartsWith(g_browser_process->GetApplicationLocale(), "es");
-}
 
 // Lo que se ve: ◎ 24:13 · sin lateral ni distracciones ✕
 class Pildora : public views::View {
@@ -65,14 +62,12 @@ class Pildora : public views::View {
         TextoQuedan(prefs_), views::style::CONTEXT_LABEL,
         views::style::STYLE_BODY_3_EMPHASIS));
     AddChildView(std::make_unique<views::Label>(
-        EnEspanol() ? u"sin lateral ni distracciones"
-                    : u"no sidebar, no distractions",
+        idioma::Texto(u"sin lateral ni distracciones", u"no sidebar, no distractions"),
         views::style::CONTEXT_LABEL, views::style::STYLE_SECONDARY));
     auto cerrar = views::CreateVectorImageButtonWithNativeTheme(
         base::BindRepeating(&Terminar, base::Unretained(prefs_)),
         vector_icons::kCloseIcon, 14);
-    cerrar->SetTooltipText(EnEspanol() ? u"Dejar de concentrarme"
-                                       : u"Stop focusing");
+    cerrar->SetTooltipText(idioma::Texto(u"Dejar de concentrarme", u"Stop focusing"));
     AddChildView(std::move(cerrar));
     temporizador_.Start(FROM_HERE, base::Seconds(1),
                         base::BindRepeating(&Pildora::Actualizar,

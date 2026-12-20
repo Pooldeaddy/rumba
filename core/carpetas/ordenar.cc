@@ -24,6 +24,7 @@
 #include "rumba/asistente/abrir.h"
 #include "rumba/asistente/preguntar.h"
 #include "rumba/carpetas/carpetas.h"
+#include "rumba/idioma/idioma.h"
 
 namespace rumba::carpetas {
 namespace {
@@ -184,13 +185,16 @@ void OrdenarODeshacer(TabStripModel* modelo,
     PonerEstado(espacio, EstadoOrden::kSinCambios);
     return;
   }
-  const bool es = EnEspanol();
+  const idioma::Idioma lengua = idioma::Actual();
   const std::string instrucciones = base::StrCat(
       {"You sort the open tabs of a web browser into folders by topic. Reply "
        "only with JSON like {\"carpetas\": [{\"nombre\": \"Viaje a Lisboa\", "
        "\"pestanas\": [1, 4]}]}. Rules: 2 to 6 folders; at least 2 tabs in "
        "each; short names of 1 to 3 words, without emojis, written in ",
-       es ? "Spanish" : "English",
+       lengua == idioma::Idioma::kEspanol     ? "Spanish"
+       : lengua == idioma::Idioma::kPortugues ? "Portuguese"
+       : lengua == idioma::Idioma::kFrances   ? "French"
+                                              : "English",
        "; each tab number in one folder at most; leave out the tabs that do "
        "not fit any folder."});
   PonerEstado(espacio, EstadoOrden::kPensando);
@@ -208,18 +212,17 @@ EstadoOrden EstadoDe(const tab_groups::TabGroupId& espacio) {
 }
 
 std::u16string TextoOrden(const tab_groups::TabGroupId& espacio) {
-  const bool es = EnEspanol();
   switch (EstadoDe(espacio)) {
     case EstadoOrden::kNada:
-      return es ? u"Ordenar" : u"Tidy";
+      return idioma::Texto(u"Ordenar", u"Tidy");
     case EstadoOrden::kPensando:
-      return es ? u"Ordenando…" : u"Tidying…";
+      return idioma::Texto(u"Ordenando…", u"Tidying…");
     case EstadoOrden::kHecho:
-      return es ? u"Deshacer" : u"Undo";
+      return idioma::Texto(u"Deshacer", u"Undo");
     case EstadoOrden::kSinModelo:
-      return es ? u"Necesita IA local" : u"Needs local AI";
+      return idioma::Texto(u"Necesita IA local", u"Needs local AI");
     case EstadoOrden::kSinCambios:
-      return es ? u"Nada que ordenar" : u"Nothing to tidy";
+      return idioma::Texto(u"Nada que ordenar", u"Nothing to tidy");
   }
 }
 

@@ -28,6 +28,7 @@
 #include "ui/views/style/typography.h"
 #include "ui/views/style/typography_provider.h"
 #include "ui/views/widget/widget.h"
+#include "rumba/idioma/idioma.h"
 
 namespace rumba {
 namespace {
@@ -54,7 +55,7 @@ SkColor Color(const views::View* vista, int parte) {
 }
 
 std::u16string TextoLimpiar() {
-  return carpetas::EnEspanol() ? u"Limpiar" : u"Clear";
+  return idioma::Texto(u"Limpiar", u"Clear");
 }
 
 }  // namespace
@@ -69,10 +70,11 @@ CabeceraEspacio::~CabeceraEspacio() = default;
 
 void CabeceraEspacio::Poner(const std::u16string& nombre) {
   nombre_ = !nombre.empty()         ? nombre
-            : carpetas::EnEspanol() ? std::u16string(u"Espacio sin nombre")
-                                    : std::u16string(u"Unnamed space");
+                                    : std::u16string(idioma::Texto(
+                                          u"Espacio sin nombre",
+                                          u"Unnamed space"));
   GetViewAccessibility().SetName(
-      (carpetas::EnEspanol() ? u"Espacio " : u"Space ") + nombre_);
+      (idioma::Texto(u"Espacio ", u"Space ")) + nombre_);
   SchedulePaint();
 }
 
@@ -156,9 +158,7 @@ LineaEspacio::LineaEspacio(
         &LineaEspacio::SchedulePaint, base::Unretained(this)));
   }
   if (limpiar_) {
-    SetTooltipText(carpetas::EnEspanol()
-                       ? u"Archivar las pestañas sin fijar"
-                       : u"Archive unpinned tabs");
+    SetTooltipText(idioma::Texto(u"Archivar las pestañas sin fijar", u"Archive unpinned tabs"));
     GetViewAccessibility().SetRole(ax::mojom::Role::kButton);
     GetViewAccessibility().SetName(TextoLimpiar());
   }
@@ -226,13 +226,11 @@ void LineaEspacio::OnMouseMoved(const ui::MouseEvent& evento) {
     return;
   }
   encima_ = encima;
-  const bool es = carpetas::EnEspanol();
   SetTooltipText(
       encima == 2
-          ? (es ? u"Repartir las pestañas del día en carpetas, con la IA de "
-                  u"este equipo"
-                : u"Sort today's tabs into folders, with this device's AI")
-          : (es ? u"Archivar las pestañas sin fijar" : u"Archive unpinned tabs"));
+          ? (idioma::Texto(u"Repartir las pestañas del día en carpetas, con la IA de "
+                  u"este equipo", u"Sort today's tabs into folders, with this device's AI"))
+          : (idioma::Texto(u"Archivar las pestañas sin fijar", u"Archive unpinned tabs")));
   SchedulePaint();
 }
 

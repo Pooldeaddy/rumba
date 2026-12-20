@@ -12,6 +12,7 @@
 #include "rumba/carpetas/carpetas.h"
 #include "rumba/carpetas/ordenar.h"
 #include "rumba/paneles/paneles.h"
+#include "rumba/idioma/idioma.h"
 
 namespace rumba {
 namespace {
@@ -41,22 +42,17 @@ std::unique_ptr<MenuLateral> MenuLateral::Crear(TabStripModel* modelo) {
 MenuLateral::MenuLateral(TabStripModel* modelo)
     : ui::SimpleMenuModel(this),
       ventana_(modelo->delegate()->GetBrowserWindowInterface()->GetWeakPtr()) {
-  const bool es = carpetas::EnEspanol();
-  AddItem(kNuevaPestana, es ? u"Nueva pestaña" : u"New tab");
-  AddItem(kNuevaCarpeta, es ? u"Nueva carpeta" : u"New folder");
+  AddItem(kNuevaPestana, idioma::Texto(u"Nueva pestaña", u"New tab"));
+  AddItem(kNuevaCarpeta, idioma::Texto(u"Nueva carpeta", u"New folder"));
   AddSeparator(ui::NORMAL_SEPARATOR);
-  AddItem(kEditar, es ? u"Nombre y color del espacio…"
-                      : u"Space name and color…");
+  AddItem(kEditar, idioma::Texto(u"Nombre y color del espacio…", u"Space name and color…"));
   if (!modelo->profile()->IsOffTheRecord()) {
-    AddItem(kLimpiar, es ? u"Archivar las pestañas sin fijar"
-                         : u"Archive unpinned tabs");
-    AddItem(kOrdenar, es ? u"Ordenar las pestañas del día con IA"
-                         : u"Tidy today's tabs with AI");
-    AddItem(kPanel, es ? u"Añadir esta web como panel"
-                       : u"Add this site as a panel");
+    AddItem(kLimpiar, idioma::Texto(u"Archivar las pestañas sin fijar", u"Archive unpinned tabs"));
+    AddItem(kOrdenar, idioma::Texto(u"Ordenar las pestañas del día con IA", u"Tidy today's tabs with AI"));
+    AddItem(kPanel, idioma::Texto(u"Añadir esta web como panel", u"Add this site as a panel"));
   }
   AddSeparator(ui::NORMAL_SEPARATOR);
-  AddItem(kNuevoEspacio, es ? u"Nuevo espacio" : u"New space");
+  AddItem(kNuevoEspacio, idioma::Texto(u"Nuevo espacio", u"New space"));
 }
 
 MenuLateral::~MenuLateral() = default;

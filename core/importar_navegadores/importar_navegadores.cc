@@ -32,6 +32,7 @@
 #include "rumba/importar_arc/aviso.h"
 #include "rumba/importar_arc/lector_arc.h"
 #include "url/gurl.h"
+#include "rumba/idioma/idioma.h"
 
 namespace rumba::importar_navegadores {
 
@@ -70,10 +71,6 @@ constexpr Conocido kConocidos[] = {
     {u"Opera", base::DIR_APP_DATA, "com.operasoftware.Opera", true},
 #endif
 };
-
-bool EnEspanol() {
-  return base::StartsWith(g_browser_process->GetApplicationLocale(), "es");
-}
 
 bool TieneDatos(const base::FilePath& carpeta) {
   return base::PathExists(carpeta.AppendASCII("Bookmarks")) ||
@@ -258,9 +255,8 @@ bool EscribirMarcadores(Profile* perfil,
   if (!modelo || !modelo->loaded()) {
     return false;
   }
-  const bool es = EnEspanol();
   std::u16string titulo =
-      (es ? u"Importado de " : u"Imported from ") + fuente.nombre;
+      (idioma::Texto(u"Importado de ", u"Imported from ")) + fuente.nombre;
   if (!fuente.perfil.empty()) {
     titulo += u" (" + fuente.perfil + u")";
   }
@@ -288,14 +284,14 @@ bool EscribirMarcadores(Profile* perfil,
                                             : nullptr;
         if (hijos && !hijos->empty()) {
           copiados +=
-              escritor.Copiar(*nodo, escritor.Carpeta(raiz, es ? otra.es : otra.en));
+              escritor.Copiar(*nodo, escritor.Carpeta(raiz, idioma::Texto(otra.es, otra.en)));
         }
       }
     }
   }
   if (!lectura.extensiones.empty()) {
     const bookmarks::BookmarkNode* de_extensiones =
-        escritor.Carpeta(raiz, es ? u"Extensiones" : u"Extensions");
+        escritor.Carpeta(raiz, idioma::Texto(u"Extensiones", u"Extensions"));
     for (const arc::Extension& extension : lectura.extensiones) {
       if (escritor.Enlace(de_extensiones, base::UTF8ToUTF16(extension.nombre),
                           GURL("https://chromewebstore.google.com/detail/" +

@@ -19,6 +19,7 @@
 #include "components/history/core/browser/history_types.h"
 #include "components/keyed_service/core/service_access_type.h"
 #include "rumba/asistente/preguntar.h"
+#include "rumba/idioma/idioma.h"
 
 namespace rumba::recordar {
 namespace {
@@ -45,15 +46,16 @@ constexpr char kElegir[] =
 
 std::u16string Hace(base::Time cuando) {
   const int dias = (base::Time::Now() - cuando).InDays();
-  const bool es = base::StartsWith(g_browser_process->GetApplicationLocale(), "es");
   if (dias <= 0) {
-    return es ? u"hoy" : u"today";
+    return idioma::Texto(u"hoy", u"today");
   }
   if (dias == 1) {
-    return es ? u"ayer" : u"yesterday";
+    return idioma::Texto(u"ayer", u"yesterday");
   }
-  return es ? u"hace " + base::NumberToString16(dias) + u" días"
-            : base::NumberToString16(dias) + u" days ago";
+  std::u16string texto = idioma::Texto(u"hace $1 días", u"$1 days ago");
+  base::ReplaceFirstSubstringAfterOffset(&texto, 0, u"$1",
+                                         base::NumberToString16(dias));
+  return texto;
 }
 
 std::optional<base::DictValue> Json(const asistente::Respuesta& respuesta) {

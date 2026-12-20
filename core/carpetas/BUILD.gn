@@ -63,6 +63,7 @@ source_set("carpetas") {
     "//ui/menus",
   ]
   deps = [
+    "//rumba/idioma",
     "//chrome/browser:browser_process",
     "//chrome/browser/profiles:profile",
     "//chrome/browser/sessions",
