@@ -42,6 +42,13 @@ constexpr int kEnviarPestana = -29;
 // Hace una de las de arriba, menos kOcultarBarra, o un comando IDC_.
 void EjecutarAccion(BrowserWindowInterface* browser, int accion);
 
+// Los atajos de teclado propios (core/atajos): apunta en el perfil las
+// acciones que se pueden elegir, con su nombre, para la Biblioteca.
+void PublicarAccionesParaAtajos(BrowserWindowInterface* browser);
+// Hace la acción de esa combinación, si tiene atajo propio. `mods`: los de
+// atajos.h. True si había una.
+bool AtajoPropio(BrowserWindowInterface* browser, int tecla, int mods);
+
 }  // namespace rumba
 
 #endif  // RUMBA_BARRA_COMANDOS_ACCIONES_H_

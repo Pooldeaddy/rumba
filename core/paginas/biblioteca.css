@@ -470,3 +470,42 @@ small {
   font: 600 18px system-ui, sans-serif;
   position: absolute;
 }
+
+/* Atajos de teclado. */
+.atajos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.atajo {
+  align-items: center;
+  border-radius: 10px;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 1fr auto auto auto;
+  min-height: 40px;
+  padding: 2px 6px 2px 12px;
+}
+
+.atajo:hover {
+  background: var(--hover);
+}
+
+.atajo kbd {
+  background: var(--hover);
+  border: 1px solid var(--borde, rgba(127, 127, 127, 0.35));
+  border-radius: 6px;
+  font: inherit;
+  font-size: 0.9em;
+  padding: 2px 8px;
+}
+
+.atajo .sin-atajo {
+  opacity: 0.55;
+}
+
+.atajo .grabando {
+  color: var(--acento, inherit);
+  font-weight: 550;
+}

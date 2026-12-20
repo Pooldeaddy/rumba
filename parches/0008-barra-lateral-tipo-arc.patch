@@ -502,7 +502,7 @@ index 02afcf24ad..1e139cc5aa 100644
  BASE_FEATURE_PARAM(bool, kTabGroupsFocusFreezing, &kTabGroupsFocusing, true);
  
 diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
-index c5d86ed076..75e3e17d6d 100644
+index c5d86ed076..23d9d77fe2 100644
 --- a/chrome/browser/ui/views/frame/BUILD.gn
 +++ b/chrome/browser/ui/views/frame/BUILD.gn
 @@ -534,6 +534,7 @@ source_set("vertical_tab_strip_region_view") {
@@ -521,7 +521,7 @@ index c5d86ed076..75e3e17d6d 100644
      ":safe_invoke",
      "//base",
      "//chrome/browser:browser_process",
-@@ -756,9 +758,46 @@ source_set("browser_view_header") {
+@@ -756,9 +758,47 @@ source_set("browser_view_header") {
  }
  
  source_set("browser_view") {
@@ -557,6 +557,7 @@ index c5d86ed076..75e3e17d6d 100644
 +    "//rumba/asistente:preguntar",  # Rumba: renombrar descargas
 +    "//rumba/descargas:nombres",  # Rumba
 +    "//rumba/descargas:preferencias",  # Rumba
++    "//rumba/atajos",  # Rumba
 +    "//rumba/vistazo:texto_html",  # Rumba
 +    "//rumba/sincro:servicio",  # Rumba: enviar pestaña
 +    "//services/network/public/cpp",  # Rumba: vistazo
@@ -569,7 +570,7 @@ index c5d86ed076..75e3e17d6d 100644
      ":app_menu_button",
      ":browser_frame_view",
      ":browser_native_widget",
-@@ -1242,11 +1281,15 @@ source_set("themed_background_impl") {
+@@ -1242,11 +1282,15 @@ source_set("themed_background_impl") {
    deps = [
      ":top_container_view",
      "//base",
@@ -585,7 +586,7 @@ index c5d86ed076..75e3e17d6d 100644
      "//ui/base",
      "//ui/color",
      "//ui/gfx",
-@@ -1299,6 +1342,9 @@ if (is_win) {
+@@ -1299,6 +1343,9 @@ if (is_win) {
      sources = [ "browser_desktop_window_tree_host_win.cc" ]
      public_deps = [ ":browser_desktop_window_tree_host_win" ]
      deps = [
@@ -595,7 +596,7 @@ index c5d86ed076..75e3e17d6d 100644
        ":browser_frame_view",
        ":browser_frame_view_win",
        ":browser_widget",
-@@ -1464,8 +1510,10 @@ source_set("multi_contents_view_drop_target_controller") {
+@@ -1464,8 +1511,10 @@ source_set("multi_contents_view_drop_target_controller") {
      "//chrome/browser/ui/tabs",
      "//chrome/browser/ui/tabs:features",
      "//chrome/browser/ui/views/tabs/dragging",
@@ -606,7 +607,7 @@ index c5d86ed076..75e3e17d6d 100644
      "//ui/base",
      "//ui/base/dragdrop:types",
      "//ui/compositor",
-@@ -1493,6 +1541,7 @@ source_set("multi_contents_view_delegate") {
+@@ -1493,6 +1542,7 @@ source_set("multi_contents_view_delegate") {
      "//components/tabs:public",
      "//content/public/browser",
      "//content/public/common",
@@ -614,7 +615,7 @@ index c5d86ed076..75e3e17d6d 100644
      "//ui/base",
      "//url",
    ]
-@@ -1791,6 +1840,8 @@ if (is_win) {
+@@ -1791,6 +1841,8 @@ if (is_win) {
      public_deps = [ ":browser_frame_view_win" ]
  
      deps = [
@@ -623,7 +624,7 @@ index c5d86ed076..75e3e17d6d 100644
        ":browser_caption_button_container_win",
        ":browser_view_header",
        ":frame",
-@@ -1937,6 +1988,8 @@ if (is_mac) {
+@@ -1937,6 +1989,8 @@ if (is_mac) {
        "//ui/gfx/geometry",
      ]
      deps = [
@@ -632,7 +633,7 @@ index c5d86ed076..75e3e17d6d 100644
        ":browser_native_widget",
        ":browser_view_header",
        ":browser_widget",
-@@ -1994,6 +2047,10 @@ if (is_mac) {
+@@ -1994,6 +2048,10 @@ if (is_mac) {
      sources = [ "browser_native_widget_mac.mm" ]
      public_deps = [ ":browser_native_widget_mac" ]
      deps = [
@@ -643,7 +644,7 @@ index c5d86ed076..75e3e17d6d 100644
        ":browser_frame_view",
        ":browser_widget",
        ":glass_frame_service",
-@@ -3122,6 +3179,7 @@ source_set("browser_view_tabbed_layout_impl") {
+@@ -3122,6 +3180,7 @@ source_set("browser_view_tabbed_layout_impl") {
      "//base",
      "//build:buildflag_header_h",
      "//chrome/browser/ui:layout_constants",
@@ -651,7 +652,7 @@ index c5d86ed076..75e3e17d6d 100644
      "//chrome/browser/ui:ui_features",
      "//chrome/browser/ui/browser_window",
      "//chrome/browser/ui/color:color_headers",
-@@ -3370,6 +3428,7 @@ source_set("top_container_view_impl") {
+@@ -3370,6 +3429,7 @@ source_set("top_container_view_impl") {
  source_set("browser_widget") {
    public = [ "browser_widget.h" ]
    public_deps = [
@@ -659,7 +660,7 @@ index c5d86ed076..75e3e17d6d 100644
      "//base",
      "//build:buildflag_header_h",
      "//content/public/browser",
-@@ -3383,6 +3442,10 @@ source_set("browser_widget_impl") {
+@@ -3383,6 +3443,10 @@ source_set("browser_widget_impl") {
    sources = [ "browser_widget.cc" ]
    public_deps = [ ":browser_widget" ]
    deps = [
@@ -723,22 +724,23 @@ index 8bcc77c6b9..e86d3efd77 100644
    caption_button_container_->SetBounds(width() - preferred_size.width(),
                                         WindowTopY(), preferred_size.width(),
 diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/views/frame/browser_view.cc
-index 12c6d09eab..cc14941e2f 100644
+index 12c6d09eab..65af65dca0 100644
 --- a/chrome/browser/ui/views/frame/browser_view.cc
 +++ b/chrome/browser/ui/views/frame/browser_view.cc
-@@ -4,6 +4,11 @@
+@@ -4,6 +4,12 @@
  
  #include "chrome/browser/ui/views/frame/browser_view.h"
  
 +#include "rumba/barra_comandos/barra_comandos.h"  // Rumba
 +#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
++#include "rumba/barra_comandos/acciones.h"  // Rumba
 +#include "rumba/descargas/renombrar.h"  // Rumba
 +#include "rumba/vistazo/vistazo.h"  // Rumba
 +
  #include <stdint.h>
  
  #include <algorithm>
-@@ -2242,6 +2247,10 @@ void BrowserView::UpdateReloadStopState(bool is_loading, bool force) {
+@@ -2242,6 +2248,10 @@ void BrowserView::UpdateReloadStopState(bool is_loading, bool force) {
    if (reload_button) {
      reload_button->ChangeMode(mode, force);
    }
@@ -749,7 +751,7 @@ index 12c6d09eab..cc14941e2f 100644
  }
  
  void BrowserView::UpdateToolbar(content::WebContents* contents) {
-@@ -3098,6 +3107,16 @@ void BrowserView::ShowAppMenu() {
+@@ -3098,6 +3108,39 @@ void BrowserView::ShowAppMenu() {
  
  content::KeyboardEventProcessingResult BrowserView::PreHandleKeyboardEvent(
      const NativeWebKeyboardEvent& event) {
@@ -762,11 +764,34 @@ index 12c6d09eab..cc14941e2f 100644
 +                 blink::WebInputEvent::kIsAutoRepeat)) {
 +      rumba::vistazo::AlPulsarMayusculas(browser_.get());
 +    }
++    // Rumba: atajos de teclado propios (Biblioteca → Atajos).
++    if (!(event.GetModifiers() & blink::WebInputEvent::kIsAutoRepeat)) {
++      const int m = event.GetModifiers();
++      int mods = 0;
++#if BUILDFLAG(IS_MAC)
++      if (m & blink::WebInputEvent::kMetaKey) {
++        mods |= 1;
++      }
++#else
++      if (m & blink::WebInputEvent::kControlKey) {
++        mods |= 1;
++      }
++#endif
++      if (m & blink::WebInputEvent::kShiftKey) {
++        mods |= 2;
++      }
++      if (m & blink::WebInputEvent::kAltKey) {
++        mods |= 4;
++      }
++      if (rumba::AtajoPropio(browser_.get(), event.windows_key_code, mods)) {
++        return content::KeyboardEventProcessingResult::HANDLED;
++      }
++    }
 +  }
    if ((event.GetType() != blink::WebInputEvent::Type::kRawKeyDown) &&
        (event.GetType() != blink::WebInputEvent::Type::kKeyUp)) {
      return content::KeyboardEventProcessingResult::NOT_HANDLED;
-@@ -4209,6 +4228,12 @@ void BrowserView::UpdateTabSearchBubbleHost() {
+@@ -4209,6 +4252,12 @@ void BrowserView::UpdateTabSearchBubbleHost() {
        tabs::VerticalTabStripStateController::From(browser_);
    if (vertical_tab_strip_state_controller &&
        vertical_tab_strip_state_controller->ShouldDisplayVerticalTabs()) {
@@ -779,17 +804,19 @@ index 12c6d09eab..cc14941e2f 100644
      auto* combo_button =
          vertical_tab_strip_region_view_->GetTopContainer()->GetComboButton();
      tab_search_bubble_host_ = std::make_unique<TabSearchBubbleHost>(
-@@ -4894,6 +4919,9 @@ void BrowserView::AddedToWidget() {
+@@ -4894,6 +4943,11 @@ void BrowserView::AddedToWidget() {
  
    views::ClientView::AddedToWidget();
  
 +  // Rumba: proponer nombres claros para las descargas (pregunta antes).
 +  rumba::descargas::Vigilar(browser_->GetProfile());
++  // Rumba: las acciones que se pueden poner en un atajo propio.
++  rumba::PublicarAccionesParaAtajos(browser_.get());
 +
  #if BUILDFLAG(IS_WIN)
    // Register for screen capture exclusion updates. This is specific to
    // Document PiP windows, which are fully-fledged BrowserViews.
-@@ -5152,6 +5180,25 @@ const views::View* BrowserView::GetViewByElementId(
+@@ -5152,6 +5206,25 @@ const views::View* BrowserView::GetViewByElementId(
  ///////////////////////////////////////////////////////////////////////////////
  // BrowserView, ui::AcceleratorTarget overrides:
  
@@ -815,7 +842,7 @@ index 12c6d09eab..cc14941e2f 100644
  bool BrowserView::AcceleratorPressed(const ui::Accelerator& accelerator) {
  #if BUILDFLAG(IS_MAC)
    // Forward accelerators to ExclusiveAccessManager to handle Esc press-and-hold
-@@ -5172,6 +5219,19 @@ bool BrowserView::AcceleratorPressed(const ui::Accelerator& accelerator) {
+@@ -5172,6 +5245,19 @@ bool BrowserView::AcceleratorPressed(const ui::Accelerator& accelerator) {
  
    UpdateAcceleratorMetrics(accelerator, command_id);
  

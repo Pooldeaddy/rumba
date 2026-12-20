@@ -23,6 +23,7 @@
 #include "chrome/browser/autocomplete/chrome_autocomplete_scheme_classifier.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/profiles/profile.h"
+#include "components/prefs/pref_service.h"
 #include "chrome/browser/ui/browser_commands.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/chrome_pages.h"
@@ -61,6 +62,7 @@
 #include "rumba/captura/captura.h"
 #include "rumba/carpetas/carpetas.h"
 #include "rumba/paneles/paneles.h"
+#include "rumba/atajos/atajos.h"
 #include "rumba/sincro/servicio.h"
 #include "rumba/voz/voz.h"
 #include "rumba/concentracion/concentracion.h"
@@ -925,6 +927,45 @@ BEGIN_METADATA(BarraComandos)
 END_METADATA
 
 }  // namespace
+
+void PublicarAccionesParaAtajos(BrowserWindowInterface* browser) {
+  Profile* const perfil = browser->GetProfile();
+  if (perfil->IsOffTheRecord()) {
+    return;
+  }
+  base::ListValue lista;
+  for (const Accion& accion : kAcciones) {
+    if (accion.comando == kOcultarBarra) {
+      continue;
+    }
+    lista.Append(base::DictValue()
+                     .Set("c", accion.comando)
+                     .Set("es", base::UTF16ToUTF8(accion.es))
+                     .Set("en", base::UTF16ToUTF8(accion.en)));
+  }
+  PrefService* const prefs = perfil->GetPrefs();
+  if (prefs->GetList(atajos::kPrefAcciones) != lista) {
+    prefs->SetList(atajos::kPrefAcciones, std::move(lista));
+  }
+}
+
+bool AtajoPropio(BrowserWindowInterface* browser, int tecla, int mods) {
+  // Mientras se elige un atajo en la Biblioteca, las teclas son para ella.
+  if (content::WebContents* web =
+          browser->GetTabStripModel()->GetActiveWebContents()) {
+    const GURL& url = web->GetLastCommittedURL();
+    if (url.host() == "rumba-biblioteca" && url.ref() == "atajos") {
+      return false;
+    }
+  }
+  const std::optional<int> comando =
+      atajos::Buscar(browser->GetProfile()->GetPrefs(), tecla, mods);
+  if (!comando || *comando == kOcultarBarra) {
+    return false;
+  }
+  EjecutarAccion(browser, *comando);
+  return true;
+}
 
 void EjecutarAccion(BrowserWindowInterface* browser, int comando) {
   if (comando == kImportarArc) {

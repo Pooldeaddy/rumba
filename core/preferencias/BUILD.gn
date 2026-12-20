@@ -9,6 +9,7 @@ source_set("preferencias") {
     "//components/prefs",
     "//rumba/archivo",
     "//rumba/asistente:ajustes",
+    "//rumba/atajos",
     "//rumba/concentracion",
     "//rumba/paneles",
     "//rumba/descargas:preferencias",

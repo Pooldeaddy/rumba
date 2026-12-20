@@ -16,6 +16,7 @@
     <a href="#notas" data-es="Notas" data-en="Notes"></a>
     <a href="#recordar" data-es="Recordar" data-en="Recall"></a>
     <a href="#espacios" data-es="Espacios y enlaces" data-en="Spaces and links"></a>
+    <a href="#atajos" data-es="Atajos de teclado" data-en="Keyboard shortcuts"></a>
     <a href="#escudos" data-es="Escudos" data-en="Shields"></a>
     <a href="#sincro" data-es="Sincronización" data-en="Sync"></a>
   </nav>
@@ -57,6 +58,17 @@
       </form>
       <p id="estado-recordar" class="vacio" hidden></p>
       <div id="lista-recordar"></div>
+    </section>
+
+    <!-- Atajos de teclado -->
+    <section id="seccion-atajos" hidden>
+      <header>
+        <h2 data-es="Atajos de teclado" data-en="Keyboard shortcuts"></h2>
+        <input id="buscar-atajos" type="search" data-es-placeholder="Buscar" data-en-placeholder="Search" data-es-aria-label="Buscar una acción" data-en-aria-label="Search an action">
+      </header>
+      <p class="explica" data-es="Pon a cualquier acción de la barra de comandos la combinación que quieras. Hace falta Ctrl o Alt, o una tecla F. Tus atajos mandan sobre los de serie." data-en="Give any command bar action the key combination you like. It needs Ctrl or Alt, or an F key. Your shortcuts win over the built-in ones."></p>
+      <p id="aviso-atajos" class="vacio" role="status" hidden></p>
+      <div id="lista-atajos" class="atajos"></div>
     </section>
 
     <!-- Notas -->

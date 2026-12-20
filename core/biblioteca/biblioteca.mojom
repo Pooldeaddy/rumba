@@ -93,6 +93,17 @@ struct Recordada {
   int32 dias;
 };
 
+// Una acción de la barra de comandos y su atajo propio (tecla 0: sin atajo).
+struct Atajo {
+  int32 comando;
+  string nombre;
+  string nombre_en;
+  // Código virtual de la tecla (el de Windows, como keyCode en la página).
+  int32 tecla;
+  // 1 Ctrl, 2 Mayúsculas, 4 Alt.
+  int32 mods;
+};
+
 interface PageHandlerFactory {
   CreatePageHandler(pending_remote<Page> page,
                     pending_receiver<PageHandler> handler);
@@ -134,6 +145,12 @@ interface PageHandler {
 
   // Los últimos 30 días, del más antiguo a hoy.
   ObtenerEscudos() => (array<DiaEscudos> dias);
+
+  // Atajos de teclado propios (#atajos).
+  ObtenerAtajos() => (array<Atajo> atajos);
+  // False si la combinación no vale (hace falta Ctrl o Alt, o una tecla F).
+  PonerAtajo(int32 comando, int32 tecla, int32 mods) => (bool bien);
+  QuitarAtajo(int32 comando);
 
   ObtenerSincro() => (Sincro sincro);
   CrearCadena();

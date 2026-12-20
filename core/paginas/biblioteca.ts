@@ -2,7 +2,7 @@
 // sesiones y sus enlaces. Habla con core/biblioteca/biblioteca_ui.cc.
 
 import {browserProxyFactory} from './biblioteca.mojom-webui.js';
-import type {Ajustes, Archivada, DiaEscudos, Espacio, Nota, Regla, Sincro} from './biblioteca.mojom-webui.js';
+import type {Ajustes, Archivada, Atajo, DiaEscudos, Espacio, Nota, Regla, Sincro} from './biblioteca.mojom-webui.js';
 import {$, confirmar, dominio, el, enEspanol, sinTildes, t, traducir} from './comun.js';
 
 const {handler: navegador, callbackRouter: avisos} =
@@ -712,7 +712,8 @@ async function cargarCaptura() {
 // --- Arranque ---
 
 const SECCIONES =
-    ['archivo', 'notas', 'recordar', 'espacios', 'escudos', 'sincro', 'captura'];
+    ['archivo', 'notas', 'recordar', 'atajos', 'espacios', 'escudos', 'sincro',
+     'captura'];
 
 // La nota pedida con «#notas/<id>» (desde la barra de comandos).
 let notaPedida = '';
@@ -751,6 +752,8 @@ function irASeccion() {
     } else {
       $('texto-recordar').focus();
     }
+  } else if (actual === 'atajos') {
+    cargarAtajos();
   } else if (actual === 'espacios') {
     cargarEspacios();
   } else if (actual === 'escudos') {
@@ -759,6 +762,149 @@ function irASeccion() {
     cargarCaptura();
   }
 }
+
+// --- Atajos de teclado ---
+
+const CTRL = 1;
+const MAYUS = 2;
+const ALT = 4;
+const esMac = navigator.platform.startsWith('Mac');
+
+let atajos: Atajo[] = [];
+// La acción a la que se le está poniendo atajo, o null.
+let grabando: number|null = null;
+
+const NOMBRES_TECLA: Record<number, [string, string]> = {
+  8: ['Retroceso', 'Backspace'], 9: ['Tab', 'Tab'], 13: ['Intro', 'Enter'],
+  32: ['Espacio', 'Space'], 33: ['RePág', 'PgUp'], 34: ['AvPág', 'PgDn'],
+  35: ['Fin', 'End'], 36: ['Inicio', 'Home'], 37: ['←', '←'], 38: ['↑', '↑'],
+  39: ['→', '→'], 40: ['↓', '↓'], 45: ['Insert', 'Insert'],
+  46: ['Supr', 'Delete'], 186: ['`', ';'], 187: ['+', '='], 188: [',', ','],
+  189: ['-', '-'], 190: ['.', '.'], 191: ['ç', '/'], 192: ['Ñ', '`'],
+  219: ['\'', '['], 220: ['º', '\\'], 221: ['¡', ']'], 222: ['´', '\''],
+};
+
+function nombreTecla(tecla: number): string {
+  if ((tecla >= 0x30 && tecla <= 0x39) || (tecla >= 0x41 && tecla <= 0x5A)) {
+    return String.fromCharCode(tecla);
+  }
+  if (tecla >= 0x70 && tecla <= 0x87) {
+    return `F${tecla - 0x6F}`;
+  }
+  if (tecla >= 0x60 && tecla <= 0x69) {
+    return t(`${tecla - 0x60} (teclado numérico)`, `Numpad ${tecla - 0x60}`);
+  }
+  const nombre = NOMBRES_TECLA[tecla];
+  return nombre ? t(...nombre) : t(`Tecla ${tecla}`, `Key ${tecla}`);
+}
+
+function textoAtajo(tecla: number, mods: number): string {
+  const partes: string[] = [];
+  if (mods & CTRL) {
+    partes.push(esMac ? '⌘' : 'Ctrl');
+  }
+  if (mods & ALT) {
+    partes.push(esMac ? '⌥' : 'Alt');
+  }
+  if (mods & MAYUS) {
+    partes.push(t('Mayús', 'Shift'));
+  }
+  partes.push(nombreTecla(tecla));
+  return partes.join(' + ');
+}
+
+function avisoAtajos(texto: string) {
+  const aviso = $('aviso-atajos');
+  aviso.textContent = texto;
+  aviso.hidden = !texto;
+}
+
+async function cargarAtajos() {
+  ({atajos} = await navegador.obtenerAtajos());
+  pintarAtajos();
+}
+
+function pintarAtajos() {
+  const buscado = sinTildes($<HTMLInputElement>('buscar-atajos').value.trim());
+  const lista = $('lista-atajos');
+  lista.replaceChildren();
+  // Primero las que tienen atajo.
+  const orden = [...atajos].sort((a, b) => Number(!a.tecla) - Number(!b.tecla));
+  for (const atajo of orden) {
+    const nombre = t(atajo.nombre, atajo.nombreEn);
+    if (buscado && !sinTildes(nombre).includes(buscado)) {
+      continue;
+    }
+    const enGrabacion = grabando === atajo.comando;
+    const combinacion = enGrabacion ?
+        el('span', {className: 'grabando'},
+           t('Pulsa la combinación… (Esc para cancelar)',
+             'Press the keys… (Esc to cancel)')) :
+        atajo.tecla ? el('kbd', {}, textoAtajo(atajo.tecla, atajo.mods)) :
+                      el('span', {className: 'sin-atajo'}, t('Sin atajo', 'None'));
+    const cambiar = el('button', {
+      className: 'plano',
+      textContent: atajo.tecla ? t('Cambiar', 'Change') : t('Poner', 'Set'),
+      onclick: () => {
+        grabando = atajo.comando;
+        avisoAtajos('');
+        pintarAtajos();
+      },
+    });
+    cambiar.setAttribute('aria-label', `${cambiar.textContent}: ${nombre}`);
+    const fila = el('div', {className: 'atajo'}, el('span', {}, nombre),
+                    combinacion, enGrabacion ? null : cambiar);
+    if (atajo.tecla && !enGrabacion) {
+      const quitar = el('button', {
+        className: 'plano',
+        textContent: t('Quitar', 'Remove'),
+        onclick: async () => {
+          navegador.quitarAtajo(atajo.comando);
+          await cargarAtajos();
+        },
+      });
+      quitar.setAttribute('aria-label', `${t('Quitar', 'Remove')}: ${nombre}`);
+      fila.append(quitar);
+    }
+    lista.append(fila);
+  }
+}
+
+document.addEventListener('keydown', async evento => {
+  if (grabando === null) {
+    return;
+  }
+  evento.preventDefault();
+  evento.stopPropagation();
+  if (['Control', 'Shift', 'Alt', 'Meta', 'AltGraph'].includes(evento.key)) {
+    return;
+  }
+  const comando = grabando;
+  if (evento.key === 'Escape') {
+    grabando = null;
+    pintarAtajos();
+    return;
+  }
+  const mods = ((esMac ? evento.metaKey : evento.ctrlKey) ? CTRL : 0) |
+      (evento.shiftKey ? MAYUS : 0) | (evento.altKey ? ALT : 0);
+  const tecla = evento.keyCode;
+  const otra = atajos.find(
+      a => a.comando !== comando && a.tecla === tecla && a.mods === mods);
+  const {bien} = await navegador.ponerAtajo(comando, tecla, mods);
+  if (!bien) {
+    avisoAtajos(t('Esa combinación no vale: hace falta Ctrl o Alt, o una tecla F.',
+                  'That combination is not allowed: it needs Ctrl or Alt, or an F key.'));
+    return;  // Sigue esperando otra.
+  }
+  grabando = null;
+  avisoAtajos(otra ?
+      t(`Se ha quitado de «${otra.nombre}», que la tenía.`,
+        `Removed from “${otra.nombreEn}”, which had it.`) :
+      '');
+  await cargarAtajos();
+}, true);
+
+$('buscar-atajos').addEventListener('input', pintarAtajos);
 
 // --- Recordar ---
 

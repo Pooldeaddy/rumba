@@ -20,6 +20,7 @@
 #include "chrome/browser/ui/navigator/browser_navigator_params.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "components/prefs/pref_service.h"
+#include "rumba/atajos/atajos.h"
 #include "components/tab_groups/tab_group_color.h"
 #include "components/tabs/public/tab_interface.h"
 #include "content/public/browser/web_contents.h"
@@ -352,6 +353,42 @@ class BibliotecaHandler : public mojom::PageHandler,
           d.FindInt("peligrosas").value_or(0)));
     }
     std::move(callback).Run(std::move(dias));
+  }
+
+  void ObtenerAtajos(ObtenerAtajosCallback callback) override {
+    const PrefService* const p = perfil_->GetPrefs();
+    const std::vector<atajos::Atajo> puestos = atajos::Leer(p);
+    std::vector<mojom::AtajoPtr> lista;
+    for (const base::Value& v : p->GetList(atajos::kPrefAcciones)) {
+      const base::DictValue* d = v.GetIfDict();
+      const std::optional<int> c = d ? d->FindInt("c") : std::nullopt;
+      if (!c) {
+        continue;
+      }
+      const std::string* es = d->FindString("es");
+      const std::string* en = d->FindString("en");
+      auto atajo = mojom::Atajo::New(*c, es ? *es : "", en ? *en : "", 0, 0);
+      for (const atajos::Atajo& a : puestos) {
+        if (a.comando == *c) {
+          atajo->tecla = a.tecla;
+          atajo->mods = a.mods;
+        }
+      }
+      lista.push_back(std::move(atajo));
+    }
+    std::move(callback).Run(std::move(lista));
+  }
+
+  void PonerAtajo(int32_t comando,
+                  int32_t tecla,
+                  int32_t mods,
+                  PonerAtajoCallback callback) override {
+    std::move(callback).Run(
+        atajos::Poner(perfil_->GetPrefs(), comando, tecla, mods));
+  }
+
+  void QuitarAtajo(int32_t comando) override {
+    atajos::Quitar(perfil_->GetPrefs(), comando);
   }
 
   void PonerAjustes(mojom::AjustesPtr ajustes) override {

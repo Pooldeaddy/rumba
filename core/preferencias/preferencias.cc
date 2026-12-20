@@ -10,6 +10,7 @@
 #include "components/prefs/pref_store.h"
 #include "rumba/archivo/archivo.h"
 #include "rumba/asistente/ajustes.h"
+#include "rumba/atajos/atajos.h"
 #include "rumba/aspecto/aspecto.h"
 #include "rumba/enlaces/reglas.h"
 #include "rumba/escudos/cookies.h"
@@ -56,6 +57,7 @@ void RegistrarPreferenciasDePerfil(PrefRegistrySimple* registry) {
   concentracion::Registrar(registry);
   paneles::Registrar(registry);
   descargas::Registrar(registry);
+  atajos::Registrar(registry);
 }
 
 void CambiarPreferenciasDePerfil(PrefRegistry* registry) {

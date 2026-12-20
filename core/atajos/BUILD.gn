@@ -1,0 +1,11 @@
+# Atajos de teclado propios. Ver docs/atajos.md.
+source_set("atajos") {
+  sources = [
+    "atajos.cc",
+    "atajos.h",
+  ]
+  deps = [
+    "//base",
+    "//components/prefs",
+  ]
+}
