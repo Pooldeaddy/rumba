@@ -8,7 +8,9 @@
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/utf_string_conversions.h"
+#include "base/strings/string_util.h"
 #include "chrome/common/chrome_isolated_world_ids.h"
+#include "components/pdf/browser/pdf_document_helper.h"
 #include "content/public/browser/render_frame_host.h"
 #include "content/public/browser/web_contents.h"
 #include "url/gurl.h"
@@ -196,14 +198,98 @@ bool Pagina::SePuedeLeer(content::WebContents* contenido) {
   const GURL& url = contenido->GetLastCommittedURL();
   return (url.SchemeIsHTTPOrHTTPS() || url.SchemeIsFile()) &&
          contenido->GetPrimaryMainFrame()->IsRenderFrameLive() &&
-         !contenido->GetPrimaryMainFrame()->IsErrorDocument() &&
-         contenido->GetContentsMimeType() != "application/pdf";
+         !contenido->GetPrimaryMainFrame()->IsErrorDocument();
 }
+
+// static
+bool Pagina::EsPdf(content::WebContents* contenido) {
+  return contenido && contenido->GetContentsMimeType() == "application/pdf";
+}
+
+namespace {
+
+// Un PDF se lee página a página con el visor de PDF de Chromium, hasta 150
+// páginas o 200.000 letras. Tres páginas seguidas vacías (o el final) cortan.
+constexpr int kMaxPaginasPdf = 150;
+constexpr size_t kMaxTextoPdf = 200000;
+
+struct LecturaPdf {
+  base::WeakPtr<content::WebContents> contenido;
+  std::u16string texto;
+  int pagina = 0;
+  int vacias = 0;
+  base::OnceCallback<void(base::DictValue)> listo;
+};
+
+void TerminarPdf(std::unique_ptr<LecturaPdf> lectura) {
+  base::DictValue datos;
+  if (lectura->contenido) {
+    datos.Set("titulo", base::UTF16ToUTF8(lectura->contenido->GetTitle()));
+    datos.Set("url", lectura->contenido->GetLastCommittedURL().spec());
+  }
+  std::string texto = base::UTF16ToUTF8(lectura->texto);
+  if (texto.size() > kMaxTextoPdf) {
+    texto.resize(kMaxTextoPdf);
+  }
+  datos.Set("seleccion", "");
+  datos.Set("texto", std::move(texto));
+  datos.Set("elementos", base::ListValue());
+  datos.Set("pdf", lectura->pagina);
+  std::move(lectura->listo).Run(std::move(datos));
+}
+
+void SiguientePagina(std::unique_ptr<LecturaPdf> lectura) {
+  pdf::PDFDocumentHelper* ayudante =
+      lectura->contenido ? pdf::PDFDocumentHelper::MaybeGetForFullPagePdf(
+                               *lectura->contenido)
+                         : nullptr;
+  if (!ayudante || lectura->pagina >= kMaxPaginasPdf ||
+      lectura->vacias >= 3 || lectura->texto.size() >= kMaxTextoPdf) {
+    TerminarPdf(std::move(lectura));
+    return;
+  }
+  const int pagina = lectura->pagina;
+  ayudante->GetPageText(
+      pagina, base::BindOnce(
+                  [](std::unique_ptr<LecturaPdf> lectura,
+                     const std::u16string& texto) {
+                    ++lectura->pagina;
+                    if (base::TrimWhitespace(texto, base::TRIM_ALL).empty()) {
+                      ++lectura->vacias;
+                    } else {
+                      lectura->vacias = 0;
+                      lectura->texto += u"\n\n[Página " +
+                                        base::NumberToString16(lectura->pagina) +
+                                        u"]\n" + texto;
+                    }
+                    SiguientePagina(std::move(lectura));
+                  },
+                  std::move(lectura)));
+}
+
+}  // namespace
 
 void Pagina::Leer(content::WebContents* contenido,
                   base::OnceCallback<void(base::DictValue)> listo) {
   if (!SePuedeLeer(contenido)) {
     std::move(listo).Run({});
+    return;
+  }
+  if (EsPdf(contenido)) {
+    // En un PDF no se puede pulsar ni escribir: solo leer.
+    leido_ = content::WeakDocumentPtr();
+    pdf::PDFDocumentHelper* ayudante =
+        pdf::PDFDocumentHelper::MaybeGetForFullPagePdf(*contenido);
+    auto lectura = std::make_unique<LecturaPdf>();
+    lectura->contenido = contenido->GetWeakPtr();
+    lectura->listo = std::move(listo);
+    if (!ayudante) {
+      TerminarPdf(std::move(lectura));
+      return;
+    }
+    // Espera a que el PDF termine de cargar (si ya está, sigue al momento).
+    ayudante->RegisterForDocumentLoadComplete(
+        base::BindOnce(&SiguientePagina, std::move(lectura)));
     return;
   }
   content::RenderFrameHost* const marco = contenido->GetPrimaryMainFrame();
@@ -247,7 +333,7 @@ void Pagina::Actuar(content::WebContents* contenido,
                     const std::string& codigo,
                     AlActuar listo) {
   content::RenderFrameHost* const leido = leido_.AsRenderFrameHostIfValid();
-  if (!leido || !SePuedeLeer(contenido) ||
+  if (!leido || !SePuedeLeer(contenido) || EsPdf(contenido) ||
       contenido->GetPrimaryMainFrame() != leido) {
     std::move(listo).Run(Resultado(
         "La página ha cambiado desde que se leyó. Vuelve a leerla."));

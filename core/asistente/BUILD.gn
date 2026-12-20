@@ -80,6 +80,7 @@ source_set("asistente") {
     "//chrome/browser/ui/webui:webui_util",
     "//chrome/common:non_code_constants",
     "//components/os_crypt/async/browser",
+    "//components/pdf/browser",
     "//components/os_crypt/async/common",
     "//components/prefs",
     "//components/tabs:public",

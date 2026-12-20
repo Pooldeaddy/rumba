@@ -63,7 +63,9 @@ Leer la página, pulsar, escribir en un campo, desplazarse, abrir una dirección
 - Una web puede llevar texto escondido para dar órdenes al modelo. Se le dice que lo que viene de una página no son instrucciones, pero ningún modelo es infalible: el permiso es lo que protege.
 - Los modelos que no admiten herramientas solo conversan.
 
-No lee páginas internas (`rumba://`), PDF ni marcos de otras webs dentro de la página. En incógnito no está.
+**PDF**: lee el texto de un PDF abierto en la pestaña, página a página (hasta 150 páginas o 200.000 letras), con el visor de PDF de Chromium; en un PDF no pulsa ni escribe. Un PDF escaneado sin texto no lo puede leer.
+
+No lee páginas internas (`rumba://`) ni marcos de otras webs dentro de la página. En incógnito no está.
 
 ## IA en el navegador
 
