@@ -68,6 +68,7 @@ source_set("carpetas") {
     "//chrome/browser/sessions",
     "//rumba/asistente:abrir",
     "//rumba/asistente:preguntar",
+    "//rumba/paneles",
     "//chrome/browser/ui:browser_window_header",
     "//chrome/browser/ui/browser_window",
     "//chrome/browser/ui/tabs:tab_enums",

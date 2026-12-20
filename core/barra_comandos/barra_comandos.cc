@@ -59,6 +59,7 @@
 #include "rumba/biblioteca/abrir.h"
 #include "rumba/captura/captura.h"
 #include "rumba/carpetas/carpetas.h"
+#include "rumba/paneles/paneles.h"
 #include "rumba/concentracion/concentracion.h"
 #include "rumba/concentracion/pildora.h"
 #include "rumba/carpetas/datos_carpeta.h"
@@ -200,6 +201,8 @@ constexpr Accion kAcciones[] = {
     {u"Captura con notas (marcar, recortar, copiar)",
      u"Capture with notes (mark up, crop, copy)", kCaptura,
      &kScreenshotRegionIcon},
+    {u"Añadir esta web como panel del lateral",
+     u"Add this site as a sidebar panel", kPanelWeb, &kIconoFlotante},
     {u"Concentrarme 25 minutos (modo concentración)",
      u"Focus for 25 minutes (focus mode)", kConcentrarme25,
      &kTimerIcon},
@@ -484,6 +487,7 @@ class BarraComandos : public views::View,
       case kAsistente:
       case kResumir:
       case kCaptura:
+      case kPanelWeb:
         return false;
       default:
         return true;
@@ -931,6 +935,13 @@ void EjecutarAccion(BrowserWindowInterface* browser, int comando) {
   } else if (comando == kNuevoEspacio) {
     if (const auto espacio = browser->GetTabStripModel()->GetFocusedGroup()) {
       carpetas::Pedir(*espacio, carpetas::Peticion::kNuevoEspacio);
+    }
+  } else if (comando == kPanelWeb) {
+    if (content::WebContents* web =
+            browser->GetTabStripModel()->GetActiveWebContents()) {
+      paneles::Anadir(browser->GetProfile()->GetPrefs(),
+                      web->GetLastCommittedURL(),
+                      base::UTF16ToUTF8(web->GetTitle()));
     }
   } else if (comando == kCaptura) {
     // La web visible, a la Biblioteca para marcarla.

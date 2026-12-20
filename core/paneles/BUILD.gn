@@ -1,0 +1,14 @@
+# Paneles web del lateral. Ver docs/paneles.md. La vista (paneles_web.cc) se
+# compila con las pestañas verticales, en
+# chrome/browser/ui/views/tabs/vertical/BUILD.gn.
+source_set("paneles") {
+  sources = [
+    "paneles.cc",
+    "paneles.h",
+  ]
+  public_deps = [ "//url" ]
+  deps = [
+    "//base",
+    "//components/prefs",
+  ]
+}
