@@ -52,11 +52,16 @@
 #include "rumba/asistente/abrir.h"
 #include "rumba/barra_lateral/iconos.h"
 #include "rumba/barra_comandos/acciones.h"
+#include "rumba/barra_comandos/calculadora.h"
+#include "base/strings/strcat.h"
+#include "components/omnibox/browser/vector_icons.h"
 #include "rumba/biblioteca/abrir.h"
 #include "rumba/carpetas/carpetas.h"
 #include "rumba/carpetas/datos_carpeta.h"
 #include "rumba/escudos/excepciones.h"
 #include "rumba/importar_arc/aviso.h"
+#include "rumba/notas/notas.h"
+#include "ui/base/clipboard/scoped_clipboard_writer.h"
 #include "rumba/sesiones/sesiones_ventana.h"
 
 #if BUILDFLAG(IS_WIN)
@@ -93,6 +98,9 @@
 namespace rumba {
 
 namespace {
+
+using barra_comandos::Calcular;
+using barra_comandos::Resultado;
 
 bool EnEspanol() {
   return base::StartsWith(g_browser_process->GetApplicationLocale(), "es");
@@ -213,6 +221,7 @@ constexpr size_t kMaxMasVisitadas = 4;
 constexpr size_t kMaxAcciones = 4;
 // Con texto escrito: sugerencias primero y menos acciones.
 constexpr size_t kMaxSugerencias = 6;
+constexpr size_t kMaxNotas = 3;
 constexpr size_t kMaxAccionesConTexto = 3;
 constexpr int kTamanoIcono = 16;
 
@@ -352,6 +361,10 @@ class BarraComandos : public views::View,
         mas->GetMostVisitedURLs(base::BindOnce(&BarraComandos::AlTenerMasVisitadas,
                                                weak_factory_.GetWeakPtr()));
       }
+      // Las notas, para buscarlas también.
+      notas::Obtener(browser_->GetProfile(),
+                     base::BindOnce(&BarraComandos::AlTenerNotas,
+                                    weak_factory_.GetWeakPtr()));
     }
     Filtrar(std::u16string());
   }
@@ -392,9 +405,12 @@ class BarraComandos : public views::View,
                 tecla.key_code() == ui::VKEY_DELETE;
     if (tecla.key_code() == ui::VKEY_RETURN) {
       // Como en la barra de direcciones: la primera sugerencia, si la hay. Antes
-      // va la acción que se está escribiendo por su nombre.
+      // va la cuenta (se copia el resultado) y la acción que se está
+      // escribiendo por su nombre.
       const AutocompleteResult& resultado = autocompletado_->result();
-      if (const Accion* accion = AccionEscrita(Buscado(escrito_))) {
+      if (const auto cuenta = Calcular(escrito_, EnEspanol())) {
+        Copiar(cuenta->valor);
+      } else if (const Accion* accion = AccionEscrita(Buscado(escrito_))) {
         Ejecutar(accion->comando);
       } else if (!base::TrimWhitespace(texto_->GetText(), base::TRIM_ALL).empty() &&
           resultado.default_match()) {
@@ -548,6 +564,10 @@ class BarraComandos : public views::View,
   // escribiendo, como la barra de direcciones: «you» → «youtube.com».
   // Intro la abre; seguir escribiendo la sustituye.
   void Completar() {
+    // Una cuenta no se completa: «2+3» no es el principio de una web.
+    if (Calcular(escrito_, EnEspanol())) {
+      return;
+    }
     const std::u16string mostrado(texto_->GetText());
     const gfx::Range seleccion = texto_->GetSelectedRange();
     const bool con_completado =
@@ -580,6 +600,11 @@ class BarraComandos : public views::View,
     const std::u16string buscado = Buscado(texto);
     const bool es = EnEspanol();
     const Accion* escrita = AccionEscrita(buscado);
+    size_t calculos = 0;
+    if (const auto cuenta = Calcular(texto, es)) {
+      PonerCuenta(*cuenta);
+      ++calculos;
+    }
     if (escrita) {
       PonerAccion(*escrita);
     }
@@ -613,6 +638,23 @@ class BarraComandos : public views::View,
       }
     }
 
+    // Las notas que lo contienen, en el título o en el texto.
+    size_t con_notas = 0;
+    if (buscado.size() >= 2) {
+      for (const notas::Nota& nota : notas_) {
+        const std::u16string titulo = base::UTF8ToUTF16(nota.titulo);
+        if (base::i18n::ToLower(titulo).find(buscado) == std::u16string::npos &&
+            base::i18n::ToLower(base::UTF8ToUTF16(nota.texto)).find(buscado) ==
+                std::u16string::npos) {
+          continue;
+        }
+        PonerNota(nota);
+        if (++con_notas == kMaxNotas) {
+          break;
+        }
+      }
+    }
+
     const size_t max_acciones =
         buscado.empty() ? kMaxAcciones : kMaxAccionesConTexto;
     size_t puestas = escrita ? 1 : 0;
@@ -633,7 +675,8 @@ class BarraComandos : public views::View,
       PonerAccion(accion);
       ++puestas;
     }
-    lista_->SetVisible(visitadas + sugerencias + puestas > 0);
+    lista_->SetVisible(calculos + visitadas + sugerencias + con_notas + puestas >
+                       0);
     if (GetWidget() && GetWidget()->widget_delegate()->AsBubbleDialogDelegate()) {
       GetWidget()->widget_delegate()->AsBubbleDialogDelegate()->SizeToContents();
     }
@@ -680,6 +723,55 @@ class BarraComandos : public views::View,
                                                 kTamanoIcono));
     fila->SetElideBehavior(gfx::ELIDE_TAIL);
     lista_->AddChildView(std::move(fila));
+  }
+
+  // El resultado de una cuenta o una conversión: Intro o un clic lo copian.
+  void PonerCuenta(const Resultado& cuenta) {
+    auto fila = std::make_unique<Fila>(
+        base::BindRepeating(&BarraComandos::Copiar, base::Unretained(this),
+                            cuenta.valor),
+        cuenta.texto + (EnEspanol() ? u"  ·  Intro para copiar"
+                                    : u"  ·  Enter to copy"));
+    fila->SetImageModel(views::Button::STATE_NORMAL,
+                        ui::ImageModel::FromVectorIcon(
+                            omnibox::kCalculatorChromeRefreshOldIcon, ui::kColorIcon,
+                            kTamanoIcono));
+    lista_->AddChildView(std::move(fila));
+  }
+
+  void Copiar(const std::u16string& valor) {
+    ui::ScopedClipboardWriter(ui::ClipboardBuffer::kCopyPaste).WriteText(valor);
+    GetWidget()->Close();
+  }
+
+  void AlTenerNotas(std::vector<notas::Nota> todas) {
+    notas_ = std::move(todas);
+    Reconstruir();
+  }
+
+  // Una nota: su título (o el principio del texto) y «Nota».
+  void PonerNota(const notas::Nota& nota) {
+    std::u16string titulo = base::UTF8ToUTF16(nota.titulo);
+    if (titulo.empty()) {
+      titulo = base::UTF8ToUTF16(nota.texto.substr(0, 60));
+    }
+    auto fila = std::make_unique<Fila>(
+        base::BindRepeating(&BarraComandos::AbrirNota, base::Unretained(this),
+                            nota.id),
+        titulo + (EnEspanol() ? u"  ·  Nota" : u"  ·  Note"));
+    fila->SetImageModel(views::Button::STATE_NORMAL,
+                        ui::ImageModel::FromVectorIcon(
+                            kNotesIcon, ui::kColorIcon,
+                            kTamanoIcono));
+    fila->SetElideBehavior(gfx::ELIDE_TAIL);
+    lista_->AddChildView(std::move(fila));
+  }
+
+  void AbrirNota(const std::string& id) {
+    BrowserWindowInterface* browser = browser_;
+    GetWidget()->Close();
+    biblioteca::Abrir(browser,
+                      base::StrCat({biblioteca::kSeccionNotas, "/", id}).c_str());
   }
 
   // Abre una sugerencia: si ya está abierta en una pestaña, va a ella; si no,
@@ -741,6 +833,7 @@ class BarraComandos : public views::View,
   std::u16string escrito_;
   bool borrando_ = false;
   std::vector<history::MostVisitedURL> mas_visitadas_;
+  std::vector<notas::Nota> notas_;
   std::map<GURL, gfx::Image> iconos_;
   base::CancelableTaskTracker tareas_iconos_;
   base::WeakPtrFactory<BarraComandos> weak_factory_{this};

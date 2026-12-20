@@ -162,7 +162,9 @@ async function cargarNotas() {
   const antes = notas.length;
   notas = (await navegador.obtenerNotas()).notas;
   const vacia = !abierta.id && !abierta.titulo && !abierta.texto;
-  if (!antes && notas[0] && vacia) {
+  if (notaPedida) {
+    abrirNotaPedida();
+  } else if (!antes && notas[0] && vacia) {
     // Al entrar, la última.
     abrirNota(notas[0]);
   } else {
@@ -398,8 +400,23 @@ function enlazarSincro() {
 
 const SECCIONES = ['archivo', 'notas', 'espacios', 'escudos', 'sincro'];
 
+// La nota pedida con «#notas/<id>» (desde la barra de comandos).
+let notaPedida = '';
+
+function abrirNotaPedida() {
+  const nota = notas.find(n => n.id === notaPedida);
+  if (nota) {
+    notaPedida = '';
+    abrirNota(nota);
+  }
+}
+
 function irASeccion() {
-  const pedida = location.hash.slice(1);
+  const [pedida = '', id = ''] = location.hash.slice(1).split('/');
+  if (pedida === 'notas' && id) {
+    notaPedida = id;
+    abrirNotaPedida();
+  }
   const actual = SECCIONES.includes(pedida) ? pedida : 'archivo';
   for (const s of SECCIONES) {
     $(`seccion-${s}`).hidden = s !== actual;

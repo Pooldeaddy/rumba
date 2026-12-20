@@ -1,0 +1,26 @@
+# La barra de comandos se compila con el marco de la ventana:
+# chrome/browser/ui/views/frame/BUILD.gn. Aquí, la calculadora.
+
+import("//testing/test.gni")
+
+source_set("calculadora") {
+  sources = [
+    "calculadora.cc",
+    "calculadora.h",
+  ]
+  deps = [
+    "//base",
+    "//base:i18n",
+  ]
+}
+
+# autoninja -C out\Default rumba_calculadora_unittests
+test("rumba_calculadora_unittests") {
+  sources = [ "calculadora_unittest.cc" ]
+  deps = [
+    ":calculadora",
+    "//base",
+    "//base/test:run_all_unittests",
+    "//testing/gtest",
+  ]
+}

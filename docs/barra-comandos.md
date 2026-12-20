@@ -10,12 +10,15 @@ Como en Arc, **Ctrl+T** y el botón **«+»** del lateral abren un cuadro centra
 - En incógnito no salen las acciones del asistente, el archivo, las notas y las sesiones.
 - Escape o clic fuera para cerrarla.
 - Es un cuadro compacto: el 42 % del ancho de la web, entre 380 y 620 píxeles.
+- **Calculadora**: una cuenta («2+3*4», «15% de 80», «80 + 10%», «(1,5+2)^2», «3 x 4») sale arriba con su resultado; Intro o un clic lo copian. También **unidades**: «10 km en millas», «70 °F a C», «1,5 kg en lb», «5 GB to MB» (longitud, peso, volumen, velocidad, datos y temperatura). Todo se calcula en el equipo, sin preguntar al buscador. Un número solo o una dirección («192.168.1.1») no son cuentas.
+- **Notas**: lo escrito (desde 2 letras) también se busca en tus notas, en el título y en el texto; salen hasta 3, y al elegir una se abre en la Biblioteca (`#notas/<id>`). El historial ya sale en las sugerencias.
 
 Con `--rumba-barra-clasica`, los dos vuelven a abrir una pestaña nueva.
 
 | Qué | Dónde |
 | --- | --- |
 | Cuadro, sugerencias, acciones y abrir lo escrito | `core/barra_comandos/barra_comandos.cc` |
+| Cuentas y unidades | `core/barra_comandos/calculadora.cc`, con pruebas en `calculadora_unittest.cc` (`rumba_calculadora_unittests`) |
 | Ctrl+T y «+» | `RumbaAbrirBarraComandos()` en `chrome/browser/ui/views/frame/browser_view.cc` (parche 0008); el botón, en `tabs/shared/new_tab_button.cc` |
 
 Las sugerencias salen de los mismos sitios que en la barra de direcciones (historial, marcadores, accesos directos, buscador) y de las pestañas abiertas. Las del buscador siguen el ajuste «Autocompletar búsquedas y URLs» de Configuración.
