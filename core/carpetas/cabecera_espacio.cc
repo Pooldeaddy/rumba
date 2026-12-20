@@ -8,6 +8,7 @@
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "rumba/carpetas/carpetas.h"
 #include "rumba/carpetas/menu_lateral.h"
+#include "rumba/carpetas/ordenar.h"
 #include "ui/accessibility/ax_enums.mojom.h"
 #include "ui/base/cursor/cursor.h"
 #include "ui/base/cursor/mojom/cursor_type.mojom-shared.h"
@@ -143,8 +144,17 @@ void CabeceraEspacio::ShowContextMenuForViewImpl(
 BEGIN_METADATA(CabeceraEspacio)
 END_METADATA
 
-LineaEspacio::LineaEspacio(base::RepeatingClosure limpiar)
-    : limpiar_(std::move(limpiar)) {
+LineaEspacio::LineaEspacio(
+    base::RepeatingClosure limpiar,
+    base::RepeatingClosure ordenar,
+    base::RepeatingCallback<std::u16string()> texto_orden)
+    : limpiar_(std::move(limpiar)),
+      ordenar_(std::move(ordenar)),
+      texto_orden_(std::move(texto_orden)) {
+  if (ordenar_) {
+    aviso_orden_ = carpetas::AlCambiarOrden(base::BindRepeating(
+        &LineaEspacio::SchedulePaint, base::Unretained(this)));
+  }
   if (limpiar_) {
     SetTooltipText(carpetas::EnEspanol()
                        ? u"Archivar las pestañas sin fijar"
@@ -161,14 +171,44 @@ gfx::Rect LineaEspacio::SitioDelTexto() const {
   return gfx::Rect(width() - kMargen - ancho, 0, ancho, height());
 }
 
+gfx::Rect LineaEspacio::SitioOrdenar() const {
+  if (!ordenar_) {
+    return gfx::Rect();
+  }
+  const int ancho = gfx::GetStringWidth(texto_orden_.Run(), Letra());
+  const int fin = limpiar_ ? SitioDelTexto().x() - 2 * kMargen
+                           : width() - kMargen;
+  return gfx::Rect(fin - ancho, 0, ancho, height());
+}
+
+int LineaEspacio::Encima(const gfx::Point& punto) const {
+  if (!GetEnabled()) {
+    return 0;
+  }
+  if (limpiar_ && GetMirroredRect(SitioDelTexto()).Contains(punto)) {
+    return 1;
+  }
+  if (ordenar_ && GetMirroredRect(SitioOrdenar()).Contains(punto)) {
+    return 2;
+  }
+  return 0;
+}
+
 void LineaEspacio::OnPaint(gfx::Canvas* lienzo) {
   views::View::OnPaint(lienzo);
   int fin = width() - kMargen;
   if (limpiar_ && GetEnabled()) {
     fin = SitioDelTexto().x() - kMargen;
     lienzo->DrawStringRectWithFlags(
-        TextoLimpiar(), Letra(), Color(this, encima_ ? 90 : 50),
+        TextoLimpiar(), Letra(), Color(this, encima_ == 1 ? 90 : 50),
         GetMirroredRect(SitioDelTexto()),
+        gfx::Canvas::TEXT_ALIGN_CENTER | gfx::Canvas::NO_SUBPIXEL_RENDERING);
+  }
+  if (ordenar_ && GetEnabled()) {
+    fin = SitioOrdenar().x() - kMargen;
+    lienzo->DrawStringRectWithFlags(
+        texto_orden_.Run(), Letra(), Color(this, encima_ == 2 ? 90 : 50),
+        GetMirroredRect(SitioOrdenar()),
         gfx::Canvas::TEXT_ALIGN_CENTER | gfx::Canvas::NO_SUBPIXEL_RENDERING);
   }
   lienzo->FillRect(GetMirroredRect(gfx::Rect(kMargen, height() / 2,
@@ -177,32 +217,51 @@ void LineaEspacio::OnPaint(gfx::Canvas* lienzo) {
 }
 
 void LineaEspacio::OnMouseEntered(const ui::MouseEvent& evento) {
-  encima_ = true;
+  OnMouseMoved(evento);
+}
+
+void LineaEspacio::OnMouseMoved(const ui::MouseEvent& evento) {
+  const int encima = Encima(evento.location());
+  if (encima == encima_) {
+    return;
+  }
+  encima_ = encima;
+  const bool es = carpetas::EnEspanol();
+  SetTooltipText(
+      encima == 2
+          ? (es ? u"Repartir las pestañas del día en carpetas, con la IA de "
+                  u"este equipo"
+                : u"Sort today's tabs into folders, with this device's AI")
+          : (es ? u"Archivar las pestañas sin fijar" : u"Archive unpinned tabs"));
   SchedulePaint();
 }
 
 void LineaEspacio::OnMouseExited(const ui::MouseEvent& evento) {
-  encima_ = false;
+  encima_ = 0;
   SchedulePaint();
 }
 
 bool LineaEspacio::OnMousePressed(const ui::MouseEvent& evento) {
-  return limpiar_ && GetEnabled() && evento.IsOnlyLeftMouseButton() &&
-         GetMirroredRect(SitioDelTexto()).Contains(evento.location());
+  return evento.IsOnlyLeftMouseButton() && Encima(evento.location()) != 0;
 }
 
 void LineaEspacio::OnMouseReleased(const ui::MouseEvent& evento) {
-  if (limpiar_ && GetEnabled() && evento.IsOnlyLeftMouseButton() &&
-      GetMirroredRect(SitioDelTexto()).Contains(evento.location())) {
-    limpiar_.Run();
+  if (!evento.IsOnlyLeftMouseButton()) {
+    return;
+  }
+  switch (Encima(evento.location())) {
+    case 1:
+      limpiar_.Run();
+      break;
+    case 2:
+      ordenar_.Run();
+      break;
   }
 }
 
 ui::Cursor LineaEspacio::GetCursor(const ui::MouseEvent& evento) {
-  return limpiar_ && GetEnabled() && GetMirroredRect(SitioDelTexto()).Contains(
-                         evento.location())
-             ? ui::mojom::CursorType::kHand
-             : ui::Cursor();
+  return Encima(evento.location()) != 0 ? ui::mojom::CursorType::kHand
+                                        : ui::Cursor();
 }
 
 BEGIN_METADATA(LineaEspacio)

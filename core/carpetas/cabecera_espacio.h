@@ -7,6 +7,7 @@
 #include <memory>
 #include <string>
 
+#include "base/callback_list.h"
 #include "base/functional/callback.h"
 #include "base/memory/raw_ptr.h"
 #include "ui/base/metadata/metadata_header_macros.h"
@@ -69,8 +70,12 @@ class LineaEspacio : public views::View {
  public:
   static constexpr int kAlto = 18;
 
-  // `limpiar` va vacío si no se puede (en incógnito no se archiva).
-  explicit LineaEspacio(base::RepeatingClosure limpiar);
+  // `limpiar` y `ordenar` van vacíos si no se puede (en incógnito no se
+  // archiva ni se ordena). `texto_orden` dice qué poner en «Ordenar»
+  // (rumba/carpetas/ordenar.h).
+  LineaEspacio(base::RepeatingClosure limpiar,
+               base::RepeatingClosure ordenar,
+               base::RepeatingCallback<std::u16string()> texto_orden);
   LineaEspacio(const LineaEspacio&) = delete;
   LineaEspacio& operator=(const LineaEspacio&) = delete;
   ~LineaEspacio() override;
@@ -79,15 +84,22 @@ class LineaEspacio : public views::View {
   void OnPaint(gfx::Canvas* lienzo) override;
   void OnMouseEntered(const ui::MouseEvent& evento) override;
   void OnMouseExited(const ui::MouseEvent& evento) override;
+  void OnMouseMoved(const ui::MouseEvent& evento) override;
   bool OnMousePressed(const ui::MouseEvent& evento) override;
   void OnMouseReleased(const ui::MouseEvent& evento) override;
   ui::Cursor GetCursor(const ui::MouseEvent& evento) override;
 
  private:
   gfx::Rect SitioDelTexto() const;
+  gfx::Rect SitioOrdenar() const;
+  // 0: nada; 1: «Limpiar»; 2: «Ordenar».
+  int Encima(const gfx::Point& punto) const;
 
   base::RepeatingClosure limpiar_;
-  bool encima_ = false;
+  base::RepeatingClosure ordenar_;
+  base::RepeatingCallback<std::u16string()> texto_orden_;
+  base::CallbackListSubscription aviso_orden_;
+  int encima_ = 0;
 };
 
 }  // namespace rumba

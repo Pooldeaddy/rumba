@@ -65,6 +65,10 @@ Leer la página, pulsar, escribir en un campo, desplazarse, abrir una dirección
 
 No lee páginas internas (`rumba://`), PDF ni marcos de otras webs dentro de la página. En incógnito no está.
 
+## IA en el navegador
+
+Además del panel, algunas funciones usan el modelo sin abrirlo, como «Ordenar» en el lateral ([carpetas.md](carpetas.md)). Estas **solo usan un modelo de este equipo**: el elegido si es local o, si no, el primer motor local configurado; nunca uno de la nube, porque mandan cosas sin que el usuario las escriba (títulos, direcciones). Van por `core/asistente/preguntar.cc`: una pregunta suelta a `/chat/completions`, sin `stream`, con `response_format` JSON cuando hace falta. Si Ollama es el de Rumba, se arranca antes.
+
 ## Cómo está hecho
 
 | Qué | Dónde |

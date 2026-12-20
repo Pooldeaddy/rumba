@@ -91,3 +91,24 @@ source_set("asistente") {
     "//ui/base",
   ]
 }
+
+# Preguntas sueltas al modelo de este equipo, para las funciones de IA del
+# navegador (ordenar pestañas, renombrar descargas...).
+source_set("preguntar") {
+  sources = [
+    "preguntar.cc",
+    "preguntar.h",
+  ]
+  public_deps = [ "//base" ]
+  deps = [
+    ":ajustes",
+    ":conexion",
+    "//chrome/browser/profiles:profile",
+    "//components/prefs",
+    "//content/public/browser",
+    "//net",
+    "//rumba/asistente/ollama",
+    "//services/network/public/cpp",
+    "//url",
+  ]
+}

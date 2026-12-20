@@ -8,6 +8,7 @@
 #include "chrome/browser/ui/tabs/tab_strip_model_delegate.h"
 #include "components/tab_groups/tab_group_id.h"
 #include "rumba/carpetas/carpetas.h"
+#include "rumba/carpetas/ordenar.h"
 
 namespace rumba {
 namespace {
@@ -17,6 +18,7 @@ enum Comando {
   kNuevaCarpeta,
   kEditar,
   kLimpiar,
+  kOrdenar,
   kNuevoEspacio,
 };
 
@@ -44,6 +46,8 @@ MenuLateral::MenuLateral(TabStripModel* modelo)
   if (!modelo->profile()->IsOffTheRecord()) {
     AddItem(kLimpiar, es ? u"Archivar las pestañas sin fijar"
                          : u"Archive unpinned tabs");
+    AddItem(kOrdenar, es ? u"Ordenar las pestañas del día con IA"
+                         : u"Tidy today's tabs with AI");
   }
   AddSeparator(ui::NORMAL_SEPARATOR);
   AddItem(kNuevoEspacio, es ? u"Nuevo espacio" : u"New space");
@@ -72,6 +76,9 @@ void MenuLateral::ExecuteCommand(int comando, int event_flags) {
       break;
     case kLimpiar:
       carpetas::Pedir(*espacio, carpetas::Peticion::kLimpiar);
+      break;
+    case kOrdenar:
+      carpetas::OrdenarODeshacer(modelo, *espacio);
       break;
     case kNuevoEspacio:
       carpetas::Pedir(*espacio, carpetas::Peticion::kNuevoEspacio);

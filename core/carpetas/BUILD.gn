@@ -51,6 +51,8 @@ source_set("carpetas") {
     "menu_carpetas.h",
     "menu_lateral.cc",
     "menu_lateral.h",
+    "ordenar.cc",
+    "ordenar.h",
   ]
   public_deps = [
     ":arbol",
@@ -64,6 +66,8 @@ source_set("carpetas") {
     "//chrome/browser:browser_process",
     "//chrome/browser/profiles:profile",
     "//chrome/browser/sessions",
+    "//rumba/asistente:abrir",
+    "//rumba/asistente:preguntar",
     "//chrome/browser/ui:browser_window_header",
     "//chrome/browser/ui/browser_window",
     "//chrome/browser/ui/tabs:tab_enums",

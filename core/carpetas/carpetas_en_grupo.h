@@ -141,6 +141,7 @@ class CarpetasEnGrupo : public TabStripModelObserver,
   void AbrirPlegada();
   void EditarNombre(const std::string& id);
   void Limpiar();
+  void OrdenarConIA();
   // Dónde caería un favorito soltado en ese punto.
   carpetas::Destino DestinoEn(const gfx::Point& punto) const;
   void Cruzar(std::vector<tabs::TabHandle> pestanas,

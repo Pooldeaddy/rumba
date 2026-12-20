@@ -37,6 +37,17 @@ Si has navegado a otra página dentro de una web fijada, su menú tiene «Volver
 - Los **marcadores importados** de otro navegador (Chrome, Edge, Brave, Vivaldi, Opera, Firefox o un archivo de marcadores) llegan también aquí, como en Arc: una carpeta cerrada «Importado de …», con sus subcarpetas, en el espacio que estés usando. Ver [importar-navegadores.md](importar-navegadores.md).
 - Todo vuelve al abrir Rumba y al recuperar una ventana cerrada. Se trae de Arc (ver [importar-arc.md](importar-arc.md)) y va en el archivo de espacios (ver [exportar-importar.md](exportar-importar.md)).
 
+## Ordenar con IA
+
+En la línea que separa las fijadas de las del día, junto a «Limpiar», está **«Ordenar»** (también en el clic derecho del lateral: «Ordenar las pestañas del día con IA»). El modelo de IA de este equipo reparte las pestañas del día en carpetas con nombre (de 2 a 6, con 2 pestañas o más cada una); las que no encajan se quedan donde estaban.
+
+- Mientras piensa pone «Ordenando…». Después, durante 30 s, «Deshacer» quita las carpetas y devuelve las pestañas a las del día.
+- Solo usa un modelo de este equipo (Ollama, LM Studio…): manda el título y la web de cada pestaña, y no salen del ordenador. Sin modelo local pone «Necesita IA local» y abre el asistente para configurarlo.
+- Con menos de 3 pestañas del día, o si no propone nada, pone «Nada que ordenar».
+- En incógnito no está.
+
+Hecho en `core/carpetas/ordenar.cc` (la pregunta y las carpetas) y `cabecera_espacio.cc` (`LineaEspacio`, los dos textos). La pregunta va por `core/asistente/preguntar.cc`. Probado el 2026-12-20 con un modelo de mentira (`chromium/rumba-pruebas/falso_orden.py`): crea las carpetas, «Deshacer» las quita.
+
 ## Cómo está hecho
 
 Los espacios ya usan los grupos de pestañas de Chromium, y un grupo no puede llevar otro dentro. Por eso la zona fijada no es un objeto de Chromium: es **un árbol por espacio**, con sus webs fijadas y sus carpetas.

@@ -25,6 +25,7 @@
 #include "content/public/browser/web_contents.h"
 #include "rumba/carpetas/cabecera_espacio.h"
 #include "rumba/carpetas/carpetas.h"
+#include "rumba/carpetas/ordenar.h"
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/range/range.h"
 #include "ui/views/layout/proposed_layout.h"
@@ -102,11 +103,15 @@ CarpetasEnGrupo::CarpetasEnGrupo(
       ventana_(ventana),
       reparto_(std::move(reparto)) {
   nombre_ = vista_->AddChildView(std::make_unique<CabeceraEspacio>(modelo));
+  const bool incognito = modelo->profile()->IsOffTheRecord();
   linea_ = vista_->AddChildView(std::make_unique<LineaEspacio>(
-      modelo->profile()->IsOffTheRecord()
-          ? base::RepeatingClosure()
-          : base::BindRepeating(&CarpetasEnGrupo::Limpiar,
-                                weak_factory_.GetWeakPtr())));
+      incognito ? base::RepeatingClosure()
+                : base::BindRepeating(&CarpetasEnGrupo::Limpiar,
+                                      weak_factory_.GetWeakPtr()),
+      incognito ? base::RepeatingClosure()
+                : base::BindRepeating(&CarpetasEnGrupo::OrdenarConIA,
+                                      weak_factory_.GetWeakPtr()),
+      base::BindRepeating(&carpetas::TextoOrden, espacio)));
   despliegue_.SetSlideDuration(base::Milliseconds(240));
   despliegue_.SetTweenType(gfx::Tween::FAST_OUT_SLOW_IN);
   modelo_->AddObserver(this);
@@ -621,6 +626,12 @@ void CarpetasEnGrupo::ArrastrarCarpeta(const std::string& id, int y) {
 
 void CarpetasEnGrupo::Limpiar() {
   carpetas::Pedir(espacio_, carpetas::Peticion::kLimpiar);
+}
+
+void CarpetasEnGrupo::OrdenarConIA() {
+  if (modelo_) {
+    carpetas::OrdenarODeshacer(modelo_, espacio_);
+  }
 }
 
 void CarpetasEnGrupo::ProgramarSincronizar() {
