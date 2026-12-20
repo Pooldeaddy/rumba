@@ -1,0 +1,23 @@
+# Vistazo a un enlace. Ver docs/vistazo.md. La tarjeta (vistazo.cc) se compila
+# con la ventana, en chrome/browser/ui/views/frame/BUILD.gn.
+import("//testing/test.gni")
+
+source_set("texto_html") {
+  sources = [
+    "texto_html.cc",
+    "texto_html.h",
+  ]
+  deps = [
+    "//base",
+    "//third_party/re2",
+  ]
+}
+
+test("rumba_vistazo_unittests") {
+  sources = [ "texto_html_unittest.cc" ]
+  deps = [
+    ":texto_html",
+    "//base/test:run_all_unittests",
+    "//testing/gtest",
+  ]
+}
