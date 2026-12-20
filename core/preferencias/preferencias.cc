@@ -15,6 +15,7 @@
 #include "rumba/escudos/cookies.h"
 #include "rumba/concentracion/concentracion.h"
 #include "rumba/escudos/estadisticas.h"
+#include "rumba/descargas/preferencias.h"
 #include "rumba/paneles/paneles.h"
 #include "rumba/sesiones/sesiones.h"
 #include "rumba/sesiones/tras_fallo.h"
@@ -54,6 +55,7 @@ void RegistrarPreferenciasDePerfil(PrefRegistrySimple* registry) {
   escudos::RegistrarEstadisticas(registry);
   concentracion::Registrar(registry);
   paneles::Registrar(registry);
+  descargas::Registrar(registry);
 }
 
 void CambiarPreferenciasDePerfil(PrefRegistry* registry) {

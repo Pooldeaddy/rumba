@@ -11,6 +11,7 @@ source_set("preferencias") {
     "//rumba/asistente:ajustes",
     "//rumba/concentracion",
     "//rumba/paneles",
+    "//rumba/descargas:preferencias",
     "//rumba/aspecto",
     "//rumba/enlaces:reglas",
     "//rumba/escudos:estadisticas",

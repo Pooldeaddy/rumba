@@ -1,0 +1,34 @@
+# Renombrar descargas con la IA de este equipo. Ver docs/descargas.md. El
+# aviso (renombrar.cc) se compila con la ventana, en
+# chrome/browser/ui/views/frame/BUILD.gn.
+import("//testing/test.gni")
+
+source_set("nombres") {
+  sources = [
+    "nombres.cc",
+    "nombres.h",
+  ]
+  deps = [
+    "//base",
+    "//base:i18n",
+    "//third_party/re2",
+  ]
+}
+
+source_set("preferencias") {
+  sources = [
+    "preferencias.cc",
+    "preferencias.h",
+  ]
+  deps = [ "//components/prefs" ]
+}
+
+test("rumba_descargas_unittests") {
+  sources = [ "nombres_unittest.cc" ]
+  deps = [
+    ":nombres",
+    "//base",
+    "//base/test:run_all_unittests",
+    "//testing/gtest",
+  ]
+}
