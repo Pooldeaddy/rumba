@@ -26,8 +26,6 @@ class Pagina {
   ~Pagina();
 
   static bool SePuedeLeer(content::WebContents* contenido);
-  // Un PDF abierto en la pestaña: se lee su texto, pero no se actúa en él.
-  static bool EsPdf(content::WebContents* contenido);
 
   // {titulo, url, seleccion, texto, elementos: [{id, tipo, texto}]}, o un
   // diccionario vacío si no se ha podido. En un PDF, además {pdf: páginas}

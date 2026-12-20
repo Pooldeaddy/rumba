@@ -60,6 +60,7 @@
 #include "rumba/captura/captura.h"
 #include "rumba/carpetas/carpetas.h"
 #include "rumba/paneles/paneles.h"
+#include "rumba/voz/voz.h"
 #include "rumba/concentracion/concentracion.h"
 #include "rumba/concentracion/pildora.h"
 #include "rumba/carpetas/datos_carpeta.h"
@@ -201,6 +202,11 @@ constexpr Accion kAcciones[] = {
     {u"Captura con notas (marcar, recortar, copiar)",
      u"Capture with notes (mark up, crop, copy)", kCaptura,
      &kScreenshotRegionIcon},
+    {u"Leer en voz alta (la página o lo seleccionado)",
+     u"Read aloud (the page or the selection)", kLeerEnVozAlta,
+     &vector_icons::kVolumeUpIcon},
+    {u"Dejar de leer en voz alta", u"Stop reading aloud", kDejarDeLeer,
+     &vector_icons::kVolumeUpIcon},
     {u"Añadir esta web como panel del lateral",
      u"Add this site as a sidebar panel", kPanelWeb, &kIconoFlotante},
     {u"Concentrarme 25 minutos (modo concentración)",
@@ -475,6 +481,8 @@ class BarraComandos : public views::View,
         return !concentracion::Activa(browser_->GetProfile()->GetPrefs());
       case kDejarDeConcentrarme:
         return concentracion::Activa(browser_->GetProfile()->GetPrefs());
+      case kDejarDeLeer:
+        return voz::Leyendo();
     }
     if (!browser_->GetProfile()->IsOffTheRecord()) {
       return true;
@@ -936,6 +944,10 @@ void EjecutarAccion(BrowserWindowInterface* browser, int comando) {
     if (const auto espacio = browser->GetTabStripModel()->GetFocusedGroup()) {
       carpetas::Pedir(*espacio, carpetas::Peticion::kNuevoEspacio);
     }
+  } else if (comando == kLeerEnVozAlta) {
+    voz::LeerEnVozAlta(browser);
+  } else if (comando == kDejarDeLeer) {
+    voz::Parar();
   } else if (comando == kPanelWeb) {
     if (content::WebContents* web =
             browser->GetTabStripModel()->GetActiveWebContents()) {

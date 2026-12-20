@@ -71,6 +71,7 @@ source_set("asistente") {
   deps = [
     ":ajustes",
     ":conexion",
+    ":texto_pdf",
     "//chrome/browser:browser_process",
     "//chrome/browser/profiles:profile",
     "//chrome/browser/ui:browser_window_header",
@@ -80,7 +81,6 @@ source_set("asistente") {
     "//chrome/browser/ui/webui:webui_util",
     "//chrome/common:non_code_constants",
     "//components/os_crypt/async/browser",
-    "//components/pdf/browser",
     "//components/os_crypt/async/common",
     "//components/prefs",
     "//components/tabs:public",
@@ -104,6 +104,7 @@ source_set("preguntar") {
   deps = [
     ":ajustes",
     ":conexion",
+    ":texto_pdf",
     "//chrome/browser/profiles:profile",
     "//components/prefs",
     "//content/public/browser",
@@ -111,5 +112,18 @@ source_set("preguntar") {
     "//rumba/asistente/ollama",
     "//services/network/public/cpp",
     "//url",
+  ]
+}
+
+# El texto de un PDF abierto (asistente, leer en voz alta).
+source_set("texto_pdf") {
+  sources = [
+    "texto_pdf.cc",
+    "texto_pdf.h",
+  ]
+  public_deps = [ "//base" ]
+  deps = [
+    "//components/pdf/browser",
+    "//content/public/browser",
   ]
 }
