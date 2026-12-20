@@ -130,16 +130,17 @@ index 359b914e32..3e7b1db755 100644
    contextual_tasks::ContextualTasksTabRestoreData::RestoreFromExtraData(
        web_contents.get(), extra_data);
 diff --git a/chrome/browser/ui/tabs/tab_menu_model.cc b/chrome/browser/ui/tabs/tab_menu_model.cc
-index 7dcdbcfdbf..44c65bb12f 100644
+index 7dcdbcfdbf..9c791eaf41 100644
 --- a/chrome/browser/ui/tabs/tab_menu_model.cc
 +++ b/chrome/browser/ui/tabs/tab_menu_model.cc
-@@ -4,9 +4,19 @@
+@@ -4,9 +4,20 @@
  
  #include "chrome/browser/ui/tabs/tab_menu_model.h"
  
 +#include "rumba/carpetas/carpetas.h"  // Rumba
 +#include "rumba/carpetas/cerrar_fijada.h"  // Rumba
 +#include "rumba/carpetas/menu_carpetas.h"  // Rumba
++#include "rumba/recordatorios/menu.h"  // Rumba
 +
 +#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
 +#include "rumba/barra_lateral/iconos.h"  // Rumba
@@ -153,7 +154,7 @@ index 7dcdbcfdbf..44c65bb12f 100644
  #include "base/command_line.h"
  #include "base/containers/flat_set.h"
  #include "base/feature_list.h"
-@@ -382,7 +392,41 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
+@@ -382,7 +393,52 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
      SetElementIdentifierAt(GetItemCount() - 1, kArrangeSplitTabsMenuItem);
    }
  
@@ -190,13 +191,24 @@ index 7dcdbcfdbf..44c65bb12f 100644
 +          ui::ImageModel::FromVectorIcon(vector_icons::kFolderOpenIcon,
 +                                         ui::kColorMenuIcon, kTabMenuIconSize));
 +    }
++    if (!tab_strip_->profile()->IsOffTheRecord()) {
++      rumba_recordar_submenu_ = rumba::recordatorios::CrearMenu(tab_strip_, tabs);
++      if (rumba_recordar_submenu_) {
++        AddSubMenuWithIcon(
++            TabStripModel::CommandRumbaRecordar,
++            rumba::recordatorios::TituloMenu(), rumba_recordar_submenu_.get(),
++            ui::ImageModel::FromVectorIcon(vector_icons::kNotificationsIcon,
++                                           ui::kColorMenuIcon,
++                                           kTabMenuIconSize));
++      }
++    }
 +  }
 +
 +  if (!rumba_espacios && tab_strip_->SupportsTabGroups() &&
        base::FeatureList::IsEnabled(features::kTabGroupsFocusing) &&
        std::ranges::none_of(tabs, [](tabs::TabHandle tab) {
          tabs::TabInterface* t = tab.Get();
-@@ -466,13 +510,27 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
+@@ -466,13 +522,27 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
                ui::kColorMenuIcon, ui::SimpleMenuModel::kDefaultIconSize));
      }
    }
@@ -225,7 +237,7 @@ index 7dcdbcfdbf..44c65bb12f 100644
          AddItemWithStringId(TabStripModel::CommandRemoveFromGroup,
                              IDS_TAB_CXMENU_REMOVE_TAB_FROM_GROUP);
          break;
-@@ -521,6 +579,14 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
+@@ -521,6 +591,14 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
    AddItemWithStringId(
        TabStripModel::CommandTogglePinned,
        will_pin ? IDS_TAB_CXMENU_PIN_TAB : IDS_TAB_CXMENU_UNPIN_TAB);
@@ -240,7 +252,7 @@ index 7dcdbcfdbf..44c65bb12f 100644
  
    if (features::IsMenuSimplificationEnabled()) {
      SetIconForCommandId(
-@@ -700,6 +766,12 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
+@@ -700,6 +778,12 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
    // Separator Close Tab items
    AddSeparator(ui::NORMAL_SEPARATOR);
    AddItemWithStringId(TabStripModel::CommandCloseTab, IDS_TAB_CXMENU_CLOSETAB);
@@ -253,7 +265,7 @@ index 7dcdbcfdbf..44c65bb12f 100644
    AddItemWithStringId(TabStripModel::CommandCloseOtherTabs,
                        IDS_TAB_CXMENU_CLOSEOTHERTABS);
  
-@@ -714,6 +786,93 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
+@@ -714,6 +798,93 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
    SetEnabledAt(GetItemCount() - 1,
                 tab_strip_->IsContextMenuCommandEnabled(
                     context_tab, TabStripModel::CommandCloseTabsToRight));
@@ -348,7 +360,7 @@ index 7dcdbcfdbf..44c65bb12f 100644
  
  DEFINE_CLASS_ELEMENT_IDENTIFIER_VALUE(TabMenuModel,
 diff --git a/chrome/browser/ui/tabs/tab_menu_model.h b/chrome/browser/ui/tabs/tab_menu_model.h
-index 4f56e951ba..69189b4580 100644
+index 4f56e951ba..0c974d91fa 100644
 --- a/chrome/browser/ui/tabs/tab_menu_model.h
 +++ b/chrome/browser/ui/tabs/tab_menu_model.h
 @@ -80,6 +80,9 @@ class TabMenuModel : public ui::SimpleMenuModel {
@@ -361,16 +373,17 @@ index 4f56e951ba..69189b4580 100644
    void BuildForWebApp(tabs::TabHandle context_tab);
    void BuildSendTabToSelfItem(tabs::TabHandle context_tab,
                                const std::vector<tabs::TabHandle>& tabs);
-@@ -105,6 +108,7 @@ class TabMenuModel : public ui::SimpleMenuModel {
+@@ -105,6 +108,8 @@ class TabMenuModel : public ui::SimpleMenuModel {
    std::unique_ptr<ui::SimpleMenuModel> swap_with_split_submenu_;
    std::unique_ptr<ui::SimpleMenuModel> arrange_split_view_submenu_;
    std::unique_ptr<ui::SimpleMenuModel> split_mute_submenu_;
 +  std::unique_ptr<ui::SimpleMenuModel> rumba_carpetas_submenu_;  // Rumba
++  std::unique_ptr<ui::SimpleMenuModel> rumba_recordar_submenu_;  // Rumba
    std::unique_ptr<ui::SimpleMenuModel> glic_tab_sub_menu_model_;
    std::unique_ptr<ui::SimpleMenuModel> contextual_tasks_tab_sub_menu_model_;
    std::unique_ptr<ui::SimpleMenuModel> send_tab_to_self_submenu_;
 diff --git a/chrome/browser/ui/tabs/tab_strip_model.cc b/chrome/browser/ui/tabs/tab_strip_model.cc
-index c8c2b057b1..18a954c2bc 100644
+index c8c2b057b1..f59c3bbb4e 100644
 --- a/chrome/browser/ui/tabs/tab_strip_model.cc
 +++ b/chrome/browser/ui/tabs/tab_strip_model.cc
 @@ -4,6 +4,10 @@
@@ -384,7 +397,7 @@ index c8c2b057b1..18a954c2bc 100644
  #include <algorithm>
  #include <cstddef>
  #include <cstdint>
-@@ -273,6 +277,11 @@ bool ShouldActivateWindowForContextMenuCommand(
+@@ -273,6 +277,12 @@ bool ShouldActivateWindowForContextMenuCommand(
      case TabStripModel::CommandAiModeUnshare:
      case TabStripModel::CommandToggleFocusGroup:
      case TabStripModel::CommandCopyLinks:
@@ -393,10 +406,11 @@ index c8c2b057b1..18a954c2bc 100644
 +    case TabStripModel::CommandRumbaVolverAFijada:
 +    case TabStripModel::CommandRumbaFijarEstaPagina:
 +    case TabStripModel::CommandRumbaCerrarYQuitar:
++    case TabStripModel::CommandRumbaRecordar:
        return true;
    }
  }
-@@ -1734,6 +1743,12 @@ int TabStripModel::SetTabPinned(tabs::TabHandle tab, bool pinned) {
+@@ -1734,6 +1744,12 @@ int TabStripModel::SetTabPinned(tabs::TabHandle tab, bool pinned) {
    return SetTabPinnedImpl(index, pinned);
  }
  
@@ -409,7 +423,7 @@ index c8c2b057b1..18a954c2bc 100644
  bool TabStripModel::IsTabPinned(int index) const {
    CHECK(ContainsIndex(index)) << index;
    return index < IndexOfFirstNonPinnedTab();
-@@ -3398,8 +3413,8 @@ bool TabStripModel::IsContextMenuCommandEnabled(
+@@ -3398,8 +3414,8 @@ bool TabStripModel::IsContextMenuCommandEnabled(
        return false;
      }
  
@@ -419,7 +433,7 @@ index c8c2b057b1..18a954c2bc 100644
        return true;
  
      case CommandGoBack:
-@@ -3412,6 +3427,11 @@ bool TabStripModel::IsContextMenuCommandEnabled(
+@@ -3412,6 +3428,12 @@ bool TabStripModel::IsContextMenuCommandEnabled(
        return true;
  
      case CommandToggleVertical:
@@ -428,10 +442,11 @@ index c8c2b057b1..18a954c2bc 100644
 +    case CommandRumbaVolverAFijada:
 +    case CommandRumbaFijarEstaPagina:
 +    case CommandRumbaCerrarYQuitar:
++    case CommandRumbaRecordar:
        return true;
    }
    SCOPED_CRASH_KEY_NUMBER("TabStripModel", "command_id", command_id);
-@@ -3507,7 +3527,14 @@ void TabStripModel::ExecuteContextMenuCommand(tabs::TabHandle context_tab,
+@@ -3507,7 +3529,14 @@ void TabStripModel::ExecuteContextMenuCommand(tabs::TabHandle context_tab,
        break;
      }
  
@@ -446,7 +461,7 @@ index c8c2b057b1..18a954c2bc 100644
        base::UmaHistogramCounts1000("Tab.ContextMenu.CloseTab.SelectedTabsCount",
                                     selection_model_.size());
        base::RecordAction(UserMetricsAction("TabContextMenu_CloseTab"));
-@@ -3556,6 +3583,11 @@ void TabStripModel::ExecuteContextMenuCommand(tabs::TabHandle context_tab,
+@@ -3556,6 +3585,11 @@ void TabStripModel::ExecuteContextMenuCommand(tabs::TabHandle context_tab,
        base::UmaHistogramCounts1000(
            "Tab.ContextMenu.TogglePinned.SelectedTabsCount",
            selection_model_.size());
@@ -458,11 +473,12 @@ index c8c2b057b1..18a954c2bc 100644
        ReentrancyCheck reentrancy_check(&reentrancy_guard_);
  
        base::RecordAction(UserMetricsAction("TabContextMenu_TogglePinned"));
-@@ -3864,6 +3896,25 @@ void TabStripModel::ExecuteContextMenuCommand(tabs::TabHandle context_tab,
+@@ -3864,6 +3898,26 @@ void TabStripModel::ExecuteContextMenuCommand(tabs::TabHandle context_tab,
        break;
      }
  
 +    case CommandRumbaCarpeta:  // Solo abre un submenú.
++    case CommandRumbaRecordar:
 +      break;
 +
 +    case CommandRumbaFijar: {
@@ -484,7 +500,7 @@ index c8c2b057b1..18a954c2bc 100644
      case CommandCopyURL: {
        base::UmaHistogramCounts1000("Tab.ContextMenu.CopyURL.SelectedTabsCount",
                                     selection_model_.size());
-@@ -4591,7 +4642,9 @@ std::vector<tabs::TabHandle> TabStripModel::GetTabsClosedByCommand(
+@@ -4591,7 +4645,9 @@ std::vector<tabs::TabHandle> TabStripModel::GetTabsClosedByCommand(
        continue;
      }
  
@@ -495,7 +511,7 @@ index c8c2b057b1..18a954c2bc 100644
        continue;
      }
  
-@@ -5931,8 +5984,13 @@ void TabStripModel::MoveTabsToIndexImpl(
+@@ -5931,8 +5987,13 @@ void TabStripModel::MoveTabsToIndexImpl(
      return;
    }
  
@@ -511,7 +527,7 @@ index c8c2b057b1..18a954c2bc 100644
  
    const int pinned_tab_count = IndexOfFirstNonPinnedTab();
    const bool pin = IsTabPinned(tab_indices[0]);
-@@ -5951,7 +6009,7 @@ void TabStripModel::MoveTabsToIndexImpl(
+@@ -5951,7 +6012,7 @@ void TabStripModel::MoveTabsToIndexImpl(
        tab_indices, destination_index,
        base::BindOnce(&tabs::TabStripCollection::MoveTabsRecursive,
                       base::Unretained(contents_data_.get()), tab_indices,
@@ -665,10 +681,10 @@ index ee9978a420..010d1d5651 100644
  
    std::unique_ptr<tabs::TabGroupDataObserver> tab_group_data_observer_;
 diff --git a/components/tabs/public/tab_context_menu_command.h b/components/tabs/public/tab_context_menu_command.h
-index 4a998a355e..f977b410ed 100644
+index 4a998a355e..d05a84d01b 100644
 --- a/components/tabs/public/tab_context_menu_command.h
 +++ b/components/tabs/public/tab_context_menu_command.h
-@@ -43,6 +43,13 @@ enum TabContextMenuCommand {
+@@ -43,6 +43,15 @@ enum TabContextMenuCommand {
    CommandAiModeUnshare,
    CommandToggleFocusGroup,
    CommandCopyLinks,
@@ -679,6 +695,8 @@ index 4a998a355e..f977b410ed 100644
 +  CommandRumbaVolverAFijada,
 +  CommandRumbaFijarEstaPagina,
 +  CommandRumbaCerrarYQuitar,
++  // Rumba: abre el submenú «Recuérdamela» (rumba/recordatorios/menu.h).
++  CommandRumbaRecordar,
  };
  // LINT.ThenChange(//tools/metrics/histograms/metadata/tab/histograms.xml:TabContextMenuCommand)
  

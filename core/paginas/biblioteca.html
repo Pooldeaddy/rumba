@@ -14,6 +14,7 @@
     <h1 data-es="Biblioteca" data-en="Library"></h1>
     <a href="#archivo" data-es="Pestañas archivadas" data-en="Archived tabs"></a>
     <a href="#notas" data-es="Notas" data-en="Notes"></a>
+    <a href="#calendario" data-es="Calendario" data-en="Calendar"></a>
     <a href="#recordar" data-es="Recordar" data-en="Recall"></a>
     <a href="#espacios" data-es="Espacios y enlaces" data-en="Spaces and links"></a>
     <a href="#atajos" data-es="Atajos de teclado" data-en="Keyboard shortcuts"></a>
@@ -85,14 +86,61 @@
           <input id="titulo-nota" data-es-placeholder="Título" data-en-placeholder="Title" data-es-aria-label="Título de la nota" data-en-aria-label="Note title">
           <a id="origen-nota" href="#" hidden></a>
           <img id="imagen-nota" alt="" hidden>
-          <textarea id="texto-nota" data-es-placeholder="Escribe aquí. Se guarda solo." data-en-placeholder="Write here. It saves itself." data-es-aria-label="Texto de la nota" data-en-aria-label="Note text"></textarea>
+          <div id="texto-nota" class="bloques" role="textbox" aria-multiline="true" data-es-aria-label="Texto de la nota" data-en-aria-label="Note text"></div>
           <div class="fila pie">
+            <button id="casilla-nota" class="plano" data-es-title="Casilla (escribe [] al empezar la línea; Ctrl+Intro la marca)" data-en-title="Checkbox (type [] at the start of a line; Ctrl+Enter ticks it)"><span aria-hidden="true">☑</span> <span data-es="Casilla" data-en="Checkbox"></span></button>
             <small id="estado-nota" aria-live="polite"></small>
             <button id="exportar-nota" class="plano" data-es="Guardar como archivo" data-en="Save as a file"></button>
             <button id="borrar-nota" class="plano peligro" data-es="Borrar" data-en="Delete"></button>
           </div>
         </div>
       </div>
+    </section>
+
+    <!-- Calendario: recordatorios y los calendarios de la persona -->
+    <section id="seccion-calendario" hidden>
+      <header>
+        <h2 id="mes-calendario"></h2>
+        <button id="mes-antes" class="plano redondo" data-es-aria-label="Mes anterior" data-en-aria-label="Previous month">‹</button>
+        <button id="mes-hoy" class="plano" data-es="Hoy" data-en="Today"></button>
+        <button id="mes-despues" class="plano redondo" data-es-aria-label="Mes siguiente" data-en-aria-label="Next month">›</button>
+      </header>
+      <div class="calendario">
+        <div class="mes">
+          <div id="dias-semana" class="dias-semana" aria-hidden="true"></div>
+          <div id="rejilla" class="rejilla"></div>
+        </div>
+        <aside class="dia">
+          <h3 id="dia-elegido"></h3>
+          <div id="lista-dia"></div>
+          <p id="dia-vacio" class="vacio" hidden data-es="Nada este día." data-en="Nothing on this day."></p>
+          <form id="nuevo-recordatorio" class="nuevo-recordatorio">
+            <input id="texto-recordatorio" required autocomplete="off" data-es-placeholder="Recordarme…" data-en-placeholder="Remind me to…" data-es-aria-label="Qué recordar" data-en-aria-label="What to remember">
+            <div class="fila">
+              <input id="hora-recordatorio" type="time" value="09:00" required data-es-aria-label="Hora" data-en-aria-label="Time">
+              <button class="primario" data-es="Añadir" data-en="Add"></button>
+            </div>
+          </form>
+          <p class="explica pista" data-es="También desde la barra de comandos: «recuérdame llamar a Ana mañana a las 5»." data-en="Also from the command bar: “remind me to call Ana tomorrow at 5pm”."></p>
+        </aside>
+      </div>
+
+      <header><h2 data-es="Tus calendarios" data-en="Your calendars"></h2></header>
+      <p class="explica" data-es="Pega la dirección secreta de tu calendario en formato iCal y verás tus citas aquí y la próxima reunión en el lateral, con su botón para unirte. Rumba la lee cada 10 minutos, sin tu cuenta ni tus cookies, y no la sincroniza: quien la tenga puede ver tu agenda." data-en="Paste your calendar's secret address in iCal format to see your events here and your next meeting in the sidebar, with a button to join. Rumba reads it every 10 minutes, without your account or cookies, and doesn't sync it: anyone who has it can see your schedule."></p>
+      <details class="ayuda">
+        <summary data-es="¿Dónde está esa dirección?" data-en="Where do I find that address?"></summary>
+        <ul>
+          <li data-es="Google Calendar: Configuración → tu calendario → «Dirección secreta en formato iCal»." data-en="Google Calendar: Settings → your calendar → “Secret address in iCal format”."></li>
+          <li data-es="Outlook y Microsoft 365: Configuración → Calendario → Calendarios compartidos → Publicar un calendario → enlace ICS." data-en="Outlook and Microsoft 365: Settings → Calendar → Shared calendars → Publish a calendar → ICS link."></li>
+          <li data-es="iCloud: comparte el calendario como público y copia el enlace (webcal://)." data-en="iCloud: share the calendar publicly and copy the link (webcal://)."></li>
+        </ul>
+      </details>
+      <div id="lista-enlaces"></div>
+      <form id="nuevo-enlace" class="fila">
+        <input id="texto-enlace" required autocomplete="off" spellcheck="false" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" data-es-aria-label="Dirección del calendario" data-en-aria-label="Calendar address">
+        <button class="primario" data-es="Añadir" data-en="Add"></button>
+      </form>
+      <p id="error-calendario" class="error" role="alert"></p>
     </section>
 
     <!-- Captura con notas. No sale en el menú: la abre la barra de comandos. -->
@@ -176,7 +224,7 @@
     <!-- Sincronización -->
     <section id="seccion-sincro" hidden>
       <header><h2 data-es="Sincronización" data-en="Sync"></h2></header>
-      <p class="explica" data-es="Tus dispositivos se pasan los datos entre ellos, cifrados con una clave que solo tienen ellos. Ningún servidor los guarda: si pierdes todos tus dispositivos, no se pueden recuperar. Viajan tus espacios con sus carpetas y webs fijadas, los favoritos, los marcadores, las contraseñas, la lista de extensiones y el aspecto de Rumba." data-en="Your devices pass data to each other, encrypted with a key only they hold. No server keeps it: if you lose all your devices, it can't be recovered. Your spaces with their folders and pinned sites, favorites, bookmarks, passwords, your list of extensions and Rumba's appearance travel."></p>
+      <p class="explica" data-es="Tus dispositivos se pasan los datos entre ellos, cifrados con una clave que solo tienen ellos. Ningún servidor los guarda: si pierdes todos tus dispositivos, no se pueden recuperar. Viajan tus espacios con sus carpetas y webs fijadas, los favoritos, los marcadores, las contraseñas, las notas, los recordatorios, la lista de extensiones y el aspecto de Rumba." data-en="Your devices pass data to each other, encrypted with a key only they hold. No server keeps it: if you lose all your devices, it can't be recovered. Your spaces with their folders and pinned sites, favorites, bookmarks, passwords, notes, reminders, your list of extensions and Rumba's appearance travel."></p>
 
       <div id="sincro-apagada" hidden>
         <div class="fila">

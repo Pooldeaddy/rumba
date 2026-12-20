@@ -2,7 +2,7 @@
 // sesiones y sus enlaces. Habla con core/biblioteca/biblioteca_ui.cc.
 
 import {browserProxyFactory} from './biblioteca.mojom-webui.js';
-import type {Ajustes, Archivada, Atajo, DiaEscudos, Espacio, Nota, Regla, Sincro} from './biblioteca.mojom-webui.js';
+import type {Ajustes, Archivada, Atajo, DiaEscudos, Espacio, EventoCalendario, Nota, RecordatorioCal, Regla, Sincro} from './biblioteca.mojom-webui.js';
 import {$, confirmar, dominio, el, idiomaPagina, sinTildes, t, traducir} from './comun.js';
 
 const {handler: navegador, callbackRouter: avisos} =
@@ -86,6 +86,7 @@ async function cargarArchivo() {
 // --- Notas ---
 
 let notas: Nota[] = [];
+let cargadas = false;
 let abierta: Nota = notaNueva();
 let guardado = 0;
 // El último guardado que se ha pedido, para que no se crucen dos.
@@ -121,7 +122,7 @@ async function abrirNota(nota: Nota) {
   await guardarYa();
   abierta = {...nota};
   $<HTMLInputElement>('titulo-nota').value = nota.titulo;
-  $<HTMLTextAreaElement>('texto-nota').value = nota.texto;
+  ponerTexto(nota.texto);
   const origen = $<HTMLAnchorElement>('origen-nota');
   origen.hidden = !nota.url;
   origen.textContent = dominio(nota.url);
@@ -143,7 +144,7 @@ async function abrirNota(nota: Nota) {
 
 function alEscribir() {
   abierta.titulo = $<HTMLInputElement>('titulo-nota').value;
-  abierta.texto = $<HTMLTextAreaElement>('texto-nota').value;
+  abierta.texto = leerTexto();
   clearTimeout(guardado);
   guardado = setTimeout(guardarYa, 600);
   $('estado-nota').textContent = '';
@@ -172,8 +173,11 @@ function guardarYa(): Promise<void> {
 async function cargarNotas() {
   const antes = notas.length;
   notas = (await navegador.obtenerNotas()).notas;
+  cargadas = true;
   const vacia = !abierta.id && !abierta.titulo && !abierta.texto;
-  if (notaPedida) {
+  if (webPedida) {
+    abrirNotaDeWeb();
+  } else if (notaPedida) {
     abrirNotaPedida();
   } else if (!antes && notas[0] && vacia) {
     // Al entrar, la última.
@@ -200,6 +204,244 @@ async function borrarNota() {
     navegador.borrarNota(nota.id);
   }
   abrirNota(notaNueva());
+}
+
+// --- El texto de una nota: una línea por bloque; las casillas, en Markdown
+// («- [ ] por hacer», «- [x] hecho»). ---
+
+const CASILLA = /^\s*[-*+] \[( |x|X)\] ?(.*)$/;
+
+function bloque(texto: string, casilla: boolean|null): HTMLElement {
+  const linea = el('div', {className: 'bloque'});
+  if (casilla !== null) {
+    const marca = el('input', {type: 'checkbox', checked: casilla});
+    marca.setAttribute('aria-label', t('Hecho', 'Done'));
+    marca.onchange = () => {
+      linea.classList.toggle('hecha', marca.checked);
+      alEscribir();
+    };
+    linea.append(marca);
+    linea.classList.add('con-casilla');
+    linea.classList.toggle('hecha', casilla);
+  }
+  const editable = el('div', {className: 'texto'});
+  editable.contentEditable = 'plaintext-only';
+  editable.textContent = texto;
+  linea.append(editable);
+  return linea;
+}
+
+function editables(): HTMLElement[] {
+  return [...$('texto-nota').querySelectorAll<HTMLElement>('.texto')];
+}
+
+function ponerTexto(texto: string) {
+  const lineas = texto.split('\n');
+  $('texto-nota').replaceChildren(...lineas.map(l => {
+    const m = l.match(CASILLA);
+    return m ? bloque(m[2]!, m[1] !== ' ') : bloque(l, null);
+  }));
+  pintarPista();
+}
+
+function leerTexto(): string {
+  return [...$('texto-nota').children]
+      .map(linea => {
+        const marca = linea.querySelector('input');
+        const texto = linea.querySelector('.texto')?.textContent ?? '';
+        return marca ? `- [${marca.checked ? 'x' : ' '}] ${texto}` : texto;
+      })
+      .join('\n')
+      .replace(/\n+$/, '');
+}
+
+// «Escribe aquí» en la primera línea si la nota está vacía.
+function pintarPista() {
+  const primero = editables()[0];
+  const vacia = editables().length === 1 && !primero?.textContent;
+  primero?.setAttribute(
+      'data-pista', vacia ? t('Escribe aquí. Se guarda solo.',
+                               'Write here. It saves itself.') : '');
+}
+
+function posicion(editable: HTMLElement): number {
+  const sel = getSelection();
+  if (!sel || !sel.rangeCount || !editable.contains(sel.anchorNode)) {
+    return 0;
+  }
+  const r = sel.getRangeAt(0).cloneRange();
+  r.selectNodeContents(editable);
+  r.setEnd(sel.anchorNode!, sel.anchorOffset);
+  return r.toString().length;
+}
+
+function ponerCursor(editable: HTMLElement, donde: number) {
+  editable.focus();
+  const sel = getSelection()!;
+  const texto = editable.firstChild;
+  const r = document.createRange();
+  if (texto && texto.nodeType === Node.TEXT_NODE) {
+    r.setStart(texto, Math.min(donde, texto.textContent!.length));
+  } else {
+    r.setStart(editable, 0);
+  }
+  r.collapse(true);
+  sel.removeAllRanges();
+  sel.addRange(r);
+}
+
+// El cursor está en la primera (o la última) línea de lo que se ve del
+// bloque.
+function enBorde(editable: HTMLElement, arriba: boolean): boolean {
+  const sel = getSelection();
+  if (!sel || !sel.rangeCount) {
+    return true;
+  }
+  const r = sel.getRangeAt(0).getClientRects()[0];
+  if (!r) {
+    return true;
+  }
+  const caja = editable.getBoundingClientRect();
+  const alto = parseFloat(getComputedStyle(editable).lineHeight) || 24;
+  return arriba ? r.top - caja.top < alto * 0.8 :
+                  caja.bottom - r.bottom < alto * 0.8;
+}
+
+function alternarCasilla(linea: HTMLElement) {
+  const editable = linea.querySelector<HTMLElement>('.texto')!;
+  const donde = posicion(editable);
+  const marca = linea.querySelector('input');
+  const nueva = bloque(editable.textContent ?? '', marca ? null : false);
+  linea.replaceWith(nueva);
+  ponerCursor(nueva.querySelector<HTMLElement>('.texto')!, donde);
+  alEscribir();
+}
+
+function enlazarEditor() {
+  const caja = $('texto-nota');
+  caja.addEventListener('input', e => {
+    const editable = (e.target as HTMLElement).closest<HTMLElement>('.texto');
+    const linea = editable?.parentElement;
+    // «[] », «[ ] » o «- [ ] » al empezar la línea: una casilla.
+    if (editable && linea && !linea.querySelector('input')) {
+      const m = (editable.textContent ?? '').match(/^(?:[-*] )?\[ ?\] (.*)$/s);
+      if (m) {
+        const nueva = bloque(m[1]!, false);
+        linea.replaceWith(nueva);
+        ponerCursor(nueva.querySelector<HTMLElement>('.texto')!, 0);
+      }
+    }
+    pintarPista();
+    alEscribir();
+  });
+  caja.addEventListener('keydown', e => {
+    const editable = (e.target as HTMLElement).closest<HTMLElement>('.texto');
+    const linea = editable?.parentElement;
+    if (!editable || !linea || e.isComposing) {
+      return;
+    }
+    const lista = editables();
+    const i = lista.indexOf(editable);
+    const donde = posicion(editable);
+    const texto = editable.textContent ?? '';
+    const marca = linea.querySelector('input');
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      // Marcar o desmarcar la casilla.
+      e.preventDefault();
+      if (marca) {
+        marca.checked = !marca.checked;
+        marca.dispatchEvent(new Event('change'));
+      } else {
+        alternarCasilla(linea);
+      }
+    } else if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      // Intro en una casilla vacía: deja de ser casilla.
+      if (marca && !texto) {
+        alternarCasilla(linea);
+        return;
+      }
+      editable.textContent = texto.slice(0, donde);
+      const nueva = bloque(texto.slice(donde), marca ? false : null);
+      linea.after(nueva);
+      ponerCursor(nueva.querySelector<HTMLElement>('.texto')!, 0);
+      pintarPista();
+      alEscribir();
+    } else if (e.key === 'Backspace' && donde === 0 &&
+               getSelection()?.isCollapsed) {
+      if (marca) {
+        e.preventDefault();
+        alternarCasilla(linea);
+      } else if (i > 0) {
+        e.preventDefault();
+        const anterior = lista[i - 1]!;
+        const largo = (anterior.textContent ?? '').length;
+        anterior.textContent = (anterior.textContent ?? '') + texto;
+        linea.remove();
+        ponerCursor(anterior, largo);
+        pintarPista();
+        alEscribir();
+      }
+    } else if (e.key === 'Delete' && donde === texto.length && i < lista.length - 1 &&
+               getSelection()?.isCollapsed) {
+      e.preventDefault();
+      const siguiente = lista[i + 1]!;
+      editable.textContent = texto + (siguiente.textContent ?? '');
+      siguiente.parentElement!.remove();
+      ponerCursor(editable, donde);
+      alEscribir();
+    } else if (e.key === 'ArrowUp' && i > 0 && enBorde(editable, true)) {
+      e.preventDefault();
+      ponerCursor(lista[i - 1]!, donde);
+    } else if (e.key === 'ArrowDown' && i < lista.length - 1 &&
+               enBorde(editable, false)) {
+      e.preventDefault();
+      ponerCursor(lista[i + 1]!, donde);
+    }
+  });
+  caja.addEventListener('paste', e => {
+    const editable = (e.target as HTMLElement).closest<HTMLElement>('.texto');
+    const pegado = e.clipboardData?.getData('text/plain') ?? '';
+    if (!editable || !pegado.includes('\n')) {
+      return;
+    }
+    // Varias líneas: un bloque por línea.
+    e.preventDefault();
+    const linea = editable.parentElement!;
+    const texto = editable.textContent ?? '';
+    const donde = posicion(editable);
+    const lineas = pegado.replace(/\r/g, '').split('\n');
+    editable.textContent = texto.slice(0, donde) + lineas[0];
+    let ultima = linea;
+    for (const l of lineas.slice(1)) {
+      const m = l.match(CASILLA);
+      const nueva = m ? bloque(m[2]!, m[1] !== ' ') : bloque(l, null);
+      ultima.after(nueva);
+      ultima = nueva;
+    }
+    const fin = ultima.querySelector<HTMLElement>('.texto')!;
+    const largo = (fin.textContent ?? '').length;
+    fin.textContent = (fin.textContent ?? '') + texto.slice(donde);
+    ponerCursor(fin, largo);
+    alEscribir();
+  });
+  // Un clic en el hueco de debajo: al final de la última línea.
+  caja.addEventListener('mousedown', e => {
+    if (e.target === caja) {
+      e.preventDefault();
+      const ultima = editables().at(-1);
+      if (ultima) {
+        ponerCursor(ultima, (ultima.textContent ?? '').length);
+      }
+    }
+  });
+  $('casilla-nota').onclick = () => {
+    const activo = document.activeElement?.closest<HTMLElement>('.bloque') ??
+        $('texto-nota').lastElementChild as HTMLElement | null;
+    if (activo) {
+      alternarCasilla(activo);
+    }
+  };
 }
 
 function exportarNota() {
@@ -712,11 +954,13 @@ async function cargarCaptura() {
 // --- Arranque ---
 
 const SECCIONES =
-    ['archivo', 'notas', 'recordar', 'atajos', 'espacios', 'escudos', 'sincro',
-     'captura'];
+    ['archivo', 'notas', 'calendario', 'recordar', 'atajos', 'espacios',
+     'escudos', 'sincro', 'captura'];
 
-// La nota pedida con «#notas/<id>» (desde la barra de comandos).
+// La nota pedida con «#notas/<id>» (desde la barra de comandos o el
+// lateral), o la de una web con «#notas/web/<dirección>».
 let notaPedida = '';
+let webPedida = '';
 
 function abrirNotaPedida() {
   const nota = notas.find(n => n.id === notaPedida);
@@ -726,9 +970,29 @@ function abrirNotaPedida() {
   }
 }
 
+async function abrirNotaDeWeb() {
+  const url = webPedida;
+  webPedida = '';
+  const sitio = dominio(url);
+  const suya = notas.find(n => n.url && dominio(n.url) === sitio);
+  if (suya) {
+    abrirNota(suya);
+    return;
+  }
+  await abrirNota({...notaNueva(), url, titulo: sitio});
+  ponerTexto('- [ ] ');
+  abierta.texto = '';
+  editables()[0] && ponerCursor(editables()[0]!, 0);
+}
+
 function irASeccion() {
   const [pedida = '', id = ''] = location.hash.slice(1).split('/');
-  if (pedida === 'notas' && id) {
+  if (pedida === 'notas' && id === 'web') {
+    webPedida = decodeURIComponent(location.hash.split('/').slice(2).join('/'));
+    if (notas.length || cargadas) {
+      abrirNotaDeWeb();
+    }
+  } else if (pedida === 'notas' && id) {
     notaPedida = id;
     abrirNotaPedida();
   }
@@ -760,7 +1024,250 @@ function irASeccion() {
     cargarEscudos();
   } else if (actual === 'captura') {
     cargarCaptura();
+  } else if (actual === 'calendario') {
+    cargarCalendario();
+    cargarEnlaces();
   }
+}
+
+// --- Calendario ---
+
+// El mes que se ve (día 1) y el día elegido.
+let mesVisto = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+let diaElegido = hoy();
+let eventos: EventoCalendario[] = [];
+let recordatorios: RecordatorioCal[] = [];
+let turnoCalendario = 0;
+
+function hoy(): Date {
+  const d = new Date();
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
+function mismoDia(a: Date, b: Date): boolean {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() &&
+      a.getDate() === b.getDate();
+}
+
+function horaDe(ms: number): string {
+  return new Date(ms).toLocaleTimeString(
+      idioma, {hour: '2-digit', minute: '2-digit'});
+}
+
+// La primera casilla de la rejilla: el lunes de la semana del día 1.
+function inicioRejilla(): Date {
+  const d = new Date(mesVisto);
+  d.setDate(1 - ((d.getDay() + 6) % 7));
+  return d;
+}
+
+// Lo que toca un día: eventos que lo pisan y recordatorios de ese día.
+function deDia(dia: Date): {eventos: EventoCalendario[], recordatorios: RecordatorioCal[]} {
+  const inicio = dia.getTime();
+  const fin = new Date(dia.getFullYear(), dia.getMonth(), dia.getDate() + 1).getTime();
+  return {
+    eventos: eventos.filter(
+        e => e.inicio < fin && (e.fin > inicio || (e.fin === e.inicio && e.inicio >= inicio))),
+    recordatorios: recordatorios.filter(r => r.cuando >= inicio && r.cuando < fin),
+  };
+}
+
+async function cargarCalendario() {
+  const turno = ++turnoCalendario;
+  const desde = inicioRejilla();
+  const hasta = new Date(desde);
+  hasta.setDate(hasta.getDate() + 42);
+  const r = await navegador.obtenerCalendario(desde.getTime(), hasta.getTime());
+  if (turno !== turnoCalendario) {
+    return;
+  }
+  eventos = r.eventos;
+  recordatorios = r.recordatorios;
+  const errores: Record<string, string> = {
+    privado: t('No se pudo leer un calendario: la dirección ya no vale o no es pública. Cópiala otra vez.',
+               'A calendar could not be read: the address no longer works or is not public. Copy it again.'),
+    formato: t('Una dirección no es de un calendario en formato iCal (.ics).',
+               'An address is not an iCal (.ics) calendar.'),
+    red: t('No se pudo descargar un calendario. Se vuelve a probar en 10 minutos.',
+           'A calendar could not be downloaded. Trying again in 10 minutes.'),
+  };
+  $('error-calendario').textContent = errores[r.error] ?? '';
+  pintarCalendario();
+}
+
+function pintarCalendario() {
+  $('mes-calendario').textContent =
+      mesVisto.toLocaleDateString(idioma, {month: 'long', year: 'numeric'})
+          .replace(/^./, c => c.toUpperCase());
+  const lunes = inicioRejilla();
+  $('dias-semana').replaceChildren(...Array.from({length: 7}, (_, i) => {
+    const d = new Date(lunes);
+    d.setDate(d.getDate() + i);
+    return el('span', {}, d.toLocaleDateString(idioma, {weekday: 'short'}));
+  }));
+  const casillas: HTMLElement[] = [];
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(lunes);
+    d.setDate(d.getDate() + i);
+    const {eventos: suyos, recordatorios: rs} = deDia(d);
+    const marcas = [
+      // En la casilla cabe poco: el título, y la hora al pasar el ratón (y en
+      // la lista del día).
+      ...suyos.slice(0, 3).map(e => el(
+          'span', {
+            className: 'marca evento' + (e.todoElDia ? ' todo-dia' : ''),
+            title: (e.todoElDia ? '' : horaDe(e.inicio) + ' ') + e.titulo,
+          },
+          e.titulo || '·')),
+      ...rs.slice(0, Math.max(0, 3 - suyos.length)).map(r => el(
+          'span', {
+            className: 'marca recordatorio' + (r.hecho ? ' hecho' : ''),
+            title: horaDe(r.cuando) + ' ' + (r.texto || dominio(r.url)),
+          },
+          '🔔 ' + (r.texto || dominio(r.url)))),
+    ];
+    const mas = suyos.length + rs.length - marcas.length;
+    const casilla = el(
+        'button', {
+          className: 'casilla' + (d.getMonth() !== mesVisto.getMonth() ? ' fuera' : '') +
+              (mismoDia(d, hoy()) ? ' hoy' : ''),
+          onclick: () => {
+            diaElegido = d;
+            pintarCalendario();
+          },
+        },
+        el('span', {className: 'numero'}, String(d.getDate())), ...marcas,
+        mas > 0 ? el('span', {className: 'mas'}, `+${mas}`) : null);
+    casilla.setAttribute(
+        'aria-label',
+        d.toLocaleDateString(idioma, {weekday: 'long', day: 'numeric', month: 'long'}) +
+            (suyos.length + rs.length ? ` · ${suyos.length + rs.length}` : ''));
+    if (mismoDia(d, diaElegido)) {
+      casilla.setAttribute('aria-pressed', 'true');
+    }
+    casillas.push(casilla);
+  }
+  $('rejilla').replaceChildren(...casillas);
+  pintarDia();
+}
+
+function pintarDia() {
+  const titulo = diaElegido.toLocaleDateString(
+      idioma, {weekday: 'long', day: 'numeric', month: 'long'});
+  $('dia-elegido').textContent = titulo.replace(/^./, c => c.toUpperCase());
+  const {eventos: suyos, recordatorios: rs} = deDia(diaElegido);
+  const filas: HTMLElement[] = suyos.map(e => el(
+      'div', {className: 'cita'},
+      el('span', {className: 'hora'},
+         e.todoElDia ? t('Todo el día', 'All day') :
+                       `${horaDe(e.inicio)}–${horaDe(e.fin)}`),
+      el('span', {className: 'crece'}, el('b', {}, e.titulo || t('Sin título', 'Untitled')),
+         el('small', {}, [e.lugar, e.calendario].filter(Boolean).join(' · '))),
+      e.enlace ? el('button', {
+        className: 'primario',
+        textContent: t('Unirse', 'Join'),
+        onclick: () => navegador.abrirDireccion(e.enlace),
+      }) : null));
+  for (const r of rs) {
+    const marca = el('input', {type: 'checkbox', checked: r.hecho});
+    marca.setAttribute('aria-label', t('Hecho', 'Done'));
+    marca.onchange = () => navegador.guardarRecordatorio({...r, hecho: marca.checked});
+    const texto = r.texto || dominio(r.url);
+    filas.push(el(
+        'div', {className: 'cita recordatorio' + (r.hecho ? ' hecho' : '')},
+        el('span', {className: 'hora'}, horaDe(r.cuando)),
+        marca,
+        el('span', {className: 'crece'},
+           r.url ? el('a', {
+             href: '#',
+             textContent: texto,
+             title: r.url,
+             onclick: (ev: Event) => {
+               ev.preventDefault();
+               navegador.abrirDireccion(r.url);
+             },
+           }) : el('b', {}, texto),
+           el('small', {}, r.url ? t('Pestaña que vuelve', 'Tab coming back') :
+                                   t('Recordatorio', 'Reminder'))),
+        el('button', {
+          className: 'plano quitar',
+          textContent: '×',
+          title: t('Borrar', 'Delete'),
+          onclick: () => navegador.borrarRecordatorio(r.id),
+        })));
+  }
+  $('lista-dia').replaceChildren(...filas);
+  $('dia-vacio').hidden = filas.length > 0;
+}
+
+async function anadirRecordatorio() {
+  const texto = $<HTMLInputElement>('texto-recordatorio');
+  const [h = 9, m = 0] = $<HTMLInputElement>('hora-recordatorio').value.split(':').map(Number);
+  const cuando = new Date(diaElegido);
+  cuando.setHours(h, m, 0, 0);
+  if (!texto.value.trim()) {
+    return;
+  }
+  await navegador.guardarRecordatorio(
+      {id: '', texto: texto.value.trim(), cuando: cuando.getTime(), url: '', hecho: false});
+  texto.value = '';
+}
+
+let enlaces: string[] = [];
+
+async function cargarEnlaces() {
+  enlaces = (await navegador.obtenerEnlacesCalendario()).enlaces;
+  pintarEnlaces();
+}
+
+function pintarEnlaces() {
+  $('lista-enlaces').replaceChildren(...enlaces.map(e => el(
+      'div', {className: 'linea'},
+      el('span', {className: 'crece corta', title: e}, dominio(e) + ' · ' +
+         e.replace(/^https:\/\/[^/]+/, '').slice(0, 24) + '…'),
+      el('button', {
+        className: 'plano peligro',
+        textContent: t('Quitar', 'Remove'),
+        onclick: async () => {
+          enlaces = (await navegador.ponerEnlacesCalendario(
+                         enlaces.filter(x => x !== e))).enlaces;
+          pintarEnlaces();
+        },
+      }))));
+}
+
+function enlazarCalendario() {
+  const mover = (meses: number) => {
+    mesVisto = new Date(mesVisto.getFullYear(), mesVisto.getMonth() + meses, 1);
+    cargarCalendario();
+  };
+  $('mes-antes').onclick = () => mover(-1);
+  $('mes-despues').onclick = () => mover(1);
+  $('mes-hoy').onclick = () => {
+    diaElegido = hoy();
+    mesVisto = new Date(diaElegido.getFullYear(), diaElegido.getMonth(), 1);
+    cargarCalendario();
+  };
+  $('nuevo-recordatorio').onsubmit = e => {
+    e.preventDefault();
+    anadirRecordatorio();
+  };
+  $('nuevo-enlace').onsubmit = async e => {
+    e.preventDefault();
+    const campo = $<HTMLInputElement>('texto-enlace');
+    const antes = enlaces.length;
+    enlaces = (await navegador.ponerEnlacesCalendario(
+                   [...enlaces, campo.value])).enlaces;
+    if (enlaces.length > antes) {
+      campo.value = '';
+      $('error-calendario').textContent = '';
+    } else {
+      $('error-calendario').textContent =
+          t('Esa dirección no vale: tiene que empezar por https:// o webcal://.',
+            'That address does not work: it must start with https:// or webcal://.');
+    }
+    pintarEnlaces();
+  };
 }
 
 // --- Atajos de teclado ---
@@ -1005,6 +1512,11 @@ async function empezar() {
   traducir();
   avisos.cambioArchivo.addListener(cargarArchivo);
   avisos.cambioNotas.addListener(cargarNotas);
+  avisos.cambioCalendario.addListener(() => {
+    if (location.hash.startsWith('#calendario')) {
+      cargarCalendario();
+    }
+  });
   addEventListener('hashchange', irASeccion);
   irASeccion();
   cargarArchivo();
@@ -1026,7 +1538,14 @@ async function empezar() {
     $('titulo-nota').focus();
   };
   $('titulo-nota').oninput = alEscribir;
-  $('texto-nota').oninput = alEscribir;
+  $('titulo-nota').onkeydown = e => {
+    if (e.key === 'Enter' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      editables()[0] && ponerCursor(editables()[0]!, 0);
+    }
+  };
+  enlazarEditor();
+  enlazarCalendario();
   $('borrar-nota').onclick = borrarNota;
   $('exportar-nota').onclick = exportarNota;
   $('origen-nota').onclick = e => {

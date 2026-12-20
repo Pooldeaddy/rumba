@@ -502,7 +502,7 @@ index 02afcf24ad..1e139cc5aa 100644
  BASE_FEATURE_PARAM(bool, kTabGroupsFocusFreezing, &kTabGroupsFocusing, true);
  
 diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
-index c5d86ed076..96aef0d6dd 100644
+index c5d86ed076..202e4caace 100644
 --- a/chrome/browser/ui/views/frame/BUILD.gn
 +++ b/chrome/browser/ui/views/frame/BUILD.gn
 @@ -534,6 +534,7 @@ source_set("vertical_tab_strip_region_view") {
@@ -521,7 +521,7 @@ index c5d86ed076..96aef0d6dd 100644
      ":safe_invoke",
      "//base",
      "//chrome/browser:browser_process",
-@@ -756,9 +758,48 @@ source_set("browser_view_header") {
+@@ -756,9 +758,63 @@ source_set("browser_view_header") {
  }
  
  source_set("browser_view") {
@@ -541,6 +541,12 @@ index c5d86ed076..96aef0d6dd 100644
 +    "//rumba/descargas/renombrar.h",
 +    "//rumba/vistazo/vistazo.cc",
 +    "//rumba/vistazo/vistazo.h",
++    "//rumba/recordatorios/avisos.cc",
++    "//rumba/recordatorios/avisos.h",
++    "//rumba/espacios/candado.cc",
++    "//rumba/espacios/candado.h",
++    "//rumba/buscadores_web/buscadores_web.cc",
++    "//rumba/buscadores_web/buscadores_web.h",
 +  ]
    public_deps = [ ":browser_view_header" ]
    deps = [
@@ -551,6 +557,15 @@ index c5d86ed076..96aef0d6dd 100644
 +    "//rumba/barra_comandos:calculadora",  # Rumba
 +    "//rumba/biblioteca:abrir",  # Rumba
 +    "//rumba/notas",  # Rumba
++    "//rumba/recordatorios",  # Rumba
++    "//rumba/recordatorios:menu",  # Rumba
++    "//rumba/espacios:modelo",  # Rumba
++    "//chrome/browser/notifications",  # Rumba: recordatorios
++    "//chrome/browser/device_reauth",  # Rumba: candado
++    "//components/device_reauth",  # Rumba: candado
++    "//ui/base/idle",  # Rumba: candado
++    "//chrome/browser/search_engines",  # Rumba: buscadores_web
++    "//components/search_engines",  # Rumba: buscadores_web
 +    "//rumba/concentracion",  # Rumba
 +    "//rumba/captura",  # Rumba
 +    "//rumba/paneles",  # Rumba
@@ -571,7 +586,7 @@ index c5d86ed076..96aef0d6dd 100644
      ":app_menu_button",
      ":browser_frame_view",
      ":browser_native_widget",
-@@ -1242,11 +1283,15 @@ source_set("themed_background_impl") {
+@@ -1242,11 +1298,15 @@ source_set("themed_background_impl") {
    deps = [
      ":top_container_view",
      "//base",
@@ -587,7 +602,7 @@ index c5d86ed076..96aef0d6dd 100644
      "//ui/base",
      "//ui/color",
      "//ui/gfx",
-@@ -1299,6 +1344,9 @@ if (is_win) {
+@@ -1299,6 +1359,9 @@ if (is_win) {
      sources = [ "browser_desktop_window_tree_host_win.cc" ]
      public_deps = [ ":browser_desktop_window_tree_host_win" ]
      deps = [
@@ -597,7 +612,7 @@ index c5d86ed076..96aef0d6dd 100644
        ":browser_frame_view",
        ":browser_frame_view_win",
        ":browser_widget",
-@@ -1464,8 +1512,10 @@ source_set("multi_contents_view_drop_target_controller") {
+@@ -1464,8 +1527,10 @@ source_set("multi_contents_view_drop_target_controller") {
      "//chrome/browser/ui/tabs",
      "//chrome/browser/ui/tabs:features",
      "//chrome/browser/ui/views/tabs/dragging",
@@ -608,7 +623,7 @@ index c5d86ed076..96aef0d6dd 100644
      "//ui/base",
      "//ui/base/dragdrop:types",
      "//ui/compositor",
-@@ -1493,6 +1543,7 @@ source_set("multi_contents_view_delegate") {
+@@ -1493,6 +1558,7 @@ source_set("multi_contents_view_delegate") {
      "//components/tabs:public",
      "//content/public/browser",
      "//content/public/common",
@@ -616,7 +631,7 @@ index c5d86ed076..96aef0d6dd 100644
      "//ui/base",
      "//url",
    ]
-@@ -1791,6 +1842,8 @@ if (is_win) {
+@@ -1791,6 +1857,8 @@ if (is_win) {
      public_deps = [ ":browser_frame_view_win" ]
  
      deps = [
@@ -625,7 +640,7 @@ index c5d86ed076..96aef0d6dd 100644
        ":browser_caption_button_container_win",
        ":browser_view_header",
        ":frame",
-@@ -1937,6 +1990,8 @@ if (is_mac) {
+@@ -1937,6 +2005,8 @@ if (is_mac) {
        "//ui/gfx/geometry",
      ]
      deps = [
@@ -634,7 +649,7 @@ index c5d86ed076..96aef0d6dd 100644
        ":browser_native_widget",
        ":browser_view_header",
        ":browser_widget",
-@@ -1994,6 +2049,10 @@ if (is_mac) {
+@@ -1994,6 +2064,10 @@ if (is_mac) {
      sources = [ "browser_native_widget_mac.mm" ]
      public_deps = [ ":browser_native_widget_mac" ]
      deps = [
@@ -645,7 +660,7 @@ index c5d86ed076..96aef0d6dd 100644
        ":browser_frame_view",
        ":browser_widget",
        ":glass_frame_service",
-@@ -3122,6 +3181,7 @@ source_set("browser_view_tabbed_layout_impl") {
+@@ -3122,6 +3196,7 @@ source_set("browser_view_tabbed_layout_impl") {
      "//base",
      "//build:buildflag_header_h",
      "//chrome/browser/ui:layout_constants",
@@ -653,7 +668,7 @@ index c5d86ed076..96aef0d6dd 100644
      "//chrome/browser/ui:ui_features",
      "//chrome/browser/ui/browser_window",
      "//chrome/browser/ui/color:color_headers",
-@@ -3370,6 +3430,7 @@ source_set("top_container_view_impl") {
+@@ -3370,6 +3445,7 @@ source_set("top_container_view_impl") {
  source_set("browser_widget") {
    public = [ "browser_widget.h" ]
    public_deps = [
@@ -661,7 +676,7 @@ index c5d86ed076..96aef0d6dd 100644
      "//base",
      "//build:buildflag_header_h",
      "//content/public/browser",
-@@ -3383,6 +3444,10 @@ source_set("browser_widget_impl") {
+@@ -3383,6 +3459,10 @@ source_set("browser_widget_impl") {
    sources = [ "browser_widget.cc" ]
    public_deps = [ ":browser_widget" ]
    deps = [
@@ -725,23 +740,26 @@ index 8bcc77c6b9..e86d3efd77 100644
    caption_button_container_->SetBounds(width() - preferred_size.width(),
                                         WindowTopY(), preferred_size.width(),
 diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/views/frame/browser_view.cc
-index 12c6d09eab..65af65dca0 100644
+index 12c6d09eab..7f9d566bc7 100644
 --- a/chrome/browser/ui/views/frame/browser_view.cc
 +++ b/chrome/browser/ui/views/frame/browser_view.cc
-@@ -4,6 +4,12 @@
+@@ -4,6 +4,15 @@
  
  #include "chrome/browser/ui/views/frame/browser_view.h"
  
 +#include "rumba/barra_comandos/barra_comandos.h"  // Rumba
 +#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
 +#include "rumba/barra_comandos/acciones.h"  // Rumba
++#include "rumba/recordatorios/avisos.h"  // Rumba
++#include "rumba/espacios/candado.h"  // Rumba
++#include "rumba/buscadores_web/buscadores_web.h"  // Rumba
 +#include "rumba/descargas/renombrar.h"  // Rumba
 +#include "rumba/vistazo/vistazo.h"  // Rumba
 +
  #include <stdint.h>
  
  #include <algorithm>
-@@ -2242,6 +2248,10 @@ void BrowserView::UpdateReloadStopState(bool is_loading, bool force) {
+@@ -2242,6 +2251,10 @@ void BrowserView::UpdateReloadStopState(bool is_loading, bool force) {
    if (reload_button) {
      reload_button->ChangeMode(mode, force);
    }
@@ -752,7 +770,7 @@ index 12c6d09eab..65af65dca0 100644
  }
  
  void BrowserView::UpdateToolbar(content::WebContents* contents) {
-@@ -3098,6 +3108,39 @@ void BrowserView::ShowAppMenu() {
+@@ -3098,6 +3111,39 @@ void BrowserView::ShowAppMenu() {
  
  content::KeyboardEventProcessingResult BrowserView::PreHandleKeyboardEvent(
      const NativeWebKeyboardEvent& event) {
@@ -792,7 +810,7 @@ index 12c6d09eab..65af65dca0 100644
    if ((event.GetType() != blink::WebInputEvent::Type::kRawKeyDown) &&
        (event.GetType() != blink::WebInputEvent::Type::kKeyUp)) {
      return content::KeyboardEventProcessingResult::NOT_HANDLED;
-@@ -4209,6 +4252,12 @@ void BrowserView::UpdateTabSearchBubbleHost() {
+@@ -4209,6 +4255,12 @@ void BrowserView::UpdateTabSearchBubbleHost() {
        tabs::VerticalTabStripStateController::From(browser_);
    if (vertical_tab_strip_state_controller &&
        vertical_tab_strip_state_controller->ShouldDisplayVerticalTabs()) {
@@ -805,7 +823,7 @@ index 12c6d09eab..65af65dca0 100644
      auto* combo_button =
          vertical_tab_strip_region_view_->GetTopContainer()->GetComboButton();
      tab_search_bubble_host_ = std::make_unique<TabSearchBubbleHost>(
-@@ -4894,6 +4943,11 @@ void BrowserView::AddedToWidget() {
+@@ -4894,6 +4946,17 @@ void BrowserView::AddedToWidget() {
  
    views::ClientView::AddedToWidget();
  
@@ -813,11 +831,17 @@ index 12c6d09eab..65af65dca0 100644
 +  rumba::descargas::Vigilar(browser_->GetProfile());
 +  // Rumba: las acciones que se pueden poner en un atajo propio.
 +  rumba::PublicarAccionesParaAtajos(browser_.get());
++  // Rumba: avisar de los recordatorios cuando toque.
++  rumba::recordatorios::Vigilar(browser_->GetProfile());
++  // Rumba: tapar los espacios con candado.
++  rumba::candado::Vigilar(this);
++  // Rumba: buscar dentro de webs con Tab («wikipedia» + Tab).
++  rumba::buscadores_web::Poner(browser_->GetProfile());
 +
  #if BUILDFLAG(IS_WIN)
    // Register for screen capture exclusion updates. This is specific to
    // Document PiP windows, which are fully-fledged BrowserViews.
-@@ -5152,6 +5206,25 @@ const views::View* BrowserView::GetViewByElementId(
+@@ -5152,6 +5215,25 @@ const views::View* BrowserView::GetViewByElementId(
  ///////////////////////////////////////////////////////////////////////////////
  // BrowserView, ui::AcceleratorTarget overrides:
  
@@ -843,7 +867,7 @@ index 12c6d09eab..65af65dca0 100644
  bool BrowserView::AcceleratorPressed(const ui::Accelerator& accelerator) {
  #if BUILDFLAG(IS_MAC)
    // Forward accelerators to ExclusiveAccessManager to handle Esc press-and-hold
-@@ -5172,6 +5245,19 @@ bool BrowserView::AcceleratorPressed(const ui::Accelerator& accelerator) {
+@@ -5172,6 +5254,19 @@ bool BrowserView::AcceleratorPressed(const ui::Accelerator& accelerator) {
  
    UpdateAcceleratorMetrics(accelerator, command_id);
  
@@ -864,7 +888,7 @@ index 12c6d09eab..65af65dca0 100644
      views::ElementTrackerViews::GetInstance()->NotifyCustomEvent(
          browsing_data_important_sites_util::
 diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
-index 9a3cbaabc1..5cd3c518a5 100644
+index 9a3cbaabc1..ff32fe7ab9 100644
 --- a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
 +++ b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
 @@ -61,6 +61,13 @@
@@ -911,7 +935,7 @@ index 9a3cbaabc1..5cd3c518a5 100644
                            horizontal_layout.vertical_tab_strip_width) *
            vertical_tab_strip_animation.expand_on_hover_width;
  
-@@ -950,6 +971,56 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -950,6 +971,62 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
              gfx::Insets::TLBR(views::Separator::kThickness, 0, 0, 0));
        }
  
@@ -940,12 +964,15 @@ index 9a3cbaabc1..5cd3c518a5 100644
 +        // Siempre con su ancho completo: entra y sale entero, sin encogerse.
 +        vertical_tab_strip_bounds.set_width(
 +            views().vertical_tab_strip_region_view->uncollapsed_width());
-+        // Flotando se separa de los bordes de la ventana y es algo más bajo,
-+        // como una tarjeta encima de la web. Al fijarlo (modo normal) vuelve
-+        // a pegarse.
-+        const double flota = layout_data_->rumba_asomo * (1.0 - desplegada);
-+        const int separado =
-+            gfx::Tween::IntValueBetween(flota, 0, rumba::kSeparacionFlotante);
++        // Flotando se separa de los bordes de la ventana y es más bajo, como
++        // una tarjeta encima de la web. Al fijarlo (modo normal) vuelve a
++        // pegarse. Mientras asoma no cambia de tamaño ni de altura: solo
++        // entra de lado. Escondido del todo ocupa todo el alto, para que
++        // cualquier punto del borde lo haga asomar.
++        const double flota =
++            layout_data_->rumba_asomo > 0 ? 1.0 - desplegada : 0.0;
++        const int separado = gfx::Tween::IntValueBetween(
++            1.0 - desplegada, 0, rumba::kSeparacionFlotante);
 +        const int visible = gfx::Tween::IntValueBetween(
 +            layout_data_->rumba_asomo, rumba::kMargenContenido,
 +            vertical_tab_strip_bounds.width() + separado);
@@ -958,8 +985,11 @@ index 9a3cbaabc1..5cd3c518a5 100644
 +            0,
 +            gfx::Tween::IntValueBetween(desplegada, rumba::kMargenContenido,
 +                                        0) +
-+                gfx::Tween::IntValueBetween(flota, 0,
-+                                            rumba::kRecorteFlotante),
++                gfx::Tween::IntValueBetween(
++                    flota, 0,
++                    views().vertical_tab_strip_region_view->RumbaRecorteFlotante(
++                        vertical_tab_strip_bounds.height() -
++                        rumba::kSeparacionFlotanteArriba)),
 +            0));
 +        reservado = gfx::Tween::IntValueBetween(
 +            desplegada, rumba::kMargenContenido, reservado);
@@ -968,7 +998,7 @@ index 9a3cbaabc1..5cd3c518a5 100644
        views().vertical_tab_strip_region_view->SetOrganizerPanelShowPercent(
            layout_data_->organizer_panel_animation.location ==
                        OrganizerPanelLocation::kVerticalTabStrip ||
-@@ -969,8 +1040,8 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -969,8 +1046,8 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
              gfx::Outsets::TLBR(0, 0, 0, extra_amount));
        }
  
@@ -979,7 +1009,7 @@ index 9a3cbaabc1..5cd3c518a5 100644
        params.InsetHorizontal(inset_amount, /*leading=*/true);
  
        // Let the vertical tab strip animate out over the content.
-@@ -978,10 +1049,14 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -978,10 +1055,14 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
          clip_content_for_animation =
              vertical_tab_strip_animation.is_expanding_or_collapsing();
          unclipped_contents_region.Inset(
@@ -997,7 +1027,7 @@ index 9a3cbaabc1..5cd3c518a5 100644
        }
      }
      layout.AddChild(views().vertical_tab_strip_region_view,
-@@ -1005,6 +1080,7 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1005,6 +1086,7 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
      gfx::Rect corner_bounds;
      const double top_corner = layout_data_->vertical_tabs_top_corner();
      const bool top_corner_visible =
@@ -1005,7 +1035,7 @@ index 9a3cbaabc1..5cd3c518a5 100644
          layout_data_->tab_strip_type == TabStripType::kVertical &&
          top_corner > 0.0;
  
-@@ -1028,6 +1104,7 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1028,6 +1110,7 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
      gfx::Rect corner_bounds;
      const double bottom_corner = layout_data_->vertical_tabs_bottom_corner();
      const bool bottom_corner_visible =
@@ -1013,7 +1043,7 @@ index 9a3cbaabc1..5cd3c518a5 100644
          layout_data_->tab_strip_type == TabStripType::kVertical &&
          bottom_corner > 0.0;
      if (bottom_corner_visible) {
-@@ -1045,6 +1122,42 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1045,6 +1128,42 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
                      bottom_corner_visible);
    }
  
@@ -1056,7 +1086,7 @@ index 9a3cbaabc1..5cd3c518a5 100644
    // When the tabstrip isn't at the top or in constrained widths, the top
    // container is laid out before all side panels.
    if (horizontal_layout.force_top_container_to_top &&
-@@ -1081,7 +1194,12 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1081,7 +1200,12 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
    ProposedLayout* main_background_layout = nullptr;
    if (IsParentedTo(views().main_background_region, views().browser_view)) {
      gfx::Rect main_background_bounds;
@@ -1070,7 +1100,7 @@ index 9a3cbaabc1..5cd3c518a5 100644
        // In the future this should just be a 1px shim to avoid covering
        // transparency in the frame/tab strip, instead of extending the entire
        // background to the window edge.
-@@ -1092,12 +1210,22 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1092,12 +1216,22 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
      } else {
        main_background_bounds = params.visual_client_area;
      }
@@ -1094,7 +1124,7 @@ index 9a3cbaabc1..5cd3c518a5 100644
    // Lay out toolbar-height side panel.
    bool side_panel_leading = false;
    const double side_panel_reveal_amount =
-@@ -1174,6 +1302,16 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1174,6 +1308,16 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
      if (!side_panel_is_animating) {
        unclipped_contents_region.Inset(shadow_overlay_insets);
      }
@@ -1111,7 +1141,7 @@ index 9a3cbaabc1..5cd3c518a5 100644
    }
  
    // Lay out the shadow overlay.
-@@ -1183,7 +1321,9 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1183,7 +1327,9 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
    // Lay out top container. The top container is laid out after the
    // toolbar-height side panel with a horizontal tabstrip if the browser is wide
    // enough.
@@ -1122,7 +1152,7 @@ index 9a3cbaabc1..5cd3c518a5 100644
        IsParentedTo(views().top_container, views().browser_view)) {
      auto& top_container_layout =
          layout.AddChild(views().top_container, gfx::Rect());
-@@ -1217,7 +1357,9 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1217,7 +1363,9 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
            gfx::Rect(params.visual_client_area.x(),
                      params.visual_client_area.y() + additional_offset,
                      params.visual_client_area.width(), infobar_height);
@@ -1133,7 +1163,7 @@ index 9a3cbaabc1..5cd3c518a5 100644
      }
      layout.AddChild(views().infobar_container, infobar_bounds, infobar_visible);
    }
-@@ -1236,17 +1378,18 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1236,17 +1384,18 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
          layout_data_->window_state == WindowState::kFullscreen ||
          infobar_visible;
      const bool include_leading_inset =
@@ -1155,7 +1185,7 @@ index 9a3cbaabc1..5cd3c518a5 100644
          include_leading_inset ? default_inset : panel_side_inset, default_inset,
          include_trailing_inset ? default_inset : panel_side_inset);
  
-@@ -1348,7 +1491,10 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
+@@ -1348,7 +1497,10 @@ BrowserViewTabbedLayoutImpl::CalculateProposedLayout(
      int caption_button_width = 0;
  
      // If the toolbar is not in the browser, then the exclusion isn't either.
@@ -1167,7 +1197,7 @@ index 9a3cbaabc1..5cd3c518a5 100644
        // Calculate the toolbar height adjacent to the tabstrip. This will be
        // zero if the toolbar is in e.g. an immersive mode overlay, or is not
        // aligned with the tabstrip (which can happen in collapsed mode with
-@@ -1514,7 +1660,10 @@ void BrowserViewTabbedLayoutImpl::ConfigureTopContainerBackground(
+@@ -1514,7 +1666,10 @@ void BrowserViewTabbedLayoutImpl::ConfigureTopContainerBackground(
    // parented to the `top_container()` and the frame header is not visible.
    // In these cases, the top container's background color should match the
    // frame color to ensure visual consistency.
@@ -1179,7 +1209,7 @@ index 9a3cbaabc1..5cd3c518a5 100644
        IsParentedTo(views().horizontal_tab_strip_region_view,
                     views().top_container)) {
      background->SetPrimaryColor(ui::kColorFrameActive);
-@@ -1575,6 +1724,10 @@ void BrowserViewTabbedLayoutImpl::DoPreLayoutComputations(
+@@ -1575,6 +1730,10 @@ void BrowserViewTabbedLayoutImpl::DoPreLayoutComputations(
    layout_data_->window_state = delegate().GetBrowserWindowState();
    layout_data_->tab_strip_type = delegate().GetTabStripType();
    layout_data_->organizer_panel_animation = CalculateOrganizerPanelAnimation();
@@ -1190,7 +1220,7 @@ index 9a3cbaabc1..5cd3c518a5 100644
    layout_data_->horizontal_layout =
        CalculateHorizontalLayout(layout_data_->revised_params);
    layout_data_->vertical_tab_strip_animation =
-@@ -1582,6 +1735,50 @@ void BrowserViewTabbedLayoutImpl::DoPreLayoutComputations(
+@@ -1582,6 +1741,50 @@ void BrowserViewTabbedLayoutImpl::DoPreLayoutComputations(
    layout_data_->separator_info = CalculateSeparatorInfo();
    layout_data_->side_panel_content_animation =
        CalculateSidePanelContentAnimation();
@@ -1241,7 +1271,7 @@ index 9a3cbaabc1..5cd3c518a5 100644
  }
  
  void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
-@@ -1603,6 +1800,12 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1603,6 +1806,12 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
        }
      }
      views().multi_contents_view->SetBackgroundRadii(content_corners);
@@ -1254,7 +1284,7 @@ index 9a3cbaabc1..5cd3c518a5 100644
    }
  
    // Want to cut the vertical tabstrip and its decorations out of the top
-@@ -1652,13 +1855,21 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1652,13 +1861,21 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
      // Ensure that corners of the window remain rounded.
      CustomCornersBackground::Corners vertical_tabs_corners;
      if (layout_data_->window_state == WindowState::kNormal) {
@@ -1277,7 +1307,7 @@ index 9a3cbaabc1..5cd3c518a5 100644
  
      // When the vertical tabs are below the toolbar but next to the bookmarks
      // bar, draw a curved corner.
-@@ -1687,6 +1898,17 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1687,6 +1904,17 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
                             vertical_tabs_bottom_corner_amount);
        vertical_tabs_corners[CornerOrientation::kBottomTrailing].radius =
            vertical_tabs_bottom_corner_size;
@@ -1295,7 +1325,7 @@ index 9a3cbaabc1..5cd3c518a5 100644
      }
  
      vertical_tabs_background->SetCorners(vertical_tabs_corners);
-@@ -1710,7 +1932,8 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1710,7 +1938,8 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
                                            vertical_tabs_bottom_corner_amount),
      };
      // Vertical tab strip always draws trailing edge.
@@ -1305,7 +1335,7 @@ index 9a3cbaabc1..5cd3c518a5 100644
      // Top edge is drawn when the tabstrip is not flush with the edge of the
      // screen, or with a visual element that provides a natural border.
      if (animation.expand_on_hover_width > 0.0 || top_corner < 0.0 ||
-@@ -1900,6 +2123,13 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1900,6 +2129,13 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
    }
    toolbar_background->SetCorners(toolbar_corners);
  
@@ -1319,7 +1349,7 @@ index 9a3cbaabc1..5cd3c518a5 100644
    auto* const top_container_background =
        views().top_container->background()->AsA<CustomCornersBackground>();
    CHECK(top_container_background)
-@@ -1997,6 +2227,13 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1997,6 +2233,13 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
        main_background->SetCornerColor(frame_color);
      }
  
@@ -1333,7 +1363,7 @@ index 9a3cbaabc1..5cd3c518a5 100644
      CustomCornersBackground::Corners main_background_corners;
  
      // Frame-colored corners are shown at the top in horizontal tabstrip mode.
-@@ -2029,6 +2266,27 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -2029,6 +2272,27 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
  
      main_background->SetCorners(main_background_corners);
    }
@@ -1910,10 +1940,10 @@ index 613d9b9633..2c5ef144ec 100644
      browser_view_->browser_widget()->SetUserColorOverride(color);
    }
 diff --git a/chrome/browser/ui/views/tabs/vertical/BUILD.gn b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
-index f641b90561..231d193760 100644
+index f641b90561..7208b2575f 100644
 --- a/chrome/browser/ui/views/tabs/vertical/BUILD.gn
 +++ b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
-@@ -36,6 +36,26 @@ source_set("vertical") {
+@@ -36,6 +36,28 @@ source_set("vertical") {
  
  source_set("impl") {
    sources = [
@@ -1924,6 +1954,8 @@ index f641b90561..231d193760 100644
 +    "//rumba/reproductor/mini_reproductor.h",
 +    "//rumba/paneles/paneles_web.cc",
 +    "//rumba/paneles/paneles_web.h",
++    "//rumba/tarjetas/tarjetas.cc",
++    "//rumba/tarjetas/tarjetas.h",
 +    # Rumba: importar desde Arc, lo llama el selector de espacios.
 +    "//rumba/importar_arc/archivo.cc",
 +    "//rumba/importar_arc/importar_arc.cc",
@@ -1940,7 +1972,7 @@ index f641b90561..231d193760 100644
      "top_container_button.cc",
      "vertical_tab_strip_bottom_container.cc",
      "vertical_tab_strip_expand_on_hover_lock.cc",
-@@ -45,6 +65,30 @@ source_set("impl") {
+@@ -45,6 +67,32 @@ source_set("impl") {
    ]
  
    deps = [
@@ -1961,6 +1993,8 @@ index f641b90561..231d193760 100644
 +    "//rumba/biblioteca:abrir",  # Rumba
 +    "//rumba/carpetas",  # Rumba
 +    "//rumba/paneles",  # Rumba
++    "//rumba/calendario",  # Rumba: tarjetas
++    "//rumba/notas",  # Rumba: tarjetas
 +    "//chrome/browser/favicon",  # Rumba: paneles web
 +    "//ui/views/controls/webview",  # Rumba: paneles web
 +    "//rumba/espacios:modelo",  # Rumba
@@ -1971,7 +2005,7 @@ index f641b90561..231d193760 100644
      "//chrome/browser:primitives",
      "//chrome/browser/glic",
      "//chrome/browser/glic/browser_ui:glow",
-@@ -78,6 +122,8 @@ source_set("impl") {
+@@ -78,6 +126,8 @@ source_set("impl") {
      "//components/contextual_tasks/public:feature_list",
      "//components/performance_manager",
      "//components/tab_groups",
@@ -1981,10 +2015,10 @@ index f641b90561..231d193760 100644
      "//content/public/browser",
      "//skia",
 diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
-index 64150f80cf..e034791aed 100644
+index 64150f80cf..6932b51c8d 100644
 --- a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
 +++ b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
-@@ -11,6 +11,11 @@
+@@ -11,6 +11,12 @@
  #include "chrome/browser/ui/views/frame/browser_view.h"
  #include "chrome/browser/ui/views/tabs/shared/new_tab_button.h"
  #include "chrome/browser/ui/views/tabs/shared/tab_strip_flat_edge_button.h"
@@ -1993,10 +2027,11 @@ index 64150f80cf..e034791aed 100644
 +#include "rumba/espacios/selector_espacios.h"  // Rumba
 +#include "rumba/paneles/paneles_web.h"  // Rumba
 +#include "rumba/reproductor/mini_reproductor.h"  // Rumba
++#include "rumba/tarjetas/tarjetas.h"  // Rumba
  #include "ui/actions/actions.h"
  #include "ui/base/metadata/metadata_impl_macros.h"
  #include "ui/views/view_class_properties.h"
-@@ -41,6 +46,28 @@ VerticalTabStripBottomContainer::VerticalTabStripBottomContainer(
+@@ -41,6 +47,31 @@ VerticalTabStripBottomContainer::VerticalTabStripBottomContainer(
  
    new_tab_button_ = AddChildView(std::move(new_tab_button));
  
@@ -2011,6 +2046,9 @@ index 64150f80cf..e034791aed 100644
 +        views::FlexSpecification(views::LayoutOrientation::kVertical,
 +                                 views::MinimumFlexSizeRule::kScaleToZero,
 +                                 views::MaximumFlexSizeRule::kUnbounded));
++    // La próxima reunión y la nota de esta web.
++    tarjetas_ =
++        AddChildView(std::make_unique<rumba::TarjetasLateral>(browser_));
 +    // El mini reproductor, al pie, sobre los espacios (como en Arc).
 +    mini_reproductor_ =
 +        AddChildView(std::make_unique<rumba::MiniReproductor>(browser_));
@@ -2025,7 +2063,7 @@ index 64150f80cf..e034791aed 100644
    OnCollapseStateChanged(state_controller->GetCollapseState());
    collapsed_state_change_subscription_ =
        state_controller->RegisterOnCollapseChanged(base::BindRepeating(
-@@ -54,7 +81,9 @@ VerticalTabStripBottomContainer::~VerticalTabStripBottomContainer() = default;
+@@ -54,7 +85,9 @@ VerticalTabStripBottomContainer::~VerticalTabStripBottomContainer() = default;
  bool VerticalTabStripBottomContainer::IsPositionInWindowCaption(
      const gfx::Point& point) {
    for (views::View* child : children()) {
@@ -2036,7 +2074,7 @@ index 64150f80cf..e034791aed 100644
        continue;
      }
      gfx::Point point_in_child = point;
-@@ -86,20 +115,31 @@ void VerticalTabStripBottomContainer::OnNewTabButtonContextMenuClosed() {
+@@ -86,20 +119,32 @@ void VerticalTabStripBottomContainer::OnNewTabButtonContextMenuClosed() {
  }
  
  void VerticalTabStripBottomContainer::UpdateButtonStyles(bool collapsed) {
@@ -2051,6 +2089,7 @@ index 64150f80cf..e034791aed 100644
 +    selector_espacios_->SetVisible(!collapsed);
 +    hueco_espacios_->SetVisible(!collapsed);
 +    mini_reproductor_->PonerPlegado(collapsed);
++    tarjetas_->PonerPlegado(collapsed);
 +    paneles_web_->PonerPlegado(collapsed);
 +  }
  
@@ -2075,10 +2114,10 @@ index 64150f80cf..e034791aed 100644
  
    new_tab_button_->SetInsets(GetLayoutInsets(
 diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h
-index b3583ec76a..a870bf9966 100644
+index b3583ec76a..9469b7219e 100644
 --- a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h
 +++ b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.h
-@@ -11,6 +11,12 @@
+@@ -11,6 +11,13 @@
  #include "ui/views/layout/flex_layout_view.h"
  
  class BrowserWindowInterface;
@@ -2086,12 +2125,13 @@ index b3583ec76a..a870bf9966 100644
 +namespace rumba {
 +class MiniReproductor;
 +class PanelesWeb;
++class TarjetasLateral;
 +class SelectorEspacios;
 +}
  class ExpandOnHoverLock;
  class TabStripFlatEdgeButton;
  
-@@ -47,6 +53,12 @@ class VerticalTabStripBottomContainer : public views::FlexLayoutView {
+@@ -47,6 +54,13 @@ class VerticalTabStripBottomContainer : public views::FlexLayoutView {
    raw_ptr<BrowserWindowInterface> browser_ = nullptr;
    raw_ptr<actions::ActionItem> root_action_item_ = nullptr;
    raw_ptr<TabStripFlatEdgeButton> new_tab_button_ = nullptr;
@@ -2099,6 +2139,7 @@ index b3583ec76a..a870bf9966 100644
 +  raw_ptr<rumba::SelectorEspacios> selector_espacios_ = nullptr;
 +  raw_ptr<rumba::MiniReproductor> mini_reproductor_ = nullptr;
 +  raw_ptr<rumba::PanelesWeb> paneles_web_ = nullptr;
++  raw_ptr<rumba::TarjetasLateral> tarjetas_ = nullptr;
 +  // Rumba: hueco que lleva la barra de los espacios al pie de la ventana.
 +  raw_ptr<views::View> hueco_espacios_ = nullptr;
    base::CallbackListSubscription collapsed_state_change_subscription_;

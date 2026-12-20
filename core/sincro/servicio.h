@@ -12,6 +12,7 @@
 
 #include "base/memory/raw_ptr.h"
 #include "base/memory/scoped_refptr.h"
+#include "base/callback_list.h"
 #include "base/memory/weak_ptr.h"
 #include "base/observer_list.h"
 #include "base/observer_list_types.h"
@@ -146,6 +147,12 @@ class Servicio : public KeyedService {
   // Borra los envíos propios de hace más de 7 días.
   void OlvidarEnviosViejos();
 
+  // Listas propias de Rumba (notas, recordatorios): viajan elemento a
+  // elemento. Las capturas de las notas se quedan en cada equipo.
+  void VigilarListas();
+  void AlCambiarLista(size_t cual);
+  void AplicarLista(const Registro& registro);
+
   // Ajustes: lista cerrada de preferencias que viajan.
   void VigilarAjustes();
   void AlCambiarAjuste(const std::string& nombre);
@@ -184,6 +191,7 @@ class Servicio : public KeyedService {
   // Pestañas llegadas sin ventana donde abrirlas.
   std::vector<Registro> envios_pendientes_;
   PrefChangeRegistrar ajustes_;
+  std::vector<base::CallbackListSubscription> listas_;
   base::ObserverList<Observador> observadores_;
   base::WeakPtrFactory<Servicio> weak_factory_{this};
 };

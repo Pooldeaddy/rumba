@@ -68,6 +68,7 @@ source_set("servicio") {
     "//content/public/browser",
     "//net",
     "//rumba/aspecto",
+    "//rumba/datos",
   ]
 }
 

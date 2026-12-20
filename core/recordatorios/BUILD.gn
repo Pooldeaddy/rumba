@@ -1,0 +1,60 @@
+# Recordatorios. Ver docs/recordatorios.md. El avisador (avisos.cc) se compila
+# con el marco de la ventana: chrome/browser/ui/views/frame/BUILD.gn.
+
+import("//testing/test.gni")
+
+source_set("interpretar") {
+  sources = [
+    "interpretar.cc",
+    "interpretar.h",
+  ]
+  public_deps = [ "//base" ]
+  deps = [ "//third_party/re2" ]
+}
+
+source_set("recordatorios") {
+  sources = [
+    "describir.cc",
+    "recordatorios.cc",
+    "recordatorios.h",
+  ]
+  public_deps = [
+    ":interpretar",
+    "//base",
+  ]
+  deps = [
+    "//base:i18n",
+    "//content/public/browser",
+    "//third_party/icu",
+    "//rumba/datos",
+    "//rumba/idioma",
+  ]
+}
+
+# autoninja -C out\Default rumba_recordatorios_unittests
+test("rumba_recordatorios_unittests") {
+  sources = [ "interpretar_unittest.cc" ]
+  deps = [
+    ":interpretar",
+    "//base",
+    "//base/test:run_all_unittests",
+    "//testing/gtest",
+  ]
+}
+
+# El submenú de las pestañas (chrome/browser/ui/tabs).
+source_set("menu") {
+  sources = [
+    "menu.cc",
+    "menu.h",
+  ]
+  public_deps = [
+    "//base",
+    "//components/tabs:public",
+  ]
+  deps = [
+    ":interpretar",
+    "//rumba/idioma",
+    "//ui/menus",
+  ]
+}

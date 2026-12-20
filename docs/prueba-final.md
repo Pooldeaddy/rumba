@@ -142,6 +142,19 @@ Las de IA necesitan una IA en este equipo (Ollama, preparado desde el asistente)
 27o. **Idiomas**: en Configuración → Idiomas, pon Rumba en portugués o francés y reinicia: la barra de comandos, el lateral, la Biblioteca y la bienvenida salen en ese idioma.
 27p. **Teclado en el lateral**: Ctrl+T → «Ir al lateral con el teclado»; flechas, Tab e Intro para moverse; Esc para volver.
 
+## 9 ter. Productividad (tanda de Navidad)
+
+27q. **Recordatorios**: Ctrl+T → «recuérdame probar Rumba en 2 minutos» → Intro. A los 2 minutos sale la notificación de Windows con «Posponer 10 min» y «Hecho». Clic derecho en una pestaña → «Recuérdamela…» → «Dentro de una hora»: se cierra y abajo sale «Te la recuerdo…» con «Deshacer».
+27r. **Calendario**: Biblioteca → Calendario. Pega en «Tus calendarios» la dirección secreta iCal de tu Google Calendar u Outlook: salen tus citas en el mes. Desde 15 minutos antes de una reunión con Meet, Teams o Zoom, abajo en el lateral sale su tarjeta con «Unirse».
+27s. **Notas con casillas**: en una nota, escribe `[] ` al empezar la línea: se vuelve casilla; Ctrl+Intro la marca. En una web, Ctrl+T → «Nota de esta web»: la nota queda unida a esa web y su tarjeta sale en el lateral mientras estás en ella.
+27t. **Avisos sin leer**: fija Gmail u Outlook como favorito: con correo sin leer, su casilla lleva la píldora con el número.
+27u. **Espacio con candado**: Ctrl+T → «Candado en este espacio»; luego «Bloquear ahora»: la web y las pestañas se tapan. «Desbloquear con Windows Hello» pide cara, huella o PIN y vuelve todo.
+27v. **Buscar en webs con Tab**: en la dirección escribe `rae`, Tab, `rumba`, Intro: abre la definición en la RAE. Prueba también `wikipedia`, `amazon`, `boe`, `idealista`, `youtube`, `github` y `reddit`.
+27w. **Nueva ventana**: el menú principal (logo de Rumba) tiene «Nueva ventana» y abre una ventana vacía.
+27x. **Lateral flotante**: oculta el lateral y lleva el ratón al borde: sale del mismo tamaño desde el principio, sin crecer. En Configuración → Aspecto cambia «Alto del lateral flotante» a 60 %: sale más bajo.
+27y. **Barra superior por zonas**: arrastra un botón (por ejemplo, recargar) a la derecha de la barra de direcciones: mientras arrastras se ven las cinco zonas; al soltar queda pegado a la dirección. Llévalo también al borde derecho. Nunca quedan dos botones montados.
+27z. **Sincronización**: con dos equipos unidos, una nota o un recordatorio nuevos en uno aparecen en el otro.
+
 ## 10. Desinstalar (opcional, al final)
 
 27. Desde «Aplicaciones instaladas» de Windows: se quita Rumba y el actualizador, sin dejar accesos directos.

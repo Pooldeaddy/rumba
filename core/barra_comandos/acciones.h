@@ -39,6 +39,13 @@ constexpr int kLeerEnVozAlta = -27;
 constexpr int kDejarDeLeer = -28;
 constexpr int kEnviarPestana = -29;
 constexpr int kIrAlLateral = -30;
+constexpr int kRecordarPestanaHora = -31;
+constexpr int kRecordarPestanaManana = -32;
+constexpr int kRecordarPestanaSemana = -33;
+constexpr int kCalendario = -34;
+constexpr int kNotaDeEstaWeb = -35;
+constexpr int kBloquearEspacio = -36;
+constexpr int kBloquearAhora = -37;
 
 // Hace una de las de arriba o un comando IDC_.
 void EjecutarAccion(BrowserWindowInterface* browser, int accion);

@@ -1,3 +1,150 @@
+diff --git a/chrome/browser/notifications/BUILD.gn b/chrome/browser/notifications/BUILD.gn
+index 7406a8e4bf..d07a139af8 100644
+--- a/chrome/browser/notifications/BUILD.gn
++++ b/chrome/browser/notifications/BUILD.gn
+@@ -251,6 +251,8 @@ source_set("impl") {
+     sources += [
+       "glic_actor_task_notification_handler.cc",
+       "muted_notification_handler.cc",
++      "rumba_notification_handler.cc",  # Rumba
++      "rumba_notification_handler.h",  # Rumba
+       "profile_notification.cc",
+       "screen_capture_notification_blocker.cc",
+       "screen_capture_notification_blocker.h",
+diff --git a/chrome/browser/notifications/notification_display_service_impl.cc b/chrome/browser/notifications/notification_display_service_impl.cc
+index b22f4c110c..1ddcf448fe 100644
+--- a/chrome/browser/notifications/notification_display_service_impl.cc
++++ b/chrome/browser/notifications/notification_display_service_impl.cc
+@@ -40,6 +40,7 @@
+ 
+ #if !BUILDFLAG(IS_ANDROID)
+ #include "chrome/browser/notifications/glic_actor_task_notification_handler.h"
++#include "chrome/browser/notifications/rumba_notification_handler.h"  // Rumba
+ #include "chrome/browser/notifications/muted_notification_handler.h"
+ #include "chrome/browser/notifications/screen_capture_notification_blocker.h"
+ #if !BUILDFLAG(IS_CHROMEOS)
+@@ -105,6 +106,9 @@ NotificationDisplayServiceImpl::NotificationDisplayServiceImpl(Profile* profile)
+     AddNotificationHandler(
+         NotificationHandler::Type::GLIC_ACTOR_TASK,
+         std::make_unique<GlicActorTaskNotificationHandler>());
++    // Rumba: recordatorios.
++    AddNotificationHandler(NotificationHandler::Type::RUMBA,
++                           std::make_unique<RumbaNotificationHandler>());
+ 
+     auto screen_capture_blocker =
+         std::make_unique<ScreenCaptureNotificationBlocker>(this);
+diff --git a/chrome/browser/notifications/notification_handler.h b/chrome/browser/notifications/notification_handler.h
+index d754bc5dec..3fbb9a1193 100644
+--- a/chrome/browser/notifications/notification_handler.h
++++ b/chrome/browser/notifications/notification_handler.h
+@@ -42,7 +42,8 @@ class NotificationHandler {
+     DEFAULT_BROWSER_CHANGED = 11,
+     EXTENSION_REQUEST = 12,
+     GLIC_ACTOR_TASK = 13,
+-    MAX = GLIC_ACTOR_TASK,
++    RUMBA = 14,  // Rumba: recordatorios (rumba_notification_handler.h).
++    MAX = RUMBA,
+   };
+ 
+   virtual ~NotificationHandler();
+diff --git a/chrome/browser/notifications/rumba_notification_handler.cc b/chrome/browser/notifications/rumba_notification_handler.cc
+new file mode 100644
+index 0000000000..fc2e42da61
+--- /dev/null
++++ b/chrome/browser/notifications/rumba_notification_handler.cc
+@@ -0,0 +1,43 @@
++#include "chrome/browser/notifications/rumba_notification_handler.h"
++
++#include <utility>
++
++#include "base/no_destructor.h"
++
++namespace {
++
++RumbaNotificationHandler::Clic& ElClic() {
++  static base::NoDestructor<RumbaNotificationHandler::Clic> clic;
++  return *clic;
++}
++
++}  // namespace
++
++// static
++void RumbaNotificationHandler::PonerClic(Clic clic) {
++  ElClic() = std::move(clic);
++}
++
++RumbaNotificationHandler::RumbaNotificationHandler() = default;
++RumbaNotificationHandler::~RumbaNotificationHandler() = default;
++
++void RumbaNotificationHandler::OnClick(
++    Profile* profile,
++    const GURL& origin,
++    const std::string& notification_id,
++    const std::optional<int>& action_index,
++    const std::optional<std::u16string>& reply,
++    base::OnceClosure completed_closure) {
++  if (ElClic()) {
++    ElClic().Run(profile, notification_id, action_index);
++  }
++  std::move(completed_closure).Run();
++}
++
++void RumbaNotificationHandler::OnClose(Profile* profile,
++                                       const GURL& origin,
++                                       const std::string& notification_id,
++                                       bool by_user,
++                                       base::OnceClosure completed_closure) {
++  std::move(completed_closure).Run();
++}
+diff --git a/chrome/browser/notifications/rumba_notification_handler.h b/chrome/browser/notifications/rumba_notification_handler.h
+new file mode 100644
+index 0000000000..b26c5aca1f
+--- /dev/null
++++ b/chrome/browser/notifications/rumba_notification_handler.h
+@@ -0,0 +1,43 @@
++// Rumba: avisos propios (los recordatorios, rumba/recordatorios). Van por el
++// centro de notificaciones del sistema, en Windows y en Mac; este manejador
++// solo pasa los clics al código de Rumba, que lo registra al arrancar.
++
++#ifndef CHROME_BROWSER_NOTIFICATIONS_RUMBA_NOTIFICATION_HANDLER_H_
++#define CHROME_BROWSER_NOTIFICATIONS_RUMBA_NOTIFICATION_HANDLER_H_
++
++#include <optional>
++#include <string>
++
++#include "base/functional/callback.h"
++#include "chrome/browser/notifications/notification_handler.h"
++
++class Profile;
++
++class RumbaNotificationHandler : public NotificationHandler {
++ public:
++  // `boton`: el índice del botón pulsado, o nada si fue en el aviso.
++  using Clic = base::RepeatingCallback<
++      void(Profile*, const std::string& id, std::optional<int> boton)>;
++  static void PonerClic(Clic clic);
++
++  RumbaNotificationHandler();
++  RumbaNotificationHandler(const RumbaNotificationHandler&) = delete;
++  RumbaNotificationHandler& operator=(const RumbaNotificationHandler&) =
++      delete;
++  ~RumbaNotificationHandler() override;
++
++  // NotificationHandler:
++  void OnClick(Profile* profile,
++               const GURL& origin,
++               const std::string& notification_id,
++               const std::optional<int>& action_index,
++               const std::optional<std::u16string>& reply,
++               base::OnceClosure completed_closure) override;
++  void OnClose(Profile* profile,
++               const GURL& origin,
++               const std::string& notification_id,
++               bool by_user,
++               base::OnceClosure completed_closure) override;
++};
++
++#endif  // CHROME_BROWSER_NOTIFICATIONS_RUMBA_NOTIFICATION_HANDLER_H_
 diff --git a/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc b/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc
 index f22a092359..79a8b662ca 100644
 --- a/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc
@@ -179,6 +326,20 @@ index 52d26ae7db..6f33ef0d0c 100644
    const auto get_blend = [inactive_bg](SkColor target, float contrast) {
      return color_utils::BlendForMinContrast(inactive_bg, inactive_bg, target,
                                              contrast);
+diff --git a/chrome/browser/ui/views/tabs/common/tab_view.h b/chrome/browser/ui/views/tabs/common/tab_view.h
+index 1e607a6ca1..8d87f87a0e 100644
+--- a/chrome/browser/ui/views/tabs/common/tab_view.h
++++ b/chrome/browser/ui/views/tabs/common/tab_view.h
+@@ -231,6 +231,9 @@ class TabView : public views::View,
+ 
+   const raw_ptr<TabTitle> title_;
+   const raw_ptr<TabIcon> icon_;
++  // Rumba: los no leídos que dice el título, para los favoritos
++  // (rumba/barra_lateral/no_leidos.h).
++  std::u16string rumba_no_leidos_;
+   const raw_ptr<AlertIndicatorButton> alert_indicator_;
+   const raw_ptr<TabCloseButton> close_button_;
+   raw_ptr<glic::TabUnderlineView> glic_tab_underline_view_ = nullptr;
 diff --git a/chrome/browser/ui/views/tabs/shared/tab_strip_combo_button.cc b/chrome/browser/ui/views/tabs/shared/tab_strip_combo_button.cc
 index 7c2888d98d..58347ab26e 100644
 --- a/chrome/browser/ui/views/tabs/shared/tab_strip_combo_button.cc

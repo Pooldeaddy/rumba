@@ -44,8 +44,15 @@ void CambiarPorDefecto(PrefRegistry* registry,
 
 void RegistrarPreferenciasDePerfil(PrefRegistrySimple* registry) {
   registry->RegisterListPref(kOrdenBotonesBarraSuperior);
+  registry->RegisterListPref(kEnlacesCalendario);
+  registry->RegisterListPref(kEspaciosConCandado);
+  registry->RegisterIntegerPref(kBuscadoresWebPuestos, 0);
   registry->RegisterListPref(kOrdenBotonesEncimaDeLaWeb);
+  registry->RegisterListPref(kOrdenBotonesAntesDireccion);
+  registry->RegisterListPref(kOrdenBotonesTrasDireccion);
+  registry->RegisterListPref(kOrdenBotonesDerecha);
   registry->RegisterBooleanPref(kLateralOculto, false);
+  registry->RegisterIntegerPref(kAltoLateralFlotante, 75);
   RegistrarPreferenciasAspecto(registry);
   archivo::RegistrarPreferencias(registry);
   enlaces::RegistrarPreferencias(registry);

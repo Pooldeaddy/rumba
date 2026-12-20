@@ -11,7 +11,7 @@ index ca433ca419..32438cc818 100644
      "//chrome/app:command_ids",
      "//chrome/app/theme:chrome_unscaled_resources",
 diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
-index 728f1ed501..cd5dec5439 100644
+index 728f1ed501..2fd7d9c42b 100644
 --- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
 +++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
 @@ -120,6 +120,7 @@
@@ -22,7 +22,7 @@ index 728f1ed501..cd5dec5439 100644
  #endif
  
  namespace {
-@@ -266,6 +267,17 @@ const PrefsUtil::TypedPrefMap& PrefsUtil::GetAllowlistedKeys() {
+@@ -266,6 +267,19 @@ const PrefsUtil::TypedPrefMap& PrefsUtil::GetAllowlistedKeys() {
        settings_api::PrefType::kBoolean;
    (*s_allowlist)[autofill::prefs::kAutofillGmailOtpFillingEnabled] =
        settings_api::PrefType::kBoolean;
@@ -37,6 +37,8 @@ index 728f1ed501..cd5dec5439 100644
 +  (*s_allowlist)[rumba::kPrefDireccionEnLaWeb] =
 +      settings_api::PrefType::kBoolean;
 +  (*s_allowlist)[rumba::kPrefSombraIconos] = settings_api::PrefType::kBoolean;
++  (*s_allowlist)["rumba.aspecto.alto_flotante"] =
++      settings_api::PrefType::kNumber;
    (*s_allowlist)[bookmarks::prefs::kShowBookmarkBar] =
        settings_api::PrefType::kBoolean;
    (*s_allowlist)[bookmarks::prefs::kBookmarkBarVisibilityState] =
@@ -189,10 +191,10 @@ index 0000000000..e03aa22fa4
 +}
 diff --git a/chrome/browser/resources/settings/appearance_page/rumba_aspecto.html.ts b/chrome/browser/resources/settings/appearance_page/rumba_aspecto.html.ts
 new file mode 100644
-index 0000000000..64e18f0278
+index 0000000000..cc54dc16d4
 --- /dev/null
 +++ b/chrome/browser/resources/settings/appearance_page/rumba_aspecto.html.ts
-@@ -0,0 +1,66 @@
+@@ -0,0 +1,75 @@
 +import {html, nothing} from '//resources/lit/v3_0/lit.rollup.js';
 +
 +import type {RumbaAspectoElement} from './rumba_aspecto.js';
@@ -254,6 +256,15 @@ index 0000000000..64e18f0278
 +    label="$i18n{rumbaDireccionEnLaWeb}"
 +    sub-label="$i18n{rumbaDireccionEnLaWebDetalle}">
 +</settings-toggle-button>
++<div class="cr-row">
++  <div class="flex cr-padded-text" aria-hidden="true">
++    <div>$i18n{rumbaAltoFlotante}</div>
++    <div class="secondary">$i18n{rumbaAltoFlotanteDetalle}</div>
++  </div>
++  <settings-dropdown-menu label="$i18n{rumbaAltoFlotante}"
++      pref-key="rumba.aspecto.alto_flotante" .menuOptions="${this.altos_}">
++  </settings-dropdown-menu>
++</div>
 +<settings-toggle-button class="hr" pref-key="rumba.aspecto.sombra_iconos"
 +    label="$i18n{rumbaSombraIconos}" sub-label="$i18n{rumbaSombraIconosDetalle}">
 +</settings-toggle-button>
@@ -261,10 +272,10 @@ index 0000000000..64e18f0278
 +}
 diff --git a/chrome/browser/resources/settings/appearance_page/rumba_aspecto.ts b/chrome/browser/resources/settings/appearance_page/rumba_aspecto.ts
 new file mode 100644
-index 0000000000..79f005759b
+index 0000000000..ea2c2a6959
 --- /dev/null
 +++ b/chrome/browser/resources/settings/appearance_page/rumba_aspecto.ts
-@@ -0,0 +1,158 @@
+@@ -0,0 +1,165 @@
 +/**
 + * @fileoverview Aspecto de Rumba: paleta de color, intensidad y material de la
 + * ventana. Las preferencias son las de rumba/aspecto/aspecto.h.
@@ -351,6 +362,13 @@ index 0000000000..79f005759b
 +    {value: 1, name: loadTimeData.getString('rumbaMaterialMicaAlt')},
 +    {value: 2, name: loadTimeData.getString('rumbaMaterialAcrilico')},
 +    {value: 3, name: loadTimeData.getString('rumbaMaterialSolido')},
++  ];
++
++  protected readonly altos_: DropdownMenuOptionList = [
++    {value: 100, name: loadTimeData.getString('rumbaAltoTodo')},
++    {value: 85, name: loadTimeData.getString('rumbaAltoAlto')},
++    {value: 75, name: loadTimeData.getString('rumbaAltoMedio')},
++    {value: 60, name: loadTimeData.getString('rumbaAltoBajo')},
 +  ];
 +
 +  override connectedCallback() {

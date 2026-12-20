@@ -1,6 +1,7 @@
 #include "rumba/sincro/servicio.h"
 
 #include <algorithm>
+#include <array>
 #include <set>
 #include <utility>
 
@@ -29,6 +30,7 @@
 #include "net/base/network_interfaces.h"
 #include "net/base/url_util.h"
 #include "rumba/aspecto/aspecto.h"
+#include "rumba/datos/almacen.h"
 #include "rumba/sincro/contrasenas.h"
 #include "rumba/sincro/extensiones.h"
 #include "rumba/sincro/marcadores.h"
@@ -39,6 +41,16 @@ namespace {
 
 constexpr char kArchivo[] = "Rumba sincro.json";
 constexpr char kTipoAjuste[] = "ajuste";
+
+// Listas propias de Rumba que viajan (rumba/datos/almacen.h).
+struct Lista {
+  std::string_view tipo;
+  const char* almacen;
+};
+constexpr std::array<Lista, 2> kListas = {{
+    {"nota", "Notas"},
+    {"recordatorio", "Recordatorios"},
+}};
 // Registros por mensaje: muy por debajo del máximo del relevo (1 MB).
 constexpr size_t kPorMensaje = 200;
 constexpr base::TimeDelta kOlvidarLapidas = base::Days(90);
@@ -60,6 +72,8 @@ std::vector<std::string> Ajustes() {
   std::vector<std::string> ajustes = PreferenciasAspecto();
   ajustes.push_back(kPrefDireccionEnLaWeb);
   ajustes.push_back(kPrefSombraIconos);
+  // Alto del lateral flotante (rumba/preferencias/preferencias.h).
+  ajustes.push_back("rumba.aspecto.alto_flotante");
   return ajustes;
 }
 
@@ -273,6 +287,7 @@ void Servicio::AlCargarAlmacen(std::optional<std::string> contenido) {
   OlvidarEnviosViejos();
   contrasenas_ = std::make_unique<Contrasenas>(perfil_);
   VigilarAjustes();
+  VigilarListas();
   lateral_.Start(FROM_HERE, kCadaLateral,
                  base::BindRepeating(&Servicio::RevisarLateral,
                                      base::Unretained(this)));
@@ -433,6 +448,10 @@ void Servicio::AlRecibir(bool texto, std::vector<uint8_t> datos) {
           if (contrasenas_) {
             contrasenas_->Aplicar({*registro});
           }
+        } else if (std::ranges::any_of(kListas, [&](const Lista& l) {
+                     return registro->tipo == l.tipo;
+                   })) {
+          AplicarLista(*registro);
         } else {
           Aplicar(*registro);
         }
@@ -616,6 +635,116 @@ void Servicio::OlvidarEnviosViejos() {
   }
 }
 
+void Servicio::VigilarListas() {
+  listas_.clear();
+  for (size_t i = 0; i < kListas.size(); ++i) {
+    ::rumba::Almacen* lista = ::rumba::Almacen::Para(perfil_, kListas[i].almacen);
+    if (!lista) {
+      continue;
+    }
+    listas_.push_back(lista->AlCambiar(base::BindRepeating(
+        &Servicio::AlCambiarLista, weak_factory_.GetWeakPtr(), i)));
+    lista->AlCargar(base::BindOnce(&Servicio::AlCambiarLista,
+                                   weak_factory_.GetWeakPtr(), i));
+  }
+}
+
+void Servicio::AlCambiarLista(size_t cual) {
+  if (aplicando_ || !almacen_ || !cargado_ ||
+      perfil_->GetPrefs()->GetBoolean(kPrefRecienUnido)) {
+    return;
+  }
+  ::rumba::Almacen* lista = ::rumba::Almacen::Para(perfil_, kListas[cual].almacen);
+  // Sin leer aún, la lista parece vacía: se borraría todo en los demás.
+  if (!lista || !lista->cargado()) {
+    return;
+  }
+  const std::string tipo(kListas[cual].tipo);
+  std::vector<Registro> mandar;
+  std::set<std::string> aqui;
+  for (const base::Value& elemento : lista->lista()) {
+    if (!elemento.is_dict()) {
+      continue;
+    }
+    const std::string* id = elemento.GetDict().FindString("id");
+    if (!id || id->empty()) {
+      continue;
+    }
+    aqui.insert(*id);
+    base::DictValue copia = elemento.GetDict().Clone();
+    copia.Remove("imagen");
+    std::string texto;
+    base::JSONWriter::Write(copia, &texto);
+    if (std::optional<Registro> registro =
+            almacen_->Cambiar(tipo, *id, std::move(texto))) {
+      mandar.push_back(std::move(*registro));
+    }
+  }
+  std::vector<std::string> borrados;
+  for (const Registro* registro : almacen_->DeTipo(tipo)) {
+    if (!registro->borrado() && !aqui.contains(registro->id)) {
+      borrados.push_back(registro->id);
+    }
+  }
+  for (const std::string& id : borrados) {
+    if (std::optional<Registro> lapida = almacen_->Borrar(tipo, id)) {
+      mandar.push_back(std::move(*lapida));
+    }
+  }
+  if (mandar.empty()) {
+    return;
+  }
+  MandarRegistros(mandar);
+  guardado_.Start(FROM_HERE, base::Seconds(2),
+                  base::BindOnce(&Servicio::GuardarAlmacen,
+                                 weak_factory_.GetWeakPtr()));
+}
+
+void Servicio::AplicarLista(const Registro& registro) {
+  const auto lista_de = std::ranges::find(kListas, registro.tipo, &Lista::tipo);
+  if (lista_de == kListas.end()) {
+    return;
+  }
+  ::rumba::Almacen* lista = ::rumba::Almacen::Para(perfil_, lista_de->almacen);
+  if (!lista) {
+    return;
+  }
+  std::optional<base::DictValue> valor;
+  if (!registro.borrado()) {
+    valor = base::JSONReader::ReadDict(*registro.valor, base::JSON_PARSE_RFC);
+    if (!valor) {
+      return;
+    }
+  }
+  aplicando_ = true;
+  lista->Cambiar(base::BindOnce(
+      [](std::string id, std::optional<base::DictValue> valor,
+         base::ListValue& elementos) {
+        auto mismo = [&](const base::Value& v) {
+          const std::string* suyo =
+              v.is_dict() ? v.GetDict().FindString("id") : nullptr;
+          return suyo && *suyo == id;
+        };
+        if (!valor) {
+          elementos.EraseIf(mismo);
+          return;
+        }
+        for (base::Value& v : elementos) {
+          if (mismo(v)) {
+            // La captura de una nota se queda en este equipo.
+            if (const std::string* imagen = v.GetDict().FindString("imagen")) {
+              valor->Set("imagen", *imagen);
+            }
+            v = base::Value(std::move(*valor));
+            return;
+          }
+        }
+        elementos.Append(std::move(*valor));
+      },
+      registro.id, std::move(valor)));
+  aplicando_ = false;
+}
+
 void Servicio::VigilarAjustes() {
   ajustes_.Init(perfil_->GetPrefs());
   for (const std::string& nombre : Ajustes()) {
@@ -681,6 +810,10 @@ void Servicio::RevisarLateral() {
   }
   if (!envios_pendientes_.empty()) {
     RecibirEnviosPendientes();
+  }
+  // Por si algo cambió mientras no se podía publicar (recién unido).
+  for (size_t i = 0; i < kListas.size(); ++i) {
+    AlCambiarLista(i);
   }
   if (!pendientes_.empty()) {
     AplicarLateral();

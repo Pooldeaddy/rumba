@@ -19,6 +19,7 @@ namespace {
 
 enum Comando {
   kNuevaPestana,
+  kNuevaVentana,
   kNuevaCarpeta,
   kEditar,
   kLimpiar,
@@ -43,6 +44,7 @@ MenuLateral::MenuLateral(TabStripModel* modelo)
     : ui::SimpleMenuModel(this),
       ventana_(modelo->delegate()->GetBrowserWindowInterface()->GetWeakPtr()) {
   AddItem(kNuevaPestana, idioma::Texto(u"Nueva pestaña", u"New tab"));
+  AddItem(kNuevaVentana, idioma::Texto(u"Nueva ventana", u"New window"));
   AddItem(kNuevaCarpeta, idioma::Texto(u"Nueva carpeta", u"New folder"));
   AddSeparator(ui::NORMAL_SEPARATOR);
   AddItem(kEditar, idioma::Texto(u"Nombre y color del espacio…", u"Space name and color…"));
@@ -68,6 +70,9 @@ void MenuLateral::ExecuteCommand(int comando, int event_flags) {
   switch (comando) {
     case kNuevaPestana:
       carpetas::Pedir(*espacio, carpetas::Peticion::kNuevaPestana);
+      break;
+    case kNuevaVentana:
+      carpetas::Pedir(*espacio, carpetas::Peticion::kNuevaVentana);
       break;
     case kNuevaCarpeta:
       carpetas::PedirNombre(carpetas::CrearVacia(modelo, *espacio));

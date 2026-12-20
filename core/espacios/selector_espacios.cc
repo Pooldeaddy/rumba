@@ -18,6 +18,7 @@
 #include "chrome/common/webui_url_constants.h"
 #include "components/prefs/pref_service.h"
 #include "content/public/browser/web_contents.h"
+#include "chrome/browser/ui/browser_commands.h"
 #include "chrome/browser/ui/browser_tabstrip.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/tabs/tab_group_model.h"
@@ -431,6 +432,9 @@ void SelectorEspacios::Atender(const tab_groups::TabGroupId& grupo,
               BrowserView::GetBrowserViewForBrowser(browser_)) {
         vista->RumbaAbrirBarraComandos();
       }
+      break;
+    case carpetas::Peticion::kNuevaVentana:
+      chrome::NewEmptyWindow(browser_->GetProfile());
       break;
     case carpetas::Peticion::kEditarEspacio:
       Editar(grupo);

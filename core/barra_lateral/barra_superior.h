@@ -1,7 +1,9 @@
 #ifndef RUMBA_BARRA_LATERAL_BARRA_SUPERIOR_H_
 #define RUMBA_BARRA_LATERAL_BARRA_SUPERIOR_H_
 
+#include <array>
 #include <map>
+#include <utility>
 #include <memory>
 #include <optional>
 #include <string>
@@ -27,12 +29,15 @@ class View;
 }  // namespace views
 
 // Barra superior de Rumba: una fila fina arriba de la ventana, a todo lo
-// ancho. Los botones van en dos zonas: sobre el lateral, el menú principal y
-// los demás (recargar, página principal, extensiones...), y encima de la
-// esquina de la web, las flechas de atrás y adelante. El usuario los ordena y
-// los pasa de una zona a otra arrastrándolos; los que no caben van a un menú
-// «»». La barra de direcciones va centrada respecto a la web. A la derecha, los
-// botones de la ventana (los pone el marco). Ver docs/barra-lateral.md.
+// ancho. Los botones van en cinco zonas, cada una con su fila de huecos:
+// sobre el lateral (el menú principal y los demás: recargar, extensiones…),
+// al empezar la web (las flechas de atrás y adelante), pegados a la izquierda
+// y a la derecha de la barra de direcciones, y al borde derecho. En cada zona
+// van seguidos y a la misma distancia, nunca encima unos de otros. El usuario
+// los ordena y los pasa de una zona a otra arrastrándolos; mientras arrastra
+// se ven las zonas. Los que no caben van a un menú «»». La barra de
+// direcciones va centrada respecto a la web. A la derecha, los botones de la
+// ventana (los pone el marco). Ver docs/barra-lateral.md.
 namespace rumba {
 
 // Ancho de la zona de los botones, en la barra de herramientas: el del lateral
@@ -91,11 +96,18 @@ class BarraSuperior : public ui::EventHandler,
   void ExecuteCommand(int id, int event_flags) override;
 
  private:
+  // Las zonas, de izquierda a derecha.
+  enum Zona { kLateral, kWeb, kAntesDireccion, kTrasDireccion, kDerecha };
+  static constexpr int kZonas = 5;
   // Los botones de cada zona, de izquierda a derecha.
-  struct Zonas {
-    std::vector<raw_ptr<views::View>> lateral;
-    std::vector<raw_ptr<views::View>> web;
-  };
+  using Zonas = std::array<std::vector<raw_ptr<views::View>>, kZonas>;
+  // Dónde está cada zona en la barra (inicio y fin), para el arrastre y para
+  // enseñarlas. Quietas durante el arrastre.
+  using Limites = std::array<std::pair<int, int>, kZonas>;
+  class Guia;
+
+  // La zona que toca en `x`, según los límites.
+  Zona ZonaEn(int x) const;
 
   // Botones que se pueden mostrar, en el orden del usuario.
   std::vector<views::View*> Unidades() const;
@@ -152,6 +164,10 @@ class BarraSuperior : public ui::EventHandler,
   // Dónde empieza la zona de encima de la web. Quieta durante el arrastre, para
   // que el botón no salte de una a otra.
   int frontera_ = 0;
+  Limites limites_ = {};
+  // Las zonas, pintadas bajo los botones mientras se arrastra.
+  raw_ptr<Guia> guia_ = nullptr;
+  std::optional<Zona> zona_destino_;
   std::optional<Zonas> orden_provisional_;
 };
 

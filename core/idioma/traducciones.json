@@ -1643,10 +1643,6 @@
   "pt": "O Rumba clica em “Recusar” ou “Só os necessários” por você. Nunca aceita. Com os escudos desativados em um site, também não faz isso nele.",
   "fr": "Rumba clique sur « Refuser » ou « Uniquement les nécessaires » pour vous. Il n'accepte jamais. Sur un site où les boucliers sont désactivés, il ne le fait pas non plus."
  },
- "Tus dispositivos se pasan los datos entre ellos, cifrados con una clave que solo tienen ellos. Ningún servidor los guarda: si pierdes todos tus dispositivos, no se pueden recuperar. Viajan tus espacios con sus carpetas y webs fijadas, los favoritos, los marcadores, las contraseñas, la lista de extensiones y el aspecto de Rumba.": {
-  "pt": "Seus dispositivos passam os dados entre si, criptografados com uma chave que só eles têm. Nenhum servidor os guarda: se você perder todos os seus dispositivos, não dá para recuperá-los. Viajam seus espaços com pastas e sites fixados, os favoritos, as senhas, a lista de extensões e a aparência do Rumba.",
-  "fr": "Vos appareils s'échangent les données, chiffrées avec une clé qu'eux seuls possèdent. Aucun serveur ne les conserve : si vous perdez tous vos appareils, elles sont irrécupérables. Voyagent vos espaces avec leurs dossiers et sites épinglés, les favoris, les mots de passe, la liste des extensions et l'apparence de Rumba."
- },
  "Empezar en este dispositivo": {
   "pt": "Começar neste dispositivo",
   "fr": "Commencer sur cet appareil"
@@ -1686,5 +1682,289 @@
  "Ir al lateral con el teclado (luego Tab, flechas e Intro)": {
   "pt": "Ir para a barra lateral com o teclado (depois Tab, setas e Enter)",
   "fr": "Aller à la barre latérale au clavier (puis Tab, flèches et Entrée)"
+ },
+ "Tus dispositivos se pasan los datos entre ellos, cifrados con una clave que solo tienen ellos. Ningún servidor los guarda: si pierdes todos tus dispositivos, no se pueden recuperar. Viajan tus espacios con sus carpetas y webs fijadas, los favoritos, los marcadores, las contraseñas, las notas, los recordatorios, la lista de extensiones y el aspecto de Rumba.": {
+  "pt": "Seus dispositivos passam os dados entre si, criptografados com uma chave que só eles têm. Nenhum servidor os guarda: se você perder todos os seus dispositivos, não dá para recuperá-los. Viajam seus espaços com pastas e sites fixados, os favoritos, as senhas, as notas, os lembretes, a lista de extensões e a aparência do Rumba.",
+  "fr": "Vos appareils s'échangent les données, chiffrées avec une clé qu'eux seuls possèdent. Aucun serveur ne les conserve : si vous perdez tous vos appareils, elles sont irrécupérables. Voyagent vos espaces avec leurs dossiers et sites épinglés, les favoris, les mots de passe, les notes, les rappels, la liste des extensions et l'apparence de Rumba."
+ },
+ "Recuérdamela…": {
+  "pt": "Lembre-me desta…",
+  "fr": "Me la rappeler…"
+ },
+ "Dentro de una hora": {
+  "pt": "Daqui a uma hora",
+  "fr": "Dans une heure"
+ },
+ "Esta tarde (17:00)": {
+  "pt": "Esta tarde (17:00)",
+  "fr": "Cet après-midi (17:00)"
+ },
+ "Esta noche (21:00)": {
+  "pt": "Esta noite (21:00)",
+  "fr": "Ce soir (21:00)"
+ },
+ "Mañana (9:00)": {
+  "pt": "Amanhã (9:00)",
+  "fr": "Demain (9:00)"
+ },
+ "La semana que viene (lunes, 9:00)": {
+  "pt": "Na próxima semana (segunda, 9:00)",
+  "fr": "La semaine prochaine (lundi, 9:00)"
+ },
+ "Posponer 10 min": {
+  "pt": "Adiar 10 min",
+  "fr": "Reporter de 10 min"
+ },
+ "Hecho": {
+  "pt": "Feito",
+  "fr": "Fait"
+ },
+ "Vuelve una pestaña": {
+  "pt": "Uma aba está de volta",
+  "fr": "Un onglet est de retour"
+ },
+ "Recordatorio": {
+  "pt": "Lembrete",
+  "fr": "Rappel"
+ },
+ "Te la recuerdo ": {
+  "pt": "Vou lembrá-lo ",
+  "fr": "Je vous le rappellerai "
+ },
+ "Te las recuerdo ": {
+  "pt": "Vou lembrá-lo ",
+  "fr": "Je vous les rappellerai "
+ },
+ "Te lo recuerdo ": {
+  "pt": "Vou lembrá-lo ",
+  "fr": "Je vous le rappellerai "
+ },
+ "dentro de ": {
+  "pt": "daqui a ",
+  "fr": "dans "
+ },
+ " min": {
+  "pt": " min",
+  "fr": " min"
+ },
+ "mañana": {
+  "pt": "amanhã",
+  "fr": "demain"
+ },
+ "el ": {
+  "pt": "",
+  "fr": ""
+ },
+ " a las ": {
+  "pt": " às ",
+  "fr": " à "
+ },
+ "Recordarme esta pestaña": {
+  "pt": "Lembrar-me desta aba",
+  "fr": "Me rappeler cet onglet"
+ },
+ "Recordatorio: ": {
+  "pt": "Lembrete: ",
+  "fr": "Rappel : "
+ },
+ "di cuándo: mañana, a las 5, en 20 minutos…": {
+  "pt": "diga quando: amanhã, às 17h, daqui a 20 minutos…",
+  "fr": "dites quand : demain, à 17 h, dans 20 minutes…"
+ },
+ "»": {
+  "pt": "»",
+  "fr": "»"
+ },
+ "Calendario y recordatorios": {
+  "pt": "Calendário e lembretes",
+  "fr": "Calendrier et rappels"
+ },
+ "Nota de esta web (con casillas)": {
+  "pt": "Nota deste site (com caixas de seleção)",
+  "fr": "Note de ce site (avec cases à cocher)"
+ },
+ "Candado en este espacio (ponerlo o quitarlo)": {
+  "pt": "Cadeado neste espaço (pôr ou tirar)",
+  "fr": "Cadenas sur cet espace (mettre ou retirer)"
+ },
+ "Bloquear ahora los espacios con candado": {
+  "pt": "Bloquear agora os espaços com cadeado",
+  "fr": "Verrouiller maintenant les espaces avec cadenas"
+ },
+ "Recuérdame esta pestaña dentro de una hora": {
+  "pt": "Lembrar-me desta aba daqui a uma hora",
+  "fr": "Me rappeler cet onglet dans une heure"
+ },
+ "Recuérdame esta pestaña mañana": {
+  "pt": "Lembrar-me desta aba amanhã",
+  "fr": "Me rappeler cet onglet demain"
+ },
+ "Recuérdame esta pestaña la semana que viene": {
+  "pt": "Lembrar-me desta aba na próxima semana",
+  "fr": "Me rappeler cet onglet la semaine prochaine"
+ },
+ "en ": {
+  "pt": "em ",
+  "fr": "dans "
+ },
+ "Ahora · hasta las ": {
+  "pt": "Agora · até às ",
+  "fr": "Maintenant · jusqu’à "
+ },
+ "Unirse": {
+  "pt": "Entrar",
+  "fr": "Rejoindre"
+ },
+ "Reunión": {
+  "pt": "Reunião",
+  "fr": "Réunion"
+ },
+ "Abrir el calendario": {
+  "pt": "Abrir o calendário",
+  "fr": "Ouvrir le calendrier"
+ },
+ "Unirse a ": {
+  "pt": "Entrar em ",
+  "fr": "Rejoindre "
+ },
+ "Nota de esta web": {
+  "pt": "Nota deste site",
+  "fr": "Note de ce site"
+ },
+ " por hacer": {
+  "pt": " por fazer",
+  "fr": " à faire"
+ },
+ "Desbloquear con Touch ID": {
+  "pt": "Desbloquear com Touch ID",
+  "fr": "Déverrouiller avec Touch ID"
+ },
+ "Desbloquear con Windows Hello": {
+  "pt": "Desbloquear com Windows Hello",
+  "fr": "Déverrouiller avec Windows Hello"
+ },
+ "Este espacio tiene candado. Sus pestañas siguen abiertas, pero no se ven.": {
+  "pt": "Este espaço tem cadeado. As abas continuam abertas, mas não se veem.",
+  "fr": "Cet espace est verrouillé. Ses onglets restent ouverts, mais cachés."
+ },
+ "Rumba quiere abrir el espacio «": {
+  "pt": "O Rumba quer abrir o espaço «",
+  "fr": "Rumba veut ouvrir l’espace « "
+ },
+ "Entra antes en un espacio.": {
+  "pt": "Entre primeiro num espaço.",
+  "fr": "Ouvrez d’abord un espace."
+ },
+ "Quitado el candado de «": {
+  "pt": "Cadeado retirado de «",
+  "fr": "Cadenas retiré de « "
+ },
+ "Candado puesto en «": {
+  "pt": "Cadeado posto em «",
+  "fr": "Cadenas mis sur « "
+ },
+ "». Se cierra al suspender, tras 5 min sin usar el equipo o con «Bloquear ahora».": {
+  "pt": "». Fecha ao suspender, após 5 min sem usar o computador ou com «Bloquear agora».",
+  "fr": " ». Il se verrouille à la mise en veille, après 5 min d’inactivité ou avec « Verrouiller maintenant »."
+ },
+ "Ese código no es válido. Cópialo entero desde el otro dispositivo.": {
+  "pt": "Esse código não é válido. Copie-o inteiro do outro dispositivo.",
+  "fr": "Ce code n’est pas valide. Copiez-le en entier depuis l’autre appareil."
+ },
+ "No se pudo leer un calendario: la dirección ya no vale o no es pública. Cópiala otra vez.": {
+  "pt": "Não foi possível ler um calendário: o endereço já não é válido ou não é público. Copie-o outra vez.",
+  "fr": "Impossible de lire un calendrier : l’adresse ne fonctionne plus ou n’est pas publique. Copiez-la à nouveau."
+ },
+ "Una dirección no es de un calendario en formato iCal (.ics).": {
+  "pt": "Um endereço não é de um calendário em formato iCal (.ics).",
+  "fr": "Une adresse n’est pas un calendrier au format iCal (.ics)."
+ },
+ "No se pudo descargar un calendario. Se vuelve a probar en 10 minutos.": {
+  "pt": "Não foi possível descarregar um calendário. Tenta-se outra vez daqui a 10 minutos.",
+  "fr": "Impossible de télécharger un calendrier. Nouvel essai dans 10 minutes."
+ },
+ "Todo el día": {
+  "pt": "Dia todo",
+  "fr": "Toute la journée"
+ },
+ "Pestaña que vuelve": {
+  "pt": "Aba que volta",
+  "fr": "Onglet qui revient"
+ },
+ "Esa dirección no vale: tiene que empezar por https:// o webcal://.": {
+  "pt": "Esse endereço não serve: tem de começar por https:// ou webcal://.",
+  "fr": "Cette adresse ne convient pas : elle doit commencer par https:// ou webcal://."
+ },
+ "Calendario": {
+  "pt": "Calendário",
+  "fr": "Calendrier"
+ },
+ "Casilla (escribe [] al empezar la línea; Ctrl+Intro la marca)": {
+  "pt": "Caixa de seleção (escreva [] no início da linha; Ctrl+Enter marca-a)",
+  "fr": "Case à cocher (tapez [] en début de ligne ; Ctrl+Entrée la coche)"
+ },
+ "Casilla": {
+  "pt": "Caixa",
+  "fr": "Case"
+ },
+ "Mes anterior": {
+  "pt": "Mês anterior",
+  "fr": "Mois précédent"
+ },
+ "Hoy": {
+  "pt": "Hoje",
+  "fr": "Aujourd’hui"
+ },
+ "Mes siguiente": {
+  "pt": "Mês seguinte",
+  "fr": "Mois suivant"
+ },
+ "Nada este día.": {
+  "pt": "Nada neste dia.",
+  "fr": "Rien ce jour-là."
+ },
+ "Recordarme…": {
+  "pt": "Lembrar-me de…",
+  "fr": "Me rappeler de…"
+ },
+ "Qué recordar": {
+  "pt": "O que lembrar",
+  "fr": "Quoi rappeler"
+ },
+ "Hora": {
+  "pt": "Hora",
+  "fr": "Heure"
+ },
+ "También desde la barra de comandos: «recuérdame llamar a Ana mañana a las 5».": {
+  "pt": "Também pela barra de comandos: «lembra-me de ligar à Ana amanhã às 17h».",
+  "fr": "Aussi depuis la barre de commandes : « rappelle-moi d’appeler Ana demain à 17 h »."
+ },
+ "Tus calendarios": {
+  "pt": "Os seus calendários",
+  "fr": "Vos calendriers"
+ },
+ "Pega la dirección secreta de tu calendario en formato iCal y verás tus citas aquí y la próxima reunión en el lateral, con su botón para unirte. Rumba la lee cada 10 minutos, sin tu cuenta ni tus cookies, y no la sincroniza: quien la tenga puede ver tu agenda.": {
+  "pt": "Cole o endereço secreto do seu calendário em formato iCal para ver aqui os seus compromissos e a próxima reunião na barra lateral, com o botão para entrar. O Rumba lê-o a cada 10 minutos, sem a sua conta nem cookies, e não o sincroniza: quem o tiver pode ver a sua agenda.",
+  "fr": "Collez l’adresse secrète de votre calendrier au format iCal pour voir ici vos rendez-vous et la prochaine réunion dans la barre latérale, avec son bouton pour rejoindre. Rumba la lit toutes les 10 minutes, sans votre compte ni vos cookies, et ne la synchronise pas : quiconque l’a peut voir votre agenda."
+ },
+ "¿Dónde está esa dirección?": {
+  "pt": "Onde está esse endereço?",
+  "fr": "Où trouver cette adresse ?"
+ },
+ "Google Calendar: Configuración → tu calendario → «Dirección secreta en formato iCal».": {
+  "pt": "Google Agenda: Definições → o seu calendário → «Endereço secreto no formato iCal».",
+  "fr": "Google Agenda : Paramètres → votre agenda → « Adresse secrète au format iCal »."
+ },
+ "Outlook y Microsoft 365: Configuración → Calendario → Calendarios compartidos → Publicar un calendario → enlace ICS.": {
+  "pt": "Outlook e Microsoft 365: Definições → Calendário → Calendários partilhados → Publicar um calendário → ligação ICS.",
+  "fr": "Outlook et Microsoft 365 : Paramètres → Calendrier → Calendriers partagés → Publier un calendrier → lien ICS."
+ },
+ "iCloud: comparte el calendario como público y copia el enlace (webcal://).": {
+  "pt": "iCloud: partilhe o calendário como público e copie a ligação (webcal://).",
+  "fr": "iCloud : partagez le calendrier en public et copiez le lien (webcal://)."
+ },
+ "Dirección del calendario": {
+  "pt": "Endereço do calendário",
+  "fr": "Adresse du calendrier"
  }
 }

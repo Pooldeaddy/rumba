@@ -240,7 +240,7 @@ small {
 }
 
 .editor > input,
-.editor > textarea {
+.editor > .bloques {
   background: none;
   border: 0;
   border-radius: 4px;
@@ -253,12 +253,299 @@ small {
   font-weight: 650;
 }
 
-.editor > textarea {
+.editor > .bloques {
+  cursor: text;
   flex: 1;
   font-size: 15px;
   line-height: 1.6;
   margin-top: 8px;
-  resize: none;
+  overflow-y: auto;
+}
+
+/* Una línea de la nota; con casilla, la casilla a la izquierda. */
+.bloque {
+  align-items: flex-start;
+  display: flex;
+  gap: 8px;
+}
+
+.bloque .texto {
+  flex: 1;
+  min-height: 1.6em;
+  outline: none;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.bloque .texto:empty::before {
+  color: var(--suave);
+  content: attr(data-pista);
+  pointer-events: none;
+}
+
+.bloque input[type='checkbox'] {
+  accent-color: var(--violeta);
+  cursor: pointer;
+  flex: none;
+  height: 16px;
+  margin: 0.3em 0 0;
+  width: 16px;
+}
+
+.bloque.hecha .texto {
+  color: var(--suave);
+  text-decoration: line-through;
+}
+
+#casilla-nota {
+  margin-inline-end: auto;
+}
+
+/* Calendario. */
+#seccion-calendario {
+  max-width: 1100px;
+}
+
+button.redondo {
+  border-radius: 50%;
+  font-size: 18px;
+  height: 34px;
+  line-height: 1;
+  padding: 0;
+  width: 34px;
+}
+
+.calendario {
+  align-items: start;
+  display: grid;
+  gap: 20px;
+  grid-template-columns: minmax(0, 1fr) 300px;
+}
+
+.mes {
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.dias-semana,
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.dias-semana span {
+  color: var(--suave);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 10px 10px 6px;
+  text-transform: capitalize;
+}
+
+.casilla {
+  align-items: stretch;
+  border: 0;
+  border-radius: 0;
+  border-top: 1px solid var(--borde);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: 96px;
+  overflow: hidden;
+  padding: 6px;
+  text-align: start;
+}
+
+.casilla:not(:nth-child(7n + 1)) {
+  border-inline-start: 1px solid var(--borde);
+}
+
+.casilla.fuera {
+  color: var(--suave);
+}
+
+.casilla.fuera .marca {
+  opacity: 0.6;
+}
+
+.casilla[aria-pressed='true'] {
+  background: color-mix(in srgb, var(--violeta) 10%, transparent);
+}
+
+.casilla .numero {
+  align-self: flex-start;
+  border-radius: 50%;
+  font-size: 12.5px;
+  font-weight: 600;
+  height: 24px;
+  line-height: 24px;
+  text-align: center;
+  width: 24px;
+}
+
+.casilla.hoy .numero {
+  background: var(--coral);
+  color: #FFF;
+}
+
+.marca,
+.mas {
+  border-radius: 6px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  overflow: hidden;
+  padding: 0 5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.marca.evento {
+  background: color-mix(in srgb, var(--violeta) 16%, transparent);
+}
+
+.marca.todo-dia {
+  background: var(--violeta);
+  color: #FFF;
+}
+
+.marca.recordatorio {
+  background: color-mix(in srgb, var(--coral) 16%, transparent);
+}
+
+.marca.hecho {
+  text-decoration: line-through;
+}
+
+.mas {
+  color: var(--suave);
+}
+
+.dia {
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: 16px;
+  padding: 16px;
+}
+
+.dia h3 {
+  color: inherit;
+  font-size: 15px;
+  margin: 0 0 10px;
+}
+
+.dia .vacio {
+  padding: 16px 0;
+}
+
+.cita {
+  align-items: center;
+  border-radius: 10px;
+  display: flex;
+  gap: 8px;
+  padding: 8px 6px;
+}
+
+.cita:hover {
+  background: var(--hover);
+}
+
+.cita .hora {
+  color: var(--suave);
+  flex: none;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  width: 78px;
+}
+
+.cita .crece {
+  flex: 1;
+  min-width: 0;
+}
+
+.cita b,
+.cita a,
+.cita small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cita a {
+  color: inherit;
+  font-weight: 600;
+}
+
+.cita.hecho b,
+.cita.hecho a {
+  color: var(--suave);
+  text-decoration: line-through;
+}
+
+.cita button.primario {
+  padding: 4px 12px;
+}
+
+.cita .quitar {
+  border: 0;
+  opacity: 0;
+  padding: 2px 8px;
+}
+
+.cita:hover .quitar,
+.cita .quitar:focus-visible {
+  opacity: 1;
+}
+
+.nuevo-recordatorio {
+  border-top: 1px solid var(--borde);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 12px;
+}
+
+.nuevo-recordatorio input,
+#nuevo-enlace input {
+  background: var(--fondo);
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  padding: 6px 10px;
+}
+
+.pista {
+  font-size: 12.5px;
+  margin: 12px 0 0;
+}
+
+.ayuda {
+  margin: 0 0 12px;
+}
+
+.ayuda summary {
+  color: var(--acento);
+  cursor: pointer;
+}
+
+.ayuda ul {
+  color: var(--suave);
+  margin: 8px 0 0;
+  padding-inline-start: 20px;
+}
+
+#lista-enlaces {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+@media (max-width: 900px) {
+  .calendario {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .pie {

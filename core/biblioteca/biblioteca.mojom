@@ -104,6 +104,30 @@ struct Atajo {
   int32 mods;
 };
 
+// Un evento de los calendarios de la persona (rumba/calendario).
+struct EventoCalendario {
+  string titulo;
+  // Milisegundos desde 1970.
+  double inicio;
+  double fin;
+  bool todo_el_dia;
+  string lugar;
+  // Para unirse (Meet, Teams, Zoom…), o vacío.
+  string enlace;
+  string calendario;
+};
+
+// Un recordatorio (rumba/recordatorios).
+struct RecordatorioCal {
+  // Vacío en uno nuevo.
+  string id;
+  string texto;
+  double cuando;
+  // Si es una pestaña que vuelve: su dirección.
+  string url;
+  bool hecho;
+};
+
 interface PageHandlerFactory {
   CreatePageHandler(pending_remote<Page> page,
                     pending_receiver<PageHandler> handler);
@@ -152,6 +176,17 @@ interface PageHandler {
   PonerAtajo(int32 comando, int32 tecla, int32 mods) => (bool bien);
   QuitarAtajo(int32 comando);
 
+  // Calendario (#calendario). `error`: «privado», «formato», «red» o vacío.
+  ObtenerCalendario(double desde, double hasta)
+      => (array<EventoCalendario> eventos,
+          array<RecordatorioCal> recordatorios,
+          string error);
+  GuardarRecordatorio(RecordatorioCal recordatorio) => (string id);
+  BorrarRecordatorio(string id);
+  ObtenerEnlacesCalendario() => (array<string> enlaces);
+  // Devuelve los que valen, ya limpios (webcal:// pasa a https://).
+  PonerEnlacesCalendario(array<string> enlaces) => (array<string> enlaces);
+
   ObtenerSincro() => (Sincro sincro);
   CrearCadena();
   // False si el código no es válido.
@@ -163,4 +198,5 @@ interface Page {
   CambioArchivo();
   CambioNotas();
   CambioSincro();
+  CambioCalendario();
 };

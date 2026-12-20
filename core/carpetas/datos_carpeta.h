@@ -120,6 +120,7 @@ void Avisar();
 // (rumba/espacios/selector_espacios.h).
 enum class Peticion {
   kNuevaPestana,
+  kNuevaVentana,
   kEditarEspacio,
   kLimpiar,
   kNuevoEspacio,

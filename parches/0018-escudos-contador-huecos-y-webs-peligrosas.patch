@@ -1,18 +1,19 @@
 diff --git a/chrome/browser/ui/tabs/BUILD.gn b/chrome/browser/ui/tabs/BUILD.gn
-index 858b071667..06fcac1678 100644
+index 858b071667..c3fcbb3c85 100644
 --- a/chrome/browser/ui/tabs/BUILD.gn
 +++ b/chrome/browser/ui/tabs/BUILD.gn
-@@ -174,6 +174,9 @@ if (!is_android) {
+@@ -174,6 +174,10 @@ if (!is_android) {
      ]
  
      deps = [
 +      "//components/vector_icons",  # Rumba
 +      "//rumba/barra_lateral",  # Rumba
 +      "//rumba/carpetas",  # Rumba
++      "//rumba/recordatorios:menu",  # Rumba
        ":tab_menu",
        ":tab_model",
        ":tab_strip",
-@@ -240,6 +243,8 @@ if (!is_android) {
+@@ -240,6 +244,8 @@ if (!is_android) {
      ]
  
      deps = [
@@ -21,7 +22,7 @@ index 858b071667..06fcac1678 100644
        ":tab_group",
        ":tab_model",
        ":tab_strip_model_observer",
-@@ -387,6 +392,7 @@ if (!is_android) {
+@@ -387,6 +393,7 @@ if (!is_android) {
      ]
  
      deps = [
@@ -29,7 +30,7 @@ index 858b071667..06fcac1678 100644
        ":tab_group",
        ":tab_model",
        ":tab_strip",
-@@ -533,6 +539,10 @@ if (!is_android) {
+@@ -533,6 +540,10 @@ if (!is_android) {
        "tab_data.cc",
        "tab_dialog_manager.cc",
        "tab_features.cc",
@@ -40,7 +41,7 @@ index 858b071667..06fcac1678 100644
        "tab_group_focus_iph_controller.cc",
        "tab_metrics_provider.cc",
        "tab_strip_focus_announcer.cc",
-@@ -548,7 +558,9 @@ if (!is_android) {
+@@ -548,7 +559,9 @@ if (!is_android) {
        sources += [ "inactive_window_mouse_event_controller.cc" ]
      }
  

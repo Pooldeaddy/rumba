@@ -1,0 +1,47 @@
+# Calendarios (.ics). Ver docs/calendario.md.
+
+import("//testing/test.gni")
+
+source_set("ics") {
+  sources = [
+    "ics.cc",
+    "ics.h",
+  ]
+  public_deps = [ "//base" ]
+  deps = [
+    "//third_party/icu",
+    "//third_party/re2",
+  ]
+}
+
+source_set("calendario") {
+  sources = [
+    "calendario.cc",
+    "calendario.h",
+  ]
+  public_deps = [
+    ":ics",
+    "//base",
+    "//chrome/browser/profiles:profile",
+    "//components/prefs",
+    "//url",
+  ]
+  deps = [
+    "//chrome/browser:browser_process",
+    "//net",
+    "//rumba/preferencias",
+    "//services/network/public/cpp",
+    "//services/network/public/mojom",
+  ]
+}
+
+# autoninja -C out\Default rumba/calendario:rumba_calendario_unittests
+test("rumba_calendario_unittests") {
+  sources = [ "ics_unittest.cc" ]
+  deps = [
+    ":ics",
+    "//base",
+    "//base/test:run_all_unittests",
+    "//testing/gtest",
+  ]
+}

@@ -13,6 +13,8 @@ source_set("barra_lateral") {
     "iconos.h",
     "indicador_carga.cc",
     "indicador_carga.h",
+    "no_leidos.cc",
+    "no_leidos.h",
   ]
   public_deps = [
     "//skia",

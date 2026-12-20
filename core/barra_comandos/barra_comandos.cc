@@ -74,6 +74,10 @@
 #include "rumba/escudos/excepciones.h"
 #include "rumba/importar_arc/aviso.h"
 #include "rumba/notas/notas.h"
+#include "rumba/espacios/candado.h"
+#include "rumba/recordatorios/avisos.h"
+#include "rumba/recordatorios/interpretar.h"
+#include "rumba/recordatorios/recordatorios.h"
 #include "ui/base/clipboard/scoped_clipboard_writer.h"
 #include "rumba/sesiones/sesiones_ventana.h"
 
@@ -181,6 +185,23 @@ constexpr Accion kAcciones[] = {
     {u"Pantalla completa", u"Full screen", IDC_FULLSCREEN, &kFullscreenIcon},
     {u"Pestañas archivadas", u"Archived tabs", kArchivo, &kTabIcon},
     {u"Notas", u"Notes", kNotas, &kNotesIcon},
+    {u"Calendario y recordatorios", u"Calendar and reminders", kCalendario,
+     &vector_icons::kCalendarTodayIcon},
+    {u"Nota de esta web (con casillas)", u"Note for this site (with checkboxes)",
+     kNotaDeEstaWeb, &kNotesIcon},
+    {u"Candado en este espacio (ponerlo o quitarlo)",
+     u"Lock this space (turn it on or off)", kBloquearEspacio,
+     &vector_icons::kLockIcon},
+    {u"Bloquear ahora los espacios con candado", u"Lock locked spaces now",
+     kBloquearAhora, &vector_icons::kLockIcon},
+    {u"Recuérdame esta pestaña dentro de una hora",
+     u"Remind me of this tab in an hour", kRecordarPestanaHora,
+     &vector_icons::kNotificationsIcon},
+    {u"Recuérdame esta pestaña mañana", u"Remind me of this tab tomorrow",
+     kRecordarPestanaManana, &vector_icons::kNotificationsIcon},
+    {u"Recuérdame esta pestaña la semana que viene",
+     u"Remind me of this tab next week", kRecordarPestanaSemana,
+     &vector_icons::kNotificationsIcon},
     {u"Sesión separada para este espacio (ponerla o quitarla)",
      u"Separate session for this space (turn it on or off)", kSesionPropia,
      &kWebAssetIcon},
@@ -446,6 +467,10 @@ class BarraComandos : public views::View,
       const AutocompleteResult& resultado = autocompletado_->result();
       if (const auto cuenta = Calcular(escrito_, EnEspanol())) {
         Copiar(cuenta->valor);
+      } else if (const auto recordatorio = Recordatorio(escrito_)) {
+        if (recordatorio->cuando) {
+          CrearRecordatorio(*recordatorio);
+        }
       } else if (const Accion* accion = AccionEscrita(Buscado(escrito_))) {
         Ejecutar(accion->comando);
       } else if (!base::TrimWhitespace(texto_->GetText(), base::TRIM_ALL).empty() &&
@@ -516,6 +541,13 @@ class BarraComandos : public views::View,
       case kResumir:
       case kCaptura:
       case kPanelWeb:
+      case kCalendario:
+      case kRecordarPestanaHora:
+      case kRecordarPestanaManana:
+      case kRecordarPestanaSemana:
+      case kNotaDeEstaWeb:
+      case kBloquearEspacio:
+      case kBloquearAhora:
         return false;
       default:
         return true;
@@ -710,9 +742,17 @@ class BarraComandos : public views::View,
       }
     }
 
+    // «Recuérdame…»: un recordatorio.
+    size_t recordatorios = 0;
+    const auto recordatorio = Recordatorio(texto);
+    if (recordatorio) {
+      PonerRecordatorio(*recordatorio);
+      recordatorios = 1;
+    }
+
     // Tres palabras o más: buscarlo en el historial por recuerdo, con la IA.
     size_t recordar = 0;
-    if (!escrita && !browser_->GetProfile()->IsOffTheRecord() &&
+    if (!escrita && !recordatorio && !browser_->GetProfile()->IsOffTheRecord() &&
         std::ranges::count(base::CollapseWhitespace(buscado, true), u' ') >= 2) {
       PonerRecordar(base::CollapseWhitespace(texto, true));
       recordar = 1;
@@ -739,7 +779,7 @@ class BarraComandos : public views::View,
       ++puestas;
     }
     lista_->SetVisible(calculos + visitadas + sugerencias + con_notas +
-                           recordar + puestas >
+                           recordatorios + recordar + puestas >
                        0);
     if (GetWidget() && GetWidget()->widget_delegate()->AsBubbleDialogDelegate()) {
       GetWidget()->widget_delegate()->AsBubbleDialogDelegate()->SizeToContents();
@@ -828,6 +868,55 @@ class BarraComandos : public views::View,
                             kTamanoIcono));
     fila->SetElideBehavior(gfx::ELIDE_TAIL);
     lista_->AddChildView(std::move(fila));
+  }
+
+  // Lo escrito, si pide un recordatorio («recuérdame…»).
+  std::optional<recordatorios::Interpretado> Recordatorio(
+      const std::u16string& texto) const {
+    if (browser_->GetProfile()->IsOffTheRecord()) {
+      return std::nullopt;
+    }
+    return recordatorios::Interpretar(texto, base::Time::Now());
+  }
+
+  // «Recordatorio: llamar a Ana · mañana a las 17:00».
+  void PonerRecordatorio(const recordatorios::Interpretado& r) {
+    std::u16string texto;
+    if (r.pestana) {
+      texto = idioma::Texto(u"Recordarme esta pestaña", u"Remind me of this tab");
+    } else {
+      texto = base::StrCat({idioma::Texto(u"Recordatorio: ", u"Reminder: "),
+                            r.que.empty() ? u"…" : r.que});
+    }
+    texto += u"  ·  ";
+    texto += r.cuando
+                 ? recordatorios::Describir(*r.cuando, base::Time::Now())
+                 : idioma::Texto(
+                       u"di cuándo: mañana, a las 5, en 20 minutos…",
+                       u"say when: tomorrow, at 5pm, in 20 minutes…");
+    auto fila = std::make_unique<Fila>(
+        base::BindRepeating(&BarraComandos::CrearRecordatorio,
+                            base::Unretained(this), r),
+        texto);
+    fila->SetImageModel(views::Button::STATE_NORMAL,
+                        ui::ImageModel::FromVectorIcon(
+                            vector_icons::kNotificationsIcon, ui::kColorIcon,
+                            kTamanoIcono));
+    fila->SetElideBehavior(gfx::ELIDE_TAIL);
+    lista_->AddChildView(std::move(fila));
+  }
+
+  void CrearRecordatorio(const recordatorios::Interpretado& r) {
+    if (!r.cuando || (!r.pestana && r.que.empty())) {
+      return;
+    }
+    BrowserWindowInterface* browser = browser_;
+    GetWidget()->Close();
+    if (r.pestana) {
+      recordatorios::PosponerActiva(browser, *r.cuando);
+    } else {
+      recordatorios::Crear(browser, r.que, *r.cuando);
+    }
   }
 
   // «Buscar en mi historial con IA: …»: abre Recordar en la Biblioteca.
@@ -997,6 +1086,39 @@ void EjecutarAccion(BrowserWindowInterface* browser, int comando) {
     biblioteca::Abrir(browser, biblioteca::kSeccionArchivo);
   } else if (comando == kNotas) {
     biblioteca::Abrir(browser, biblioteca::kSeccionNotas);
+  } else if (comando == kCalendario) {
+    biblioteca::Abrir(browser, "calendario");
+  } else if (comando == kBloquearEspacio) {
+    candado::AlternarEnActivo(browser);
+  } else if (comando == kBloquearAhora) {
+    candado::BloquearAhora(browser->GetProfile());
+  } else if (comando == kNotaDeEstaWeb) {
+    content::WebContents* web =
+        browser->GetTabStripModel()->GetActiveWebContents();
+    const GURL url = web ? web->GetLastCommittedURL() : GURL();
+    if (url.SchemeIsHTTPOrHTTPS()) {
+      biblioteca::Abrir(
+          browser,
+          ("notas/web/" + base::EscapeAllExceptUnreserved(url.spec())).c_str());
+    } else {
+      biblioteca::Abrir(browser, biblioteca::kSeccionNotas);
+    }
+  } else if (comando == kRecordarPestanaHora ||
+             comando == kRecordarPestanaManana ||
+             comando == kRecordarPestanaSemana) {
+    const base::Time ahora = base::Time::Now();
+    std::optional<base::Time> cuando = ahora + base::Hours(1);
+    if (comando == kRecordarPestanaManana) {
+      cuando = recordatorios::Dia(ahora, 1, 9, 0);
+    } else if (comando == kRecordarPestanaSemana) {
+      base::Time::Exploded hoy;
+      ahora.LocalExplode(&hoy);
+      int faltan = (8 - hoy.day_of_week) % 7;
+      cuando = recordatorios::Dia(ahora, faltan == 0 ? 7 : faltan, 9, 0);
+    }
+    if (cuando) {
+      recordatorios::PosponerActiva(browser, *cuando);
+    }
   } else if (comando == kEspaciosYEnlaces) {
     biblioteca::Abrir(browser, biblioteca::kSeccionEspacios);
   } else if (comando == kAsistente) {

@@ -39,6 +39,8 @@ class Almacen : public base::ImportantFileWriter::DataSerializer {
   // Llama a `listo` cuando la lista ya está leída (enseguida, si lo está).
   void AlCargar(base::OnceClosure listo);
 
+  bool cargado() const { return cargado_; }
+
   // Solo después de AlCargar(). Cada elemento es un diccionario.
   const base::ListValue& lista() const { return lista_; }
 

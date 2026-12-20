@@ -37,7 +37,10 @@
 #include "rumba/espacios/modelo_espacios.h"
 #include "rumba/grit/rumba_paginas_resources.h"
 #include "rumba/grit/rumba_paginas_resources_map.h"
+#include "rumba/calendario/calendario.h"
 #include "rumba/notas/notas.h"
+#include "rumba/preferencias/preferencias.h"
+#include "rumba/recordatorios/recordatorios.h"
 #include "rumba/sesiones/sesiones_ventana.h"
 #include "rumba/sincro/servicio.h"
 #include "ui/base/mojom/window_open_disposition.mojom.h"
@@ -100,6 +103,17 @@ class BibliotecaHandler : public mojom::PageHandler,
     if (sincro::Servicio* servicio = Sincro()) {
       servicio->AnadirObservador(this);
     }
+    auto cambio_calendario = base::BindRepeating(
+        [](mojo::Remote<mojom::Page>* page) { (*page)->CambioCalendario(); },
+        base::Unretained(&page_));
+    if (!perfil_->IsOffTheRecord()) {
+      aviso_recordatorios_ =
+          recordatorios::AlCambiar(perfil_, cambio_calendario);
+    }
+    if (calendario::Calendarios* calendarios =
+            calendario::Calendarios::De(perfil_)) {
+      aviso_calendario_ = calendarios->AlCambiar(cambio_calendario);
+    }
   }
   BibliotecaHandler(const BibliotecaHandler&) = delete;
   BibliotecaHandler& operator=(const BibliotecaHandler&) = delete;
@@ -145,6 +159,126 @@ class BibliotecaHandler : public mojom::PageHandler,
 
   // sincro::Servicio::Observador:
   void AlCambiarEstado() override { page_->CambioSincro(); }
+
+  void ObtenerCalendario(double desde,
+                         double hasta,
+                         ObtenerCalendarioCallback callback) override {
+    const base::Time inicio = base::Time::FromMillisecondsSinceUnixEpoch(desde);
+    const base::Time fin = base::Time::FromMillisecondsSinceUnixEpoch(hasta);
+    std::vector<mojom::EventoCalendarioPtr> eventos;
+    std::string error;
+    if (calendario::Calendarios* calendarios =
+            calendario::Calendarios::De(perfil_)) {
+      for (calendario::Evento& e : calendarios->Eventos(inicio, fin)) {
+        eventos.push_back(mojom::EventoCalendario::New(
+            std::move(e.titulo), e.inicio.InMillisecondsFSinceUnixEpoch(),
+            e.fin.InMillisecondsFSinceUnixEpoch(), e.todo_el_dia,
+            std::move(e.lugar), std::move(e.enlace),
+            std::move(e.calendario)));
+      }
+      error = calendarios->error();
+    }
+    if (perfil_->IsOffTheRecord()) {
+      std::move(callback).Run(std::move(eventos), {}, error);
+      return;
+    }
+    recordatorios::Obtener(
+        perfil_,
+        base::BindOnce(
+            [](ObtenerCalendarioCallback callback,
+               std::vector<mojom::EventoCalendarioPtr> eventos,
+               std::string error, base::Time inicio, base::Time fin,
+               std::vector<recordatorios::Recordatorio> todos) {
+              std::vector<mojom::RecordatorioCalPtr> lista;
+              for (recordatorios::Recordatorio& r : todos) {
+                if (r.cuando < inicio || r.cuando >= fin) {
+                  continue;
+                }
+                lista.push_back(mojom::RecordatorioCal::New(
+                    std::move(r.id), std::move(r.texto),
+                    r.cuando.InMillisecondsFSinceUnixEpoch(),
+                    std::move(r.url), r.hecho));
+              }
+              std::move(callback).Run(std::move(eventos), std::move(lista),
+                                      error);
+            },
+            std::move(callback), std::move(eventos), std::move(error), inicio,
+            fin));
+  }
+
+  void GuardarRecordatorio(mojom::RecordatorioCalPtr nuevo,
+                           GuardarRecordatorioCallback callback) override {
+    if (perfil_->IsOffTheRecord()) {
+      std::move(callback).Run(std::string());
+      return;
+    }
+    // Se mira el que había para no perder su espacio ni si ya avisó.
+    recordatorios::Obtener(
+        perfil_,
+        base::BindOnce(
+            [](Profile* perfil, mojom::RecordatorioCalPtr nuevo,
+               GuardarRecordatorioCallback callback,
+               std::vector<recordatorios::Recordatorio> todos) {
+              recordatorios::Recordatorio r;
+              if (!nuevo->id.empty()) {
+                auto antes =
+                    std::ranges::find(todos, nuevo->id,
+                                      &recordatorios::Recordatorio::id);
+                if (antes == todos.end()) {
+                  std::move(callback).Run(std::string());
+                  return;
+                }
+                r = std::move(*antes);
+              } else {
+                r.url = nuevo->url;
+              }
+              const base::Time cuando =
+                  base::Time::FromMillisecondsSinceUnixEpoch(nuevo->cuando);
+              if (cuando != r.cuando && cuando > base::Time::Now()) {
+                r.avisado = false;
+              }
+              r.texto = nuevo->texto;
+              r.cuando = cuando;
+              r.hecho = nuevo->hecho;
+              std::move(callback).Run(
+                  recordatorios::Guardar(perfil, std::move(r)));
+            },
+            perfil_, std::move(nuevo), std::move(callback)));
+  }
+
+  void BorrarRecordatorio(const std::string& id) override {
+    recordatorios::Borrar(perfil_, id);
+  }
+
+  void ObtenerEnlacesCalendario(
+      ObtenerEnlacesCalendarioCallback callback) override {
+    std::vector<std::string> enlaces;
+    for (const base::Value& v :
+         perfil_->GetPrefs()->GetList(kEnlacesCalendario)) {
+      if (v.is_string()) {
+        enlaces.push_back(v.GetString());
+      }
+    }
+    std::move(callback).Run(std::move(enlaces));
+  }
+
+  void PonerEnlacesCalendario(const std::vector<std::string>& enlaces,
+                              PonerEnlacesCalendarioCallback callback) override {
+    base::ListValue lista;
+    std::vector<std::string> buenos;
+    for (const std::string& enlace : enlaces) {
+      const GURL url = calendario::Calendarios::Normalizar(enlace);
+      if (url.is_valid() &&
+          std::ranges::find(buenos, url.spec()) == buenos.end()) {
+        buenos.push_back(url.spec());
+        lista.Append(url.spec());
+      }
+    }
+    if (!perfil_->IsOffTheRecord()) {
+      perfil_->GetPrefs()->SetList(kEnlacesCalendario, std::move(lista));
+    }
+    std::move(callback).Run(std::move(buenos));
+  }
 
   // mojom::PageHandler:
   void ObtenerArchivo(ObtenerArchivoCallback callback) override {
@@ -431,6 +565,8 @@ class BibliotecaHandler : public mojom::PageHandler,
   const raw_ptr<Profile> perfil_;
   base::CallbackListSubscription aviso_archivo_;
   base::CallbackListSubscription aviso_notas_;
+  base::CallbackListSubscription aviso_recordatorios_;
+  base::CallbackListSubscription aviso_calendario_;
 };
 
 }  // namespace

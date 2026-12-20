@@ -14,6 +14,7 @@
 | Marcadores | `core/sincro/marcadores.{h,cc}`: un registro por marcador y por carpeta, con su uuid de Chromium; las carpetas fijas (barra, otros, móvil) tienen el mismo uuid en todas partes |
 | Extensiones | `core/sincro/extensiones.{h,cc}`: solo las de la tienda instaladas a mano; en los demás aparecen en Biblioteca → Sincronización con «Instalar» |
 | Contraseñas | `core/sincro/contrasenas.{h,cc}`: un registro por contraseña; el identificador es el SHA-256 de su clave única (web, campos y usuario). No viajan las de «nunca guardar» ni las de inicio con otra cuenta |
+| Notas y recordatorios | `Servicio::AlCambiarLista`/`AplicarLista` en `core/sincro/servicio.cc`: un registro por nota o recordatorio, con su id. Las imágenes de las capturas no viajan |
 | Pantalla | `core/paginas/biblioteca.{html,ts,css}` y `core/biblioteca/biblioteca_ui.cc` |
 
 - El código de la cadena se guarda en `rumba.sincro.cadena`, cifrado con el cifrado del sistema (DPAPI en Windows, Llavero en Mac).
