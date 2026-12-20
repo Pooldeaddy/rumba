@@ -121,6 +121,27 @@ S7. «Dejar de sincronizar» en uno: lo que ya tiene se queda y deja de recibir 
 25. Con 20 o 30 pestañas abiertas, Rumba va fluido. `rumba://settings/performance` tiene el ahorro de memoria activado.
 26. Vídeo a pantalla completa en YouTube sin tirones (aceleración por hardware: `rumba://gpu` dice «Hardware accelerated» en casi todo).
 
+## 9 bis. Lo nuevo de diciembre
+
+Las de IA necesitan una IA en este equipo (Ollama, preparado desde el asistente).
+
+27a. **Barra de comandos**: `2+2*3` da 8 (Intro lo copia); `5 km en millas`; una palabra de una nota la encuentra («· Nota»).
+27b. **Avisos de cookies**: en una web de noticias con aviso, desaparece solo sin aceptar nada. Biblioteca → Escudos cuenta «Avisos de cookies rechazados».
+27c. **Mini reproductor**: con un vídeo o música sonando, cambia de pestaña: abajo en el lateral sale el reproductor con pausa y «volver a la pestaña».
+27d. **Ordenar con IA**: en el lateral, «Ordenar» reparte las pestañas del día en carpetas; «Deshacer» lo deja como estaba.
+27e. **Paneles web**: Ctrl+T → «Añadir esta web como panel del lateral». Su icono, abajo en el lateral, abre la web en un panel sobre la página; otro clic lo cierra.
+27f. **Captura con notas**: Ctrl+T → «Captura con notas»: marcar con lápiz, recuadro, flecha y texto, recortar, copiar o guardar en notas.
+27g. **Modo concentración**: Ctrl+T → «Concentrarme 25 minutos»: una píldora con el tiempo; las webs que distraen enseñan «Estás concentrado».
+27h. **Asistente y PDF**: abre un PDF y pídele al asistente que lo resuma.
+27i. **Leer en voz alta**: Ctrl+T → «Leer en voz alta»: lee la página (o lo seleccionado) con las voces de Windows; pausa y ✕ en la píldora de abajo.
+27j. **Renombrar descargas**: descarga un archivo con nombre genérico (`document.pdf`, `IMG_1234.jpg`): arriba a la derecha pregunta si le cambia el nombre.
+27k. **Vistazo**: con el ratón sobre un enlace, pulsa **Mayúsculas** (sola): sale una tarjeta con el título y un resumen. Es Mayúsculas y no Alt porque Alt abre el menú de la ventana en Windows.
+27l. **Recordar**: Ctrl+T y escribe algo como «esa receta de arroz de la otra semana»: la fila «Buscar en mi historial con IA» lleva a Biblioteca → Recordar con lo encontrado.
+27m. **Enviar pestaña**: con la sincronización entre dos equipos, Ctrl+T → «Enviar esta pestaña a mis otros dispositivos»: se abre en el otro con el aviso «Pestaña enviada desde…».
+27n. **Atajos de teclado**: Biblioteca → Atajos de teclado: pon Ctrl+Alt+J a «Duplicar esta pestaña» y pruébalo en una web.
+27o. **Idiomas**: en Configuración → Idiomas, pon Rumba en portugués o francés y reinicia: la barra de comandos, el lateral, la Biblioteca y la bienvenida salen en ese idioma.
+27p. **Teclado en el lateral**: Ctrl+T → «Ir al lateral con el teclado»; flechas, Tab e Intro para moverse; Esc para volver.
+
 ## 10. Desinstalar (opcional, al final)
 
 27. Desde «Aplicaciones instaladas» de Windows: se quita Rumba y el actualizador, sin dejar accesos directos.
