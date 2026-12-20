@@ -61,6 +61,7 @@
 #include "rumba/captura/captura.h"
 #include "rumba/carpetas/carpetas.h"
 #include "rumba/paneles/paneles.h"
+#include "rumba/sincro/servicio.h"
 #include "rumba/voz/voz.h"
 #include "rumba/concentracion/concentracion.h"
 #include "rumba/concentracion/pildora.h"
@@ -208,6 +209,9 @@ constexpr Accion kAcciones[] = {
      &vector_icons::kVolumeUpIcon},
     {u"Dejar de leer en voz alta", u"Stop reading aloud", kDejarDeLeer,
      &vector_icons::kVolumeUpIcon},
+    {u"Enviar esta pestaña a mis otros dispositivos",
+     u"Send this tab to my other devices", kEnviarPestana,
+     &vector_icons::kDevicesIcon},
     {u"Añadir esta web como panel del lateral",
      u"Add this site as a sidebar panel", kPanelWeb, &kIconoFlotante},
     {u"Concentrarme 25 minutos (modo concentración)",
@@ -484,6 +488,14 @@ class BarraComandos : public views::View,
         return concentracion::Activa(browser_->GetProfile()->GetPrefs());
       case kDejarDeLeer:
         return voz::Leyendo();
+      case kEnviarPestana: {
+        sincro::Servicio* servicio =
+            browser_->GetProfile()->IsOffTheRecord()
+                ? nullptr
+                : sincro::Servicio::De(browser_->GetProfile());
+        return servicio &&
+               servicio->estado() != sincro::Servicio::Estado::kApagada;
+      }
     }
     if (!browser_->GetProfile()->IsOffTheRecord()) {
       return true;
@@ -978,6 +990,15 @@ void EjecutarAccion(BrowserWindowInterface* browser, int comando) {
   } else if (comando == kNuevoEspacio) {
     if (const auto espacio = browser->GetTabStripModel()->GetFocusedGroup()) {
       carpetas::Pedir(*espacio, carpetas::Peticion::kNuevoEspacio);
+    }
+  } else if (comando == kEnviarPestana) {
+    if (content::WebContents* web =
+            browser->GetTabStripModel()->GetActiveWebContents()) {
+      if (sincro::Servicio* servicio =
+              sincro::Servicio::De(browser->GetProfile())) {
+        servicio->EnviarPestana(web->GetLastCommittedURL(),
+                                base::UTF16ToUTF8(web->GetTitle()));
+      }
     }
   } else if (comando == kLeerEnVozAlta) {
     voz::LeerEnVozAlta(browser);

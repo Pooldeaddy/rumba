@@ -37,6 +37,7 @@ constexpr int kCaptura = -25;
 constexpr int kPanelWeb = -26;
 constexpr int kLeerEnVozAlta = -27;
 constexpr int kDejarDeLeer = -28;
+constexpr int kEnviarPestana = -29;
 
 // Hace una de las de arriba, menos kOcultarBarra, o un comando IDC_.
 void EjecutarAccion(BrowserWindowInterface* browser, int accion);

@@ -502,7 +502,7 @@ index 02afcf24ad..1e139cc5aa 100644
  BASE_FEATURE_PARAM(bool, kTabGroupsFocusFreezing, &kTabGroupsFocusing, true);
  
 diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
-index c5d86ed076..0824404884 100644
+index c5d86ed076..75e3e17d6d 100644
 --- a/chrome/browser/ui/views/frame/BUILD.gn
 +++ b/chrome/browser/ui/views/frame/BUILD.gn
 @@ -534,6 +534,7 @@ source_set("vertical_tab_strip_region_view") {
@@ -521,7 +521,7 @@ index c5d86ed076..0824404884 100644
      ":safe_invoke",
      "//base",
      "//chrome/browser:browser_process",
-@@ -756,9 +758,45 @@ source_set("browser_view_header") {
+@@ -756,9 +758,46 @@ source_set("browser_view_header") {
  }
  
  source_set("browser_view") {
@@ -558,6 +558,7 @@ index c5d86ed076..0824404884 100644
 +    "//rumba/descargas:nombres",  # Rumba
 +    "//rumba/descargas:preferencias",  # Rumba
 +    "//rumba/vistazo:texto_html",  # Rumba
++    "//rumba/sincro:servicio",  # Rumba: enviar pestaña
 +    "//services/network/public/cpp",  # Rumba: vistazo
 +    "//rumba/carpetas",  # Rumba
 +    "//rumba/sesiones:ventana",  # Rumba
@@ -568,7 +569,7 @@ index c5d86ed076..0824404884 100644
      ":app_menu_button",
      ":browser_frame_view",
      ":browser_native_widget",
-@@ -1242,11 +1280,15 @@ source_set("themed_background_impl") {
+@@ -1242,11 +1281,15 @@ source_set("themed_background_impl") {
    deps = [
      ":top_container_view",
      "//base",
@@ -584,7 +585,7 @@ index c5d86ed076..0824404884 100644
      "//ui/base",
      "//ui/color",
      "//ui/gfx",
-@@ -1299,6 +1341,9 @@ if (is_win) {
+@@ -1299,6 +1342,9 @@ if (is_win) {
      sources = [ "browser_desktop_window_tree_host_win.cc" ]
      public_deps = [ ":browser_desktop_window_tree_host_win" ]
      deps = [
@@ -594,7 +595,7 @@ index c5d86ed076..0824404884 100644
        ":browser_frame_view",
        ":browser_frame_view_win",
        ":browser_widget",
-@@ -1464,8 +1509,10 @@ source_set("multi_contents_view_drop_target_controller") {
+@@ -1464,8 +1510,10 @@ source_set("multi_contents_view_drop_target_controller") {
      "//chrome/browser/ui/tabs",
      "//chrome/browser/ui/tabs:features",
      "//chrome/browser/ui/views/tabs/dragging",
@@ -605,7 +606,7 @@ index c5d86ed076..0824404884 100644
      "//ui/base",
      "//ui/base/dragdrop:types",
      "//ui/compositor",
-@@ -1493,6 +1540,7 @@ source_set("multi_contents_view_delegate") {
+@@ -1493,6 +1541,7 @@ source_set("multi_contents_view_delegate") {
      "//components/tabs:public",
      "//content/public/browser",
      "//content/public/common",
@@ -613,7 +614,7 @@ index c5d86ed076..0824404884 100644
      "//ui/base",
      "//url",
    ]
-@@ -1791,6 +1839,8 @@ if (is_win) {
+@@ -1791,6 +1840,8 @@ if (is_win) {
      public_deps = [ ":browser_frame_view_win" ]
  
      deps = [
@@ -622,7 +623,7 @@ index c5d86ed076..0824404884 100644
        ":browser_caption_button_container_win",
        ":browser_view_header",
        ":frame",
-@@ -1937,6 +1987,8 @@ if (is_mac) {
+@@ -1937,6 +1988,8 @@ if (is_mac) {
        "//ui/gfx/geometry",
      ]
      deps = [
@@ -631,7 +632,7 @@ index c5d86ed076..0824404884 100644
        ":browser_native_widget",
        ":browser_view_header",
        ":browser_widget",
-@@ -1994,6 +2046,10 @@ if (is_mac) {
+@@ -1994,6 +2047,10 @@ if (is_mac) {
      sources = [ "browser_native_widget_mac.mm" ]
      public_deps = [ ":browser_native_widget_mac" ]
      deps = [
@@ -642,7 +643,7 @@ index c5d86ed076..0824404884 100644
        ":browser_frame_view",
        ":browser_widget",
        ":glass_frame_service",
-@@ -3122,6 +3178,7 @@ source_set("browser_view_tabbed_layout_impl") {
+@@ -3122,6 +3179,7 @@ source_set("browser_view_tabbed_layout_impl") {
      "//base",
      "//build:buildflag_header_h",
      "//chrome/browser/ui:layout_constants",
@@ -650,7 +651,7 @@ index c5d86ed076..0824404884 100644
      "//chrome/browser/ui:ui_features",
      "//chrome/browser/ui/browser_window",
      "//chrome/browser/ui/color:color_headers",
-@@ -3370,6 +3427,7 @@ source_set("top_container_view_impl") {
+@@ -3370,6 +3428,7 @@ source_set("top_container_view_impl") {
  source_set("browser_widget") {
    public = [ "browser_widget.h" ]
    public_deps = [
@@ -658,7 +659,7 @@ index c5d86ed076..0824404884 100644
      "//base",
      "//build:buildflag_header_h",
      "//content/public/browser",
-@@ -3383,6 +3441,10 @@ source_set("browser_widget_impl") {
+@@ -3383,6 +3442,10 @@ source_set("browser_widget_impl") {
    sources = [ "browser_widget.cc" ]
    public_deps = [ ":browser_widget" ]
    deps = [
@@ -1877,10 +1878,10 @@ index 613d9b9633..2c5ef144ec 100644
      browser_view_->browser_widget()->SetUserColorOverride(color);
    }
 diff --git a/chrome/browser/ui/views/tabs/vertical/BUILD.gn b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
-index f641b90561..d4014dd1ba 100644
+index f641b90561..85a0d65412 100644
 --- a/chrome/browser/ui/views/tabs/vertical/BUILD.gn
 +++ b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
-@@ -36,6 +36,24 @@ source_set("vertical") {
+@@ -36,6 +36,26 @@ source_set("vertical") {
  
  source_set("impl") {
    sources = [
@@ -1902,10 +1903,12 @@ index f641b90561..d4014dd1ba 100644
 +    "//rumba/sincro/extensiones.h",
 +    "//rumba/sincro/marcadores.cc",
 +    "//rumba/sincro/marcadores.h",
++    "//rumba/sincro/pestanas.cc",
++    "//rumba/sincro/pestanas.h",
      "top_container_button.cc",
      "vertical_tab_strip_bottom_container.cc",
      "vertical_tab_strip_expand_on_hover_lock.cc",
-@@ -45,6 +63,28 @@ source_set("impl") {
+@@ -45,6 +65,28 @@ source_set("impl") {
    ]
  
    deps = [
@@ -1934,7 +1937,7 @@ index f641b90561..d4014dd1ba 100644
      "//chrome/browser:primitives",
      "//chrome/browser/glic",
      "//chrome/browser/glic/browser_ui:glow",
-@@ -78,6 +118,8 @@ source_set("impl") {
+@@ -78,6 +120,8 @@ source_set("impl") {
      "//components/contextual_tasks/public:feature_list",
      "//components/performance_manager",
      "//components/tab_groups",

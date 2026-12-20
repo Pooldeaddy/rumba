@@ -25,6 +25,7 @@
 #include "rumba/sincro/lateral.h"
 
 class PrefRegistrySimple;
+class GURL;
 class Profile;
 
 namespace os_crypt_async {
@@ -43,6 +44,11 @@ inline constexpr char kPrefNombre[] = "rumba.sincro.nombre";
 // Recién unido a una cadena: no publica lo suyo hasta recibir lo de los demás
 // (si no, su espacio «Personal» de serie llegaría como uno más).
 inline constexpr char kPrefRecienUnido[] = "rumba.sincro.recien_unido";
+// Pestañas enviadas desde otros dispositivos que ya se han abierto aquí.
+inline constexpr char kPrefEnviosVistos[] = "rumba.sincro.envios_vistos";
+
+// Una pestaña enviada a los demás dispositivos de la cadena.
+inline constexpr char kTipoEnvio[] = "envio";
 
 // La dirección del relevo (sin la sala).
 inline constexpr char kRelevo[] = "wss://sincro.rumbabrowser.com/sala/";
@@ -57,6 +63,9 @@ struct FuncionesLateral {
   int (*ventanas)(Profile*) = nullptr;
   bool (*aplicar)(Profile*, const std::vector<Registro>&) = nullptr;
   bool (*instalada)(Profile*, const std::string&) = nullptr;
+  // Abre una pestaña llegada de otro dispositivo. False si no hay ventana.
+  bool (*recibir)(Profile*, const GURL&, const std::string& titulo,
+                  const std::string& de) = nullptr;
 };
 void RegistrarLateral(const FuncionesLateral& funciones);
 
@@ -100,6 +109,10 @@ class Servicio : public KeyedService {
   // quedan como estén).
   void Salir();
 
+  // Manda la pestaña a los demás dispositivos de la cadena: se abre en cada
+  // uno (ahora o cuando se conecte, durante 7 días). False si está apagada.
+  bool EnviarPestana(const GURL& url, const std::string& titulo);
+
   // Extensiones de otros dispositivos que no están en este: id y nombre.
   std::vector<std::pair<std::string, std::string>> ExtensionesQueFaltan()
       const;
@@ -127,6 +140,11 @@ class Servicio : public KeyedService {
                        bool aunque_vacio = false);
   void Mandar(const base::DictValue& mensaje);
   void Aplicar(const Registro& registro);
+  // Una pestaña de otro dispositivo: se abre si no se ha abierto ya.
+  void RecibirEnvio(const Registro& registro);
+  void RecibirEnviosPendientes();
+  // Borra los envíos propios de hace más de 7 días.
+  void OlvidarEnviosViejos();
 
   // Ajustes: lista cerrada de preferencias que viajan.
   void VigilarAjustes();
@@ -163,6 +181,8 @@ class Servicio : public KeyedService {
   int ventanas_ = 0;
   // Lo que ha llegado y aún no se ha podido poner.
   std::vector<Registro> pendientes_;
+  // Pestañas llegadas sin ventana donde abrirlas.
+  std::vector<Registro> envios_pendientes_;
   PrefChangeRegistrar ajustes_;
   base::ObserverList<Observador> observadores_;
   base::WeakPtrFactory<Servicio> weak_factory_{this};

@@ -43,6 +43,7 @@
 #include "rumba/sesiones/sesiones_ventana.h"
 #include "rumba/sincro/extensiones.h"
 #include "rumba/sincro/lateral.h"
+#include "rumba/sincro/pestanas.h"
 #include "rumba/sincro/servicio.h"
 #include "ui/accessibility/ax_enums.mojom.h"
 #include "ui/events/event.h"
@@ -328,7 +329,8 @@ SelectorEspacios::SelectorEspacios(BrowserWindowInterface* browser)
   sincro::RegistrarLateral({.hacer = &sincro::lateral::Hacer,
                             .ventanas = &sincro::lateral::Ventanas,
                             .aplicar = &sincro::lateral::Aplicar,
-                            .instalada = &sincro::extensiones::Instalada});
+                            .instalada = &sincro::extensiones::Instalada,
+                            .recibir = &sincro::pestanas::Recibir});
 
   if (!Disponibles() || !modelo_ || !modelo_->SupportsTabGroups()) {
     SetVisible(false);

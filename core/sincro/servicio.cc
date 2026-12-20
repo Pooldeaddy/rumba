@@ -26,6 +26,7 @@
 #include "components/prefs/pref_service.h"
 #include "chrome/browser/lifetime/browser_shutdown.h"
 #include "content/public/browser/storage_partition.h"
+#include "net/base/network_interfaces.h"
 #include "net/base/url_util.h"
 #include "rumba/aspecto/aspecto.h"
 #include "rumba/sincro/contrasenas.h"
@@ -41,6 +42,8 @@ constexpr char kTipoAjuste[] = "ajuste";
 // Registros por mensaje: muy por debajo del máximo del relevo (1 MB).
 constexpr size_t kPorMensaje = 200;
 constexpr base::TimeDelta kOlvidarLapidas = base::Days(90);
+// Una pestaña enviada se abre en los demás durante este tiempo.
+constexpr base::TimeDelta kDuraEnvio = base::Days(7);
 
 // Espera tras abrir Rumba antes de mirar el lateral: a que se recupere la
 // sesión con los identificadores de los espacios.
@@ -101,6 +104,7 @@ void RegistrarPreferenciasSincro(PrefRegistrySimple* registro) {
   registro->RegisterStringPref(kPrefDispositivo, std::string());
   registro->RegisterStringPref(kPrefNombre, std::string());
   registro->RegisterBooleanPref(kPrefRecienUnido, false);
+  registro->RegisterListPref(kPrefEnviosVistos);
 }
 
 void RegistrarLateral(const FuncionesLateral& funciones) {
@@ -266,6 +270,7 @@ void Servicio::AlCargarAlmacen(std::optional<std::string> contenido) {
   }
   almacen_->OlvidarLapidas(base::Time::Now() - kOlvidarLapidas);
   cargado_ = true;
+  OlvidarEnviosViejos();
   contrasenas_ = std::make_unique<Contrasenas>(perfil_);
   VigilarAjustes();
   lateral_.Start(FROM_HERE, kCadaLateral,
@@ -422,6 +427,8 @@ void Servicio::AlRecibir(bool texto, std::vector<uint8_t> datos) {
           aplicar_lateral_.Start(FROM_HERE, base::Milliseconds(500),
                                  base::BindOnce(&Servicio::AplicarLateral,
                                                 weak_factory_.GetWeakPtr()));
+        } else if (registro->tipo == kTipoEnvio) {
+          RecibirEnvio(*registro);
         } else if (registro->tipo == Contrasenas::kTipo) {
           if (contrasenas_) {
             contrasenas_->Aplicar({*registro});
@@ -506,6 +513,109 @@ void Servicio::Aplicar(const Registro& registro) {
   aplicando_ = false;
 }
 
+bool Servicio::EnviarPestana(const GURL& url, const std::string& titulo) {
+  if (!almacen_ || !cargado_ || !url.SchemeIsHTTPOrHTTPS()) {
+    return false;
+  }
+  std::string de = net::GetHostName();
+  if (de.empty()) {
+    de = "otro dispositivo";
+  }
+  base::DictValue datos;
+  datos.Set("url", url.spec());
+  datos.Set("titulo", titulo.substr(0, 300));
+  datos.Set("de", de);
+  datos.Set("cuando", base::Time::Now().InMillisecondsFSinceUnixEpoch());
+  std::string texto;
+  base::JSONWriter::Write(datos, &texto);
+  std::optional<Registro> registro = almacen_->Cambiar(
+      kTipoEnvio, base::HexEncodeLower(base::RandBytesAsVector(8)),
+      std::move(texto));
+  if (!registro) {
+    return false;
+  }
+  MandarRegistros({*registro});
+  guardado_.Start(FROM_HERE, base::Seconds(2),
+                  base::BindOnce(&Servicio::GuardarAlmacen,
+                                 weak_factory_.GetWeakPtr()));
+  return true;
+}
+
+void Servicio::RecibirEnvio(const Registro& registro) {
+  if (registro.borrado() || !almacen_ ||
+      registro.marca.dispositivo == almacen_->dispositivo()) {
+    return;
+  }
+  const base::ListValue& vistos =
+      perfil_->GetPrefs()->GetList(kPrefEnviosVistos);
+  if (std::ranges::contains(vistos, base::Value(registro.id))) {
+    return;
+  }
+  std::optional<base::DictValue> datos =
+      base::JSONReader::ReadDict(*registro.valor, base::JSON_PARSE_RFC);
+  const std::string* url = datos ? datos->FindString("url") : nullptr;
+  const std::optional<double> cuando =
+      datos ? datos->FindDouble("cuando") : std::nullopt;
+  if (!url || !GURL(*url).SchemeIsHTTPOrHTTPS() || !cuando ||
+      base::Time::Now() -
+              base::Time::FromMillisecondsSinceUnixEpoch(*cuando) >
+          kDuraEnvio) {
+    return;
+  }
+  const std::string* titulo = datos->FindString("titulo");
+  const std::string* de = datos->FindString("de");
+  if (!Lateral().recibir ||
+      !Lateral().recibir(perfil_, GURL(*url), titulo ? *titulo : "",
+                         de ? *de : "")) {
+    // Sin ventana: se abrirá en la próxima revisión.
+    envios_pendientes_.push_back(registro);
+    return;
+  }
+  base::ListValue nuevos = vistos.Clone();
+  nuevos.Append(registro.id);
+  while (nuevos.size() > 300) {
+    nuevos.erase(nuevos.begin());
+  }
+  perfil_->GetPrefs()->SetList(kPrefEnviosVistos, std::move(nuevos));
+}
+
+void Servicio::RecibirEnviosPendientes() {
+  std::vector<Registro> pendientes = std::move(envios_pendientes_);
+  envios_pendientes_.clear();
+  for (const Registro& registro : pendientes) {
+    RecibirEnvio(registro);
+  }
+}
+
+void Servicio::OlvidarEnviosViejos() {
+  std::vector<Registro> mandar;
+  std::vector<std::string> viejos;
+  for (const Registro* registro : almacen_->DeTipo(kTipoEnvio)) {
+    if (registro->borrado() ||
+        registro->marca.dispositivo != almacen_->dispositivo()) {
+      continue;
+    }
+    std::optional<base::DictValue> datos =
+        base::JSONReader::ReadDict(*registro->valor, base::JSON_PARSE_RFC);
+    const std::optional<double> cuando =
+        datos ? datos->FindDouble("cuando") : std::nullopt;
+    if (!cuando || base::Time::Now() -
+                           base::Time::FromMillisecondsSinceUnixEpoch(
+                               *cuando) >
+                       kDuraEnvio) {
+      viejos.push_back(registro->id);
+    }
+  }
+  for (const std::string& id : viejos) {
+    if (std::optional<Registro> lapida = almacen_->Borrar(kTipoEnvio, id)) {
+      mandar.push_back(std::move(*lapida));
+    }
+  }
+  if (!mandar.empty()) {
+    MandarRegistros(mandar);
+  }
+}
+
 void Servicio::VigilarAjustes() {
   ajustes_.Init(perfil_->GetPrefs());
   for (const std::string& nombre : Ajustes()) {
@@ -568,6 +678,9 @@ void Servicio::RevisarLateral() {
       perfil_->GetPrefs()->GetBoolean(kPrefRecienUnido) ||
       browser_shutdown::HasShutdownStarted()) {
     return;
+  }
+  if (!envios_pendientes_.empty()) {
+    RecibirEnviosPendientes();
   }
   if (!pendientes_.empty()) {
     AplicarLateral();

@@ -90,6 +90,14 @@ Consecuencias, explicadas así a quien lo use:
 | 3 | Contraseñas | `PasswordStore` |
 | — | Historial y pestañas abiertas | Más adelante, si se pide |
 
+## Enviar una pestaña
+
+- Barra de comandos (Ctrl+T) → «Enviar esta pestaña a mis otros dispositivos» (solo con la sincronización encendida).
+- Viaja como un registro más (`envio`: dirección, título, nombre del equipo que la manda y cuándo), cifrado como todo lo demás. Si el otro dispositivo está apagado, la recibe al conectarse, durante 7 días; luego el que la mandó la borra.
+- Al llegar se abre en segundo plano en la última ventana usada, y sale un aviso arriba a la derecha («Pestaña enviada desde <equipo>», el título, **Ver** y **Luego**) que se va solo a los 10 segundos. Cada dispositivo apunta las que ya ha abierto (`rumba.sincro.envios_vistos`) para no abrirlas dos veces.
+- Código: `Servicio::EnviarPestana` y `RecibirEnvio` en `core/sincro/servicio.cc`; la pestaña y el aviso, en `core/sincro/pestanas.cc` (se compila con el lateral).
+- Probado el 2026-12-20 con dos perfiles y el relevo en este equipo: la pestaña de Oporto mandada desde uno se abrió en el otro. El aviso no se llegó a ver en esa prueba (se capturó pasados los 10 segundos).
+
 ## En la interfaz
 
 - **Biblioteca → Sincronización** (hecho): «Empezar en este dispositivo» o «Unirme» con el código de otro; el estado («Esperando a tus otros dispositivos», «Sincronizada con N dispositivos», «Sin conexión»), «Ver el código» y «Dejar de sincronizar este dispositivo».
