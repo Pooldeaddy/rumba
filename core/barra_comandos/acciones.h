@@ -38,8 +38,9 @@ constexpr int kPanelWeb = -26;
 constexpr int kLeerEnVozAlta = -27;
 constexpr int kDejarDeLeer = -28;
 constexpr int kEnviarPestana = -29;
+constexpr int kIrAlLateral = -30;
 
-// Hace una de las de arriba, menos kOcultarBarra, o un comando IDC_.
+// Hace una de las de arriba o un comando IDC_.
 void EjecutarAccion(BrowserWindowInterface* browser, int accion);
 
 // Los atajos de teclado propios (core/atajos): apunta en el perfil las

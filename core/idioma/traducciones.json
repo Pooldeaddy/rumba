@@ -1682,5 +1682,9 @@
  "No hay sitio en el disco: hacen falta ${tamano(e.total)} libres y hay ${tamano(e.hecho)}.": {
   "pt": "Não há espaço no disco: são necessários ${tamano(e.total)} livres e há ${tamano(e.hecho)}.",
   "fr": "Pas assez d'espace disque : il faut ${tamano(e.total)} libres et il y a ${tamano(e.hecho)}."
+ },
+ "Ir al lateral con el teclado (luego Tab, flechas e Intro)": {
+  "pt": "Ir para a barra lateral com o teclado (depois Tab, setas e Enter)",
+  "fr": "Aller à la barre latérale au clavier (puis Tab, flèches et Entrée)"
  }
 }

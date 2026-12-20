@@ -199,6 +199,7 @@ export const TRADUCCIONES: Record<string, [string, string]> = {
   "Instalar": ["Instalar", "Installer"],
   "Intensidad del color": ["Intensidade da cor", "Intensité de la couleur"],
   "Intercambiar los lados de la vista dividida": ["Trocar os lados da tela dividida", "Inverser les côtés de l'écran partagé"],
+  "Ir al lateral con el teclado (luego Tab, flechas e Intro)": ["Ir para a barra lateral com o teclado (depois Tab, setas e Enter)", "Aller à la barre latérale au clavier (puis Tab, flèches et Entrée)"],
   "La IA no ha podido resumirla.": ["A IA não conseguiu resumi-la.", "L'IA n'a pas pu la résumer."],
   "La dirección tiene que empezar por https:// (o http:// si es este equipo).": ["O endereço precisa começar com https:// (ou http:// se for este computador).", "L'adresse doit commencer par https:// (ou http:// pour cet ordinateur)."],
   "Las condiciones de Google piden usar el plan de pago en el Espacio Económico Europeo, Suiza y el Reino Unido.": ["As condições do Google pedem o plano pago no Espaço Econômico Europeu, na Suíça e no Reino Unido.", "Les conditions de Google exigent l'offre payante dans l'Espace économique européen, en Suisse et au Royaume-Uni."],

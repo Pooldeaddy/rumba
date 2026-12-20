@@ -962,10 +962,21 @@ index 99e353b08b..50730582d5 100644
    std::vector<std::unique_ptr<ui::SimpleMenuModel>> sub_menus_;
  
 diff --git a/chrome/browser/ui/views/frame/browser_view.h b/chrome/browser/ui/views/frame/browser_view.h
-index 4145694c0e..7df939cb89 100644
+index 4145694c0e..42f5652f1e 100644
 --- a/chrome/browser/ui/views/frame/browser_view.h
 +++ b/chrome/browser/ui/views/frame/browser_view.h
-@@ -746,6 +746,9 @@ class BrowserView : public BrowserWindow,
+@@ -278,6 +278,10 @@ class BrowserView : public BrowserWindow,
+   // browsers even if it is not the active TabStrip. Prefer to use
+   // VerticalTabsBrowserTestMixin or VerticalTabsInteractiveTestMixin to be
+   // automatically placed into VerticalTabs mode.
++  // Rumba: el lateral, para llevarle el foco desde la barra de comandos.
++  VerticalTabStripRegionView* RumbaLateral() {
++    return vertical_tab_strip_region_view_.get();
++  }
+   VerticalTabStripRegionView* vertical_tab_strip_region_view_for_testing()
+       const {
+     return vertical_tab_strip_region_view_.get();
+@@ -746,6 +750,9 @@ class BrowserView : public BrowserWindow,
  
    // ui::AcceleratorTarget:
    bool AcceleratorPressed(const ui::Accelerator& accelerator) override;

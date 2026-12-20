@@ -23,6 +23,9 @@
 #include "chrome/browser/autocomplete/chrome_autocomplete_scheme_classifier.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/profiles/profile.h"
+#include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
+#include "chrome/browser/ui/views/frame/browser_view.h"
+#include "chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h"
 #include "components/prefs/pref_service.h"
 #include "chrome/browser/ui/browser_commands.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
@@ -147,6 +150,9 @@ constexpr Accion kAcciones[] = {
      IDC_RUMBA_MODO_OSCURO_TODAS, &kIconoLuna},
     {u"Ocultar o mostrar la barra lateral", u"Hide or show the sidebar",
      kOcultarBarra, &kDockToRightIcon},
+    {u"Ir al lateral con el teclado (luego Tab, flechas e Intro)",
+     u"Move keyboard focus to the sidebar (then Tab, arrows and Enter)",
+     kIrAlLateral, &vector_icons::kKeyboardIcon},
     {u"Vista dividida con la pestaña siguiente",
      u"Split view with the next tab", kDividirConSiguiente, &kSplitSceneIcon},
     {u"Separar la vista dividida", u"Separate split view", kSepararVista,
@@ -932,9 +938,6 @@ void PublicarAccionesParaAtajos(BrowserWindowInterface* browser) {
   }
   base::ListValue lista;
   for (const Accion& accion : kAcciones) {
-    if (accion.comando == kOcultarBarra) {
-      continue;
-    }
     lista.Append(base::DictValue()
                      .Set("c", accion.comando)
                      .Set("es", base::UTF16ToUTF8(accion.es))
@@ -957,7 +960,7 @@ bool AtajoPropio(BrowserWindowInterface* browser, int tecla, int mods) {
   }
   const std::optional<int> comando =
       atajos::Buscar(browser->GetProfile()->GetPrefs(), tecla, mods);
-  if (!comando || *comando == kOcultarBarra) {
+  if (!comando) {
     return false;
   }
   EjecutarAccion(browser, *comando);
@@ -965,6 +968,24 @@ bool AtajoPropio(BrowserWindowInterface* browser, int tecla, int mods) {
 }
 
 void EjecutarAccion(BrowserWindowInterface* browser, int comando) {
+  if (comando == kOcultarBarra || comando == kIrAlLateral) {
+    auto* estado = tabs::VerticalTabStripStateController::From(browser);
+    if (comando == kOcultarBarra) {
+      if (estado) {
+        estado->RumbaAlternarOculto();
+      }
+      return;
+    }
+    // El lateral, si estaba oculto, se enseña para poder recorrerlo.
+    if (estado && estado->RumbaOculto()) {
+      estado->RumbaAlternarOculto();
+    }
+    BrowserView* ventana = BrowserView::GetBrowserViewForBrowser(browser);
+    if (ventana && ventana->RumbaLateral()) {
+      ventana->RumbaLateral()->SetPaneFocusAndFocusDefault();
+    }
+    return;
+  }
   if (comando == kImportarArc) {
     // Lo atiende el selector de espacios de la ventana.
     importar_arc::Pedir(browser->GetProfile());
