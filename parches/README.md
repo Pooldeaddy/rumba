@@ -10,7 +10,7 @@ Se aplican con `scripts/windows/aplicar-parches.ps1` y se retiran con `-Revertir
 ## Rehacer un parche
 
 1. Cambia los archivos en `chromium/src`.
-2. Desde `chromium/src`, exporta el parche: `git diff -- <archivos> > ../../parches/NNNN-descripcion.patch`.
+2. Desde la raíz del repositorio, `python -X utf8 scripts/desarrollo/exportar_parches.py`: devuelve cada archivo al parche que ya lo tenía y comprueba que todos encajan.
 3. Comprueba que se aplica sobre la versión limpia: `aplicar-parches.ps1 -Revertir` y después `aplicar-parches.ps1`.
 
 ## Al actualizar Chromium

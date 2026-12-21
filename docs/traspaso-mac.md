@@ -4,15 +4,7 @@ Nota para quien siga el trabajo en el Mac, persona o Claude. Windows está termi
 
 ## Cómo se trabaja en este proyecto
 
-- Todo en español: la interfaz, los textos, la documentación y las respuestas.
-- Primero la privacidad, después el español y luego que funcionen las extensiones de Chrome. El editor es **Codingvibe**.
-- Nuestro código va en `core/`. `scripts/mac/sincronizar-core.sh` lo copia a `chromium/src/rumba`, así que se edita siempre en `core/`. Los cambios a Chromium se hacen en `chromium/src/...` y se guardan como `parches/NNNN-*.patch`.
-- Los cambios se prueban en `out/Default`. `out/Release` es solo para el instalador final, porque tarda horas.
-- Antes de un cambio visual grande, se enseña una maqueta.
-- Se terminan tandas enteras antes de pedir pruebas, y cada aviso de avance lleva un porcentaje.
-- Se hace commit, pero no push. Los commits llevan `Co-Authored-By`.
-- Las claves de firma (`claves/`) nunca van en git ni salen del equipo de Windows. Las contraseñas y claves de servicios las escribe siempre el usuario.
-- Los datos de Arc solo se leen, nunca se modifican. No se leen contraseñas ni se descifran datos de otros navegadores.
+Está en [CLAUDE.md](../CLAUDE.md), que vale también para Mac. Aquí, `core/` lo copia `scripts/mac/sincronizar-core.sh`.
 
 ## Qué queda para Mac
 

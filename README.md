@@ -11,6 +11,7 @@ Navegador de escritorio para Windows y macOS que continúa el legado de Arc: bar
 | `CHROMIUM_VERSION` | Versión estable de Chromium sobre la que se construye Rumba | Sí |
 | `scripts/windows/` | Configurar el equipo, descargar, aplicar parches, compilar y crear el instalador | Sí |
 | `scripts/mac/` | Lo mismo para Mac, más el icono y el `.dmg` | Sí |
+| `scripts/desarrollo/` | Compilar para probar y exportar los parches | Sí |
 | `docs/` | Guías | Sí |
 | `diseno/` | Prototipo de interfaz | Sí |
 | `servidor/` | Servidor de actualizaciones y de listas de los escudos (Python), y su configuración de Caddy | Sí |
