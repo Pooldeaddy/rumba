@@ -31,6 +31,8 @@
 #include "ui/gfx/geometry/rect.h"
 #include "ui/gfx/geometry/size.h"
 #include "ui/views/accessibility/view_accessibility.h"
+#include "ui/views/animation/ink_drop.h"
+#include "ui/views/animation/ink_drop_host.h"
 #include "ui/color/color_id.h"
 #include "ui/color/color_provider.h"
 #include "ui/gfx/canvas.h"
@@ -104,6 +106,27 @@ class FondoConSombra : public views::Background {
     lienzo->DrawRoundRect(sitio, radio, pincel);
   }
 };
+
+// Deja `vista` y los botones que lleve dentro como si el ratón no los
+// hubiera tocado: sin pulsar, sin resaltar y sin la mancha de la pulsación.
+// Hace falta al arrastrar, porque la suelta no les llega y se quedaban
+// marcados.
+void Apagar(views::View* vista) {
+  if (auto* boton = views::AsViewClass<views::Button>(vista)) {
+    boton->SetState(views::Button::STATE_NORMAL);
+    views::InkDropHost* host = views::InkDrop::Get(boton);
+    if (host && host->HasInkDrop()) {
+      if (views::InkDrop* mancha = host->GetInkDrop()) {
+        mancha->SetHovered(false);
+        mancha->SnapToHidden();
+      }
+    }
+    boton->SchedulePaint();
+  }
+  for (views::View* hijo : vista->children()) {
+    Apagar(hijo);
+  }
+}
 
 // Una capa propia, para moverlo sin repintar la barra.
 ui::Layer* Capa(views::View* vista) {
@@ -710,9 +733,7 @@ void BarraSuperior::OnMouseEvent(ui::MouseEvent* evento) {
         desplazamiento_ = punto_pulsado_.x() - pulsado_->x();
         Levantar(pulsado_, true);
         // El botón no debe quedarse pulsado ni hacer clic al soltar.
-        if (auto* boton = views::AsViewClass<views::Button>(destino)) {
-          boton->SetState(views::Button::STATE_NORMAL);
-        }
+        Apagar(pulsado_);
       }
       x_raton_ = punto.x();
       // Nuevo orden: en la zona del ratón, delante del primero cuyo centro
@@ -750,10 +771,8 @@ void BarraSuperior::OnMouseEvent(ui::MouseEvent* evento) {
     case ui::EventType::kMouseReleased:
       if (arrastrando_) {
         // El botón no recibe la suelta (no debe actuar): que no se quede
-        // dibujado como pulsado.
-        if (auto* boton = views::AsViewClass<views::Button>(pulsado_.get())) {
-          boton->SetState(views::Button::STATE_NORMAL);
-        }
+        // dibujado como pulsado ni resaltado.
+        Apagar(pulsado_);
         TerminarArrastre(/*guardar=*/true);
         evento->StopPropagation();
       }

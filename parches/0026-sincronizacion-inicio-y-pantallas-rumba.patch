@@ -326,6 +326,43 @@ index 52d26ae7db..6f33ef0d0c 100644
    const auto get_blend = [inactive_bg](SkColor target, float contrast) {
      return color_utils::BlendForMinContrast(inactive_bg, inactive_bg, target,
                                              contrast);
+diff --git a/chrome/browser/ui/views/frame/custom_corners_background.cc b/chrome/browser/ui/views/frame/custom_corners_background.cc
+index d353f51a1f..8582b01d6d 100644
+--- a/chrome/browser/ui/views/frame/custom_corners_background.cc
++++ b/chrome/browser/ui/views/frame/custom_corners_background.cc
+@@ -153,14 +153,16 @@ CustomCornersBackground::Corner CustomCornersBackground::GetWindowCorner(
+   return corner;
+ }
+ 
+-void CustomCornersBackground::SetUseBackgroundBlur(bool use_background_blur) {
++void CustomCornersBackground::SetUseBackgroundBlur(bool use_background_blur,
++                                                   float radio) {
+   if (!view_->layer()) {
+     CHECK(!use_background_blur);
+     return;
+   }
+   auto* const layer = view_->layer();
+   CHECK(!layer->fills_bounds_opaquely());
+-  const float blur_radius = use_background_blur ? kBackgroundBlurRadius : 0.0f;
++  const float blur_radius =
++      use_background_blur ? (radio > 0 ? radio : kBackgroundBlurRadius) : 0.0f;
+   const std::optional<gfx::Rect> local_bounds =
+       use_background_blur ? std::make_optional(view_->GetLocalBounds())
+                           : std::nullopt;
+diff --git a/chrome/browser/ui/views/frame/custom_corners_background.h b/chrome/browser/ui/views/frame/custom_corners_background.h
+index b809d9a150..83e059df4b 100644
+--- a/chrome/browser/ui/views/frame/custom_corners_background.h
++++ b/chrome/browser/ui/views/frame/custom_corners_background.h
+@@ -114,7 +114,8 @@ class CustomCornersBackground : public views::Background, public CustomCorners {
+   // Setting to true requires the following:
+   //  - Host view has a layer.
+   //  - Corners have already been updated for the current frame.
+-  void SetUseBackgroundBlur(bool use_background_blur);
++  // Rumba: `radio`, si no es 0, en lugar del desenfoque de serie.
++  void SetUseBackgroundBlur(bool use_background_blur, float radio = 0.0f);
+ 
+   // Takes the inverse of a view with a CustomCornersBackground - i.e. it cuts
+   // out the corners, not the background area.
 diff --git a/chrome/browser/ui/views/tabs/common/tab_view.h b/chrome/browser/ui/views/tabs/common/tab_view.h
 index 1e607a6ca1..8d87f87a0e 100644
 --- a/chrome/browser/ui/views/tabs/common/tab_view.h

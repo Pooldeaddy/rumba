@@ -52,7 +52,6 @@ void RegistrarPreferenciasDePerfil(PrefRegistrySimple* registry) {
   registry->RegisterListPref(kOrdenBotonesTrasDireccion);
   registry->RegisterListPref(kOrdenBotonesDerecha);
   registry->RegisterBooleanPref(kLateralOculto, false);
-  registry->RegisterIntegerPref(kAltoLateralFlotante, 75);
   RegistrarPreferenciasAspecto(registry);
   archivo::RegistrarPreferencias(registry);
   enlaces::RegistrarPreferencias(registry);

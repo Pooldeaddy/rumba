@@ -72,8 +72,6 @@ std::vector<std::string> Ajustes() {
   std::vector<std::string> ajustes = PreferenciasAspecto();
   ajustes.push_back(kPrefDireccionEnLaWeb);
   ajustes.push_back(kPrefSombraIconos);
-  // Alto del lateral flotante (rumba/preferencias/preferencias.h).
-  ajustes.push_back("rumba.aspecto.alto_flotante");
   return ajustes;
 }
 

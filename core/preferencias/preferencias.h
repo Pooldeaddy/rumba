@@ -43,9 +43,6 @@ inline constexpr char kOrdenBotonesDerecha[] =
 
 // Si el lateral estaba oculto del todo en la última ventana usada.
 inline constexpr char kLateralOculto[] = "rumba.barra_lateral.oculta";
-// Alto del lateral cuando asoma flotando, en tanto por ciento del que tiene
-// la web (100, 85, 75 o 60). Lo cambia Configuración > Aspecto.
-inline constexpr char kAltoLateralFlotante[] = "rumba.aspecto.alto_flotante";
 
 // Registra las preferencias propias de cada perfil. Se llama desde el mismo
 // sitio que CambiarPreferenciasDePerfil(), justo antes.

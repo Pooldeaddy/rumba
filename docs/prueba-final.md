@@ -151,8 +151,8 @@ Las de IA necesitan una IA en este equipo (Ollama, preparado desde el asistente)
 27u. **Espacio con candado**: Ctrl+T → «Candado en este espacio»; luego «Bloquear ahora»: la web y las pestañas se tapan. «Desbloquear con Windows Hello» pide cara, huella o PIN y vuelve todo.
 27v. **Buscar en webs con Tab**: en la dirección escribe `rae`, Tab, `rumba`, Intro: abre la definición en la RAE. Prueba también `wikipedia`, `amazon`, `boe`, `idealista`, `youtube`, `github` y `reddit`.
 27w. **Nueva ventana**: el menú principal (logo de Rumba) tiene «Nueva ventana» y abre una ventana vacía.
-27x. **Lateral flotante**: oculta el lateral y lleva el ratón al borde: sale del mismo tamaño desde el principio, sin crecer. En Configuración → Aspecto cambia «Alto del lateral flotante» a 60 %: sale más bajo.
-27y. **Barra superior por zonas**: arrastra un botón (por ejemplo, recargar) a la derecha de la barra de direcciones: mientras arrastras se ven las cinco zonas; al soltar queda pegado a la dirección. Llévalo también al borde derecho. Nunca quedan dos botones montados.
+27x. **Lateral flotante**: oculta el lateral y lleva el ratón al borde: sale del mismo tamaño desde el principio, sin crecer, con todo el alto y las esquinas bien redondeadas. Con el material Mica o Acrílico (Configuración → Aspecto) se ve la web de detrás desenfocada a través del lateral, también al sacarlo con el botón o con Ctrl+Mayús+S.
+27y. **Barra superior por zonas**: arrastra un botón (por ejemplo, recargar) a la derecha de la barra de direcciones: mientras arrastras se ven las cinco zonas; al soltar queda pegado a la dirección. Llévalo también al borde derecho. Nunca quedan dos botones montados, y al soltarlo el botón no se queda resaltado.
 27z. **Sincronización**: con dos equipos unidos, una nota o un recordatorio nuevos en uno aparecen en el otro.
 
 ## 10. Desinstalar (opcional, al final)

@@ -38,13 +38,18 @@ inline constexpr int kAlturaFilaPestanas = 36;
 
 // Separación entre la web y el borde de la ventana.
 inline constexpr int kMargenContenido = 8;
-// Con el lateral oculto, al asomar flota: separado de los bordes de la
-// ventana y más bajo que la web: kSeparacionFlotante lo aparta del borde
-// izquierdo, kSeparacionFlotanteArriba de la barra superior y
-// kRecorteFlotante le quita alto por abajo.
+// Con el lateral oculto, al asomar flota con todo el alto, como una tarjeta
+// encima de la web: kSeparacionFlotante lo aparta del borde izquierdo,
+// kSeparacionFlotanteArriba de la barra superior y kRecorteFlotante del borde
+// de abajo. kRadioFlotante es el de sus cuatro esquinas.
 inline constexpr int kSeparacionFlotante = 20;
-inline constexpr int kSeparacionFlotanteArriba = 16;
-inline constexpr int kRecorteFlotante = 48;
+inline constexpr int kSeparacionFlotanteArriba = 12;
+inline constexpr int kRecorteFlotante = 12;
+inline constexpr int kRadioFlotante = 16;
+// Con el material de Windows o de Mac, flotando sigue siendo translúcido: lo
+// opaco que es el color de la ventana (0–255) y lo que desenfoca la web.
+inline constexpr int kOpacidadFlotante = 0xB0;
+inline constexpr float kDesenfoqueFlotante = 30.0f;
 
 // Grosor de la línea que rodea la web (borde_web.h).
 inline constexpr int kBordeWeb = 1;
