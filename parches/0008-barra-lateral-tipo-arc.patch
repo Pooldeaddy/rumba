@@ -311,7 +311,7 @@ index d9c2776a57..09e23f50dc 100644
    command_updater_->UpdateCommandEnabled(IDC_CLOSE_TAB_GROUP, true);
    command_updater_->UpdateCommandEnabled(IDC_GROUP_UNGROUPED_TABS, true);
 diff --git a/chrome/browser/ui/browser_commands.cc b/chrome/browser/ui/browser_commands.cc
-index 9d29638d02..82f7cab442 100644
+index 9d29638d02..2be600deba 100644
 --- a/chrome/browser/ui/browser_commands.cc
 +++ b/chrome/browser/ui/browser_commands.cc
 @@ -127,6 +127,11 @@
@@ -326,7 +326,23 @@ index 9d29638d02..82f7cab442 100644
  #include "chrome/browser/ui/tabs/tab_strip_model_selection_state.h"
  #include "chrome/browser/ui/tabs/tab_strip_user_gesture_details.h"
  #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
-@@ -1534,6 +1539,13 @@ void CloseTab(BrowserWindowInterface* browser) {
+@@ -1524,9 +1529,14 @@ void CloseTab(BrowserWindowInterface* browser) {
+   // If the selection model consists of only the indices of a single split tab,
+   // decide if just the active tab in the split is closed instead of all tabs in
+   // the split.
++  // Rumba: la vista puede tener de 2 a 4.
+   const bool only_active_split_tab_selected =
+       active_tab->IsSplit() &&
+-      browser->GetTabStripModel()->selection_model().size() == 2;
++      browser->GetTabStripModel()->selection_model().size() ==
++          browser->GetTabStripModel()
++              ->GetSplitData(active_tab->GetSplit().value())
++              ->ListTabs()
++              .size();
+ 
+   if (only_active_split_tab_selected) {
+     RecordTabCloseCount(1);
+@@ -1534,6 +1544,13 @@ void CloseTab(BrowserWindowInterface* browser) {
      return;
    }
  
@@ -340,7 +356,7 @@ index 9d29638d02..82f7cab442 100644
  #if !BUILDFLAG(IS_ANDROID)
    if (base::FeatureList::IsEnabled(
            contextual_tasks::kContextualTasksCloseTabExpandsSidePanel)) {
-@@ -2691,6 +2703,10 @@ void ToggleCollapseVerticalTabs(BrowserWindowInterface* browser) {
+@@ -2691,6 +2708,10 @@ void ToggleCollapseVerticalTabs(BrowserWindowInterface* browser) {
    if (!controller) {
      return;
    }
@@ -351,7 +367,7 @@ index 9d29638d02..82f7cab442 100644
    bool collapse = controller->GetCollapseState() ==
                    tabs::VerticalTabStripCollapseState::kExpanded;
    controller->RequestCollapse(collapse);
-@@ -2858,6 +2874,62 @@ void OpenReportUnsafeSiteDialog(BrowserWindowInterface* browser) {
+@@ -2858,6 +2879,62 @@ void OpenReportUnsafeSiteDialog(BrowserWindowInterface* browser) {
  }
  #endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
  
@@ -741,7 +757,7 @@ index 8bcc77c6b9..e86d3efd77 100644
    caption_button_container_->SetBounds(width() - preferred_size.width(),
                                         WindowTopY(), preferred_size.width(),
 diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/views/frame/browser_view.cc
-index 12c6d09eab..7f9d566bc7 100644
+index 12c6d09eab..c89cfa62e0 100644
 --- a/chrome/browser/ui/views/frame/browser_view.cc
 +++ b/chrome/browser/ui/views/frame/browser_view.cc
 @@ -4,6 +4,15 @@
@@ -760,7 +776,33 @@ index 12c6d09eab..7f9d566bc7 100644
  #include <stdint.h>
  
  #include <algorithm>
-@@ -2242,6 +2251,10 @@ void BrowserView::UpdateReloadStopState(bool is_loading, bool force) {
+@@ -1859,7 +1868,13 @@ void BrowserView::OnActiveTabChanged(content::WebContents* old_contents,
+       GetWidget()->GetFocusManager()->ClearFocus();
+     }
+ 
+-    multi_contents_view_->GetInactiveContentsView()->SetWebContents(nullptr);
++    // Rumba: con 3 o 4 paneles hay más de una «inactiva».
++    for (ContentsContainerView* contenedor :
++         multi_contents_view_->contents_container_views()) {
++      if (contenedor->contents_view() != active_contents_view) {
++        contenedor->contents_view()->SetWebContents(nullptr);
++      }
++    }
+     active_contents_view->SetWebContents(nullptr);
+   }
+ 
+@@ -2023,7 +2038,9 @@ void BrowserView::SetContentsSize(const gfx::Size& size) {
+ 
+   // If in split view, the size diff needs to be scaled by the split ratio to
+   // account for the combined width of both contents views.
+-  if (multi_contents_view_->IsInSplitView()) {
++  // Rumba: con 3 o 4 paneles no hay una sola proporción; no se escala.
++  if (multi_contents_view_->IsInSplitView() &&
++      multi_contents_view_->RumbaPaneles() == 2) {
+     const double split_ratio = multi_contents_view_->GetSplitRatio();
+     CHECK(split_ratio > 0.0 && split_ratio < 1.0);
+     const double divider = multi_contents_view_->GetActiveIndex() == 0
+@@ -2242,6 +2259,10 @@ void BrowserView::UpdateReloadStopState(bool is_loading, bool force) {
    if (reload_button) {
      reload_button->ChangeMode(mode, force);
    }
@@ -771,7 +813,18 @@ index 12c6d09eab..7f9d566bc7 100644
  }
  
  void BrowserView::UpdateToolbar(content::WebContents* contents) {
-@@ -3098,6 +3111,39 @@ void BrowserView::ShowAppMenu() {
+@@ -2374,7 +2395,9 @@ TabDragTarget* BrowserView::GetTabDragTarget(
+       return target;
+     }
+   }
+-  if (multi_contents_view_->IsInSplitView() ||
++  // Rumba: sobre una vista dividida se puede añadir hasta la cuarta.
++  if ((multi_contents_view_->IsInSplitView() &&
++       multi_contents_view_->RumbaPaneles() >= split_tabs::kRumbaMaxPaneles) ||
+       !multi_contents_view_->IsDragAndDropEnabled()) {
+     return nullptr;
+   }
+@@ -3098,6 +3121,39 @@ void BrowserView::ShowAppMenu() {
  
  content::KeyboardEventProcessingResult BrowserView::PreHandleKeyboardEvent(
      const NativeWebKeyboardEvent& event) {
@@ -811,7 +864,25 @@ index 12c6d09eab..7f9d566bc7 100644
    if ((event.GetType() != blink::WebInputEvent::Type::kRawKeyDown) &&
        (event.GetType() != blink::WebInputEvent::Type::kKeyUp)) {
      return content::KeyboardEventProcessingResult::NOT_HANDLED;
-@@ -4209,6 +4255,12 @@ void BrowserView::UpdateTabSearchBubbleHost() {
+@@ -3406,7 +3462,16 @@ void BrowserView::OnSplitTabChanged(const SplitTabChange& change) {
+           browser_->GetTabStripModel()->GetActiveTab();
+ 
+       if (active_tab->GetSplit() == change.split_id) {
+-        multi_contents_view_->SwapContentsInSplitView();
++        // Rumba: los paneles, en el orden del modelo (vale con 2, 3 o 4).
++        std::vector<content::WebContents*> orden;
++        for (tabs::TabInterface* tab : browser_->GetTabStripModel()
++                                           ->GetSplitData(change.split_id)
++                                           ->ListTabs()) {
++          orden.push_back(tab->GetContents());
++        }
++        if (!multi_contents_view_->RumbaReordenar(orden)) {
++          multi_contents_view_->SwapContentsInSplitView();
++        }
+       }
+       break;
+     }
+@@ -4209,6 +4274,12 @@ void BrowserView::UpdateTabSearchBubbleHost() {
        tabs::VerticalTabStripStateController::From(browser_);
    if (vertical_tab_strip_state_controller &&
        vertical_tab_strip_state_controller->ShouldDisplayVerticalTabs()) {
@@ -824,7 +895,87 @@ index 12c6d09eab..7f9d566bc7 100644
      auto* combo_button =
          vertical_tab_strip_region_view_->GetTopContainer()->GetComboButton();
      tab_search_bubble_host_ = std::make_unique<TabSearchBubbleHost>(
-@@ -4894,6 +4946,17 @@ void BrowserView::AddedToWidget() {
+@@ -4236,9 +4307,13 @@ void BrowserView::ShowSplitView(bool focus_active_view) {
+ 
+   std::vector<tabs::TabInterface*> split_tabs = split_data->ListTabs();
+ 
+-  for (size_t i = 0; tabs::TabInterface* tab : split_tabs) {
+-    multi_contents_view_->SetWebContentsAtIndex(tab->GetContents(), i++);
++  // Rumba: de 2 a 4 paneles, sin que una web quede puesta en dos a la vez.
++  std::vector<content::WebContents*> orden;
++  for (tabs::TabInterface* tab : split_tabs) {
++    orden.push_back(tab->GetContents());
+   }
++  multi_contents_view_->UpdateSplitVisualData(*split_data->visual_data());
++  multi_contents_view_->RumbaMostrar(orden);
+   const int first_split_tab_index =
+       browser_->GetTabStripModel()->GetIndexOfTab(split_tabs[0]);
+   const int relative_active_position = active_index - first_split_tab_index;
+@@ -4284,19 +4359,36 @@ void BrowserView::UpdateActiveTabInSplitView() {
+   // When active tab changes inside a split, it's generally due to focus change.
+   // However, there are cases where inactive tab can be activated without a
+   // focus change e.g. using tab shortcuts and in these cases update focus.
+-  if (GetWidget()->IsActive() &&
+-      multi_contents_view_->GetInactiveContentsView()->HasFocus()) {
+-    multi_contents_view_->GetActiveContentsView()->RequestFocus();
++  if (GetWidget()->IsActive()) {
++    for (ContentsContainerView* contenedor :
++         multi_contents_view_->contents_container_views()) {
++      if (contenedor->GetVisible() &&
++          contenedor != multi_contents_view_->GetActiveContentsContainerView() &&
++          contenedor->contents_view()->HasFocus()) {
++        multi_contents_view_->GetActiveContentsView()->RequestFocus();
++        break;
++      }
++    }
+   }
+ }
+ 
+ bool BrowserView::IsTabChangeInSplitView(content::WebContents* old_contents,
+                                          content::WebContents* new_contents) {
+-  return multi_contents_view_->IsInSplitView() &&
+-         multi_contents_view_->GetActiveContentsView()->web_contents() ==
+-             old_contents &&
+-         multi_contents_view_->GetInactiveContentsView()->web_contents() ==
+-             new_contents;
++  if (!multi_contents_view_->IsInSplitView() ||
++      multi_contents_view_->GetActiveContentsView()->web_contents() !=
++          old_contents) {
++    return false;
++  }
++  // Rumba: la nueva puede estar en cualquiera de los otros paneles.
++  for (ContentsContainerView* contenedor :
++       multi_contents_view_->contents_container_views()) {
++    if (contenedor->GetVisible() &&
++        contenedor != multi_contents_view_->GetActiveContentsContainerView() &&
++        contenedor->contents_view()->web_contents() == new_contents) {
++      return true;
++    }
++  }
++  return false;
+ }
+ 
+ void BrowserView::UpdateTabModalDialogHost() {
+@@ -4344,10 +4436,15 @@ void BrowserView::MaybeUpdateStoredFocusForWebContents(
+ std::vector<ContentsWebView*> BrowserView::GetAllVisibleContentsWebViews() {
+   std::vector<ContentsWebView*> contents_views;
+   contents_views.push_back(multi_contents_view_->GetActiveContentsView());
+-  ContentsWebView* inactive_contents_view =
+-      multi_contents_view_->GetInactiveContentsView();
+   if (multi_contents_view_->IsInSplitView()) {
+-    contents_views.push_back(inactive_contents_view);
++    // Rumba: todas las que se ven, no solo una.
++    for (ContentsContainerView* contenedor :
++         multi_contents_view_->contents_container_views()) {
++      if (contenedor->GetVisible() &&
++          contenedor != multi_contents_view_->GetActiveContentsContainerView()) {
++        contents_views.push_back(contenedor->contents_view());
++      }
++    }
+   }
+   return contents_views;
+ }
+@@ -4894,6 +4991,17 @@ void BrowserView::AddedToWidget() {
  
    views::ClientView::AddedToWidget();
  
@@ -842,7 +993,7 @@ index 12c6d09eab..7f9d566bc7 100644
  #if BUILDFLAG(IS_WIN)
    // Register for screen capture exclusion updates. This is specific to
    // Document PiP windows, which are fully-fledged BrowserViews.
-@@ -5152,6 +5215,25 @@ const views::View* BrowserView::GetViewByElementId(
+@@ -5152,6 +5260,25 @@ const views::View* BrowserView::GetViewByElementId(
  ///////////////////////////////////////////////////////////////////////////////
  // BrowserView, ui::AcceleratorTarget overrides:
  
@@ -868,7 +1019,7 @@ index 12c6d09eab..7f9d566bc7 100644
  bool BrowserView::AcceleratorPressed(const ui::Accelerator& accelerator) {
  #if BUILDFLAG(IS_MAC)
    // Forward accelerators to ExclusiveAccessManager to handle Esc press-and-hold
-@@ -5172,6 +5254,19 @@ bool BrowserView::AcceleratorPressed(const ui::Accelerator& accelerator) {
+@@ -5172,6 +5299,19 @@ bool BrowserView::AcceleratorPressed(const ui::Accelerator& accelerator) {
  
    UpdateAcceleratorMetrics(accelerator, command_id);
  

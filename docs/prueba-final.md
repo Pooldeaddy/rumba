@@ -95,6 +95,8 @@ S10. «Quitar» el otro desde uno: desaparece de la lista y el quitado vuelve a 
 11a. Arrastra una pestaña del lateral sobre la web: se ve al momento dónde quedará (izquierda, derecha o abajo) y la pestaña va junto al puntero. Suelta: se divide. Repítelo volviendo al lateral sin soltar, y con Esc: todo queda como estaba.
 11b. Lo mismo con una web fijada delante: la que sueltas entra con ella, por encima de la línea.
 12. Ctrl+Alt+N: vista dividida con una pestaña nueva. Desde Ctrl+T: «Vista dividida con la pestaña siguiente», «Intercambiar los lados», «Separar».
+12a. Con una vista dividida delante, arrastra otra pestaña sobre la web: entra como tercera (tres columnas). Otra más: cuatro en rejilla de 2×2. Con cuatro ya no entra ninguna.
+12b. Con tres o cuatro: mueve los separadores, clic derecho en otra pestaña → «Añadir a la vista dividida», «Intercambiar los lados» (les da la vuelta) y cierra una: las demás siguen divididas. En el lateral se ven en filas de dos.
 13. Mayús+clic en un enlace, o clic derecho en él → «Vista previa del enlace»: ventana flotante; Ctrl+W la cierra y «Abrir en…» la pasa al espacio.
 14. La luna de arriba oscurece la web actual al momento y se acuerda al volver.
 

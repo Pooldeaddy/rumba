@@ -36,6 +36,7 @@
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "components/split_tabs/split_tab_id.h"
 #include "components/split_tabs/split_tab_visual_data.h"
+#include "components/tabs/public/split_tab_data.h"
 #include "components/omnibox/browser/autocomplete_classifier.h"
 #include "components/omnibox/browser/autocomplete_controller.h"
 #include "components/omnibox/browser/autocomplete_controller_config.h"
@@ -336,8 +337,24 @@ void VistaDividida(TabStripModel* modelo, int comando) {
     return;
   }
   // Con la siguiente pestaña del mismo espacio, si no está ya en otra vista.
+  // Si la activa ya está dividida, la de después de la vista entra como una
+  // más (hasta cuatro).
+  if (vista) {
+    const std::vector<tabs::TabInterface*> juntas =
+        modelo->GetSplitData(*vista)->ListTabs();
+    const int tras = modelo->GetIndexOfTab(juntas.back()) + 1;
+    if (static_cast<int>(juntas.size()) >= split_tabs::kRumbaMaxPaneles ||
+        tras >= modelo->count() || modelo->GetSplitForTab(tras) ||
+        modelo->GetTabGroupForTab(tras) != modelo->GetTabGroupForTab(activa) ||
+        modelo->IsTabPinned(tras) != modelo->IsTabPinned(activa)) {
+      return;
+    }
+    modelo->RumbaAnadirADivision(*vista, modelo->GetTabAtIndex(tras),
+                                 /*al_principio=*/false);
+    return;
+  }
   const int siguiente = activa + 1;
-  if (vista || siguiente >= modelo->count() ||
+  if (siguiente >= modelo->count() ||
       modelo->GetSplitForTab(siguiente) ||
       modelo->GetTabGroupForTab(siguiente) !=
           modelo->GetTabGroupForTab(activa) ||

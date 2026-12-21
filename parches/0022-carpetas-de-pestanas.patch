@@ -130,16 +130,17 @@ index 359b914e32..3e7b1db755 100644
    contextual_tasks::ContextualTasksTabRestoreData::RestoreFromExtraData(
        web_contents.get(), extra_data);
 diff --git a/chrome/browser/ui/tabs/tab_menu_model.cc b/chrome/browser/ui/tabs/tab_menu_model.cc
-index 7dcdbcfdbf..9c791eaf41 100644
+index 7dcdbcfdbf..258371d1ad 100644
 --- a/chrome/browser/ui/tabs/tab_menu_model.cc
 +++ b/chrome/browser/ui/tabs/tab_menu_model.cc
-@@ -4,9 +4,20 @@
+@@ -4,9 +4,21 @@
  
  #include "chrome/browser/ui/tabs/tab_menu_model.h"
  
 +#include "rumba/carpetas/carpetas.h"  // Rumba
 +#include "rumba/carpetas/cerrar_fijada.h"  // Rumba
 +#include "rumba/carpetas/menu_carpetas.h"  // Rumba
++#include "rumba/idioma/idioma.h"  // Rumba
 +#include "rumba/recordatorios/menu.h"  // Rumba
 +
 +#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
@@ -154,7 +155,29 @@ index 7dcdbcfdbf..9c791eaf41 100644
  #include "base/command_line.h"
  #include "base/containers/flat_set.h"
  #include "base/feature_list.h"
-@@ -382,7 +393,52 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
+@@ -354,6 +366,21 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
+       const int swap_with_split_index = GetItemCount() - 1;
+       SetEnabledAt(swap_with_split_index, num_tabs == 1);
+       SetElementIdentifierAt(swap_with_split_index, kSwapSplitTabsMenuItem);
++      // Rumba: también se puede añadir como tercera o cuarta.
++      tabs::TabInterface* const rumba_activa = tab_strip_->GetActiveTab();
++      if (num_tabs == 1 &&
++          static_cast<int>(tab_strip_->GetSplitData(*rumba_activa->GetSplit())
++                               ->ListTabs()
++                               .size()) < split_tabs::kRumbaMaxPaneles) {
++        AddItemWithIcon(
++            TabStripModel::CommandRumbaAnadirADivision,
++            rumba::idioma::Texto(u"Añadir a la vista dividida",
++                                 u"Add to split view"),
++            ui::ImageModel::FromVectorIcon(
++                features::IsRoundedIconsEnabled() ? kSplitSceneIcon
++                                                  : kSplitSceneOldIcon,
++                ui::kColorMenuIcon, kTabMenuIconSize));
++      }
+     } else {
+       AddItemWithStringIdAndIcon(
+           TabStripModel::CommandAddToSplit,
+@@ -382,7 +409,52 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
      SetElementIdentifierAt(GetItemCount() - 1, kArrangeSplitTabsMenuItem);
    }
  
@@ -208,7 +231,7 @@ index 7dcdbcfdbf..9c791eaf41 100644
        base::FeatureList::IsEnabled(features::kTabGroupsFocusing) &&
        std::ranges::none_of(tabs, [](tabs::TabHandle tab) {
          tabs::TabInterface* t = tab.Get();
-@@ -466,13 +522,27 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
+@@ -466,13 +538,27 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
                ui::kColorMenuIcon, ui::SimpleMenuModel::kDefaultIconSize));
      }
    }
@@ -237,7 +260,7 @@ index 7dcdbcfdbf..9c791eaf41 100644
          AddItemWithStringId(TabStripModel::CommandRemoveFromGroup,
                              IDS_TAB_CXMENU_REMOVE_TAB_FROM_GROUP);
          break;
-@@ -521,6 +591,14 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
+@@ -521,6 +607,14 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
    AddItemWithStringId(
        TabStripModel::CommandTogglePinned,
        will_pin ? IDS_TAB_CXMENU_PIN_TAB : IDS_TAB_CXMENU_UNPIN_TAB);
@@ -252,7 +275,7 @@ index 7dcdbcfdbf..9c791eaf41 100644
  
    if (features::IsMenuSimplificationEnabled()) {
      SetIconForCommandId(
-@@ -700,6 +778,12 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
+@@ -700,6 +794,12 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
    // Separator Close Tab items
    AddSeparator(ui::NORMAL_SEPARATOR);
    AddItemWithStringId(TabStripModel::CommandCloseTab, IDS_TAB_CXMENU_CLOSETAB);
@@ -265,7 +288,7 @@ index 7dcdbcfdbf..9c791eaf41 100644
    AddItemWithStringId(TabStripModel::CommandCloseOtherTabs,
                        IDS_TAB_CXMENU_CLOSEOTHERTABS);
  
-@@ -714,6 +798,93 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
+@@ -714,6 +814,95 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
    SetEnabledAt(GetItemCount() - 1,
                 tab_strip_->IsContextMenuCommandEnabled(
                     context_tab, TabStripModel::CommandCloseTabsToRight));
@@ -324,6 +347,8 @@ index 7dcdbcfdbf..9c791eaf41 100644
 +       {TabStripModel::CommandAddToNewGroup, raw_ref(kGridViewIcon)},
 +       {TabStripModel::CommandAddToSplit, raw_ref(kSplitSceneIcon)},
 +       {TabStripModel::CommandSwapWithActiveSplit, raw_ref(kSplitSceneIcon)},
++       {TabStripModel::CommandRumbaAnadirADivision,
++        raw_ref(kSplitSceneIcon)},
 +       {TabStripModel::CommandArrangeSplit, raw_ref(kSplitSceneIcon)}},
 +      // Cerrar.
 +      {{TabStripModel::CommandCloseTab, raw_ref(kCloseIcon)},
@@ -383,7 +408,7 @@ index 4f56e951ba..0c974d91fa 100644
    std::unique_ptr<ui::SimpleMenuModel> contextual_tasks_tab_sub_menu_model_;
    std::unique_ptr<ui::SimpleMenuModel> send_tab_to_self_submenu_;
 diff --git a/chrome/browser/ui/tabs/tab_strip_model.cc b/chrome/browser/ui/tabs/tab_strip_model.cc
-index c8c2b057b1..f59c3bbb4e 100644
+index c8c2b057b1..30c447b914 100644
 --- a/chrome/browser/ui/tabs/tab_strip_model.cc
 +++ b/chrome/browser/ui/tabs/tab_strip_model.cc
 @@ -4,6 +4,10 @@
@@ -397,7 +422,7 @@ index c8c2b057b1..f59c3bbb4e 100644
  #include <algorithm>
  #include <cstddef>
  #include <cstdint>
-@@ -273,6 +277,12 @@ bool ShouldActivateWindowForContextMenuCommand(
+@@ -273,6 +277,13 @@ bool ShouldActivateWindowForContextMenuCommand(
      case TabStripModel::CommandAiModeUnshare:
      case TabStripModel::CommandToggleFocusGroup:
      case TabStripModel::CommandCopyLinks:
@@ -407,10 +432,22 @@ index c8c2b057b1..f59c3bbb4e 100644
 +    case TabStripModel::CommandRumbaFijarEstaPagina:
 +    case TabStripModel::CommandRumbaCerrarYQuitar:
 +    case TabStripModel::CommandRumbaRecordar:
++    case TabStripModel::CommandRumbaAnadirADivision:
        return true;
    }
  }
-@@ -1734,6 +1744,12 @@ int TabStripModel::SetTabPinned(tabs::TabHandle tab, bool pinned) {
+@@ -1265,6 +1276,10 @@ void TabStripModel::SendDetachWebContentsNotifications(
+       observer.TabStripEmpty();
+     }
+   }
++
++  if (!rumba_rehacer_.empty()) {  // Rumba
++    RumbaRehacerDivisiones();
++  }
+ }
+ 
+ void TabStripModel::ActivateTabAt(int index,
+@@ -1734,6 +1749,12 @@ int TabStripModel::SetTabPinned(tabs::TabHandle tab, bool pinned) {
    return SetTabPinnedImpl(index, pinned);
  }
  
@@ -423,7 +460,158 @@ index c8c2b057b1..f59c3bbb4e 100644
  bool TabStripModel::IsTabPinned(int index) const {
    CHECK(ContainsIndex(index)) << index;
    return index < IndexOfFirstNonPinnedTab();
-@@ -3398,8 +3414,8 @@ bool TabStripModel::IsContextMenuCommandEnabled(
+@@ -1909,8 +1930,11 @@ void TabStripModel::DeselectTab(tabs::TabHandle tab) {
+     // If the tab is already deselected, no need to do anything.
+     return;
+   } else if (selection_model_.size() == 1 ||
+-             (selection_model_.size() == 2 &&
+-              tab_ptr->GetSplit().has_value())) {
++             (tab_ptr->GetSplit().has_value() &&
++              selection_model_.size() ==
++                  GetSplitData(tab_ptr->GetSplit().value())
++                      ->ListTabs()
++                      .size())) {  // Rumba: de 2 a 4.
+     // One tab must be selected and this tab is currently selected so we can't
+     // unselect it.
+     return;
+@@ -2295,11 +2319,109 @@ void TabStripModel::UpdateTabInSplit(tabs::TabHandle split_tab,
+ void TabStripModel::ReverseTabsInSplit(split_tabs::SplitTabId split_id) {
+   ReentrancyCheck reentrancy_check(&reentrancy_guard_);
+ 
+-  tabs::TabInterface* first_tab = GetSplitData(split_id)->ListTabs()[0];
+-  const int index_of_first_tab_in_split = GetIndexOfTab(first_tab);
+-  MoveTabToIndexImpl(index_of_first_tab_in_split,
+-                     index_of_first_tab_in_split + 1, first_tab->GetGroup(),
+-                     first_tab->IsPinned(), false);
++  // Rumba: con 3 o 4 pestañas, se da la vuelta al orden entero: la primera
++  // pasa al final, luego la nueva primera justo delante, y así.
++  const std::vector<tabs::TabInterface*> en_division =
++      GetSplitData(split_id)->ListTabs();
++  const int primera = GetIndexOfTab(en_division[0]);
++  const int n = static_cast<int>(en_division.size());
++  for (int i = 0; i < n - 1; ++i) {
++    tabs::TabInterface* const tab = GetTabAtIndex(primera);
++    MoveTabToIndexImpl(primera, primera + n - 1 - i, tab->GetGroup(),
++                       tab->IsPinned(), false);
++  }
++}
++
++bool TabStripModel::RumbaAnadirADivision(split_tabs::SplitTabId split_id,
++                                         tabs::TabInterface* tab,
++                                         bool al_principio) {
++  if (!RumbaAnadirADivisionImpl(split_id, tab, al_principio)) {
++    return false;
++  }
++  // Fuera de la comprobación de reentrada: activar también la hace.
++  ActivateTab(tab, TabStripUserGestureDetails(
++                       TabStripUserGestureDetails::GestureType::kOther));
++  return true;
++}
++
++bool TabStripModel::RumbaAnadirADivisionImpl(split_tabs::SplitTabId split_id,
++                                             tabs::TabInterface* tab,
++                                             bool al_principio) {
++  ReentrancyCheck reentrancy_check(&reentrancy_guard_);
++  if (!ListSplits().contains(split_id)) {
++    return false;
++  }
++  split_tabs::SplitTabData* const datos = GetSplitData(split_id);
++  if (!tab || tab->IsSplit() ||
++      static_cast<tabs::TabModel*>(tab)->owning_model() != this) {
++    return false;
++  }
++  const std::vector<tabs::TabInterface*> en_division = datos->ListTabs();
++  if (static_cast<int>(en_division.size()) >= split_tabs::kRumbaMaxPaneles) {
++    return false;
++  }
++  const split_tabs::SplitTabVisualData visual = *datos->visual_data();
++  tabs::TabInterface* const primera = en_division.front();
++  tabs::TabInterface* const ultima = en_division.back();
++  const std::optional<tab_groups::TabGroupId> grupo = primera->GetGroup();
++  const bool fijada = primera->IsPinned();
++
++  RemoveSplitImpl(split_id,
++                  SplitTabChange::SplitTabRemoveReason::kSplitTabUpdated);
++
++  // Junto a las demás, delante o detrás, con su grupo y su fijación.
++  const int desde = GetIndexOfTab(tab);
++  int hasta = al_principio ? GetIndexOfTab(primera) : GetIndexOfTab(ultima);
++  if (al_principio && desde < hasta) {
++    hasta -= 1;
++  } else if (!al_principio && desde > hasta) {
++    hasta += 1;
++  }
++  if (desde != hasta || tab->GetGroup() != grupo || tab->IsPinned() != fijada) {
++    MoveTabToIndexImpl(desde, hasta, grupo, fijada,
++                       /*select_after_move=*/false);
++  }
++
++  std::vector<int> indices;
++  for (tabs::TabInterface* t : en_division) {
++    indices.push_back(GetIndexOfTab(t));
++  }
++  indices.push_back(GetIndexOfTab(tab));
++  std::ranges::sort(indices);
++  AddToSplitImpl(split_id, indices, indices[0], visual,
++                 SplitTabChange::SplitTabAddReason::kSplitTabUpdated);
++  return true;
++}
++
++TabStripModel::RumbaRehacer::RumbaRehacer() = default;
++TabStripModel::RumbaRehacer::RumbaRehacer(const RumbaRehacer&) = default;
++TabStripModel::RumbaRehacer::~RumbaRehacer() = default;
++
++void TabStripModel::RumbaRehacerDivisiones() {
++  std::vector<RumbaRehacer> pendientes = std::move(rumba_rehacer_);
++  rumba_rehacer_.clear();
++  for (const RumbaRehacer& r : pendientes) {
++    std::vector<int> indices;
++    for (const tabs::TabHandle& handle : r.tabs) {
++      tabs::TabInterface* const tab = handle.Get();
++      if (!tab || static_cast<tabs::TabModel*>(tab)->owning_model() != this ||
++          tab->IsSplit()) {
++        continue;
++      }
++      indices.push_back(GetIndexOfTab(tab));
++    }
++    std::ranges::sort(indices);
++    if (indices.size() < 2u || ListSplits().contains(r.split_id)) {
++      continue;
++    }
++    // Solo si siguen juntas; si no, se quedan sueltas, como en Chromium.
++    if (indices.back() - indices.front() + 1 !=
++        static_cast<int>(indices.size())) {
++      continue;
++    }
++    AddToSplitImpl(r.split_id, indices, indices[0], r.visual_data,
++                   SplitTabChange::SplitTabAddReason::kSplitTabUpdated);
++  }
+ }
+ 
+ split_tabs::SplitTabId TabStripModel::AddToNewSplit(
+@@ -2308,7 +2430,9 @@ split_tabs::SplitTabId TabStripModel::AddToNewSplit(
+     split_tabs::SplitTabCreatedSource source) {
+   ReentrancyCheck reentrancy_check(&reentrancy_guard_);
+ 
+-  CHECK(indices.size() == 1u || indices.size() == 2u)
++  // Rumba: hasta kRumbaMaxPaneles contando la activa.
++  CHECK(indices.size() >= 1u &&
++        static_cast<int>(indices.size()) <= split_tabs::kRumbaMaxPaneles)
+       << "Invalid index count: " << indices.size();
+ 
+   // If there is only one entry in `indices`, use the active index as the pivot
+@@ -2364,7 +2488,9 @@ void TabStripModel::RestoreSplit(split_tabs::SplitTabId split_id,
+                                  split_tabs::SplitTabVisualData visual_data) {
+   ReentrancyCheck reentrancy_check(&reentrancy_guard_);
+   CHECK(std::ranges::is_sorted(indices));
+-  CHECK_EQ(indices.size(), 2u);
++  // Rumba: las divisiones de 3 y 4 también se restauran.
++  CHECK(indices.size() >= 2u &&
++        static_cast<int>(indices.size()) <= split_tabs::kRumbaMaxPaneles);
+ 
+   // Ideally these are consecutive indices from the restore flow and the pivot
+   // index does not matter. However, given there are numerous steps in restore
+@@ -3398,8 +3524,8 @@ bool TabStripModel::IsContextMenuCommandEnabled(
        return false;
      }
  
@@ -433,7 +621,7 @@ index c8c2b057b1..f59c3bbb4e 100644
        return true;
  
      case CommandGoBack:
-@@ -3412,6 +3428,12 @@ bool TabStripModel::IsContextMenuCommandEnabled(
+@@ -3412,6 +3538,13 @@ bool TabStripModel::IsContextMenuCommandEnabled(
        return true;
  
      case CommandToggleVertical:
@@ -443,10 +631,11 @@ index c8c2b057b1..f59c3bbb4e 100644
 +    case CommandRumbaFijarEstaPagina:
 +    case CommandRumbaCerrarYQuitar:
 +    case CommandRumbaRecordar:
++    case CommandRumbaAnadirADivision:
        return true;
    }
    SCOPED_CRASH_KEY_NUMBER("TabStripModel", "command_id", command_id);
-@@ -3507,7 +3529,14 @@ void TabStripModel::ExecuteContextMenuCommand(tabs::TabHandle context_tab,
+@@ -3507,7 +3640,14 @@ void TabStripModel::ExecuteContextMenuCommand(tabs::TabHandle context_tab,
        break;
      }
  
@@ -461,7 +650,7 @@ index c8c2b057b1..f59c3bbb4e 100644
        base::UmaHistogramCounts1000("Tab.ContextMenu.CloseTab.SelectedTabsCount",
                                     selection_model_.size());
        base::RecordAction(UserMetricsAction("TabContextMenu_CloseTab"));
-@@ -3556,6 +3585,11 @@ void TabStripModel::ExecuteContextMenuCommand(tabs::TabHandle context_tab,
+@@ -3556,6 +3696,11 @@ void TabStripModel::ExecuteContextMenuCommand(tabs::TabHandle context_tab,
        base::UmaHistogramCounts1000(
            "Tab.ContextMenu.TogglePinned.SelectedTabsCount",
            selection_model_.size());
@@ -473,13 +662,22 @@ index c8c2b057b1..f59c3bbb4e 100644
        ReentrancyCheck reentrancy_check(&reentrancy_guard_);
  
        base::RecordAction(UserMetricsAction("TabContextMenu_TogglePinned"));
-@@ -3864,6 +3898,26 @@ void TabStripModel::ExecuteContextMenuCommand(tabs::TabHandle context_tab,
+@@ -3864,6 +4009,35 @@ void TabStripModel::ExecuteContextMenuCommand(tabs::TabHandle context_tab,
        break;
      }
  
 +    case CommandRumbaCarpeta:  // Solo abre un submenú.
 +    case CommandRumbaRecordar:
 +      break;
++
++    case CommandRumbaAnadirADivision: {
++      tabs::TabInterface* const activa = GetActiveTab();
++      if (activa && activa->IsSplit() && !context_tab_ptr->IsSplit()) {
++        RumbaAnadirADivision(activa->GetSplit().value(), context_tab_ptr,
++                             /*al_principio=*/false);
++      }
++      break;
++    }
 +
 +    case CommandRumbaFijar: {
 +      const std::vector<tabs::TabHandle> tabs = GetTabsForCommand(context_tab);
@@ -500,7 +698,7 @@ index c8c2b057b1..f59c3bbb4e 100644
      case CommandCopyURL: {
        base::UmaHistogramCounts1000("Tab.ContextMenu.CopyURL.SelectedTabsCount",
                                     selection_model_.size());
-@@ -4591,7 +4645,9 @@ std::vector<tabs::TabHandle> TabStripModel::GetTabsClosedByCommand(
+@@ -4591,7 +4765,9 @@ std::vector<tabs::TabHandle> TabStripModel::GetTabsClosedByCommand(
        continue;
      }
  
@@ -511,7 +709,42 @@ index c8c2b057b1..f59c3bbb4e 100644
        continue;
      }
  
-@@ -5931,8 +5987,13 @@ void TabStripModel::MoveTabsToIndexImpl(
+@@ -5777,6 +5953,21 @@ std::unique_ptr<tabs::TabModel> TabStripModel::RemoveTabFromIndexImpl(
+       DetermineNewSelectedIndex(tab_to_remove);
+   const bool removed_tab_is_split = tab_to_remove->IsSplit();
+   if (removed_tab_is_split) {
++    const split_tabs::SplitTabId split_id = tab_to_remove->GetSplit().value();
++    const std::vector<tabs::TabInterface*> en_division =
++        GetSplitData(split_id)->ListTabs();
++    if (en_division.size() > 2u) {
++      // Rumba: las que quedan vuelven a dividirse al terminar.
++      RumbaRehacer rehacer;
++      rehacer.split_id = split_id;
++      rehacer.visual_data = *GetSplitData(split_id)->visual_data();
++      for (tabs::TabInterface* t : en_division) {
++        if (t != tab_to_remove) {
++          rehacer.tabs.push_back(t->GetHandle());
++        }
++      }
++      rumba_rehacer_.push_back(std::move(rehacer));
++    }
+     next_selected_index = GetIndexOfTab(
+         GetSplitData(tab_to_remove->GetSplit().value())->ListTabs()[0]);
+     RemoveSplitImpl(tab_to_remove->GetSplit().value(),
+@@ -5879,7 +6070,11 @@ void TabStripModel::MoveTabToIndexImpl(
+   TabStripSelectionChange selection(GetActiveTab(),
+                                     selection_model().GetListSelectionModel());
+   if (move_within_split) {
+-    contents_data_->ReverseSplit(tab->GetSplit().value());
++    // Rumba: con más de dos, mover no es solo darles la vuelta.
++    const int base = initial_split_tabs.front().second;
++    contents_data_->RumbaMoverEnDivision(
++        tab->GetSplit().value(), static_cast<size_t>(initial_index - base),
++        static_cast<size_t>(final_index - base));
+   } else {
+     contents_data_->MoveTabRecursive(initial_index, final_index, group, pin);
+   }
+@@ -5931,8 +6126,13 @@ void TabStripModel::MoveTabsToIndexImpl(
      return;
    }
  
@@ -527,7 +760,7 @@ index c8c2b057b1..f59c3bbb4e 100644
  
    const int pinned_tab_count = IndexOfFirstNonPinnedTab();
    const bool pin = IsTabPinned(tab_indices[0]);
-@@ -5951,7 +6012,7 @@ void TabStripModel::MoveTabsToIndexImpl(
+@@ -5951,7 +6151,7 @@ void TabStripModel::MoveTabsToIndexImpl(
        tab_indices, destination_index,
        base::BindOnce(&tabs::TabStripCollection::MoveTabsRecursive,
                       base::Unretained(contents_data_.get()), tab_indices,
@@ -536,6 +769,18 @@ index c8c2b057b1..f59c3bbb4e 100644
  }
  
  void TabStripModel::TabGroupStateChanged(
+@@ -6949,7 +7149,10 @@ void TabStripModel::CreateHistoricalSplitIfClosing(
+       }
+     }
+     for (const auto& [split_id, count] : split_closing_counts) {
+-      if (count == 2) {
++      // Rumba: la papelera de Chromium solo guarda vistas de dos; las de 3 o
++      // 4 se guardan como pestañas sueltas.
++      if (count == 2 && ContainsSplit(split_id) &&
++          GetSplitData(split_id)->ListTabs().size() == 2) {
+         delegate_->CreateHistoricalSplit(split_id);
+       }
+     }
 diff --git a/chrome/browser/ui/views/tabs/common/dragged_tabs_container.cc b/chrome/browser/ui/views/tabs/common/dragged_tabs_container.cc
 index 647040470b..ba22d73184 100644
 --- a/chrome/browser/ui/views/tabs/common/dragged_tabs_container.cc
@@ -681,10 +926,10 @@ index ee9978a420..010d1d5651 100644
  
    std::unique_ptr<tabs::TabGroupDataObserver> tab_group_data_observer_;
 diff --git a/components/tabs/public/tab_context_menu_command.h b/components/tabs/public/tab_context_menu_command.h
-index 4a998a355e..d05a84d01b 100644
+index 4a998a355e..c3bef23bcf 100644
 --- a/components/tabs/public/tab_context_menu_command.h
 +++ b/components/tabs/public/tab_context_menu_command.h
-@@ -43,6 +43,15 @@ enum TabContextMenuCommand {
+@@ -43,6 +43,17 @@ enum TabContextMenuCommand {
    CommandAiModeUnshare,
    CommandToggleFocusGroup,
    CommandCopyLinks,
@@ -697,6 +942,8 @@ index 4a998a355e..d05a84d01b 100644
 +  CommandRumbaCerrarYQuitar,
 +  // Rumba: abre el submenú «Recuérdamela» (rumba/recordatorios/menu.h).
 +  CommandRumbaRecordar,
++  // Rumba: añade la pestaña a la vista dividida que se ve (hasta 4).
++  CommandRumbaAnadirADivision,
  };
  // LINT.ThenChange(//tools/metrics/histograms/metadata/tab/histograms.xml:TabContextMenuCommand)
  

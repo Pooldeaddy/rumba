@@ -260,6 +260,30 @@ index fe116570f9..47b78a1d95 100644
    protected onSelectedAvatarChanged_(e: CustomEvent<{value: AvatarIcon}>) {
      this.profileAvatar_ = e.detail.value;
    }
+diff --git a/chrome/browser/sessions/session_restore.cc b/chrome/browser/sessions/session_restore.cc
+index dc66f4031d..95edc763f7 100644
+--- a/chrome/browser/sessions/session_restore.cc
++++ b/chrome/browser/sessions/session_restore.cc
+@@ -104,6 +104,7 @@
+ #include "components/sessions/content/session_tab_helper.h"
+ #include "components/sessions/core/session_id.h"
+ #include "components/sessions/core/session_types.h"
++#include "components/split_tabs/split_tab_visual_data.h"  // Rumba
+ #include "components/tab_groups/tab_group_id.h"
+ #include "components/tabs/public/tab_collection.h"
+ #include "components/tabs/public/tab_group.h"
+@@ -1140,7 +1141,10 @@ class SessionRestoreImpl : public BrowserCollectionObserver {
+ 
+       // The number of supported split tabs is 2. Do not attempt to restore
+       // more than this to future proof it.
+-      if (tab_contents_list.size() == 2) {
++      // Rumba: hasta kRumbaMaxPaneles.
++      if (tab_contents_list.size() >= 2 &&
++          tab_contents_list.size() <=
++              static_cast<size_t>(split_tabs::kRumbaMaxPaneles)) {
+         browser->GetTabStripModel()->RestoreSplit(
+             split_id, tab_index_list, split_tabs::SplitTabVisualData());
+       }
 diff --git a/chrome/browser/ui/browser_window/internal/BUILD.gn b/chrome/browser/ui/browser_window/internal/BUILD.gn
 index 1168a108e2..7f0b32cf63 100644
 --- a/chrome/browser/ui/browser_window/internal/BUILD.gn
@@ -307,6 +331,109 @@ index e9687f7f8b..c1fc10d6f6 100644
    if ((pref.ShouldRestoreLastSession() && !pref.ShouldOpenUrls()) &&
        (profile->IsGuestSession() || profile->IsOffTheRecord())) {
      // We don't store session information when incognito. If the user has
+diff --git a/chrome/browser/ui/tabs/split_tab_menu_model.cc b/chrome/browser/ui/tabs/split_tab_menu_model.cc
+index dec4bf8a82..a690e40378 100644
+--- a/chrome/browser/ui/tabs/split_tab_menu_model.cc
++++ b/chrome/browser/ui/tabs/split_tab_menu_model.cc
+@@ -267,7 +267,8 @@ void SplitTabMenuModel::ExecuteCommand(int command_id, int event_flags) {
+   split_tabs::SplitTabData* const split_tab_data =
+       tab_strip_model_->GetSplitData(split_id);
+   std::vector<tabs::TabInterface*> tabs_in_split = split_tab_data->ListTabs();
+-  CHECK_EQ(tabs_in_split.size(), 2U);
++  CHECK_GE(tabs_in_split.size(), 2U);  // Rumba: puede haber hasta cuatro.
++  const size_t ultima = tabs_in_split.size() - 1;
+   CommandId split_command_id = GetCommandIdEnum(command_id);
+   switch (split_command_id) {
+     case CommandId::kReversePosition:
+@@ -280,12 +281,12 @@ void SplitTabMenuModel::ExecuteCommand(int command_id, int event_flags) {
+       break;
+     }
+     case CommandId::kCloseStartTab: {
+-      int startIndex = base::i18n::IsRTL() ? 1 : 0;
++      const size_t startIndex = base::i18n::IsRTL() ? ultima : 0;
+       CloseWebContents(tabs_in_split[startIndex]->GetContents());
+       break;
+     }
+     case CommandId::kCloseEndTab: {
+-      int endIndex = base::i18n::IsRTL() ? 0 : 1;
++      const size_t endIndex = base::i18n::IsRTL() ? 0 : ultima;
+       CloseWebContents(tabs_in_split[endIndex]->GetContents());
+       break;
+     }
+diff --git a/chrome/browser/ui/tabs/split_tab_metrics.cc b/chrome/browser/ui/tabs/split_tab_metrics.cc
+index d2d3a1db11..76cd0d68a1 100644
+--- a/chrome/browser/ui/tabs/split_tab_metrics.cc
++++ b/chrome/browser/ui/tabs/split_tab_metrics.cc
+@@ -94,7 +94,8 @@ void LogSplitViewCreatedUKM(const TabStripModel* tab_strip_model,
+                             const SplitTabId split_id) {
+   SplitTabData* split_data = tab_strip_model->GetSplitData(split_id);
+   std::vector<tabs::TabInterface*> split_tabs = split_data->ListTabs();
+-  CHECK(split_tabs.size() == 2);
++  // Rumba: puede haber hasta cuatro.
++  CHECK(split_tabs.size() >= 2);
+ 
+   int64_t split_event_id = base::RandUint64();
+ 
+@@ -112,7 +113,7 @@ void LogSplitViewUpdatedUKM(const TabStripModel* tab_strip_model,
+                             const SplitTabId split_id) {
+   SplitTabData* split_data = tab_strip_model->GetSplitData(split_id);
+   std::vector<tabs::TabInterface*> split_tabs = split_data->ListTabs();
+-  CHECK(split_tabs.size() == 2);
++  CHECK(split_tabs.size() >= 2);  // Rumba: puede haber hasta cuatro.
+ 
+   int64_t split_event_id = base::RandUint64();
+ 
+diff --git a/chrome/browser/ui/tabs/split_tab_mute_menu_model.cc b/chrome/browser/ui/tabs/split_tab_mute_menu_model.cc
+index a8c3646baf..4ea1e75219 100644
+--- a/chrome/browser/ui/tabs/split_tab_mute_menu_model.cc
++++ b/chrome/browser/ui/tabs/split_tab_mute_menu_model.cc
+@@ -170,8 +170,9 @@ tabs::TabHandle SplitTabMuteMenuModel::GetTabForCommand(CommandId id) const {
+   }
+   const std::vector<tabs::TabInterface*> tabs_in_split =
+       tab_strip_model_->GetSplitData(split_id_)->ListTabs();
+-  CHECK_EQ(tabs_in_split.size(), 2U);
+-  return tabs_in_split[id == CommandId::kToggleStartSiteMuted ? 0 : 1]
++  CHECK_GE(tabs_in_split.size(), 2U);  // Rumba: puede haber hasta cuatro.
++  return (id == CommandId::kToggleStartSiteMuted ? tabs_in_split.front()
++                                                 : tabs_in_split.back())
+       ->GetHandle();
+ }
+ 
+diff --git a/chrome/browser/ui/tabs/split_tab_swap_menu_model.cc b/chrome/browser/ui/tabs/split_tab_swap_menu_model.cc
+index 228b78ac66..e3ad0b0193 100644
+--- a/chrome/browser/ui/tabs/split_tab_swap_menu_model.cc
++++ b/chrome/browser/ui/tabs/split_tab_swap_menu_model.cc
+@@ -110,14 +110,15 @@ void SplitTabSwapMenuModel::ExecuteCommand(int command_id, int event_flags) {
+   split_tabs::SplitTabData* const split_tab_data =
+       tab_strip_model_->GetSplitData(*split_id);
+   std::vector<tabs::TabInterface*> tabs_in_split = split_tab_data->ListTabs();
+-  CHECK_EQ(tabs_in_split.size(), 2U);
++  // Rumba: con 3 o 4 se cambia la primera o la última.
++  CHECK_GE(tabs_in_split.size(), 2U);
+ 
+   if (id == CommandId::kSwapStartTab) {
+     tab_strip_model_->UpdateTabInSplit(tabs_in_split[0]->GetHandle(),
+                                        context_tab_,
+                                        TabStripModel::SplitUpdateType::kSwap);
+   } else if (id == CommandId::kSwapEndTab) {
+-    tab_strip_model_->UpdateTabInSplit(tabs_in_split[1]->GetHandle(),
++    tab_strip_model_->UpdateTabInSplit(tabs_in_split.back()->GetHandle(),
+                                        context_tab_,
+                                        TabStripModel::SplitUpdateType::kSwap);
+   }
+diff --git a/chrome/browser/ui/tabs/split_tab_util.cc b/chrome/browser/ui/tabs/split_tab_util.cc
+index 6382385b3f..1a0b57f583 100644
+--- a/chrome/browser/ui/tabs/split_tab_util.cc
++++ b/chrome/browser/ui/tabs/split_tab_util.cc
+@@ -51,7 +51,7 @@ SplitTabActiveLocation GetLastActiveTabLocation(
+   split_tabs::SplitTabData* const split_tab_data =
+       tab_strip_model->GetSplitData(split_id);
+   std::vector<tabs::TabInterface*> tabs_in_split = split_tab_data->ListTabs();
+-  CHECK_EQ(tabs_in_split.size(), 2U);
++  CHECK_GE(tabs_in_split.size(), 2U);  // Rumba: puede haber hasta cuatro.
+ 
+   const int last_active_index =
+       GetIndexOfLastActiveTab(tab_strip_model, split_id);
 diff --git a/chrome/browser/ui/tabs/tab_style.cc b/chrome/browser/ui/tabs/tab_style.cc
 index 52d26ae7db..6f33ef0d0c 100644
 --- a/chrome/browser/ui/tabs/tab_style.cc
@@ -363,6 +490,673 @@ index b809d9a150..83e059df4b 100644
  
    // Takes the inverse of a view with a CustomCornersBackground - i.e. it cuts
    // out the corners, not the background area.
+diff --git a/chrome/browser/ui/views/frame/multi_contents_resize_area.cc b/chrome/browser/ui/views/frame/multi_contents_resize_area.cc
+index 37a68df743..b690260b6f 100644
+--- a/chrome/browser/ui/views/frame/multi_contents_resize_area.cc
++++ b/chrome/browser/ui/views/frame/multi_contents_resize_area.cc
+@@ -75,9 +75,11 @@ BEGIN_METADATA(MultiContentsResizeHandle)
+ END_METADATA
+ 
+ MultiContentsResizeArea::MultiContentsResizeArea(
+-    MultiContentsView* multi_contents_view)
+-    : ResizeArea(multi_contents_view),
+-      multi_contents_view_(multi_contents_view) {
++    MultiContentsView* multi_contents_view,
++    int rumba_indice)
++    : ResizeArea(this),
++      multi_contents_view_(multi_contents_view),
++      rumba_indice_(rumba_indice) {
+   flex_layout_manager_ =
+       SetLayoutManager(std::make_unique<views::FlexLayout>());
+   flex_layout_manager_->SetMainAxisAlignment(views::LayoutAlignment::kCenter)
+@@ -89,6 +91,17 @@ MultiContentsResizeArea::MultiContentsResizeArea(
+   OnLayoutUpdated();
+ }
+ 
++MultiContentsResizeArea::~MultiContentsResizeArea() = default;
++
++void MultiContentsResizeArea::OnResize(int resize_amount, bool done_resizing) {
++  if (rumba_indice_ == 0 && multi_contents_view_->RumbaPaneles() <= 2) {
++    multi_contents_view_->OnResize(resize_amount, done_resizing);
++  } else {
++    multi_contents_view_->RumbaAlRedimensionar(rumba_indice_, resize_amount,
++                                               done_resizing);
++  }
++}
++
+ void MultiContentsResizeArea::SetLayout(split_tabs::SplitTabLayout layout) {
+   Axis old_axis = axis();
+   set_axis(layout == split_tabs::SplitTabLayout::kSideBySide ? Axis::kHorizontal
+@@ -130,7 +143,10 @@ bool MultiContentsResizeArea::OnKeyPressed(const ui::KeyEvent& event) {
+     return false;
+   }
+ 
+-  multi_contents_view_->OnResize(resize_amount, true);
++  OnResize(resize_amount, true);
++  if (multi_contents_view_->RumbaPaneles() > 2) {
++    return true;  // Rumba: con más de dos no hay un único porcentaje.
++  }
+ 
+   if ((axis() == Axis::kHorizontal ? multi_contents_view_->width()
+                                    : multi_contents_view_->height()) > 0) {
+diff --git a/chrome/browser/ui/views/frame/multi_contents_resize_area.h b/chrome/browser/ui/views/frame/multi_contents_resize_area.h
+index 460c40a7c5..ed088e38a0 100644
+--- a/chrome/browser/ui/views/frame/multi_contents_resize_area.h
++++ b/chrome/browser/ui/views/frame/multi_contents_resize_area.h
+@@ -10,6 +10,7 @@
+ #include "ui/base/interaction/element_identifier.h"
+ #include "ui/events/keycodes/keyboard_codes.h"
+ #include "ui/views/controls/resize_area.h"
++#include "ui/views/controls/resize_area_delegate.h"  // Rumba
+ #include "ui/views/focus/focus_manager.h"
+ #include "ui/views/view.h"
+ 
+@@ -46,7 +47,10 @@ class MultiContentsResizeHandle : public views::View,
+ 
+ // ResizeArea meant to draw in between WebContents within a MultiContentsView,
+ // and responsiveness to key events via a focusable MultiContentsResizeHandle.
+-class MultiContentsResizeArea : public views::ResizeArea {
++// Rumba: el separador es su propio delegado para saber cuál se mueve (con 3 o
++// 4 paneles hay dos).
++class MultiContentsResizeArea : public views::ResizeArea,
++                                public views::ResizeAreaDelegate {
+   METADATA_HEADER(MultiContentsResizeArea, ResizeArea)
+ 
+  public:
+@@ -55,7 +59,12 @@ class MultiContentsResizeArea : public views::ResizeArea {
+ 
+   DECLARE_CLASS_ELEMENT_IDENTIFIER_VALUE(kMultiContentsResizeAreaElementId);
+ 
+-  explicit MultiContentsResizeArea(MultiContentsView* multi_contents_view);
++  explicit MultiContentsResizeArea(MultiContentsView* multi_contents_view,
++                                   int rumba_indice = 0);
++  ~MultiContentsResizeArea() override;
++
++  // views::ResizeAreaDelegate:
++  void OnResize(int resize_amount, bool done_resizing) override;
+ 
+   void SetLayout(split_tabs::SplitTabLayout layout);
+ 
+@@ -81,6 +90,8 @@ class MultiContentsResizeArea : public views::ResizeArea {
+   raw_ptr<MultiContentsResizeHandle> resize_handle_;
+ 
+   raw_ptr<views::FlexLayout> flex_layout_manager_;
++
++  const int rumba_indice_;
+ };
+ 
+ #endif  // CHROME_BROWSER_UI_VIEWS_FRAME_MULTI_CONTENTS_RESIZE_AREA_H_
+diff --git a/chrome/browser/ui/views/frame/multi_contents_view.cc b/chrome/browser/ui/views/frame/multi_contents_view.cc
+index fce93f3a13..d91e2a8571 100644
+--- a/chrome/browser/ui/views/frame/multi_contents_view.cc
++++ b/chrome/browser/ui/views/frame/multi_contents_view.cc
+@@ -5,7 +5,10 @@
+ #include "chrome/browser/ui/views/frame/multi_contents_view.h"
+ 
+ #include <algorithm>
++#include <array>  // Rumba
++#include <cmath>  // Rumba
+ #include <cstdlib>
++#include <utility>  // Rumba
+ 
+ #include "base/check_deref.h"
+ #include "base/notreached.h"
+@@ -91,6 +94,16 @@ MultiContentsView::MultiContentsView(
+       AddChildView(std::make_unique<ContentsContainerView>(browser_view_)));
+   contents_container_views_[1]->SetVisible(false);
+ 
++  // Rumba: hasta cuatro paneles, con un segundo separador.
++  rumba_separador_ =
++      AddChildView(std::make_unique<MultiContentsResizeArea>(this, 1));
++  rumba_separador_->SetVisible(false);
++  for (int i = 2; i < split_tabs::kRumbaMaxPaneles; ++i) {
++    contents_container_views_.push_back(
++        AddChildView(std::make_unique<ContentsContainerView>(browser_view_)));
++    contents_container_views_.back()->SetVisible(false);
++  }
++
+   drop_target_view_ =
+       AddChildView(std::make_unique<MultiContentsDropTargetView>());
+   drop_target_controller_ =
+@@ -193,6 +206,7 @@ MultiContentsView::~MultiContentsView() {
+   drop_target_view_ = nullptr;
+   lens_overlay_view_ = nullptr;
+   resize_area_ = nullptr;
++  rumba_separador_ = nullptr;
+   contents_separators_.Reset();
+   background_view_ = nullptr;
+   RemoveAllChildViews();
+@@ -228,9 +242,11 @@ void MultiContentsView::SetBackgroundRadii(const gfx::RoundedCornersF& radii) {
+   background_view_->SetRoundedCorners(radii);
+ 
+   if (!IsInSplitView()) {
+-    GetActiveContentsContainerView()->SetRoundedCorners(radii);
+-    GetInactiveContentsContainerView()->SetRoundedCorners(
+-        gfx::RoundedCornersF());
++    for (size_t i = 0; i < contents_container_views_.size(); ++i) {
++      contents_container_views_[i]->SetRoundedCorners(
++          static_cast<int>(i) == active_index_ ? radii
++                                               : gfx::RoundedCornersF());
++    }
+   }
+ }
+ 
+@@ -262,13 +278,14 @@ bool MultiContentsView::IsInSplitView() const {
+ void MultiContentsView::SetWebContentsAtIndex(
+     content::WebContents* web_contents,
+     int index) {
+-  CHECK(index >= 0 && index < 2);
++  CHECK(index >= 0 && index < split_tabs::kRumbaMaxPaneles);
+   contents_container_views_[index]->contents_view()->SetWebContents(
+       web_contents);
+ 
+-  if (index == 1 && !contents_container_views_[1]->GetVisible()) {
+-    contents_container_views_[1]->SetVisible(true);
++  if (index >= 1 && !contents_container_views_[index]->GetVisible()) {
++    contents_container_views_[index]->SetVisible(true);
+     resize_area_->SetVisible(true);
++    RumbaActualizarSeparadores();
+     UpdateContentsBorderAndOverlay();
+   }
+ 
+@@ -301,11 +318,14 @@ void MultiContentsView::CloseSplitView() {
+   }
+ 
+   if (active_index_ != 0) {
+-    SwapContentsInSplitView();
++    RumbaIntercambiar(0, active_index_);
++  }
++  for (size_t i = 1; i < contents_container_views_.size(); ++i) {
++    contents_container_views_[i]->contents_view()->SetWebContents(nullptr);
++    contents_container_views_[i]->SetVisible(false);
+   }
+-  contents_container_views_[1]->contents_view()->SetWebContents(nullptr);
+-  contents_container_views_[1]->SetVisible(false);
+   resize_area_->SetVisible(false);
++  RumbaActualizarSeparadores();
+   UpdateContentsBorderAndOverlay();
+ 
+   SafeInvoke(GetActiveContentsView()->web_contents())
+@@ -333,12 +353,16 @@ void MultiContentsView::SwapContentsInSplitView() {
+ void MultiContentsView::SetActiveIndex(int index) {
+   // Index should never be less than 0 or equal to or greater than the total
+   // number of contents views.
+-  CHECK(index >= 0 && index < 2);
++  CHECK(index >= 0 && index < split_tabs::kRumbaMaxPaneles);
+   // We will only activate a visible contents view.
+   CHECK(contents_container_views_[index]->GetVisible());
+   active_index_ = index;
+-  GetActiveContentsView()->set_is_primary_web_contents_for_window(true);
+-  GetInactiveContentsView()->set_is_primary_web_contents_for_window(false);
++  for (size_t i = 0; i < contents_container_views_.size(); ++i) {
++    contents_container_views_[i]
++        ->contents_view()
++        ->set_is_primary_web_contents_for_window(static_cast<int>(i) ==
++                                                 index);
++  }
+   UpdateContentsBorderAndOverlay();
+ }
+ 
+@@ -350,6 +374,7 @@ void MultiContentsView::UpdateSplitVisualData(
+ 
+   visual_data_ = visual_data;
+   resize_area_->SetLayout(visual_data.split_layout());
++  RumbaActualizarSeparadores();
+   InvalidateLayout();
+ }
+ 
+@@ -405,6 +430,10 @@ std::vector<views::View*> MultiContentsView::GetAccessiblePanes() {
+ }
+ 
+ void MultiContentsView::OnResize(int resize_amount, bool done_resizing) {
++  if (RumbaPaneles() > 2) {
++    RumbaAlRedimensionar(0, resize_amount, done_resizing);
++    return;
++  }
+   if (!initial_start_size_on_resize_.has_value()) {
+     initial_start_size_on_resize_ = std::make_optional(
+         GetResizeAxisComponent(contents_container_views_[0]->size()));
+@@ -442,6 +471,15 @@ void MultiContentsView::OnThemeChanged() {
+ }
+ 
+ int MultiContentsView::GetInactiveIndex() const {
++  // Rumba: con más de dos, el primero que se ve y no es el activo.
++  if (RumbaPaneles() > 2) {
++    for (size_t i = 0; i < contents_container_views_.size(); ++i) {
++      if (static_cast<int>(i) != active_index_ &&
++          contents_container_views_[i]->GetVisible()) {
++        return static_cast<int>(i);
++      }
++    }
++  }
+   return active_index_ == 0 ? 1 : 0;
+ }
+ 
+@@ -449,7 +487,7 @@ void MultiContentsView::OnWebContentsFocused(views::WebView* web_view) {
+   if (IsInSplitView()) {
+     // Check whether the widget is visible as otherwise during browser hide,
+     // inactive web contents gets focus. See crbug.com/419335827
+-    if (GetInactiveContentsView()->web_contents() == web_view->web_contents() &&
++    if (RumbaOtroPanelCon(web_view->web_contents()) &&
+         GetWidget()->IsVisible()) {
+       delegate_->WebContentsFocused(web_view->web_contents());
+     }
+@@ -461,10 +499,10 @@ void MultiContentsView::OnActorOverlayFocused(views::WebView* web_view) {
+     for (auto& contents_container_view : contents_container_views_) {
+       if (contents_container_view->actor_overlay_web_view() &&
+           contents_container_view->actor_overlay_web_view() == web_view &&
+-          GetInactiveContentsView() ==
+-              contents_container_view->contents_view()) {
++          contents_container_view->GetVisible() &&
++          contents_container_view != GetActiveContentsContainerView()) {
+         return delegate_->WebContentsFocused(
+-            GetInactiveContentsView()->web_contents());
++            contents_container_view->contents_view()->web_contents());
+       }
+     }
+   }
+@@ -475,10 +513,10 @@ void MultiContentsView::OnNtpFooterFocused(views::WebView* web_view) {
+     for (auto& contents_container_view : contents_container_views_) {
+       if (contents_container_view->new_tab_footer_view() &&
+           contents_container_view->new_tab_footer_view() == web_view &&
+-          GetInactiveContentsView() ==
+-              contents_container_view->contents_view()) {
++          contents_container_view->GetVisible() &&
++          contents_container_view != GetActiveContentsContainerView()) {
+         return delegate_->WebContentsFocused(
+-            GetInactiveContentsView()->web_contents());
++            contents_container_view->contents_view()->web_contents());
+       }
+     }
+   }
+@@ -488,7 +526,8 @@ void MultiContentsView::OnReadAnythingOverlayFocused(
+     ContentsContainerView* container,
+     views::WebView* web_view) {
+   if (IsInSplitView() && GetWidget()->IsVisible()) {
+-    if (GetInactiveContentsContainerView() == container) {
++    if (container->GetVisible() &&
++        container != GetActiveContentsContainerView()) {
+       delegate_->WebContentsFocused(container->contents_view()->web_contents());
+     }
+   }
+@@ -523,6 +562,14 @@ views::ProposedLayout MultiContentsView::CalculateProposedLayout(
+   if (IsInSplitView()) {
+     available_space.Inset(split_view_insets_);
+   }
++  if (RumbaPaneles() > 2) {
++    RumbaCalcular(available_space, layouts);
++    layouts.child_layouts.emplace_back(lens_overlay_view_.get(),
++                                       lens_overlay_view_->GetVisible(),
++                                       gfx::Rect(width, height));
++    layouts.host_size = gfx::Size(width, height);
++    return layouts;
++  }
+   ViewSizes sizes = GetViewSizes(available_space);
+ 
+   gfx::Rect start_rect, resize_rect, end_rect;
+@@ -550,6 +597,13 @@ views::ProposedLayout MultiContentsView::CalculateProposedLayout(
+   layouts.child_layouts.emplace_back(contents_container_views_[1].get(),
+                                      contents_container_views_[1]->GetVisible(),
+                                      end_rect);
++  // Rumba: los paneles 3 y 4 y su separador, escondidos.
++  layouts.child_layouts.emplace_back(rumba_separador_.get(), false,
++                                     gfx::Rect());
++  for (size_t i = 2; i < contents_container_views_.size(); ++i) {
++    layouts.child_layouts.emplace_back(contents_container_views_[i].get(),
++                                       false, gfx::Rect());
++  }
+   layouts.child_layouts.emplace_back(lens_overlay_view_.get(),
+                                      lens_overlay_view_->GetVisible(),
+                                      gfx::Rect(width, height));
+@@ -597,6 +651,26 @@ void MultiContentsView::BeforeApplyLayout(const views::ProposedLayout& layout) {
+   // edge for both split webviews. This reduces jumping/popping for very slow
+   // websites.
+ 
++  if (RumbaPaneles() > 2) {
++    // Rumba: igual que con dos, en cada panel que se ve.
++    for (auto& contenedor : contents_container_views_) {
++      if (!contenedor->GetVisible()) {
++        contenedor->SetTargetContentBounds(std::nullopt);
++        continue;
++      }
++      gfx::Outsets fuera = gfx::Outsets::TLBR(default_clip.top(), 0,
++                                              default_clip.bottom(), 0);
++      const auto* ahora = layout.GetLayoutFor(contenedor.get());
++      const auto* luego = target_layout.GetLayoutFor(contenedor.get());
++      if (ahora && luego) {
++        fuera.set_right(
++            std::max(0, luego->bounds.width() - ahora->bounds.width()));
++      }
++      contenedor->SetTargetContentBounds(fuera);
++    }
++    return;
++  }
++
+   gfx::Outsets first_outsets = gfx::Outsets::TLBR(
+       default_clip.top(), 0, default_clip.bottom(), default_clip.left());
+   auto* const first = contents_container_views_[0].get();
+@@ -882,5 +956,238 @@ int MultiContentsView::GetResizeAxisComponent(const gfx::Size& size) const {
+              : size.height();
+ }
+ 
++int MultiContentsView::RumbaPaneles() const {
++  int n = 0;
++  for (const auto& contenedor : contents_container_views_) {
++    if (contenedor->GetVisible()) {
++      ++n;
++    }
++  }
++  return n;
++}
++
++ContentsContainerView* MultiContentsView::RumbaOtroPanelCon(
++    const content::WebContents* web_contents) const {
++  if (!web_contents) {
++    return nullptr;
++  }
++  for (size_t i = 0; i < contents_container_views_.size(); ++i) {
++    ContentsContainerView* const contenedor = contents_container_views_[i];
++    if (static_cast<int>(i) != active_index_ && contenedor->GetVisible() &&
++        contenedor->contents_view()->web_contents() == web_contents) {
++      return contenedor;
++    }
++  }
++  return nullptr;
++}
++
++void MultiContentsView::RumbaIntercambiar(int a, int b) {
++  if (a == b) {
++    return;
++  }
++  ContentsContainerView* const vista_a = contents_container_views_[a];
++  ContentsContainerView* const vista_b = contents_container_views_[b];
++  const size_t hijo_a = GetIndexOf(vista_a).value();
++  const size_t hijo_b = GetIndexOf(vista_b).value();
++  ReorderChildView(vista_a, hijo_b);
++  ReorderChildView(vista_b, hijo_a);
++  std::swap(contents_container_views_[a], contents_container_views_[b]);
++  if (active_index_ == a) {
++    active_index_ = b;
++  } else if (active_index_ == b) {
++    active_index_ = a;
++  }
++}
++
++void MultiContentsView::RumbaMostrar(
++    const std::vector<content::WebContents*>& orden) {
++  const size_t n = std::min(orden.size(), contents_container_views_.size());
++  // Primero se sueltan las que cambian de panel: una web no puede estar en
++  // dos a la vez.
++  for (size_t i = 0; i < contents_container_views_.size(); ++i) {
++    ContentsWebView* const vista = contents_container_views_[i]->contents_view();
++    content::WebContents* const quiere = i < n ? orden[i] : nullptr;
++    if (vista->web_contents() && vista->web_contents() != quiere) {
++      vista->SetWebContents(nullptr);
++    }
++  }
++  for (size_t i = n; i < contents_container_views_.size(); ++i) {
++    contents_container_views_[i]->SetVisible(false);
++  }
++  if (active_index_ >= static_cast<int>(n)) {
++    active_index_ = 0;
++  }
++  for (size_t i = 0; i < n; ++i) {
++    SetWebContentsAtIndex(orden[i], static_cast<int>(i));
++  }
++  RumbaActualizarSeparadores();
++  UpdateContentsBorderAndOverlay();
++  InvalidateLayout();
++}
++
++bool MultiContentsView::RumbaReordenar(
++    const std::vector<content::WebContents*>& orden) {
++  const size_t n = orden.size();
++  if (n != static_cast<size_t>(RumbaPaneles())) {
++    return false;
++  }
++  std::vector<raw_ptr<ContentsContainerView, DanglingUntriaged>> nuevos;
++  for (content::WebContents* web : orden) {
++    auto it = std::ranges::find_if(
++        contents_container_views_, [web](const auto& contenedor) {
++          return contenedor->GetVisible() &&
++                 contenedor->contents_view()->web_contents() == web;
++        });
++    if (it == contents_container_views_.end()) {
++      return false;
++    }
++    nuevos.push_back(*it);
++  }
++  ContentsContainerView* const activo = GetActiveContentsContainerView();
++  // Los paneles visibles son siempre los primeros; detrás van los escondidos.
++  size_t primero = GetIndexOf(contents_container_views_[0]).value();
++  for (size_t i = 1; i < n; ++i) {
++    primero = std::min(primero,
++                       GetIndexOf(contents_container_views_[i]).value());
++  }
++  for (size_t i = 0; i < n; ++i) {
++    ReorderChildView(nuevos[i], primero + i);
++    contents_container_views_[i] = nuevos[i];
++  }
++  for (size_t i = 0; i < n; ++i) {
++    if (contents_container_views_[i] == activo) {
++      active_index_ = static_cast<int>(i);
++    }
++  }
++  UpdateContentsBorderAndOverlay();
++  InvalidateLayout();
++  return true;
++}
++
++void MultiContentsView::RumbaActualizarSeparadores() {
++  const int n = RumbaPaneles();
++  if (rumba_cortes_de_ != n) {
++    rumba_cortes_de_ = n;
++    rumba_cortes_ = n == 3 ? std::array<double, 2>{1.0 / 3, 2.0 / 3}
++                           : std::array<double, 2>{0.5, 0.5};
++  }
++  rumba_separador_->SetVisible(n > 2);
++  if (n == 4) {
++    resize_area_->SetLayout(split_tabs::SplitTabLayout::kSideBySide);
++    rumba_separador_->SetLayout(split_tabs::SplitTabLayout::kStacked);
++  } else {
++    resize_area_->SetLayout(visual_data_.split_layout());
++    rumba_separador_->SetLayout(visual_data_.split_layout());
++  }
++}
++
++void MultiContentsView::RumbaCalcular(const gfx::Rect& espacio,
++                                      views::ProposedLayout& layouts) const {
++  const int n = RumbaPaneles();
++  const int grosor = MultiContentsResizeArea::kHandleResizeAxisSize +
++                     MultiContentsResizeArea::kHandleResizeAxisPadding;
++  const auto minimo = [this](int largo) {
++    return std::min(min_contents_size_for_testing_.value_or(kMinWebContentsSize),
++                    std::max(kConstrainedMinWebContentsSize,
++                             static_cast<int>(kMinWebContentsSizePercentage *
++                                              largo)));
++  };
++  const auto corte = [](double fraccion, int util, int min) {
++    return std::clamp(static_cast<int>(std::lround(fraccion * util)), min,
++                      std::max(min, util - min));
++  };
++  std::array<gfx::Rect, 4> paneles;
++  gfx::Rect separador_1;
++  gfx::Rect separador_2;
++  const int x = espacio.x();
++  const int y = espacio.y();
++  if (n == 4) {
++    const int util_ancho = std::max(0, espacio.width() - grosor);
++    const int util_alto = std::max(0, espacio.height() - grosor);
++    rumba_util_ = gfx::Size(util_ancho, util_alto);
++    const int a = corte(rumba_cortes_[0], util_ancho, minimo(util_ancho));
++    const int b = corte(rumba_cortes_[1], util_alto, minimo(util_alto));
++    paneles[0] = gfx::Rect(x, y, a, b);
++    paneles[1] = gfx::Rect(x + a + grosor, y, util_ancho - a, b);
++    paneles[2] = gfx::Rect(x, y + b + grosor, a, util_alto - b);
++    paneles[3] =
++        gfx::Rect(x + a + grosor, y + b + grosor, util_ancho - a, util_alto - b);
++    separador_1 = gfx::Rect(x + a, y, grosor, espacio.height());
++    separador_2 = gfx::Rect(x, y + b, espacio.width(), grosor);
++  } else {
++    const bool columnas =
++        GetSplitLayout() == split_tabs::SplitTabLayout::kSideBySide;
++    const int largo = columnas ? espacio.width() : espacio.height();
++    const int util = std::max(0, largo - 2 * grosor);
++    rumba_util_ = columnas ? gfx::Size(util, espacio.height())
++                           : gfx::Size(espacio.width(), util);
++    const int min = minimo(util);
++    const int a = std::clamp(static_cast<int>(std::lround(rumba_cortes_[0] *
++                                                          util)),
++                             min, std::max(min, util - 2 * min));
++    const int b = std::clamp(static_cast<int>(std::lround(rumba_cortes_[1] *
++                                                          util)),
++                             a + min, std::max(a + min, util - min));
++    const std::array<std::pair<int, int>, 3> tramos = {
++        std::pair{0, a}, std::pair{a + grosor, b - a},
++        std::pair{b + 2 * grosor, util - b}};
++    for (size_t i = 0; i < tramos.size(); ++i) {
++      paneles[i] =
++          columnas
++              ? gfx::Rect(x + tramos[i].first, y, tramos[i].second,
++                          espacio.height())
++              : gfx::Rect(x, y + tramos[i].first, espacio.width(),
++                          tramos[i].second);
++    }
++    separador_1 = columnas
++                      ? gfx::Rect(x + a, y, grosor, espacio.height())
++                      : gfx::Rect(x, y + a, espacio.width(), grosor);
++    separador_2 = columnas
++                      ? gfx::Rect(x + b + grosor, y, grosor, espacio.height())
++                      : gfx::Rect(x, y + b + grosor, espacio.width(), grosor);
++  }
++  for (size_t i = 0; i < contents_container_views_.size(); ++i) {
++    const bool se_ve = static_cast<int>(i) < n;
++    layouts.child_layouts.emplace_back(
++        contents_container_views_[i].get(), se_ve,
++        se_ve && i < paneles.size() ? paneles[i] : gfx::Rect());
++  }
++  layouts.child_layouts.emplace_back(resize_area_.get(), true, separador_1);
++  layouts.child_layouts.emplace_back(rumba_separador_.get(), true,
++                                     separador_2);
++}
++
++void MultiContentsView::RumbaAlRedimensionar(int separador,
++                                             int cantidad,
++                                             bool terminado) {
++  const int n = RumbaPaneles();
++  if (n <= 2 || separador < 0 || separador > 1) {
++    return;
++  }
++  const bool filas_de_la_rejilla = n == 4 && separador == 1;
++  const bool columnas =
++      n == 4 ? !filas_de_la_rejilla
++             : GetSplitLayout() == split_tabs::SplitTabLayout::kSideBySide;
++  const int util = columnas ? rumba_util_.width() : rumba_util_.height();
++  if (util <= 0) {
++    return;
++  }
++  if (!rumba_inicio_.has_value()) {
++    rumba_inicio_ = static_cast<int>(
++        std::lround(rumba_cortes_[separador] * util));
++  }
++  double nuevo = static_cast<double>(*rumba_inicio_ + cantidad) / util;
++  constexpr double kHueco = 0.05;
++  if (n == 3) {
++    nuevo = separador == 0 ? std::min(nuevo, rumba_cortes_[1] - kHueco)
++                           : std::max(nuevo, rumba_cortes_[0] + kHueco);
++  }
++  rumba_cortes_[separador] = std::clamp(nuevo, kHueco, 1.0 - kHueco);
++  if (terminado) {
++    rumba_inicio_.reset();
++  }
++  InvalidateLayout();
++}
++
+ BEGIN_METADATA(MultiContentsView)
+ END_METADATA
+diff --git a/chrome/browser/ui/views/frame/multi_contents_view.h b/chrome/browser/ui/views/frame/multi_contents_view.h
+index 68df9668f7..848e9ddd46 100644
+--- a/chrome/browser/ui/views/frame/multi_contents_view.h
++++ b/chrome/browser/ui/views/frame/multi_contents_view.h
+@@ -5,8 +5,10 @@
+ #ifndef CHROME_BROWSER_UI_VIEWS_FRAME_MULTI_CONTENTS_VIEW_H_
+ #define CHROME_BROWSER_UI_VIEWS_FRAME_MULTI_CONTENTS_VIEW_H_
+ 
++#include <array>  // Rumba
+ #include <memory>
+ #include <optional>
++#include <vector>  // Rumba
+ 
+ #include "base/callback_list.h"
+ #include "base/functional/callback_forward.h"
+@@ -19,7 +21,9 @@
+ #include "components/split_tabs/split_tab_visual_data.h"
+ #include "ui/base/interaction/element_identifier.h"
+ #include "ui/base/metadata/metadata_header_macros.h"
++#include "ui/gfx/geometry/rect.h"  // Rumba
+ #include "ui/gfx/geometry/rounded_corners_f.h"
++#include "ui/gfx/geometry/size.h"  // Rumba
+ #include "ui/views/controls/resize_area_delegate.h"
+ #include "ui/views/layout/proposed_layout.h"
+ #include "ui/views/view.h"
+@@ -117,6 +121,22 @@ class MultiContentsView
+   // and we are not currently in a split view, displays the split views.
+   void SetWebContentsAtIndex(content::WebContents* web_contents, int index);
+ 
++  // Rumba: cuántos paneles se ven (1 a 4).
++  int RumbaPaneles() const;
++
++  // Rumba: enseña la vista dividida con estas webs, en este orden (2 a 4).
++  // Antes de ponerlas, suelta las que van a cambiar de panel, para que ninguna
++  // quede puesta en dos a la vez.
++  void RumbaMostrar(const std::vector<content::WebContents*>& orden);
++
++  // Rumba: deja los paneles en el orden de `orden` (las mismas webs que ya se
++  // ven), moviendo los paneles en vez de las webs. Devuelve false si no son
++  // las mismas.
++  bool RumbaReordenar(const std::vector<content::WebContents*>& orden);
++
++  // Rumba: un separador con 3 o 4 paneles se ha movido.
++  void RumbaAlRedimensionar(int separador, int cantidad, bool terminado);
++
+   // Sets the index of the active contents view within contents_views_.
+   void SetActiveIndex(int index);
+   int GetActiveIndex() const { return active_index_; }
+@@ -288,6 +308,16 @@ class MultiContentsView
+ 
+   void UpdateContentsBorderAndOverlay();
+ 
++  // Rumba: 3 o 4 paneles. Tres en columnas (o filas, si es apilada); cuatro en
++  // una rejilla de 2×2, con un separador vertical y otro horizontal.
++  void RumbaCalcular(const gfx::Rect& espacio,
++                     views::ProposedLayout& layouts) const;
++  void RumbaActualizarSeparadores();
++  void RumbaIntercambiar(int a, int b);
++  // Si `web_contents` se ve en un panel que no es el activo, ese panel.
++  ContentsContainerView* RumbaOtroPanelCon(
++      const content::WebContents* web_contents) const;
++
+   double CalculateRatioWithSnapPoints(double start_size,
+                                       double total_size) const;
+ 
+@@ -316,6 +346,17 @@ class MultiContentsView
+   // each other.
+   raw_ptr<MultiContentsResizeArea> resize_area_ = nullptr;
+ 
++  // Rumba: el segundo separador, con 3 o 4 paneles.
++  raw_ptr<MultiContentsResizeArea> rumba_separador_ = nullptr;
++  // Dónde van los separadores, de 0 a 1: con tres, los dos cortes; con
++  // cuatro, el de las columnas y el de las filas. Se reparten por igual al
++  // cambiar el número de paneles.
++  mutable std::array<double, 2> rumba_cortes_ = {0.5, 0.5};
++  mutable int rumba_cortes_de_ = 0;
++  std::optional<int> rumba_inicio_;
++  // Ancho y alto que se reparten entre los paneles (sin los separadores).
++  mutable gfx::Size rumba_util_;
++
+   // The views that are shown for entering split view. E.g., this is shown when
+   // the user drags a link to the edge of the contents view.
+   raw_ptr<MultiContentsDropTargetView> drop_target_view_ = nullptr;
 diff --git a/chrome/browser/ui/views/tabs/common/tab_view.h b/chrome/browser/ui/views/tabs/common/tab_view.h
 index 1e607a6ca1..8d87f87a0e 100644
 --- a/chrome/browser/ui/views/tabs/common/tab_view.h
@@ -411,6 +1205,47 @@ index 7c2888d98d..58347ab26e 100644
    base::TimeDelta animation_duration =
        gfx::Animation::ShouldRenderRichAnimation() ? kAnimationDuration
                                                    : base::TimeDelta();
+diff --git a/chrome/browser/ui/views/tabs/tab.cc b/chrome/browser/ui/views/tabs/tab.cc
+index 85352d10bf..7c2bfd60e4 100644
+--- a/chrome/browser/ui/views/tabs/tab.cc
++++ b/chrome/browser/ui/views/tabs/tab.cc
+@@ -1541,7 +1541,7 @@ void Tab::CloseButtonPressed(const ui::Event& event) {
+ 
+   const std::vector<Tab*>& tabs_in_split = controller()->GetTabsInSplit(this);
+   if (tabs_in_split.size() > 0) {
+-    CHECK(tabs_in_split.size() == 2);
++    CHECK(tabs_in_split.size() >= 2);  // Rumba: hasta 4.
+     base::RecordAction(UserMetricsAction(this == tabs_in_split[0]
+                                              ? "CloseTab_StartTabInSplit"
+                                              : "CloseTab_EndTabInSplit"));
+diff --git a/chrome/browser/ui/views/tabs/tab/tab_accessibility.cc b/chrome/browser/ui/views/tabs/tab/tab_accessibility.cc
+index 05f5ffe42f..ff23dd300e 100644
+--- a/chrome/browser/ui/views/tabs/tab/tab_accessibility.cc
++++ b/chrome/browser/ui/views/tabs/tab/tab_accessibility.cc
+@@ -34,19 +34,17 @@ int GetAccessibleTabLabelFormatStringForSplit(split_tabs::SplitTabLayout layout,
+       switch (tab_index_in_split) {
+         case 0:
+           return IDS_TAB_AX_LABEL_SPLIT_TAB_LEFT_VIEW_FORMAT;
+-        case 1:
+-          return IDS_TAB_AX_LABEL_SPLIT_TAB_RIGHT_VIEW_FORMAT;
+         default:
+-          NOTREACHED();
++          // Rumba: con 3 o 4 paneles, las demás van a la derecha.
++          return IDS_TAB_AX_LABEL_SPLIT_TAB_RIGHT_VIEW_FORMAT;
+       }
+     case split_tabs::SplitTabLayout::kStacked:
+       switch (tab_index_in_split) {
+         case 0:
+           return IDS_TAB_AX_LABEL_SPLIT_TAB_TOP_VIEW_FORMAT;
+-        case 1:
+-          return IDS_TAB_AX_LABEL_SPLIT_TAB_BOTTOM_VIEW_FORMAT;
+         default:
+-          NOTREACHED();
++          // Rumba: con 3 o 4 paneles, las demás van abajo.
++          return IDS_TAB_AX_LABEL_SPLIT_TAB_BOTTOM_VIEW_FORMAT;
+       }
+   }
+ }
 diff --git a/chrome/browser/ui/webui/settings/settings_manage_profile_handler.cc b/chrome/browser/ui/webui/settings/settings_manage_profile_handler.cc
 index ba13376fba..8bf8679e28 100644
 --- a/chrome/browser/ui/webui/settings/settings_manage_profile_handler.cc
@@ -607,6 +1442,79 @@ index 22aa8988a3..da7160fcb2 100644
 +
    // Non-owning pointer to the associated profile.
    raw_ptr<Profile> profile_;
+ 
+diff --git a/components/sessions/core/tab_restore_service_helper.cc b/components/sessions/core/tab_restore_service_helper.cc
+index fddf2d92e8..1b75add13d 100644
+--- a/components/sessions/core/tab_restore_service_helper.cc
++++ b/components/sessions/core/tab_restore_service_helper.cc
+@@ -187,7 +187,10 @@ void ReconstructSplits(
+                    std::vector<raw_ptr<tab_restore::Tab>>>& split_tabs_map,
+     const std::map<SessionID, LiveTab*>& restored_tab_map) {
+   for (const auto& [split_id, tabs] : split_tabs_map) {
+-    CHECK(tabs.size() == 2);
++    // Rumba: las vistas de 3 o 4 vuelven como pestañas sueltas.
++    if (tabs.size() != 2) {
++      continue;
++    }
+     auto leading_it = restored_tab_map.find(tabs[0]->id);
+     auto trailing_it = restored_tab_map.find(tabs[1]->id);
+     if (leading_it != restored_tab_map.end() &&
+diff --git a/components/split_tabs/split_tab_visual_data.h b/components/split_tabs/split_tab_visual_data.h
+index 269d756bfe..8af731f824 100644
+--- a/components/split_tabs/split_tab_visual_data.h
++++ b/components/split_tabs/split_tab_visual_data.h
+@@ -7,6 +7,11 @@
+ 
+ namespace split_tabs {
+ 
++// Rumba: una vista dividida puede tener hasta cuatro pestañas (Chromium solo
++// admite dos). Tres van en columnas (o en filas si es apilada); cuatro, en una
++// rejilla de 2×2.
++inline constexpr int kRumbaMaxPaneles = 4;
++
+ // Orientation of a split view. Needs to be kept in sync with
+ // tab_search::mojom::SplitTabLayout in
+ // chrome/browser/ui/webui/tab_search/tab_search.mojom.
+diff --git a/components/tabs/impl/tab_strip_collection.cc b/components/tabs/impl/tab_strip_collection.cc
+index 03d241b165..f561cb9e79 100644
+--- a/components/tabs/impl/tab_strip_collection.cc
++++ b/components/tabs/impl/tab_strip_collection.cc
+@@ -464,6 +464,20 @@ void TabStripCollection::ReverseSplit(split_tabs::SplitTabId split_id) {
+   MoveTabImpl(split->GetTabAtIndexRecursive(0), positon);
+ }
+ 
++void TabStripCollection::RumbaMoverEnDivision(split_tabs::SplitTabId split_id,
++                                              size_t desde,
++                                              size_t hasta) {
++  SplitTabCollection* split = GetSplitTabCollection(split_id);
++  if (!split || desde == hasta || desde >= split->TabCountRecursive() ||
++      hasta >= split->TabCountRecursive()) {
++    return;
++  }
++  // Como en ReverseSplit, la posición se cuenta antes de quitar la pestaña.
++  TabCollection::Position posicion = {split->GetHandle(),
++                                      hasta > desde ? hasta + 1 : hasta};
++  MoveTabImpl(split->GetTabAtIndexRecursive(desde), posicion);
++}
++
+ void TabStripCollection::Unsplit(split_tabs::SplitTabId split_id) {
+   SplitTabCollection* split = GetSplitTabCollection(split_id);
+   if (!split) {
+diff --git a/components/tabs/public/tab_strip_collection.h b/components/tabs/public/tab_strip_collection.h
+index f46cbf4800..8c07a0a456 100644
+--- a/components/tabs/public/tab_strip_collection.h
++++ b/components/tabs/public/tab_strip_collection.h
+@@ -120,6 +120,11 @@ class TabStripCollection : public TabCollection {
+                    const std::vector<TabInterface*>& tabs,
+                    split_tabs::SplitTabVisualData visual_data);
+   void ReverseSplit(split_tabs::SplitTabId split_id);
++  // Rumba: mueve dentro de la división la pestaña de la posición `desde` a la
++  // posición `hasta` (posiciones dentro de la división).
++  void RumbaMoverEnDivision(split_tabs::SplitTabId split_id,
++                            size_t desde,
++                            size_t hasta);
+   void Unsplit(split_tabs::SplitTabId split_id);
+   std::set<split_tabs::SplitTabId> ListSplits() const;
  
 diff --git a/ui/color/ref_color_mixer.cc b/ui/color/ref_color_mixer.cc
 index ed7ad093ce..23ebd56edd 100644

@@ -60,6 +60,7 @@ export const TRADUCCIONES: Record<string, [string, string]> = {
   "Avisos de cookies rechazados": ["Avisos de cookies recusados", "Bannières de cookies refusées"],
   "Azul": ["Azul", "Bleu"],
   "Añadir": ["Adicionar", "Ajouter"],
+  "Añadir a la vista dividida": ["Adicionar à tela dividida", "Ajouter à l'écran partagé"],
   "Añadir a marcadores": ["Adicionar aos favoritos", "Ajouter aux favoris"],
   "Añadir el color de cada espacio": ["Adicionar a cor de cada espaço", "Ajouter la couleur de chaque espace"],
   "Añadir esta web como panel": ["Adicionar este site como painel", "Ajouter ce site comme panneau"],

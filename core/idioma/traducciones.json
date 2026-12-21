@@ -2038,5 +2038,9 @@
  "No se ha podido usar la cámara. Escribe el código a mano.": {
   "pt": "Não foi possível usar a câmara. Escreve o código à mão.",
   "fr": "Impossible d’utiliser la caméra. Saisis le code à la main."
+ },
+ "Añadir a la vista dividida": {
+  "pt": "Adicionar à tela dividida",
+  "fr": "Ajouter à l'écran partagé"
  }
 }

@@ -389,11 +389,9 @@ bool EsNuevaPestana(content::WebContents* contenido) {
          url.spec() == "about:blank";
 }
 
-void Dividir(TabStripModel* modelo,
-             const tabs::TabHandle& una,
-             const tabs::TabHandle& otra) {
+void Dividir(TabStripModel* modelo, const std::vector<tabs::TabHandle>& juntas) {
   modelo->AddToNewSplit(
-      {una, otra},
+      juntas,
       split_tabs::SplitTabVisualData(split_tabs::SplitTabLayout::kSideBySide),
       split_tabs::SplitTabCreatedSource::kTabContextMenu);
 }
@@ -476,12 +474,18 @@ class RellenarEspacio {
         pestanas.push_back(*pestana);
       }
     }
-    // Las vistas divididas de Arc pasan a ser vistas divididas de Rumba.
-    // Chromium junta dos pestañas en cada una; si Arc tenía más, las demás
-    // quedan detrás, sueltas.
-    if (pestanas.size() >= 2 && !EnVista(pestanas[0]) &&
-        !EnVista(pestanas[1])) {
-      Dividir(modelo_, pestanas[0], pestanas[1]);
+    // Las vistas divididas de Arc pasan a ser vistas divididas de Rumba, con
+    // hasta cuatro pestañas; si Arc tenía más, las demás quedan detrás,
+    // sueltas.
+    std::vector<tabs::TabHandle> juntas;
+    for (const tabs::TabHandle& pestana : pestanas) {
+      if (static_cast<int>(juntas.size()) < split_tabs::kRumbaMaxPaneles &&
+          !EnVista(pestana)) {
+        juntas.push_back(pestana);
+      }
+    }
+    if (juntas.size() >= 2) {
+      Dividir(modelo_, juntas);
     }
     return pestanas;
   }
@@ -562,8 +566,19 @@ void Aplicar(base::WeakPtr<BrowserWindowInterface> ventana, Lectura lectura) {
       }
     }
     if (elemento.tipo == Elemento::Tipo::kDividida && nuevas.size() >= 2) {
-      Dividir(modelo, modelo->GetTabAtIndex(nuevas[0])->GetHandle(),
-              modelo->GetTabAtIndex(nuevas[1])->GetHandle());
+      // Hasta cuatro, seguidas.
+      std::vector<tabs::TabHandle> juntas = {
+          modelo->GetTabAtIndex(nuevas[0])->GetHandle()};
+      for (size_t i = 1; i < nuevas.size() &&
+                         static_cast<int>(juntas.size()) <
+                             split_tabs::kRumbaMaxPaneles &&
+                         nuevas[i] == nuevas[i - 1] + 1;
+           ++i) {
+        juntas.push_back(modelo->GetTabAtIndex(nuevas[i])->GetHandle());
+      }
+      if (juntas.size() >= 2) {
+        Dividir(modelo, juntas);
+      }
     }
   }
 
