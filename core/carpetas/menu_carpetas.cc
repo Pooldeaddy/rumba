@@ -3,9 +3,13 @@
 #include <algorithm>
 #include <utility>
 
+#include "chrome/app/vector_icons/vector_icons.h"
 #include "chrome/browser/ui/tabs/tab_group_model.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
+#include "components/vector_icons/vector_icons.h"
 #include "rumba/idioma/idioma.h"
+#include "ui/base/models/image_model.h"
+#include "ui/color/color_id.h"
 
 namespace rumba {
 namespace {
@@ -15,6 +19,10 @@ namespace {
 constexpr int kNueva = 2501;
 constexpr int kSacar = 2502;
 constexpr int kPrimera = 2510;
+
+ui::ImageModel Icono(const gfx::VectorIcon& icono) {
+  return ui::ImageModel::FromVectorIcon(icono, ui::kColorMenuIcon, 16);
+}
 }  // namespace
 
 // static
@@ -51,19 +59,27 @@ MenuCarpetas::MenuCarpetas(TabStripModel* modelo,
     comun_.clear();
   }
 
-  AddItem(kNueva, idioma::Texto(u"Nueva carpeta", u"New folder"));
+  // Con iconos delante (no casillas, que dejaban un hueco a la izquierda).
+  // La carpeta en la que ya están lleva una marca en vez de la carpeta.
+  AddItemWithIcon(kNueva, idioma::Texto(u"Nueva carpeta", u"New folder"),
+                  Icono(kAddIcon));
   if (!carpetas_.empty()) {
     AddSeparator(ui::NORMAL_SEPARATOR);
     for (size_t i = 0; i < carpetas_.size(); ++i) {
-      AddCheckItem(kPrimera + static_cast<int>(i),
-                   // Las de dentro, más a la derecha.
-                   std::u16string(carpetas_[i].nivel * 4, u' ') +
-                       carpetas::Buscar(carpetas_[i].id).nombre);
+      AddItemWithIcon(kPrimera + static_cast<int>(i),
+                      // Las de dentro, más a la derecha.
+                      std::u16string(carpetas_[i].nivel * 4, u' ') +
+                          carpetas::Buscar(carpetas_[i].id).nombre,
+                      Icono(!comun_.empty() && carpetas_[i].id == comun_
+                                ? kCheckIcon
+                                : vector_icons::kFolderFlippableIcon));
     }
   }
   if (alguna) {
     AddSeparator(ui::NORMAL_SEPARATOR);
-    AddItem(kSacar, idioma::Texto(u"Sacar de la carpeta", u"Remove from folder"));
+    AddItemWithIcon(kSacar,
+                    idioma::Texto(u"Sacar de la carpeta", u"Remove from folder"),
+                    Icono(vector_icons::kCloseIcon));
   }
 }
 

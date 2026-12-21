@@ -88,7 +88,8 @@ class TarjetasLateral::Tarjeta : public views::View {
         views::BoxLayout::Orientation::kHorizontal, gfx::Insets::VH(8, 10), 6));
     fila->set_cross_axis_alignment(
         views::BoxLayout::CrossAxisAlignment::kCenter);
-    SetProperty(views::kMarginsKey, gfx::Insets::TLBR(0, 0, 8, 0));
+    // Separada del «+» de arriba y de lo de abajo; entre dos tarjetas, 8.
+    SetProperty(views::kMarginsKey, gfx::Insets::VH(8, 0));
     zona_ = AddChildView(std::make_unique<ZonaTarjeta>(std::move(pulsar)));
     fila->SetFlexForView(zona_, 1);
     auto* dentro = zona_->SetLayoutManager(std::make_unique<views::BoxLayout>(
@@ -148,7 +149,8 @@ END_METADATA
 TarjetasLateral::TarjetasLateral(BrowserWindowInterface* browser)
     : browser_(browser), modelo_(browser->GetTabStripModel()) {
   SetLayoutManager(std::make_unique<views::BoxLayout>(
-      views::BoxLayout::Orientation::kVertical));
+                       views::BoxLayout::Orientation::kVertical))
+      ->SetCollapseMarginsSpacing(true);
 
   reunion_ = AddChildView(std::make_unique<Tarjeta>(
       base::BindRepeating(&TarjetasLateral::AbrirCalendario,

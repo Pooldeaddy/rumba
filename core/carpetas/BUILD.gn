@@ -77,6 +77,8 @@ source_set("carpetas") {
     "//chrome/browser/ui/tabs:tab_strip",
     "//components/sessions",
     "//components/split_tabs",
+    "//components/vector_icons",
+    "//chrome/app/vector_icons",
     "//content/public/browser",
     "//rumba/barra_lateral",
     "//rumba/sesiones",
