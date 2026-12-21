@@ -50,6 +50,15 @@ IndicadorCarga::IndicadorCarga() {
 
 IndicadorCarga::~IndicadorCarga() = default;
 
+// static
+gfx::Rect IndicadorCarga::Sitio(const gfx::Rect& direccion) {
+  gfx::Rect sitio = direccion;
+  sitio.Inset(gfx::Insets::VH(0, direccion.height() / 2));
+  sitio.set_y(direccion.bottom() - kAlto);
+  sitio.set_height(kAlto);
+  return sitio;
+}
+
 void IndicadorCarga::SetCargando(bool cargando, bool ya) {
   if (cargando_ == cargando && !ya) {
     return;

@@ -38,6 +38,11 @@ inline constexpr char kPrefColorEspacios[] = "rumba.aspecto.color_espacios";
 // respecto a toda la ventana, como al principio).
 inline constexpr char kPrefDireccionEnLaWeb[] =
     "rumba.aspecto.direccion_en_la_web";
+// La barra de direcciones en el lateral, encima de los favoritos, en vez de en
+// la barra superior. Solo con el lateral desplegado: en iconos u oculto vuelve
+// arriba, para que siempre se vea.
+inline constexpr char kPrefDireccionEnLateral[] =
+    "rumba.aspecto.direccion_en_lateral";
 // Los botones de la barra superior con un fondo redondo y una sombra suave,
 // como si tuvieran el ratón encima; con el ratón, más marcado.
 inline constexpr char kPrefSombraIconos[] = "rumba.aspecto.sombra_iconos";

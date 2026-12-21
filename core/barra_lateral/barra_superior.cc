@@ -57,6 +57,13 @@ namespace rumba {
 DEFINE_UI_CLASS_PROPERTY_KEY(int, kAnchoZonaBotones, 0)
 DEFINE_UI_CLASS_PROPERTY_KEY(int, kInicioWeb, 0)
 DEFINE_UI_CLASS_PROPERTY_KEY(int, kFinWeb, 0)
+DEFINE_UI_CLASS_PROPERTY_KEY(bool, kCabeDireccionEnLateral, false)
+DEFINE_UI_CLASS_PROPERTY_KEY(bool, kDireccionEnLateral, false)
+
+gfx::Rect SitioDireccionEnLateral(int ancho, int margen) {
+  return gfx::Rect(margen, 4, std::max(0, ancho - 2 * margen),
+                   kAltoControlesBarraSuperior);
+}
 
 namespace {
 
@@ -413,6 +420,12 @@ void BarraSuperior::Colocar() {
                      x, (alto - tam.height()) / 2, tam.width(), tam.height())));
   };
 
+  // Si la barra de direcciones está en el lateral, aquí no ocupa nada: los
+  // botones que van pegados a ella se quedan juntos en el centro.
+  const bool con_direccion =
+      direcciones_ && direcciones_->parent() == barra_;
+  const int minimo_direcciones = con_direccion ? kAnchoMinimoDirecciones : 0;
+
   Zonas zonas = Repartir();
   desbordados_.clear();
   std::vector<views::View*> puestos;
@@ -457,7 +470,7 @@ void BarraSuperior::Colocar() {
 
   // Los de la derecha (junto a la dirección y al borde): si con ellos no queda
   // sitio para la barra de direcciones, los últimos van a «»».
-  const int tope = std::max(x, ancho - kMargen - kAnchoMinimoDirecciones -
+  const int tope = std::max(x, ancho - kMargen - minimo_direcciones -
                                    kMargen);
   const int fin_lateral = std::clamp(zona - kMargen, x, tope);
   const int inicio_web = barra_->GetProperty(kInicioWeb);
@@ -472,7 +485,7 @@ void BarraSuperior::Colocar() {
            con_hueco(zonas[kDerecha]) + 2 * kMargen;
   };
   while (ancho - kMargen - fin_izquierda_previsto - kMargen - lado_derecho() <
-         kAnchoMinimoDirecciones) {
+         minimo_direcciones) {
     std::vector<raw_ptr<views::View>>* de = nullptr;
     for (Zona z : {kDerecha, kTrasDireccion, kAntesDireccion}) {
       if (!zonas[z].empty()) {
@@ -554,21 +567,21 @@ void BarraSuperior::Colocar() {
     const int centrada =
         2 * std::max(0, std::min(centro - izquierda, derecha - centro));
     const int ancho_direcciones =
-        std::min(disponible, std::max(centrada, kAnchoCentradaDirecciones));
+        con_direccion
+            ? std::min(disponible,
+                       std::max(centrada, kAnchoCentradaDirecciones))
+            : 0;
     const gfx::Size tam(ancho_direcciones,
                         std::min(direcciones_->GetPreferredSize().height(),
                                  kAltoControlesBarraSuperior));
     x_direccion = std::clamp(centro - ancho_direcciones / 2, izquierda,
                              derecha - ancho_direcciones);
     fin_direccion = x_direccion + ancho_direcciones;
-    poner(direcciones_, x_direccion, tam);
-    if (carga_) {
-      // Pegado por dentro al borde de abajo, sin llegar a las curvas.
-      gfx::Rect trazo = direcciones_->bounds();
-      trazo.Inset(gfx::Insets::VH(0, trazo.height() / 2));
-      trazo.set_y(trazo.bottom() - IndicadorCarga::kAlto);
-      trazo.set_height(IndicadorCarga::kAlto);
-      carga_->SetBoundsRect(trazo);
+    if (con_direccion) {
+      poner(direcciones_, x_direccion, tam);
+      if (carga_) {
+        carga_->SetBoundsRect(IndicadorCarga::Sitio(direcciones_->bounds()));
+      }
     }
     // Pegados a ella por fuera.
     fila(zonas[kAntesDireccion], x_direccion - antes, x_direccion);

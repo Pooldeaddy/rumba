@@ -97,6 +97,7 @@ void RegistrarPreferenciasAspecto(PrefRegistrySimple* registry) {
   registry->RegisterBooleanPref(kPrefDegradado, true);
   registry->RegisterBooleanPref(kPrefColorEspacios, true);
   registry->RegisterBooleanPref(kPrefDireccionEnLaWeb, true);
+  registry->RegisterBooleanPref(kPrefDireccionEnLateral, false);
   registry->RegisterBooleanPref(kPrefSombraIconos, false);
 }
 

@@ -89,6 +89,7 @@ FuncionesLateral& Lateral() {
 std::vector<std::string> Ajustes() {
   std::vector<std::string> ajustes = PreferenciasAspecto();
   ajustes.push_back(kPrefDireccionEnLaWeb);
+  ajustes.push_back(kPrefDireccionEnLateral);
   ajustes.push_back(kPrefSombraIconos);
   return ajustes;
 }

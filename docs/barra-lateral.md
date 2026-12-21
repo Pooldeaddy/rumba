@@ -14,6 +14,7 @@ Se construye sobre la barra lateral de pestañas nativa de Chromium 160. Es nati
   - Los botones del lateral (cambiar el modo del lateral, espacios y grupos guardados, buscar pestañas) también están aquí, ordenables como los demás: el lateral ya no tiene su fila de botones arriba y gana ese sitio para las pestañas.
   - Los botones se ordenan arrastrándolos, también de una zona a la otra. El botón cogido crece un poco y los demás se deslizan para hacerle sitio; al soltarlo vuelve a su hueco con un pequeño rebote. En cuanto se mueve el ratón se cancela el menú que algunos botones abren si se mantienen pulsados (antes, arrastrando despacio, salía ese menú y el botón se quedaba encima de otro). El orden se guarda por zonas en las preferencias `rumba.barra_superior.orden`, `orden_web`, `orden_antes_direccion`, `orden_tras_direccion` y `orden_derecha` del perfil.
   - La barra de direcciones va centrada respecto a la web, con 480 px como mucho. Si no cabe centrada, primero encoge hasta 320 px y luego se aparta. En Configuración > Aspecto, «Barra de direcciones centrada en la web» se puede quitar para centrarla en toda la ventana, como al principio.
+  - **También puede ir en el lateral**, encima de los favoritos: Configuración > Aspecto > «Barra de direcciones en el lateral», o Ctrl+T y «Barra de direcciones en el lateral» / «Barra de direcciones arriba». Viene quitada. Solo está ahí con el lateral desplegado: en iconos, oculto o a pantalla completa vuelve arriba, para que la dirección siempre se vea. Las sugerencias salen más anchas que el lateral, por encima de la web (460 px, o lo que quepa en la ventana).
   - Opción «Botones con fondo y sombra» (Configuración > Aspecto, apagada de serie): los botones de la barra llevan un fondo redondo con una sombra suave, como si tuvieran el ratón encima, y al pasar el ratón se marca más.
   - Mientras carga una web, un trazo corto va y viene por el borde de abajo de la dirección. Lo mueve el compositor, sin repintar la ventana. Las cargas de menos de 120 ms no lo enseñan.
   - Debajo ya no hay fila de herramientas: la web empieza justo bajo la barra, sin línea de separación.
@@ -44,6 +45,8 @@ Para ver la ventana de Chromium tal cual, arranca con `--rumba-barra-clasica`.
 | Menú principal | `AppMenuModel::RumbaBuild()` en `chrome/browser/ui/toolbar/app_menu_model.cc` (parche 0025) y acciones en `core/barra_comandos/acciones.h` |
 | Modos del lateral | `chrome/browser/ui/tabs/vertical_tab_strip_state_controller*.cc` y `views/frame/vertical_tab_strip_region_view.cc` (parche 0025) |
 | Preferencia del orden | `core/preferencias/` y `chrome/browser/profiles/pref_service_builder_utils.cc` (parche 0003) |
+| Llevar la barra de direcciones al lateral y traerla | `ToolbarView::RumbaColocarDireccion()` en `toolbar_view.cc`; su sitio, en `vertical_tab_strip_region_view.cc` (parche 0008) |
+| Ancho de las sugerencias | `RoundedOmniboxResultsFrame::RumbaAncho()` en `chrome/browser/ui/views/omnibox/` |
 | Usar la barra superior en la barra de herramientas | `chrome/browser/ui/views/toolbar/toolbar_view.cc` (parche 0008) |
 | Colocación de la barra superior, el lateral y la web | `chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc` (parche 0008) |
 | Altura de botones y dirección (28 px) | `chrome/browser/ui/layout_constants.cc` (parche 0008) |

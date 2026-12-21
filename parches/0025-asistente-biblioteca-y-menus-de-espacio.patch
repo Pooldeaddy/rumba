@@ -1382,18 +1382,20 @@ index 46ebbbe673..8a022e7652 100644
                                              : IDS_COLLAPSE_VERTICAL_TABS;
        break;
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
-index 26693c7a06..054fc5dac5 100644
+index 26693c7a06..7079dca60a 100644
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 +++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
-@@ -63,6 +63,7 @@
+@@ -63,6 +63,9 @@
  #include "chrome/grit/generated_resources.h"
  #include "components/tabs/public/tab_group.h"
  #include "components/tabs/public/tab_interface.h"
 +#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
++#include "rumba/barra_lateral/barra_superior.h"  // Rumba
++#include "rumba/barra_lateral/indicador_carga.h"  // Rumba
  #include "ui/base/dragdrop/os_exchange_data.h"
  #include "ui/base/interaction/element_tracker.h"
  #include "ui/base/l10n/l10n_util.h"
-@@ -249,6 +250,8 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
+@@ -249,6 +252,8 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
    top_button_separator->SetColorId(kColorTabDividerFrameActive);
    top_button_separator->SetInactiveColorId(kColorTabDividerFrameInactive);
    top_button_separator_ = top_button_separator;
@@ -1402,7 +1404,7 @@ index 26693c7a06..054fc5dac5 100644
  
    bottom_button_container_ = content_area_view_->AddChildView(
        std::make_unique<VerticalTabStripBottomContainer>(
-@@ -358,6 +361,9 @@ void VerticalTabStripRegionView::OnAnimationProgressed(
+@@ -358,6 +363,9 @@ void VerticalTabStripRegionView::OnAnimationProgressed(
        if (motion == TabStripAnimations::kCollapse) {
          update_state_controller_collapsed_callback_.Run(true);
        }
@@ -1412,7 +1414,7 @@ index 26693c7a06..054fc5dac5 100644
        InvalidateLayout();
        break;
      }
-@@ -391,7 +397,8 @@ bool VerticalTabStripRegionView::IsPositionInWindowCaption(
+@@ -391,7 +399,8 @@ bool VerticalTabStripRegionView::IsPositionInWindowCaption(
      return false;
    }
  
@@ -1422,22 +1424,27 @@ index 26693c7a06..054fc5dac5 100644
      gfx::Point point_in_child = point;
      views::View::ConvertPointToTarget(this, top_button_container_,
                                        &point_in_child);
-@@ -519,8 +526,13 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
+@@ -519,8 +528,18 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
      button_available_size.set_width(button_available_size.width() -
                                      2 * horizontal_padding);
    }
 +  // Rumba: sin la fila de botones de arriba, que van en la barra superior; solo
-+  // un respiro antes de los favoritos.
++  // un respiro antes de los favoritos, o la barra de direcciones, si se ha
++  // elegido tenerla aquí (ToolbarView::RumbaColocarDireccion()).
 +  const bool rumba_sin_fila = rumba::BarraLateralActiva();
++  const bool rumba_direccion =
++      std::ranges::any_of(children(), [](const views::View* hijo) {
++        return hijo->GetProperty(rumba::kDireccionEnLateral);
++      });
    const gfx::Size button_size =
 -      top_button_container_->GetPreferredSize(button_available_size);
 +      rumba_sin_fila
-+          ? gfx::Size(0, 4)
++          ? gfx::Size(0, rumba_direccion ? rumba::kAltoDireccionEnLateral : 4)
 +          : top_button_container_->GetPreferredSize(button_available_size);
    const gfx::Size tab_strip_size =
        tab_strip_view() ? tab_strip_view()->GetPreferredSize() : gfx::Size();
    const gfx::Size organizer_panel_size =
-@@ -545,7 +557,7 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
+@@ -545,7 +564,7 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
    // Lay out the top button container.
    layout.child_layouts.push_back(
        {.child_view = top_button_container_.get(),
@@ -1446,7 +1453,30 @@ index 26693c7a06..054fc5dac5 100644
         .bounds = gfx::Rect(
             horizontal_padding, 0,
             blending_with_organizer_tray
-@@ -741,6 +753,16 @@ bool VerticalTabStripRegionView::ShouldTrapFocusForOrganizerPanel() const {
+@@ -554,6 +573,22 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
+            button_size.height())});
+   available.Inset(gfx::Insets::TLBR(button_size.height(), 0, 0, 0));
+ 
++  // Rumba: la barra de direcciones y, sobre ella, su indicador de carga.
++  if (rumba_direccion) {
++    const gfx::Rect sitio = rumba::SitioDireccionEnLateral(
++        available.width(), horizontal_padding);
++    for (views::View* hijo : children()) {
++      if (hijo->GetProperty(rumba::kDireccionEnLateral)) {
++        layout.child_layouts.push_back(
++            {.child_view = hijo,
++             .visible = true,
++             .bounds = views::IsViewClass<rumba::IndicadorCarga>(hijo)
++                           ? rumba::IndicadorCarga::Sitio(sitio)
++                           : sitio});
++      }
++    }
++  }
++
+   // Just so that there's never a zero-size tabstrip.
+   available.set_height(std::max(1, available.height()));
+ 
+@@ -741,6 +776,16 @@ bool VerticalTabStripRegionView::ShouldTrapFocusForOrganizerPanel() const {
  }
  
  void VerticalTabStripRegionView::HandleMouseExited() {
@@ -1463,7 +1493,7 @@ index 26693c7a06..054fc5dac5 100644
    // On Windows, we get mouse exit events when moving between the caption area
    // and client as well as when we transition between web contents area
    // underneath the expanded on hover overlay to outside it.
-@@ -806,7 +828,7 @@ gfx::Point VerticalTabStripRegionView::GetLinkDropArrowPosition(
+@@ -806,7 +851,7 @@ gfx::Point VerticalTabStripRegionView::GetLinkDropArrowPosition(
      // down at the tab. We don't support dropping a tab in the middle of a
      // split view.
      if ((tab->IsPinned() || (tab->IsSplit() && replace_index)) &&
@@ -1472,7 +1502,7 @@ index 26693c7a06..054fc5dac5 100644
        if (replace_index) {
          target_x = target_view->GetBoundsInScreen().CenterPoint().x();
        } else {
-@@ -924,6 +946,9 @@ bool VerticalTabStripRegionView::IsCollapsing() {
+@@ -924,6 +969,9 @@ bool VerticalTabStripRegionView::IsCollapsing() {
  }
  
  void VerticalTabStripRegionView::RequestCollapse(bool collapse) {
@@ -1482,7 +1512,7 @@ index 26693c7a06..054fc5dac5 100644
    target_collapse_state_.collapsed = collapse;
    if (collapse) {
      suppress_expand_on_hover_ = IsCollapseButtonHovered();
-@@ -959,7 +984,47 @@ void VerticalTabStripRegionView::UpdatePanelClipAndOpacity() {
+@@ -959,7 +1007,47 @@ void VerticalTabStripRegionView::UpdatePanelClipAndOpacity() {
      bg->ClipViewToBackground(organizer_panel_view_);
      organizer_panel_view_->layer()->SetOpacity(organizer_panel_show_percent_);
    }
@@ -1531,7 +1561,7 @@ index 26693c7a06..054fc5dac5 100644
  }
  
  VerticalTabStripRegionView::RegionViewFocusListener::RegionViewFocusListener(
-@@ -1082,13 +1147,23 @@ gfx::Rect VerticalTabStripRegionView::GetTabStripDraggableBounds() const {
+@@ -1082,13 +1170,23 @@ gfx::Rect VerticalTabStripRegionView::GetTabStripDraggableBounds() const {
        GetLayoutConstant(
            LayoutConstant::kVerticalTabStripUncollapsedVerticalPadding) -
        tab_strip_draggable_bounds.y());
@@ -1556,7 +1586,7 @@ index 26693c7a06..054fc5dac5 100644
      return false;
    }
    const bool collapsed = state_controller_->GetCollapseState() !=
-@@ -1167,6 +1242,12 @@ void VerticalTabStripRegionView::UpdateExpandOnHoverState(
+@@ -1167,6 +1265,12 @@ void VerticalTabStripRegionView::UpdateExpandOnHoverState(
      return;
    }
  
@@ -1569,7 +1599,7 @@ index 26693c7a06..054fc5dac5 100644
    const bool should_expand =
        !suppress_expand_on_hover_ &&
        state_controller_->IsExpandOnHoverEnabled() &&
-@@ -1248,7 +1329,9 @@ void VerticalTabStripRegionView::CalculateMouseVelocityForExpandOnHover() {
+@@ -1248,7 +1352,9 @@ void VerticalTabStripRegionView::CalculateMouseVelocityForExpandOnHover() {
    // more fully inside the tab strip.
    const int distance_from_inside_edge =
        std::abs(current_point.x() - GetContentsBounds().right());

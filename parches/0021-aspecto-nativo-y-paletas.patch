@@ -11,7 +11,7 @@ index ca433ca419..32438cc818 100644
      "//chrome/app:command_ids",
      "//chrome/app/theme:chrome_unscaled_resources",
 diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
-index 728f1ed501..cd5dec5439 100644
+index 728f1ed501..621d02d0b7 100644
 --- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
 +++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
 @@ -120,6 +120,7 @@
@@ -22,7 +22,7 @@ index 728f1ed501..cd5dec5439 100644
  #endif
  
  namespace {
-@@ -266,6 +267,17 @@ const PrefsUtil::TypedPrefMap& PrefsUtil::GetAllowlistedKeys() {
+@@ -266,6 +267,19 @@ const PrefsUtil::TypedPrefMap& PrefsUtil::GetAllowlistedKeys() {
        settings_api::PrefType::kBoolean;
    (*s_allowlist)[autofill::prefs::kAutofillGmailOtpFillingEnabled] =
        settings_api::PrefType::kBoolean;
@@ -35,6 +35,8 @@ index 728f1ed501..cd5dec5439 100644
 +  (*s_allowlist)[rumba::kPrefColorEspacios] =
 +      settings_api::PrefType::kBoolean;
 +  (*s_allowlist)[rumba::kPrefDireccionEnLaWeb] =
++      settings_api::PrefType::kBoolean;
++  (*s_allowlist)[rumba::kPrefDireccionEnLateral] =
 +      settings_api::PrefType::kBoolean;
 +  (*s_allowlist)[rumba::kPrefSombraIconos] = settings_api::PrefType::kBoolean;
    (*s_allowlist)[bookmarks::prefs::kShowBookmarkBar] =
@@ -189,10 +191,10 @@ index 0000000000..e03aa22fa4
 +}
 diff --git a/chrome/browser/resources/settings/appearance_page/rumba_aspecto.html.ts b/chrome/browser/resources/settings/appearance_page/rumba_aspecto.html.ts
 new file mode 100644
-index 0000000000..64e18f0278
+index 0000000000..f27ea52bce
 --- /dev/null
 +++ b/chrome/browser/resources/settings/appearance_page/rumba_aspecto.html.ts
-@@ -0,0 +1,66 @@
+@@ -0,0 +1,70 @@
 +import {html, nothing} from '//resources/lit/v3_0/lit.rollup.js';
 +
 +import type {RumbaAspectoElement} from './rumba_aspecto.js';
@@ -249,6 +251,10 @@ index 0000000000..64e18f0278
 +    ?disabled="${!this.degradadoPref_?.value}"
 +    label="$i18n{rumbaColorEspacios}"
 +    sub-label="$i18n{rumbaColorEspaciosDetalle}">
++</settings-toggle-button>
++<settings-toggle-button class="hr" pref-key="rumba.aspecto.direccion_en_lateral"
++    label="$i18n{rumbaDireccionEnLateral}"
++    sub-label="$i18n{rumbaDireccionEnLateralDetalle}">
 +</settings-toggle-button>
 +<settings-toggle-button class="hr" pref-key="rumba.aspecto.direccion_en_la_web"
 +    label="$i18n{rumbaDireccionEnLaWeb}"

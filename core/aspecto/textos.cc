@@ -59,6 +59,13 @@ constexpr Texto kTextos[] = {
     {"rumbaDireccionEnLaWebDetalle",
      u"Si lo quitas, se centra en toda la ventana",
      u"Turn it off to center it on the whole window"},
+    {"rumbaDireccionEnLateral", u"Barra de direcciones en el lateral",
+     u"Address bar in the sidebar"},
+    {"rumbaDireccionEnLateralDetalle",
+     u"Encima de los favoritos. Con el lateral en iconos u oculto, vuelve "
+     u"arriba",
+     u"Above your favorites. With the sidebar collapsed or hidden, it goes "
+     u"back to the top"},
     {"rumbaElegirFoto", u"Usar una foto tuya…", u"Use your own photo…"},
     {"rumbaElegirFotoDetalle",
      u"Elige una imagen del equipo: se recorta en cuadrado y sale la primera "

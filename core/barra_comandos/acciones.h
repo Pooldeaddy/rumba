@@ -46,6 +46,8 @@ constexpr int kCalendario = -34;
 constexpr int kNotaDeEstaWeb = -35;
 constexpr int kBloquearEspacio = -36;
 constexpr int kBloquearAhora = -37;
+constexpr int kDireccionAlLateral = -38;
+constexpr int kDireccionArriba = -39;
 
 // Hace una de las de arriba o un comando IDC_.
 void EjecutarAccion(BrowserWindowInterface* browser, int accion);

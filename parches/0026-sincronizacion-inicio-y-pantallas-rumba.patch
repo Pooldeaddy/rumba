@@ -1157,6 +1157,117 @@ index 68df9668f7..848e9ddd46 100644
    // The views that are shown for entering split view. E.g., this is shown when
    // the user drags a link to the edge of the contents view.
    raw_ptr<MultiContentsDropTargetView> drop_target_view_ = nullptr;
+diff --git a/chrome/browser/ui/views/omnibox/omnibox_popup_presenter_base.cc b/chrome/browser/ui/views/omnibox/omnibox_popup_presenter_base.cc
+index 1861314950..67e32ea24f 100644
+--- a/chrome/browser/ui/views/omnibox/omnibox_popup_presenter_base.cc
++++ b/chrome/browser/ui/views/omnibox/omnibox_popup_presenter_base.cc
+@@ -427,6 +427,10 @@ void OmniboxPopupPresenterBase::SynchronizePopupBounds() {
+           std::max(content_height_, widget_bounds.height()));
+     }
+ 
++    // Rumba: más anchas que la barra, si está en el lateral.
++    widget_bounds.set_width(RoundedOmniboxResultsFrame::RumbaAncho(
++        location_bar_, widget_bounds.width()));
++
+     // Set width and height to at least their minimums, or if larger,
+     // their calculated versions.
+     widget_bounds.set_width(
+diff --git a/chrome/browser/ui/views/omnibox/omnibox_popup_webui_base_content.cc b/chrome/browser/ui/views/omnibox/omnibox_popup_webui_base_content.cc
+index 999854a031..70d7d7e190 100644
+--- a/chrome/browser/ui/views/omnibox/omnibox_popup_webui_base_content.cc
++++ b/chrome/browser/ui/views/omnibox/omnibox_popup_webui_base_content.cc
+@@ -256,6 +256,8 @@ void OmniboxPopupWebUIBaseContent::OnLocationBarBoundsChanged() {
+            : RoundedOmniboxResultsFrame::GetLocationBarAlignmentInsets()
+                  .width());
+ 
++  // Rumba: igual que en OmniboxPopupPresenterBase::SynchronizePopupBounds().
++  width = RoundedOmniboxResultsFrame::RumbaAncho(location_bar_, width);
+   width = std::max(width, sizer_->GetPopupMinimumSize().width());
+   if (config_.draw_shadow_in_webui) {
+     // The WebView spans the whole widget, shadow margin included, and the
+diff --git a/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.cc b/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.cc
+index 2873dfa726..b17f1fd2a1 100644
+--- a/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.cc
++++ b/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.cc
+@@ -4,6 +4,10 @@
+ 
+ #include "chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.h"
+ 
++#include <algorithm>  // Rumba
++
++#include "base/i18n/rtl.h"  // Rumba
++
+ #include <memory>
+ #include <utility>
+ 
+@@ -236,7 +240,9 @@ RoundedOmniboxResultsFrame::RoundedOmniboxResultsFrame(
+     views::View* contents,
+     LocationBar* location_bar,
+     bool forward_mouse_events)
+-    : contents_(contents), forward_mouse_events_(forward_mouse_events) {
++    : rumba_barra_(location_bar),
++      contents_(contents),
++      forward_mouse_events_(forward_mouse_events) {
+   const int corner_radius = views::LayoutProvider::Get()->GetCornerRadiusMetric(
+       ChromeShapeContextTokens::kOmniboxExpandedRadius);
+   auto* webui_content = GetOmniboxPopupWebUIBaseContent();
+@@ -327,6 +333,19 @@ gfx::Insets RoundedOmniboxResultsFrame::GetLocationBarAlignmentInsets() {
+   return gfx::Insets::VH(5, 6);
+ }
+ 
++// static
++int RoundedOmniboxResultsFrame::RumbaAncho(LocationBar* barra, int ancho) {
++  constexpr int kAnchoSugerencias = 460;
++  BrowserWindowInterface* const ventana = barra ? barra->GetBrowser() : nullptr;
++  if (ancho >= kAnchoSugerencias || base::i18n::IsRTL() || !ventana ||
++      !ventana->GetWindow()) {
++    return ancho;
++  }
++  const int hasta_el_borde = ventana->GetWindow()->GetBounds().right() -
++                             barra->BoundsInScreen().x() - 16;
++  return std::max(ancho, std::min(kAnchoSugerencias, hasta_el_borde));
++}
++
+ // static
+ // Popups that paint their own shadow reserve this margin as `body` padding.
+ // LINT.IfChange(ShadowInsets)
+@@ -395,6 +414,11 @@ void RoundedOmniboxResultsFrame::Layout(PassKey) {
+     gfx::Rect top_bounds(contents_host_->GetContentsBounds());
+     top_bounds.set_height(GetNonResultSectionHeight(true));
+     top_bounds.Inset(GetLocationBarAlignmentInsets());
++    // Rumba: las sugerencias pueden ser más anchas que la barra.
++    if (rumba_barra_ && !base::i18n::IsRTL()) {
++      top_bounds.set_width(
++          std::min(top_bounds.width(), rumba_barra_->Bounds().width()));
++    }
+     top_background_->SetBoundsRect(top_bounds);
+   }
+ 
+diff --git a/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.h b/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.h
+index 0b17f381d6..8d0bf830fa 100644
+--- a/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.h
++++ b/chrome/browser/ui/views/omnibox/rounded_omnibox_results_frame.h
+@@ -39,6 +39,11 @@ class RoundedOmniboxResultsFrame : public views::View {
+   // How the Widget is aligned relative to the location bar.
+   static gfx::Insets GetLocationBarAlignmentInsets();
+ 
++  // Rumba: con la barra de direcciones en el lateral, las sugerencias no
++  // cabrían en su ancho: siguen por encima de la web, sin salir de la ventana.
++  // `ancho`: el que les tocaría por la barra.
++  static int RumbaAncho(LocationBar* barra, int ancho);
++
+   // Returns the blur region taken up by the Omnibox popup shadows.
+   static gfx::Insets GetShadowInsets();
+ 
+@@ -89,6 +94,8 @@ class RoundedOmniboxResultsFrame : public views::View {
+ 
+   gfx::Insets GetContentInsets() const;
+ 
++  // Rumba: para que el hueco de la barra de direcciones mida lo que ella.
++  raw_ptr<const LocationBar> rumba_barra_ = nullptr;
+   raw_ptr<views::View> top_background_ = nullptr;
+   raw_ptr<views::View> contents_host_ = nullptr;
+   raw_ptr<views::View> contents_;
 diff --git a/chrome/browser/ui/views/tabs/common/tab_view.h b/chrome/browser/ui/views/tabs/common/tab_view.h
 index 1e607a6ca1..8d87f87a0e 100644
 --- a/chrome/browser/ui/views/tabs/common/tab_view.h

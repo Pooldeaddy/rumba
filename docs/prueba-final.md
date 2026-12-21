@@ -45,6 +45,7 @@ Para verla: cierra Rumba y ábrelo una vez con `rumba.exe --user-data-dir=%TEMP%
 
 10f. Arrastra despacio los botones de arriba para ordenarlos: el que coges crece, los demás se apartan deslizándose y al soltar vuelve a su hueco con un rebote. No sale el menú de mantener pulsado ni se queda ninguno encima de otro. El de cambiar el modo del lateral, el de espacios y grupos y el de buscar pestañas están arriba, y el lateral ya no tiene su fila de botones.
 10g. Configuración → Aspecto: quita «Barra de direcciones centrada en la web» y se centra en toda la ventana; pon «Botones con fondo y sombra» y los botones de arriba se ven en relieve, más al pasar el ratón.
+10g bis. Configuración → Aspecto → «Barra de direcciones en el lateral»: pasa encima de los favoritos. Escribe algo: las sugerencias salen por encima de la web, más anchas que el lateral. Estrecha el lateral arrastrando su borde: la dirección encoge con él. Con Ctrl+Mayús+L (iconos y oculto) y con F11 vuelve arriba, y al desplegarlo baja otra vez.
 10h. Con el lateral oculto, lleva el ratón al borde izquierdo: sale flotando, separado de los bordes, más bajo y redondeado por las cuatro esquinas. Entra en él y recorre sus pestañas: sigue abierto hasta que vas hacia la web.
 10i. Clic derecho en el lateral, en una pestaña o en una carpeta: el menú baja desde arriba. El de una pestaña es corto y con iconos.
 10j. Las carpetas son de colores y algo más altas; al abrirlas y cerrarlas se mueve la tapa. Clic derecho → «Color» cambia el de cada una, y se queda al cerrar Rumba.

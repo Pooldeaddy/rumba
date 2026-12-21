@@ -55,6 +55,7 @@
 #include "components/history/core/browser/top_sites.h"
 #include "components/vector_icons/vector_icons.h"
 #include "rumba/asistente/abrir.h"
+#include "rumba/aspecto/aspecto.h"
 #include "rumba/barra_lateral/iconos.h"
 #include "rumba/barra_comandos/acciones.h"
 #include "rumba/barra_comandos/calculadora.h"
@@ -245,6 +246,10 @@ constexpr Accion kAcciones[] = {
      &vector_icons::kDevicesIcon},
     {u"Añadir esta web como panel del lateral",
      u"Add this site as a sidebar panel", kPanelWeb, &kIconoFlotante},
+    {u"Barra de direcciones en el lateral", u"Address bar in the sidebar",
+     kDireccionAlLateral, &vector_icons::kSearchIcon},
+    {u"Barra de direcciones arriba", u"Address bar at the top",
+     kDireccionArriba, &vector_icons::kSearchIcon},
     {u"Concentrarme 25 minutos (modo concentración)",
      u"Focus for 25 minutes (focus mode)", kConcentrarme25,
      &kTimerIcon},
@@ -537,6 +542,11 @@ class BarraComandos : public views::View,
         return concentracion::Activa(browser_->GetProfile()->GetPrefs());
       case kDejarDeLeer:
         return voz::Leyendo();
+      case kDireccionAlLateral:
+      case kDireccionArriba:
+        return browser_->GetProfile()->GetPrefs()->GetBoolean(
+                   kPrefDireccionEnLateral) ==
+               (accion.comando == kDireccionArriba);
       case kEnviarPestana: {
         sincro::Servicio* servicio =
             browser_->GetProfile()->IsOffTheRecord()
@@ -1231,6 +1241,9 @@ void EjecutarAccion(BrowserWindowInterface* browser, int comando) {
   } else if (comando == kConcentrarme25 || comando == kConcentrarme50) {
     concentracion::EmpezarEnVentanas(
         browser, base::Minutes(comando == kConcentrarme25 ? 25 : 50));
+  } else if (comando == kDireccionAlLateral || comando == kDireccionArriba) {
+    browser->GetProfile()->GetPrefs()->SetBoolean(
+        kPrefDireccionEnLateral, comando == kDireccionAlLateral);
   } else if (comando == kDejarDeConcentrarme) {
     concentracion::Terminar(browser->GetProfile()->GetPrefs());
   } else if (comando == kPredeterminado) {

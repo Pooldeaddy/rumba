@@ -21,6 +21,10 @@ class IndicadorCarga : public views::View {
   IndicadorCarga& operator=(const IndicadorCarga&) = delete;
   ~IndicadorCarga() override;
 
+  // Dónde va, con la barra de direcciones en `direccion`: pegado por dentro a
+  // su borde de abajo, sin llegar a las curvas.
+  static gfx::Rect Sitio(const gfx::Rect& direccion);
+
   // `ya`: sin esperas ni fundidos (al cambiar de pestaña).
   void SetCargando(bool cargando, bool ya);
 

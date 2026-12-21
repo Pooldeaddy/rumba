@@ -46,6 +46,18 @@ extern const ui::ClassProperty<int>* const kAnchoZonaBotones;
 // Dónde empieza y acaba la web, en la barra de herramientas.
 extern const ui::ClassProperty<int>* const kInicioWeb;
 extern const ui::ClassProperty<int>* const kFinWeb;
+// En la barra de herramientas: si ahora mismo la barra de direcciones cabe en
+// el lateral (desplegado, sin moverse y sin pantalla completa). Lo pone la
+// colocación de la ventana.
+extern const ui::ClassProperty<bool>* const kCabeDireccionEnLateral;
+// En la barra de direcciones y en su indicador de carga: están en el lateral.
+extern const ui::ClassProperty<bool>* const kDireccionEnLateral;
+
+// Con la barra de direcciones en el lateral: su sitio en él, de ancho `ancho`
+// con `margen` a los lados, y todo el alto que ocupa antes de los favoritos.
+gfx::Rect SitioDireccionEnLateral(int ancho, int margen);
+inline constexpr int kAltoDireccionEnLateral =
+    4 + kAltoControlesBarraSuperior + 8;
 
 class BarraSuperior : public ui::EventHandler,
                       public ui::SimpleMenuModel::Delegate {

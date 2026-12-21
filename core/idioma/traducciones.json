@@ -2042,5 +2042,17 @@
  "Añadir a la vista dividida": {
   "pt": "Adicionar à tela dividida",
   "fr": "Ajouter à l'écran partagé"
+ },
+ "Barra de direcciones en el lateral": {
+  "pt": "Barra de endereços na barra lateral",
+  "fr": "Barre d'adresse dans la barre latérale"
+ },
+ "Encima de los favoritos. Con el lateral en iconos u oculto, vuelve arriba": {
+  "pt": "Acima dos favoritos. Com a barra lateral em ícones ou oculta, volta ao topo",
+  "fr": "Au-dessus des favoris. Barre latérale réduite ou masquée, elle revient en haut"
+ },
+ "Barra de direcciones arriba": {
+  "pt": "Barra de endereços no topo",
+  "fr": "Barre d'adresse en haut"
  }
 }

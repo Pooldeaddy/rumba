@@ -757,7 +757,7 @@ index 8bcc77c6b9..e86d3efd77 100644
    caption_button_container_->SetBounds(width() - preferred_size.width(),
                                         WindowTopY(), preferred_size.width(),
 diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/views/frame/browser_view.cc
-index 12c6d09eab..c89cfa62e0 100644
+index 12c6d09eab..5e90d2d616 100644
 --- a/chrome/browser/ui/views/frame/browser_view.cc
 +++ b/chrome/browser/ui/views/frame/browser_view.cc
 @@ -4,6 +4,15 @@
@@ -776,7 +776,20 @@ index 12c6d09eab..c89cfa62e0 100644
  #include <stdint.h>
  
  #include <algorithm>
-@@ -1859,7 +1868,13 @@ void BrowserView::OnActiveTabChanged(content::WebContents* old_contents,
+@@ -898,6 +907,12 @@ BrowserView::~BrowserView() {
+ 
+   tab_search_bubble_host_.reset();
+ 
++  // Rumba: la barra de direcciones, a su barra de herramientas, que es quien
++  // la usa: el lateral se destruye aparte.
++  if (toolbar_) {
++    toolbar_->RumbaColocarDireccion(/*devolver=*/true);
++  }
++
+   global_error_observation_.Reset();
+ 
+   // Destroy the top controls slide controller first as it depends on the
+@@ -1859,7 +1874,13 @@ void BrowserView::OnActiveTabChanged(content::WebContents* old_contents,
        GetWidget()->GetFocusManager()->ClearFocus();
      }
  
@@ -791,7 +804,7 @@ index 12c6d09eab..c89cfa62e0 100644
      active_contents_view->SetWebContents(nullptr);
    }
  
-@@ -2023,7 +2038,9 @@ void BrowserView::SetContentsSize(const gfx::Size& size) {
+@@ -2023,7 +2044,9 @@ void BrowserView::SetContentsSize(const gfx::Size& size) {
  
    // If in split view, the size diff needs to be scaled by the split ratio to
    // account for the combined width of both contents views.
@@ -802,7 +815,7 @@ index 12c6d09eab..c89cfa62e0 100644
      const double split_ratio = multi_contents_view_->GetSplitRatio();
      CHECK(split_ratio > 0.0 && split_ratio < 1.0);
      const double divider = multi_contents_view_->GetActiveIndex() == 0
-@@ -2242,6 +2259,10 @@ void BrowserView::UpdateReloadStopState(bool is_loading, bool force) {
+@@ -2242,6 +2265,10 @@ void BrowserView::UpdateReloadStopState(bool is_loading, bool force) {
    if (reload_button) {
      reload_button->ChangeMode(mode, force);
    }
@@ -813,7 +826,7 @@ index 12c6d09eab..c89cfa62e0 100644
  }
  
  void BrowserView::UpdateToolbar(content::WebContents* contents) {
-@@ -2374,7 +2395,9 @@ TabDragTarget* BrowserView::GetTabDragTarget(
+@@ -2374,7 +2401,9 @@ TabDragTarget* BrowserView::GetTabDragTarget(
        return target;
      }
    }
@@ -824,7 +837,7 @@ index 12c6d09eab..c89cfa62e0 100644
        !multi_contents_view_->IsDragAndDropEnabled()) {
      return nullptr;
    }
-@@ -3098,6 +3121,39 @@ void BrowserView::ShowAppMenu() {
+@@ -3098,6 +3127,39 @@ void BrowserView::ShowAppMenu() {
  
  content::KeyboardEventProcessingResult BrowserView::PreHandleKeyboardEvent(
      const NativeWebKeyboardEvent& event) {
@@ -864,7 +877,7 @@ index 12c6d09eab..c89cfa62e0 100644
    if ((event.GetType() != blink::WebInputEvent::Type::kRawKeyDown) &&
        (event.GetType() != blink::WebInputEvent::Type::kKeyUp)) {
      return content::KeyboardEventProcessingResult::NOT_HANDLED;
-@@ -3406,7 +3462,16 @@ void BrowserView::OnSplitTabChanged(const SplitTabChange& change) {
+@@ -3406,7 +3468,16 @@ void BrowserView::OnSplitTabChanged(const SplitTabChange& change) {
            browser_->GetTabStripModel()->GetActiveTab();
  
        if (active_tab->GetSplit() == change.split_id) {
@@ -882,7 +895,7 @@ index 12c6d09eab..c89cfa62e0 100644
        }
        break;
      }
-@@ -4209,6 +4274,12 @@ void BrowserView::UpdateTabSearchBubbleHost() {
+@@ -4209,6 +4280,12 @@ void BrowserView::UpdateTabSearchBubbleHost() {
        tabs::VerticalTabStripStateController::From(browser_);
    if (vertical_tab_strip_state_controller &&
        vertical_tab_strip_state_controller->ShouldDisplayVerticalTabs()) {
@@ -895,7 +908,7 @@ index 12c6d09eab..c89cfa62e0 100644
      auto* combo_button =
          vertical_tab_strip_region_view_->GetTopContainer()->GetComboButton();
      tab_search_bubble_host_ = std::make_unique<TabSearchBubbleHost>(
-@@ -4236,9 +4307,13 @@ void BrowserView::ShowSplitView(bool focus_active_view) {
+@@ -4236,9 +4313,13 @@ void BrowserView::ShowSplitView(bool focus_active_view) {
  
    std::vector<tabs::TabInterface*> split_tabs = split_data->ListTabs();
  
@@ -911,7 +924,7 @@ index 12c6d09eab..c89cfa62e0 100644
    const int first_split_tab_index =
        browser_->GetTabStripModel()->GetIndexOfTab(split_tabs[0]);
    const int relative_active_position = active_index - first_split_tab_index;
-@@ -4284,19 +4359,36 @@ void BrowserView::UpdateActiveTabInSplitView() {
+@@ -4284,19 +4365,36 @@ void BrowserView::UpdateActiveTabInSplitView() {
    // When active tab changes inside a split, it's generally due to focus change.
    // However, there are cases where inactive tab can be activated without a
    // focus change e.g. using tab shortcuts and in these cases update focus.
@@ -956,7 +969,7 @@ index 12c6d09eab..c89cfa62e0 100644
  }
  
  void BrowserView::UpdateTabModalDialogHost() {
-@@ -4344,10 +4436,15 @@ void BrowserView::MaybeUpdateStoredFocusForWebContents(
+@@ -4344,10 +4442,15 @@ void BrowserView::MaybeUpdateStoredFocusForWebContents(
  std::vector<ContentsWebView*> BrowserView::GetAllVisibleContentsWebViews() {
    std::vector<ContentsWebView*> contents_views;
    contents_views.push_back(multi_contents_view_->GetActiveContentsView());
@@ -975,7 +988,7 @@ index 12c6d09eab..c89cfa62e0 100644
    }
    return contents_views;
  }
-@@ -4894,6 +4991,17 @@ void BrowserView::AddedToWidget() {
+@@ -4894,6 +4997,17 @@ void BrowserView::AddedToWidget() {
  
    views::ClientView::AddedToWidget();
  
@@ -993,7 +1006,7 @@ index 12c6d09eab..c89cfa62e0 100644
  #if BUILDFLAG(IS_WIN)
    // Register for screen capture exclusion updates. This is specific to
    // Document PiP windows, which are fully-fledged BrowserViews.
-@@ -5152,6 +5260,25 @@ const views::View* BrowserView::GetViewByElementId(
+@@ -5152,6 +5266,25 @@ const views::View* BrowserView::GetViewByElementId(
  ///////////////////////////////////////////////////////////////////////////////
  // BrowserView, ui::AcceleratorTarget overrides:
  
@@ -1019,7 +1032,7 @@ index 12c6d09eab..c89cfa62e0 100644
  bool BrowserView::AcceleratorPressed(const ui::Accelerator& accelerator) {
  #if BUILDFLAG(IS_MAC)
    // Forward accelerators to ExclusiveAccessManager to handle Esc press-and-hold
-@@ -5172,6 +5299,19 @@ bool BrowserView::AcceleratorPressed(const ui::Accelerator& accelerator) {
+@@ -5172,6 +5305,19 @@ bool BrowserView::AcceleratorPressed(const ui::Accelerator& accelerator) {
  
    UpdateAcceleratorMetrics(accelerator, command_id);
  
@@ -1040,7 +1053,7 @@ index 12c6d09eab..c89cfa62e0 100644
      views::ElementTrackerViews::GetInstance()->NotifyCustomEvent(
          browsing_data_important_sites_util::
 diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
-index 9a3cbaabc1..1aa40f4b88 100644
+index 9a3cbaabc1..a908a3949f 100644
 --- a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
 +++ b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
 @@ -61,6 +61,14 @@
@@ -1370,7 +1383,7 @@ index 9a3cbaabc1..1aa40f4b88 100644
    layout_data_->horizontal_layout =
        CalculateHorizontalLayout(layout_data_->revised_params);
    layout_data_->vertical_tab_strip_animation =
-@@ -1582,6 +1739,50 @@ void BrowserViewTabbedLayoutImpl::DoPreLayoutComputations(
+@@ -1582,6 +1739,61 @@ void BrowserViewTabbedLayoutImpl::DoPreLayoutComputations(
    layout_data_->separator_info = CalculateSeparatorInfo();
    layout_data_->side_panel_content_animation =
        CalculateSidePanelContentAnimation();
@@ -1406,6 +1419,17 @@ index 9a3cbaabc1..1aa40f4b88 100644
 +      views().toolbar->InvalidateLayout();
 +    }
 +  }
++  // Rumba: la barra de direcciones cabe en el lateral si está desplegado y
++  // quieto. En iconos, oculto o en pantalla completa se queda arriba.
++  if (views().toolbar) {
++    const bool cabe = layout_data_->rumba_lateral &&
++                      !layout_data_->rumba_oculta &&
++                      GetVerticalTabStripCollapsedState() ==
++                          VerticalTabStripCollapsedState::kExpanded;
++    if (views().toolbar->GetProperty(rumba::kCabeDireccionEnLateral) != cabe) {
++      views().toolbar->SetProperty(rumba::kCabeDireccionEnLateral, cabe);
++    }
++  }
 +  if (views().toolbar && views().toolbar->GetProperty(rumba::kBarraEnLateral) !=
 +                             layout_data_->rumba_lateral) {
 +    views().toolbar->SetProperty(rumba::kBarraEnLateral,
@@ -1421,7 +1445,7 @@ index 9a3cbaabc1..1aa40f4b88 100644
  }
  
  void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
-@@ -1603,6 +1804,12 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1603,6 +1815,12 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
        }
      }
      views().multi_contents_view->SetBackgroundRadii(content_corners);
@@ -1434,7 +1458,7 @@ index 9a3cbaabc1..1aa40f4b88 100644
    }
  
    // Want to cut the vertical tabstrip and its decorations out of the top
-@@ -1652,13 +1859,21 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1652,13 +1870,21 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
      // Ensure that corners of the window remain rounded.
      CustomCornersBackground::Corners vertical_tabs_corners;
      if (layout_data_->window_state == WindowState::kNormal) {
@@ -1457,7 +1481,7 @@ index 9a3cbaabc1..1aa40f4b88 100644
  
      // When the vertical tabs are below the toolbar but next to the bookmarks
      // bar, draw a curved corner.
-@@ -1682,11 +1897,25 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1682,11 +1908,25 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
        vertical_tabs_bottom_corner_amount = -bottom_corner;
        vertical_tabs_corners[CornerOrientation::kBottomTrailing].type =
            CustomCornersBackground::CornerType::kRounded;
@@ -1486,7 +1510,7 @@ index 9a3cbaabc1..1aa40f4b88 100644
      }
  
      vertical_tabs_background->SetCorners(vertical_tabs_corners);
-@@ -1710,7 +1939,8 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1710,7 +1950,8 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
                                            vertical_tabs_bottom_corner_amount),
      };
      // Vertical tab strip always draws trailing edge.
@@ -1496,7 +1520,7 @@ index 9a3cbaabc1..1aa40f4b88 100644
      // Top edge is drawn when the tabstrip is not flush with the edge of the
      // screen, or with a visual element that provides a natural border.
      if (animation.expand_on_hover_width > 0.0 || top_corner < 0.0 ||
-@@ -1770,6 +2000,17 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1770,6 +2011,17 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
        }
      }
  
@@ -1514,7 +1538,7 @@ index 9a3cbaabc1..1aa40f4b88 100644
      views().vertical_tab_strip_region_view->UpdatePanelClipAndOpacity();
  
    } else if (layout_data_->tab_strip_type == TabStripType::kHorizontal &&
-@@ -1900,6 +2141,13 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1900,6 +2152,13 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
    }
    toolbar_background->SetCorners(toolbar_corners);
  
@@ -1528,7 +1552,7 @@ index 9a3cbaabc1..1aa40f4b88 100644
    auto* const top_container_background =
        views().top_container->background()->AsA<CustomCornersBackground>();
    CHECK(top_container_background)
-@@ -1997,6 +2245,13 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -1997,6 +2256,13 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
        main_background->SetCornerColor(frame_color);
      }
  
@@ -1542,7 +1566,7 @@ index 9a3cbaabc1..1aa40f4b88 100644
      CustomCornersBackground::Corners main_background_corners;
  
      // Frame-colored corners are shown at the top in horizontal tabstrip mode.
-@@ -2029,6 +2284,27 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
+@@ -2029,6 +2295,27 @@ void BrowserViewTabbedLayoutImpl::DoPostLayoutVisualAdjustments(
  
      main_background->SetCorners(main_background_corners);
    }
@@ -2370,15 +2394,18 @@ index babf845b41..3a94ac0f6b 100644
      "//cc/paint",
      "//chrome/app:branded_strings",
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-index 6c8c3d3fb1..587a6d3de8 100644
+index 6c8c3d3fb1..6e81952c3e 100644
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-@@ -4,6 +4,31 @@
+@@ -4,6 +4,34 @@
  
  #include "chrome/browser/ui/views/toolbar/toolbar_view.h"
  
 +#include "rumba/barra_lateral/barra_lateral.h"
 +#include "rumba/barra_lateral/barra_superior.h"
++#include "rumba/aspecto/aspecto.h"  // Rumba
++#include "base/task/single_thread_task_runner.h"  // Rumba
++#include "chrome/browser/ui/views/frame/vertical_tab_strip_region_view.h"  // Rumba
 +#include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"  // Rumba
 +#include "ui/views/controls/button/menu_button_controller.h"  // Rumba
 +#include "ui/views/controls/menu/menu_delegate.h"  // Rumba
@@ -2405,7 +2432,7 @@ index 6c8c3d3fb1..587a6d3de8 100644
  #include <algorithm>
  #include <memory>
  #include <utility>
-@@ -135,6 +160,7 @@
+@@ -135,6 +163,7 @@
  #include "components/strings/grit/components_strings.h"
  #include "content/public/browser/render_view_host.h"
  #include "content/public/browser/web_contents.h"
@@ -2413,7 +2440,7 @@ index 6c8c3d3fb1..587a6d3de8 100644
  #include "third_party/skia/include/core/SkPath.h"
  #include "third_party/skia/include/core/SkPathBuilder.h"
  #include "ui/accessibility/ax_node_data.h"
-@@ -147,6 +173,7 @@
+@@ -147,6 +176,7 @@
  #include "ui/base/window_open_disposition_utils.h"
  #include "ui/color/color_id.h"
  #include "ui/color/color_provider.h"
@@ -2421,7 +2448,7 @@ index 6c8c3d3fb1..587a6d3de8 100644
  #include "ui/compositor/layer.h"
  #include "ui/gfx/canvas.h"
  #include "ui/gfx/geometry/insets.h"
-@@ -159,6 +186,9 @@
+@@ -159,6 +189,9 @@
  #include "ui/views/cascading_property.h"
  #include "ui/views/controls/button/label_button.h"
  #include "ui/views/controls/separator.h"
@@ -2431,7 +2458,7 @@ index 6c8c3d3fb1..587a6d3de8 100644
  #include "ui/views/layout/fill_layout.h"
  #include "ui/views/layout/flex_layout.h"
  #include "ui/views/layout/flex_layout_view.h"
-@@ -188,6 +218,345 @@ DEFINE_UI_CLASS_PROPERTY_KEY(ActionItemEngagedIndicatorStyle,
+@@ -188,6 +221,345 @@ DEFINE_UI_CLASS_PROPERTY_KEY(ActionItemEngagedIndicatorStyle,
  
  namespace {
  
@@ -2777,7 +2804,7 @@ index 6c8c3d3fb1..587a6d3de8 100644
  // Gets the display mode for a given browser.
  ToolbarView::DisplayMode GetDisplayMode(BrowserWindowInterface* browser) {
    // Checked in this order because even tabbed PWAs use the CUSTOM_TAB
-@@ -304,6 +673,9 @@ ToolbarView::ToolbarView(BrowserWindowInterface* browser,
+@@ -304,6 +676,9 @@ ToolbarView::ToolbarView(BrowserWindowInterface* browser,
  }
  
  ToolbarView::~ToolbarView() {
@@ -2787,7 +2814,7 @@ index 6c8c3d3fb1..587a6d3de8 100644
    if (glic_split_button_controller_) {
      glic_split_button_controller_->SetVerticalTabsDelegate(nullptr);
    }
-@@ -338,6 +710,9 @@ void ToolbarView::Init() {
+@@ -338,6 +713,9 @@ void ToolbarView::Init() {
    aura::WindowOcclusionTracker::ScopedPause pause_occlusion;
  #endif
  
@@ -2797,7 +2824,7 @@ index 6c8c3d3fb1..587a6d3de8 100644
    std::unique_ptr<LocationBarView> location_bar_view;
    std::unique_ptr<WebUILocationBar> webui_location_bar;
    if (features::IsWebUILocationBarEnabled() &&
-@@ -381,7 +756,11 @@ void ToolbarView::Init() {
+@@ -381,7 +759,11 @@ void ToolbarView::Init() {
      pinned_toolbar_actions_container_ = AddChildView(
          std::make_unique<PinnedToolbarActionsContainer>(browser_view_, this));
      pinned_toolbar_actions_ = pinned_toolbar_actions_container_;
@@ -2810,7 +2837,7 @@ index 6c8c3d3fb1..587a6d3de8 100644
      SetLayoutManager(std::make_unique<views::FlexLayout>())
          ->SetOrientation(views::LayoutOrientation::kHorizontal)
          .SetCrossAxisAlignment(views::LayoutAlignment::kCenter)
-@@ -475,6 +854,104 @@ void ToolbarView::Init() {
+@@ -475,6 +857,104 @@ void ToolbarView::Init() {
      location_bar_ = toolbar_webview_->GetLocationBar();
    }
  
@@ -2915,7 +2942,7 @@ index 6c8c3d3fb1..587a6d3de8 100644
    if (features::IsWebUIGlicButtonEnabled() && toolbar_webview_ &&
        glic::GlicEnabling::IsProfileEligible(browser_view_->GetProfile()) &&
        base::FeatureList::IsEnabled(features::kGlicActorUi) &&
-@@ -686,6 +1163,49 @@ void ToolbarView::Init() {
+@@ -686,6 +1166,53 @@ void ToolbarView::Init() {
  
    InitLayout();
  
@@ -2960,12 +2987,16 @@ index 6c8c3d3fb1..587a6d3de8 100644
 +      }
 +    }));
 +    AddPreTargetHandler(rumba_barra_.get());
++    rumba_direccion_en_lateral_.Init(
++        rumba::kPrefDireccionEnLateral, browser_->GetProfile()->GetPrefs(),
++        base::BindRepeating(&ToolbarView::RumbaColocarDireccion,
++                            base::Unretained(this), /*devolver=*/false));
 +  }
 +
    for (auto* button : std::array<views::Button*, 5>{back_, forward_, reload_,
                                                      home_, avatar_}) {
      if (button) {
-@@ -1275,6 +1795,11 @@ void ToolbarView::Update(WebContents* tab) {
+@@ -1275,6 +1802,11 @@ void ToolbarView::Update(WebContents* tab) {
      location_bar_->Update(tab);
    }
  
@@ -2977,7 +3008,7 @@ index 6c8c3d3fb1..587a6d3de8 100644
    if (custom_tab_bar_) {
      custom_tab_bar_->UpdateContents();
    }
-@@ -1482,6 +2007,14 @@ gfx::Size ToolbarView::CalculatePreferredSize(
+@@ -1482,6 +2014,14 @@ gfx::Size ToolbarView::CalculatePreferredSize(
        size = location_bar_->PreferredSize();
        break;
      case DisplayMode::kNormal:
@@ -2992,13 +3023,60 @@ index 6c8c3d3fb1..587a6d3de8 100644
        size = AccessiblePaneView::CalculatePreferredSize(available_size);
        // Because there are odd cases where something causes one of the views in
        // the toolbar to report an unreasonable height (see crbug.com/41471763),
-@@ -1538,6 +2071,17 @@ gfx::Size ToolbarView::GetMinimumSize() const {
+@@ -1538,6 +2078,64 @@ gfx::Size ToolbarView::GetMinimumSize() const {
    return size;
  }
  
 +// static
 +void ToolbarView::RumbaRegistrarMenuGrupos(RumbaCrearMenuGrupos crear) {
 +  g_rumba_crear_menu_grupos = crear;
++}
++
++void ToolbarView::AfterPropertyChange(const void* key, int64_t old_value) {
++  AccessiblePaneView::AfterPropertyChange(key, old_value);
++  // Rumba: lo pone la colocación de la ventana, y en mitad de ella no se puede
++  // cambiar una vista de sitio.
++  if (key == rumba::kCabeDireccionEnLateral) {
++    base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
++        FROM_HERE, base::BindOnce(&ToolbarView::RumbaColocarDireccion,
++                                  rumba_direccion_weak_ptr_factory_.GetWeakPtr(),
++                                  /*devolver=*/false));
++  }
++}
++
++void ToolbarView::RumbaColocarDireccion(bool devolver) {
++  if (!rumba_barra_ || !location_bar_view_ || !rumba_carga_) {
++    return;
++  }
++  views::View* destino = this;
++  if (!devolver && rumba_direccion_en_lateral_.GetValue() &&
++      GetProperty(rumba::kCabeDireccionEnLateral)) {
++    BrowserView* const ventana =
++        BrowserView::GetBrowserViewForBrowser(browser_);
++    // En otra ventana no: cambiarla de una a otra no vale para esto.
++    if (ventana && ventana->RumbaLateral() &&
++        ventana->RumbaLateral()->GetWidget() == GetWidget()) {
++      destino = ventana->RumbaLateral();
++    }
++  }
++  views::View* const origen = location_bar_view_->parent();
++  if (origen == destino) {
++    return;
++  }
++  const bool en_lateral = destino != this;
++  if (en_lateral) {
++    rumba_indice_direccion_ = GetIndexOf(location_bar_view_).value_or(0);
++  }
++  location_bar_view_->SetProperty(rumba::kDireccionEnLateral, en_lateral);
++  rumba_carga_->SetProperty(rumba::kDireccionEnLateral, en_lateral);
++  destino->AddChildViewAt<views::View>(
++      location_bar_view_.get(),
++      en_lateral ? destino->children().size()
++                 : std::min(rumba_indice_direccion_, children().size()));
++  destino->AddChildViewAt<views::View>(rumba_carga_.get(),
++                                       destino->children().size());
++  origen->InvalidateLayout();
++  destino->InvalidateLayout();
 +}
 +
 +void ToolbarView::RumbaCargando(bool cargando, bool ya) {
@@ -3010,7 +3088,7 @@ index 6c8c3d3fb1..587a6d3de8 100644
  void ToolbarView::Layout(PassKey) {
    // If we have not been initialized yet just do nothing.
    if (!initialized_) {
-@@ -1557,13 +2101,31 @@ void ToolbarView::Layout(PassKey) {
+@@ -1557,13 +2155,31 @@ void ToolbarView::Layout(PassKey) {
      LayoutCommon();
    }
  
@@ -3043,7 +3121,7 @@ index 6c8c3d3fb1..587a6d3de8 100644
      if (was_overflow_button_visible != show_overflow_button) {
        views::ManualLayoutUtil(layout_manager_)
            .SetViewHidden(toolbar_controller_->overflow_button(),
-@@ -1574,6 +2136,13 @@ void ToolbarView::Layout(PassKey) {
+@@ -1574,6 +2190,13 @@ void ToolbarView::Layout(PassKey) {
      }
    }
  
@@ -3058,7 +3136,7 @@ index 6c8c3d3fb1..587a6d3de8 100644
    // happen.
    LayoutSuperclass<AccessiblePaneView>(this);
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.h b/chrome/browser/ui/views/toolbar/toolbar_view.h
-index 53351cbd5d..d5e1419ecb 100644
+index 53351cbd5d..10e6808778 100644
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.h
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.h
 @@ -73,8 +73,15 @@ class PerformanceInterventionButton;
@@ -3077,12 +3155,17 @@ index 53351cbd5d..d5e1419ecb 100644
  namespace glic {
  class ToolbarGlicButton;
  class ToolbarGlicButtonInterface;
-@@ -136,6 +143,19 @@ class ToolbarView : public views::AccessiblePaneView,
+@@ -136,6 +143,24 @@ class ToolbarView : public views::AccessiblePaneView,
    // as well.
    void Update(content::WebContents* tab);
  
 +  // Rumba: si está cargando la web de la pestaña activa. `ya`: sin fundido.
 +  void RumbaCargando(bool cargando, bool ya);
++
++  // Rumba: lleva la barra de direcciones al lateral o la trae de vuelta, según
++  // la opción de aspecto y si ahora cabe allí. `devolver`: la trae siempre
++  // (al cerrar la ventana, para que el lateral no se la lleve).
++  void RumbaColocarDireccion(bool devolver);
 +
 +  // Rumba: los botones del lateral (plegar, grupos y buscar pestañas) van en la
 +  // barra superior. El menú de los grupos lo crea tab_strip_combo_button.cc,
@@ -3097,7 +3180,15 @@ index 53351cbd5d..d5e1419ecb 100644
    // Updates the toolbar's visible security state if the state has changed
    // since the last update. Returns true if the toolbar was updated.
    bool UpdateSecurityState();
-@@ -403,6 +423,28 @@ class ToolbarView : public views::AccessiblePaneView,
+@@ -255,6 +280,7 @@ class ToolbarView : public views::AccessiblePaneView,
+   gfx::Size GetMinimumSize() const override;
+   void Layout(PassKey) override;
+   void OnThemeChanged() override;
++  void AfterPropertyChange(const void* key, int64_t old_value) override;
+   bool AcceleratorPressed(const ui::Accelerator& acc) override;
+   void ChildPreferredSizeChanged(views::View* child) override;
+   void ChildVisibilityChanged(View* child) override;
+@@ -403,6 +429,32 @@ class ToolbarView : public views::AccessiblePaneView,
    raw_ptr<ReloadButton> reload_ = nullptr;
    raw_ptr<WebUIToolbarWebView> toolbar_webview_ = nullptr;
    raw_ptr<HomeButton> home_ = nullptr;
@@ -3120,12 +3211,26 @@ index 53351cbd5d..d5e1419ecb 100644
 +  std::unique_ptr<views::MenuDelegate> rumba_menu_grupos_;
 +  // Rumba: si se enseña el botón del asistente.
 +  BooleanPrefMember rumba_ver_asistente_;
++  // Rumba: si se quiere la barra de direcciones en el lateral, y el sitio que
++  // tenía entre los hijos de esta, para dejarla igual al volver.
++  BooleanPrefMember rumba_direccion_en_lateral_;
++  size_t rumba_indice_direccion_ = 0;
 +  raw_ptr<ToolbarButton> rumba_desborde_ = nullptr;
 +  raw_ptr<rumba::IndicadorCarga> rumba_carga_ = nullptr;
 +  std::unique_ptr<rumba::BarraSuperior> rumba_barra_;
    raw_ptr<SplitTabsToolbarButton> split_tabs_ = nullptr;
    raw_ptr<CustomTabBarView> custom_tab_bar_ = nullptr;
    raw_ptr<LocationBarView> location_bar_view_ = nullptr;
+@@ -499,6 +551,9 @@ class ToolbarView : public views::AccessiblePaneView,
+ 
+   bool was_mouse_down_ = false;
+ 
++  // Rumba: para mover la barra de direcciones fuera de la colocación.
++  base::WeakPtrFactory<ToolbarView> rumba_direccion_weak_ptr_factory_{this};
++
+   // Bound to the activity list bubble's request for its anchor. Invalidated to
+   // drop a request that is still waiting when the bubble is closed.
+   base::WeakPtrFactory<ToolbarView>
 diff --git a/components/content_settings/core/browser/content_settings_registry.cc b/components/content_settings/core/browser/content_settings_registry.cc
 index a49200fbeb..f62fbfb255 100644
 --- a/components/content_settings/core/browser/content_settings_registry.cc
