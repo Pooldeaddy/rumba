@@ -42,6 +42,7 @@
 #include "rumba/preferencias/preferencias.h"
 #include "rumba/recordatorios/recordatorios.h"
 #include "rumba/sesiones/sesiones_ventana.h"
+#include "components/qr_code_generator/qr_code_generator.h"
 #include "rumba/sincro/servicio.h"
 #include "ui/base/mojom/window_open_disposition.mojom.h"
 #include "ui/base/page_transition_types.h"
@@ -127,16 +128,56 @@ class BibliotecaHandler : public mojom::PageHandler,
     sincro::Servicio* const servicio = Sincro();
     if (!servicio) {
       std::move(callback).Run(mojom::Sincro::New(
-          0, 0, std::string(), std::vector<mojom::ExtensionQueFaltaPtr>()));
+          0, 0, std::string(), std::vector<uint8_t>(), 0,
+          std::vector<mojom::DispositivoSincroPtr>(),
+          std::vector<mojom::ExtensionQueFaltaPtr>()));
       return;
     }
     std::vector<mojom::ExtensionQueFaltaPtr> extensiones;
     for (auto& [id, nombre] : servicio->ExtensionesQueFaltan()) {
       extensiones.push_back(mojom::ExtensionQueFalta::New(id, nombre));
     }
+    const std::string codigo = servicio->Codigo();
+    std::vector<uint8_t> qr;
+    int32_t lado = 0;
+    if (!codigo.empty()) {
+      // El QR lleva delante «rumba-sincro:», para reconocerlo al leerlo.
+      const std::string texto = "rumba-sincro:" + codigo;
+      auto generado =
+          qr_code_generator::GenerateCode(base::as_byte_span(texto));
+      if (generado.has_value()) {
+        lado = generado->qr_size;
+        qr.reserve(generado->data.size());
+        for (uint8_t modulo : generado->data) {
+          qr.push_back(modulo & 1);
+        }
+      }
+    }
+    std::vector<mojom::DispositivoSincroPtr> dispositivos;
+    if (!codigo.empty()) {
+      for (const sincro::Servicio::Dispositivo& d :
+           servicio->Dispositivos()) {
+        dispositivos.push_back(mojom::DispositivoSincro::New(
+            d.id, d.nombre, d.sistema,
+            d.visto.is_null() ? 0.0 : d.visto.InMillisecondsFSinceUnixEpoch(),
+            d.este, d.conectado));
+      }
+    }
     std::move(callback).Run(mojom::Sincro::New(
-        static_cast<int32_t>(servicio->estado()), servicio->otros(),
-        servicio->Codigo(), std::move(extensiones)));
+        static_cast<int32_t>(servicio->estado()), servicio->otros(), codigo,
+        std::move(qr), lado, std::move(dispositivos), std::move(extensiones)));
+  }
+
+  void RenombrarDispositivo(const std::string& nombre) override {
+    if (sincro::Servicio* servicio = Sincro()) {
+      servicio->Renombrar(nombre);
+    }
+  }
+
+  void QuitarDispositivo(const std::string& id) override {
+    if (sincro::Servicio* servicio = Sincro()) {
+      servicio->Quitar(id);
+    }
   }
 
   void CrearCadena() override {

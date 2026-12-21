@@ -595,6 +595,8 @@ async function cargarSincro() {
   $('estado-sincro').textContent = textoEstado(sincro);
   $('punto-sincro').dataset['estado'] = String(sincro.estado);
   $('codigo-sincro').textContent = sincro.codigo;
+  pintarQr(sincro.qr, sincro.qrLado);
+  pintarDispositivos(sincro);
   const lista = $('lista-extensiones-sincro');
   lista.replaceChildren();
   for (const extension of sincro.extensiones) {
@@ -605,6 +607,188 @@ async function cargarSincro() {
                     el('span', {className: 'crece'}, extension.nombre), instalar));
   }
   $('extensiones-sincro').hidden = sincro.extensiones.length === 0;
+}
+
+// El código como QR, en SVG: un cuadradito por módulo oscuro, con el margen
+// de cuatro módulos que piden los lectores.
+function pintarQr(qr: number[], lado: number) {
+  const caja = $('qr-sincro');
+  caja.replaceChildren();
+  if (!lado) {
+    return;
+  }
+  const ns = 'http://www.w3.org/2000/svg';
+  const margen = 4;
+  const total = lado + margen * 2;
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${total} ${total}`);
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label',
+                   t('Código QR para añadir otro dispositivo',
+                     'QR code to add another device'));
+  svg.setAttribute('shape-rendering', 'crispEdges');
+  let trazo = '';
+  for (let y = 0; y < lado; y++) {
+    for (let x = 0; x < lado; x++) {
+      if (qr[y * lado + x]) {
+        trazo += `M${x + margen} ${y + margen}h1v1h-1z`;
+      }
+    }
+  }
+  const camino = document.createElementNS(ns, 'path');
+  camino.setAttribute('d', trazo);
+  camino.setAttribute('fill', '#000');
+  svg.append(camino);
+  caja.append(svg);
+}
+
+// «Visto hace…», para los dispositivos que no están conectados ahora.
+function haceCuanto(ms: number): string {
+  if (!ms) {
+    return t('Aún no se ha conectado', "Hasn't connected yet");
+  }
+  const minutos = Math.max(0, Math.round((Date.now() - ms) / 60000));
+  if (minutos < 2) {
+    return t('Visto hace un momento', 'Seen a moment ago');
+  }
+  if (minutos < 60) {
+    return t(`Visto hace ${minutos} minutos`, `Seen ${minutos} minutes ago`);
+  }
+  const horas = Math.round(minutos / 60);
+  if (horas < 24) {
+    return horas === 1 ? t('Visto hace 1 hora', 'Seen 1 hour ago') :
+                         t(`Visto hace ${horas} horas`, `Seen ${horas} hours ago`);
+  }
+  const dias = Math.round(horas / 24);
+  return dias === 1 ? t('Visto ayer', 'Seen yesterday') :
+                      t(`Visto hace ${dias} días`, `Seen ${dias} days ago`);
+}
+
+function pintarDispositivos(s: Sincro) {
+  const lista = $('lista-dispositivos');
+  lista.replaceChildren();
+  for (const d of s.dispositivos) {
+    const icono = el('span', {className: 'dispositivo-icono'},
+                     d.sistema === 'macOS' ? '💻' : '🖥️');
+    icono.setAttribute('aria-hidden', 'true');
+    const nombre = el('b', {}, d.nombre);
+    const estado = el('small', {},
+                      d.este ? t('Este dispositivo', 'This device') :
+                          d.conectado ? t('Conectado ahora', 'Connected now') :
+                                        haceCuanto(d.visto));
+    if (d.conectado && !d.este) {
+      estado.classList.add('conectado');
+    }
+    const texto = el('span', {className: 'dispositivo-texto crece'}, nombre,
+                     el('small', {}, d.sistema), estado);
+    const fila = el('div', {className: 'linea'}, icono, texto);
+    if (d.este) {
+      const renombrar = el('button', {className: 'plano'},
+                           t('Cambiar el nombre', 'Rename'));
+      renombrar.onclick = () => {
+        const campo = el('input', {value: d.nombre, maxLength: 60});
+        campo.setAttribute('aria-label', t('Nombre de este dispositivo',
+                                           'Name of this device'));
+        const guardar = el('button', {className: 'plano'}, t('Guardar', 'Save'));
+        const hecho = () => navegador.renombrarDispositivo(campo.value);
+        guardar.onclick = hecho;
+        campo.onkeydown = e => {
+          if (e.key === 'Enter') {
+            hecho();
+          } else if (e.key === 'Escape') {
+            cargarSincro();
+          }
+        };
+        texto.replaceChildren(campo);
+        renombrar.replaceWith(guardar);
+        campo.focus();
+        campo.select();
+      };
+      fila.append(renombrar);
+    } else {
+      const quitar = el('button', {className: 'plano peligro'},
+                        t('Quitar', 'Remove'));
+      quitar.onclick = async () => {
+        if (await confirmar(
+                t(`¿Quitar «${d.nombre}» de la sincronización? Dejará de recibir y de mandar cambios en cuanto se conecte; lo que ya tiene se queda en él.`,
+                  `Remove “${d.nombre}” from sync? It will stop receiving and sending changes as soon as it connects; what it already has stays on it.`),
+                t('Quitar', 'Remove'))) {
+          navegador.quitarDispositivo(d.id);
+        }
+      };
+      fila.append(quitar);
+    }
+    lista.append(fila);
+  }
+}
+
+// --- Leer el QR de otro dispositivo con la cámara ---
+// Usa el lector de códigos del sistema (BarcodeDetector) donde lo hay.
+
+interface CodigoLeido {
+  rawValue: string;
+}
+interface LectorCodigos {
+  detect(imagen: CanvasImageSource): Promise<CodigoLeido[]>;
+}
+type ClaseLector = new (opciones: {formats: string[]}) => LectorCodigos;
+
+const PREFIJO_QR = 'rumba-sincro:';
+let camara: MediaStream|null = null;
+let leyendo = 0;
+
+function claseLector(): ClaseLector|null {
+  return (window as unknown as {BarcodeDetector?: ClaseLector})
+             .BarcodeDetector ?? null;
+}
+
+function pararCamara() {
+  clearInterval(leyendo);
+  leyendo = 0;
+  camara?.getTracks().forEach(pista => pista.stop());
+  camara = null;
+  $<HTMLVideoElement>('video-qr').srcObject = null;
+}
+
+async function leerQr() {
+  const Lector = claseLector();
+  if (!Lector) {
+    return;
+  }
+  const dialogo = $<HTMLDialogElement>('dialogo-qr');
+  const video = $<HTMLVideoElement>('video-qr');
+  $('error-qr').textContent = '';
+  dialogo.showModal();
+  try {
+    camara = await navigator.mediaDevices.getUserMedia({video: true});
+  } catch {
+    $('error-qr').textContent =
+        t('No se ha podido usar la cámara. Escribe el código a mano.',
+          "Couldn't use the camera. Type the code instead.");
+    return;
+  }
+  video.srcObject = camara;
+  const lector = new Lector({formats: ['qr_code']});
+  leyendo = setInterval(async () => {
+    if (video.readyState < 2) {
+      return;
+    }
+    let codigos: CodigoLeido[] = [];
+    try {
+      codigos = await lector.detect(video);
+    } catch {
+      return;
+    }
+    const leido = codigos.find(c => c.rawValue.startsWith(PREFIJO_QR));
+    if (!leido) {
+      return;
+    }
+    pararCamara();
+    dialogo.close();
+    $<HTMLInputElement>('codigo-cadena').value =
+        leido.rawValue.slice(PREFIJO_QR.length);
+    unirse();
+  }, 300);
 }
 
 async function unirse() {
@@ -626,10 +810,18 @@ function enlazarSincro() {
     e.preventDefault();
     unirse();
   };
+  $('leer-qr').hidden = !claseLector();
+  $('leer-qr').onclick = () => leerQr();
+  $('cerrar-qr').onclick = () => {
+    pararCamara();
+    $<HTMLDialogElement>('dialogo-qr').close();
+  };
+  $<HTMLDialogElement>('dialogo-qr').onclose = () => pararCamara();
   $('ver-codigo').onclick = () => {
     const oculto = !$('codigo-sincro').hidden;
     $('codigo-sincro').hidden = oculto;
     $('copiar-codigo').hidden = oculto;
+    $('qr-sincro').hidden = oculto;
     $('ver-codigo').textContent =
         oculto ? t('Ver el código', 'Show the code') : t('Ocultar', 'Hide');
   };

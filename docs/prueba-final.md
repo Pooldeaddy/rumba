@@ -82,6 +82,9 @@ S4. Cambia «Botones con fondo y sombra» en uno: cambia en el otro.
 S5. Instala una extensión de la tienda en uno: en el otro sale en «Extensiones de tus otros dispositivos» con su botón «Instalar».
 S6. Apaga el wifi de uno, cambia cosas en los dos y vuelve a encenderlo: se juntan sin perder nada (en la misma cosa, gana el último cambio).
 S7. «Dejar de sincronizar» en uno: lo que ya tiene se queda y deja de recibir cambios.
+S8. «Ver el código» enseña también un QR. En «Tus dispositivos» salen los dos; el otro, con «Conectado ahora».
+S9. «Cambiar el nombre» en uno: el otro lo ve con el nombre nuevo.
+S10. «Quitar» el otro desde uno: desaparece de la lista y el quitado vuelve a «Empezar / Unirme» él solo. Si se une otra vez con el código, entra sin problema.
 
 ## 4. Actualizaciones (sin servidor todavía)
 

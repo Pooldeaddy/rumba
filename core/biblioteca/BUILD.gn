@@ -48,6 +48,7 @@ source_set("biblioteca") {
     "//chrome/browser/ui/navigator",
     "//chrome/browser/ui/tabs:tab_strip",
     "//components/prefs",
+    "//components/qr_code_generator",
     "//components/tab_groups",
     "//components/tabs:public",
     "//rumba/archivo",

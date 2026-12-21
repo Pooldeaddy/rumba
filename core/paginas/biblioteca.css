@@ -642,6 +642,60 @@ button.redondo {
   user-select: all;
 }
 
+#qr-sincro {
+  background: #FFF;
+  border-radius: 14px;
+  margin: 4px 0 18px;
+  padding: 10px;
+  width: 200px;
+}
+
+#qr-sincro > svg {
+  display: block;
+  height: auto;
+  width: 100%;
+}
+
+#lista-dispositivos .linea {
+  gap: 12px;
+}
+
+.dispositivo-icono {
+  color: var(--suave);
+  flex: none;
+  font-size: 18px;
+  text-align: center;
+  width: 24px;
+}
+
+.dispositivo-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dispositivo-texto small {
+  color: var(--suave);
+}
+
+.dispositivo-texto small.conectado {
+  color: #2F9E5F;
+}
+
+#lista-dispositivos input {
+  max-width: 260px;
+}
+
+#dialogo-qr video {
+  aspect-ratio: 4 / 3;
+  background: #000;
+  border-radius: 12px;
+  display: block;
+  margin: 10px 0;
+  object-fit: cover;
+  width: 360px;
+}
+
 /* Escudos */
 
 .cifras {

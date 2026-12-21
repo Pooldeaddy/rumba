@@ -7,6 +7,7 @@
 
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -50,6 +51,12 @@ inline constexpr char kPrefEnviosVistos[] = "rumba.sincro.envios_vistos";
 
 // Una pestaña enviada a los demás dispositivos de la cadena.
 inline constexpr char kTipoEnvio[] = "envio";
+// Cada dispositivo de la cadena se describe a sí mismo (nombre, sistema y
+// cuándo se conectó por última vez); su id es el del dispositivo.
+inline constexpr char kTipoDispositivo[] = "dispositivo";
+// Un dispositivo quitado desde otro: al enterarse, sale de la cadena. Es un
+// registro aparte para que no lo pise lo que publique el propio dispositivo.
+inline constexpr char kTipoQuitado[] = "quitado";
 
 // La dirección del relevo (sin la sala).
 inline constexpr char kRelevo[] = "wss://sincro.rumbabrowser.com/sala/";
@@ -89,6 +96,16 @@ class Servicio : public KeyedService {
     virtual void AlCambiarEstado() = 0;
   };
 
+  // Un dispositivo de la cadena, para la lista de Biblioteca.
+  struct Dispositivo {
+    std::string id;
+    std::string nombre;
+    std::string sistema;  // «Windows», «macOS» o «Linux».
+    base::Time visto;     // La última vez que se conectó.
+    bool este = false;
+    bool conectado = false;  // Encendido y conectado ahora mismo.
+  };
+
   explicit Servicio(Profile* perfil);
   Servicio(const Servicio&) = delete;
   Servicio& operator=(const Servicio&) = delete;
@@ -113,6 +130,15 @@ class Servicio : public KeyedService {
   // Manda la pestaña a los demás dispositivos de la cadena: se abre en cada
   // uno (ahora o cuando se conecte, durante 7 días). False si está apagada.
   bool EnviarPestana(const GURL& url, const std::string& titulo);
+
+  // Los dispositivos de la cadena, este primero.
+  std::vector<Dispositivo> Dispositivos() const;
+  // El nombre de este dispositivo: el que se le haya puesto o el del equipo.
+  std::string NombreDispositivo() const;
+  // Le pone nombre a este dispositivo (vacío: el del equipo).
+  void Renombrar(const std::string& nombre);
+  // Quita otro dispositivo de la cadena: sale de ella en cuanto se entera.
+  void Quitar(const std::string& id);
 
   // Extensiones de otros dispositivos que no están en este: id y nombre.
   std::vector<std::pair<std::string, std::string>> ExtensionesQueFaltan()
@@ -141,6 +167,14 @@ class Servicio : public KeyedService {
                        bool aunque_vacio = false);
   void Mandar(const base::DictValue& mensaje);
   void Aplicar(const Registro& registro);
+  // Publica cómo es este dispositivo; sin `forzar`, solo si ha cambiado algo
+  // o hace más de unas horas.
+  void PublicarDispositivo(bool forzar);
+  // Avisa a los demás de que este dispositivo está conectado.
+  void Presentarse();
+  // Si algún otro lo ha quitado de la cadena, sale de ella.
+  void MirarSiQuitado();
+
   // Una pestaña de otro dispositivo: se abre si no se ha abierto ya.
   void RecibirEnvio(const Registro& registro);
   void RecibirEnviosPendientes();
@@ -175,6 +209,8 @@ class Servicio : public KeyedService {
   std::unique_ptr<Contrasenas> contrasenas_;
   Estado estado_ = Estado::kApagada;
   int otros_ = 0;
+  // Los otros dispositivos conectados ahora, por su id.
+  std::set<std::string> conectados_;
   int intentos_ = 0;
   bool aplicando_ = false;
   bool cargado_ = false;

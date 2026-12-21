@@ -53,7 +53,7 @@ Consecuencias, explicadas así a quien lo use:
                              └──────────────────┘
 ```
 
-1. **La cadena** (los dispositivos de una persona). Al crearla, Rumba genera un secreto aleatorio de 32 bytes. Para añadir otro dispositivo se muestra como **código de 55 letras y números** (11 grupos de 5, con comprobación para detectar erratas). Más adelante, también como QR. El secreto nunca sale de los dispositivos.
+1. **La cadena** (los dispositivos de una persona). Al crearla, Rumba genera un secreto aleatorio de 32 bytes. Para añadir otro dispositivo se muestra como **código de 55 letras y números** (11 grupos de 5, con comprobación para detectar erratas). También se enseña como QR (el texto `rumba-sincro:` y el código). El secreto nunca sale de los dispositivos.
 2. **Claves**, derivadas del secreto con HKDF-SHA256:
    - `sala` = HKDF(secreto, sal "rumba-sincro", info "sala"): identifica la cadena ante el relevo. No permite descifrar nada.
    - `clave` = HKDF(secreto, sal "rumba-sincro", info "clave"): cifra cada mensaje con AES-256-GCM y un nonce aleatorio de 12 bytes.
@@ -91,6 +91,15 @@ Consecuencias, explicadas así a quien lo use:
 | 3 | Contraseñas | `PasswordStore` |
 | — | Historial y pestañas abiertas | Más adelante, si se pide |
 
+## Dispositivos
+
+- Cada dispositivo publica un registro `dispositivo` con su id: `{"nombre","sistema","visto"}` (`visto` en milisegundos). Se vuelve a publicar al abrir la conexión si cambió el nombre o han pasado 6 horas; así «Visto hace…» es aproximado sin mandar nada a cada rato.
+- **Conectado ahora**: al cambiar el número de dispositivos de la sala, cada uno manda `{"t":"presente","de":id}` (cifrado, no se guarda); quien lo recibe lo apunta y contesta una vez con el suyo. La lista se vacía al desconectarse.
+- **Cambiar el nombre**: hasta 60 letras; se guarda en `rumba.sincro.nombre` y se publica al momento. Es el nombre que sale en «Pestaña enviada desde…».
+- **Quitar** un dispositivo deja un registro `quitado` con su id y borra su registro `dispositivo`. Cuando el quitado lo recibe (al conectarse, o al cargar lo guardado), sale de la cadena él solo: deja de mandar y de recibir y olvida el código. Lo que ya tenía se queda en él. Si se quiere volver a unir, se le da el código otra vez (al salir olvida su id y al volver estrena otro, así que el registro `quitado` ya no le afecta).
+- Código: `Servicio::Dispositivos`, `Renombrar`, `Quitar`, `PublicarDispositivo`, `Presentarse` y `MirarSiQuitado` en `core/sincro/servicio.cc`.
+- Probado el 2026-12-21 con dos perfiles y el relevo en este equipo: los dos se ven con «Conectado ahora», el nombre cambiado llega al otro, el QR se pinta, y al quitar uno sale de la cadena solo y puede volver a unirse con el código. Nota para probar con CDP: el diálogo de confirmar solo avisa de que se ha cerrado en el siguiente fotograma, así que con la ventana tapada parece que «Quitar» no hace nada.
+
 ## Enviar una pestaña
 
 - Barra de comandos (Ctrl+T) → «Enviar esta pestaña a mis otros dispositivos» (solo con la sincronización encendida).
@@ -102,7 +111,10 @@ Consecuencias, explicadas así a quien lo use:
 ## En la interfaz
 
 - **Biblioteca → Sincronización** (hecho): «Empezar en este dispositivo» o «Unirme» con el código de otro; el estado («Esperando a tus otros dispositivos», «Sincronizada con N dispositivos», «Sin conexión»), «Ver el código» y «Dejar de sincronizar este dispositivo».
-- Más adelante: lista de dispositivos con su nombre, qué tipos se sincronizan y el QR.
+- **Ver el código** enseña también un QR con el código (`components/qr_code_generator`, hecho en `biblioteca_ui.cc`; la página lo pinta en SVG).
+- **Leer el QR con la cámara**, en el formulario de «Unirme»: solo sale donde el navegador tiene `BarcodeDetector`, que hoy es Mac. En Windows Chromium no trae lector de QR propio; haría falta una biblioteca (p. ej. quirc), y para eso hay que pedir permiso para descargarla. Mientras, en Windows se escribe el código.
+- **Tus dispositivos** (hecho): cada uno con su nombre, su sistema y «Conectado ahora» o «Visto hace…». El de aquí sale primero, con «Cambiar el nombre»; los demás, con «Quitar».
+- Más adelante: qué tipos se sincronizan en cada uno.
 - Un indicador discreto en el menú de Rumba: «Sincronizado» o «Esperando a tus otros dispositivos».
 - Sin cuentas, sin correo y sin contraseña.
 

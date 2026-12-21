@@ -6,6 +6,8 @@
 #include <utility>
 
 #include "base/base64.h"
+#include "base/task/sequenced_task_runner.h"
+#include "build/build_config.h"
 #include "base/command_line.h"
 #include "base/files/file_util.h"
 #include "base/files/important_file_writer.h"
@@ -15,6 +17,7 @@
 #include "base/no_destructor.h"
 #include "base/rand_util.h"
 #include "base/strings/string_number_conversions.h"
+#include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/task/thread_pool.h"
 #include "chrome/browser/browser_process.h"
@@ -61,6 +64,21 @@ constexpr base::TimeDelta kDuraEnvio = base::Days(7);
 // sesión con los identificadores de los espacios.
 constexpr base::TimeDelta kEsperaLateral = base::Seconds(15);
 constexpr base::TimeDelta kCadaLateral = base::Seconds(4);
+
+// Cada cuánto renueva este dispositivo la hora de «visto por última vez».
+constexpr base::TimeDelta kRenovarVisto = base::Hours(6);
+// Largo máximo del nombre de un dispositivo.
+constexpr size_t kLargoNombre = 60;
+
+std::string SistemaDeEste() {
+#if BUILDFLAG(IS_WIN)
+  return "Windows";
+#elif BUILDFLAG(IS_MAC)
+  return "macOS";
+#else
+  return "Linux";
+#endif
+}
 
 FuncionesLateral& Lateral() {
   static FuncionesLateral funciones;
@@ -203,6 +221,7 @@ void Servicio::Detener() {
   almacen_.reset();
   cargado_ = false;
   otros_ = 0;
+  conectados_.clear();
   weak_factory_.InvalidateWeakPtrs();
 }
 
@@ -210,6 +229,9 @@ void Servicio::Salir() {
   Detener();
   perfil_->GetPrefs()->ClearPref(kPrefCadena);
   perfil_->GetPrefs()->ClearPref(kPrefRecienUnido);
+  // Al volver a unirse estrena identificador: si lo quitaron, su marca de
+  // «quitado» no le echa otra vez.
+  perfil_->GetPrefs()->ClearPref(kPrefDispositivo);
   archivo_->PostTask(FROM_HERE, base::GetDeleteFileCallback(
                                     perfil_->GetPath().AppendASCII(kArchivo)));
   PonerEstado(Estado::kApagada);
@@ -286,6 +308,10 @@ void Servicio::AlCargarAlmacen(std::optional<std::string> contenido) {
   contrasenas_ = std::make_unique<Contrasenas>(perfil_);
   VigilarAjustes();
   VigilarListas();
+  PublicarDispositivo(/*forzar=*/false);
+  base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
+      FROM_HERE, base::BindOnce(&Servicio::MirarSiQuitado,
+                                weak_factory_.GetWeakPtr()));
   lateral_.Start(FROM_HERE, kCadaLateral,
                  base::BindRepeating(&Servicio::RevisarLateral,
                                      base::Unretained(this)));
@@ -338,11 +364,13 @@ void Servicio::AlAbrir(bool bien) {
   }
   intentos_ = 0;
   PonerEstado(Estado::kEsperando);
+  PublicarDispositivo(/*forzar=*/false);
 }
 
 void Servicio::AlCerrar() {
   tubo_.reset();
   otros_ = 0;
+  conectados_.clear();
   if (!cadena_) {
     return;
   }
@@ -380,10 +408,17 @@ void Servicio::AlRecibir(bool texto, std::vector<uint8_t> datos) {
     }
     const int antes = otros_;
     otros_ = std::max(0, aviso->GetDict().FindInt("dispositivos").value_or(1) - 1);
+    // Alguien ha llegado o se ha ido: se vuelve a preguntar quién está.
+    if (otros_ != antes) {
+      conectados_.clear();
+    }
     PonerEstado(otros_ > 0 ? Estado::kSincronizada : Estado::kEsperando);
     // Ha llegado alguien: os ponéis al día.
     if (otros_ > antes) {
       Saludar();
+    }
+    if (otros_ > 0 && otros_ != antes) {
+      Presentarse();
     }
     return;
   }
@@ -416,6 +451,18 @@ void Servicio::AlRecibir(bool texto, std::vector<uint8_t> datos) {
     MandarRegistros(almacen_->QueLeFalta(suyo), /*aunque_vacio=*/true);
     return;
   }
+  if (*tipo == "presente") {
+    // Otro dispositivo conectado. Si no se sabía, se le contesta para que
+    // también sepa de este (solo una vez: luego ya está en la lista).
+    const std::string* de = dict.FindString("de");
+    if (de && !de->empty() && conectados_.insert(*de).second) {
+      Presentarse();
+      for (Observador& observador : observadores_) {
+        observador.AlCambiarEstado();
+      }
+    }
+    return;
+  }
   if (*tipo == "registros") {
     const base::ListValue* lista = dict.FindList("r");
     if (!lista) {
@@ -442,6 +489,13 @@ void Servicio::AlRecibir(bool texto, std::vector<uint8_t> datos) {
                                                 weak_factory_.GetWeakPtr()));
         } else if (registro->tipo == kTipoEnvio) {
           RecibirEnvio(*registro);
+        } else if (registro->tipo == kTipoQuitado) {
+          // Después de este bucle: salir de la cadena lo borra todo.
+          base::SequencedTaskRunner::GetCurrentDefault()->PostTask(
+              FROM_HERE, base::BindOnce(&Servicio::MirarSiQuitado,
+                                        weak_factory_.GetWeakPtr()));
+        } else if (registro->tipo == kTipoDispositivo) {
+          // Solo cambia la lista de dispositivos.
         } else if (registro->tipo == Contrasenas::kTipo) {
           if (contrasenas_) {
             contrasenas_->Aplicar({*registro});
@@ -534,10 +588,7 @@ bool Servicio::EnviarPestana(const GURL& url, const std::string& titulo) {
   if (!almacen_ || !cargado_ || !url.SchemeIsHTTPOrHTTPS()) {
     return false;
   }
-  std::string de = net::GetHostName();
-  if (de.empty()) {
-    de = "otro dispositivo";
-  }
+  const std::string de = NombreDispositivo();
   base::DictValue datos;
   datos.Set("url", url.spec());
   datos.Set("titulo", titulo.substr(0, 300));
@@ -892,6 +943,176 @@ Servicio::ExtensionesQueFaltan() const {
     faltan.emplace_back(registro->id, nombre ? *nombre : registro->id);
   }
   return faltan;
+}
+
+std::string Servicio::NombreDispositivo() const {
+  std::string nombre = perfil_->GetPrefs()->GetString(kPrefNombre);
+  if (nombre.empty()) {
+    nombre = net::GetHostName();
+  }
+  return nombre.empty() ? std::string("Rumba") : nombre;
+}
+
+void Servicio::Renombrar(const std::string& nombre) {
+  std::u16string limpio;
+  base::TrimWhitespace(base::UTF8ToUTF16(nombre), base::TRIM_ALL, &limpio);
+  if (limpio.size() > kLargoNombre) {
+    limpio.resize(kLargoNombre);
+  }
+  perfil_->GetPrefs()->SetString(kPrefNombre, base::UTF16ToUTF8(limpio));
+  PublicarDispositivo(/*forzar=*/true);
+}
+
+void Servicio::PublicarDispositivo(bool forzar) {
+  if (!almacen_ || !cargado_) {
+    return;
+  }
+  const std::string id = perfil_->GetPrefs()->GetString(kPrefDispositivo);
+  const std::string nombre = NombreDispositivo();
+  const std::string sistema = SistemaDeEste();
+  const base::Time ahora = base::Time::Now();
+  if (!forzar) {
+    const Registro* registro = almacen_->Buscar(kTipoDispositivo, id);
+    std::optional<base::DictValue> antes;
+    if (registro && registro->valor) {
+      antes = base::JSONReader::ReadDict(*registro->valor, base::JSON_PARSE_RFC);
+    }
+    if (antes) {
+      const std::string* su_nombre = antes->FindString("nombre");
+      const std::string* su_sistema = antes->FindString("sistema");
+      const std::optional<double> visto = antes->FindDouble("visto");
+      if (su_nombre && *su_nombre == nombre && su_sistema &&
+          *su_sistema == sistema && visto &&
+          ahora - base::Time::FromMillisecondsSinceUnixEpoch(
+                      static_cast<int64_t>(*visto)) <
+              kRenovarVisto) {
+        return;
+      }
+    }
+  }
+  base::DictValue datos;
+  datos.Set("nombre", nombre);
+  datos.Set("sistema", sistema);
+  datos.Set("visto", ahora.InMillisecondsFSinceUnixEpoch());
+  std::string texto;
+  base::JSONWriter::Write(datos, &texto);
+  if (std::optional<Registro> registro =
+          almacen_->Cambiar(kTipoDispositivo, id, std::move(texto))) {
+    MandarRegistros({*registro});
+    guardado_.Start(FROM_HERE, base::Seconds(2),
+                    base::BindOnce(&Servicio::GuardarAlmacen,
+                                   weak_factory_.GetWeakPtr()));
+    for (Observador& observador : observadores_) {
+      observador.AlCambiarEstado();
+    }
+  }
+}
+
+void Servicio::Presentarse() {
+  base::DictValue mensaje;
+  mensaje.Set("t", "presente");
+  mensaje.Set("de", perfil_->GetPrefs()->GetString(kPrefDispositivo));
+  Mandar(mensaje);
+}
+
+void Servicio::Quitar(const std::string& id) {
+  if (!almacen_ || !cargado_ || id.empty() ||
+      id == perfil_->GetPrefs()->GetString(kPrefDispositivo)) {
+    return;
+  }
+  std::vector<Registro> cambios;
+  if (std::optional<Registro> quitado = almacen_->Cambiar(kTipoQuitado, id, "1")) {
+    cambios.push_back(std::move(*quitado));
+  }
+  if (std::optional<Registro> lapida = almacen_->Borrar(kTipoDispositivo, id)) {
+    cambios.push_back(std::move(*lapida));
+  }
+  conectados_.erase(id);
+  MandarRegistros(cambios);
+  guardado_.Start(FROM_HERE, base::Seconds(2),
+                  base::BindOnce(&Servicio::GuardarAlmacen,
+                                 weak_factory_.GetWeakPtr()));
+  for (Observador& observador : observadores_) {
+    observador.AlCambiarEstado();
+  }
+}
+
+void Servicio::MirarSiQuitado() {
+  if (!almacen_) {
+    return;
+  }
+  const Registro* quitado = almacen_->Buscar(
+      kTipoQuitado, perfil_->GetPrefs()->GetString(kPrefDispositivo));
+  if (quitado && quitado->valor) {
+    Salir();
+  }
+}
+
+std::vector<Servicio::Dispositivo> Servicio::Dispositivos() const {
+  std::vector<Dispositivo> lista;
+  if (!almacen_) {
+    return lista;
+  }
+  const std::string propio = perfil_->GetPrefs()->GetString(kPrefDispositivo);
+  std::set<std::string> quitados;
+  for (const Registro* registro : almacen_->DeTipo(kTipoQuitado)) {
+    if (registro->valor) {
+      quitados.insert(registro->id);
+    }
+  }
+  bool con_este = false;
+  for (const Registro* registro : almacen_->DeTipo(kTipoDispositivo)) {
+    if (!registro->valor || quitados.contains(registro->id)) {
+      continue;
+    }
+    std::optional<base::DictValue> datos =
+        base::JSONReader::ReadDict(*registro->valor, base::JSON_PARSE_RFC);
+    if (!datos) {
+      continue;
+    }
+    Dispositivo dispositivo;
+    dispositivo.id = registro->id;
+    if (const std::string* nombre = datos->FindString("nombre")) {
+      dispositivo.nombre = *nombre;
+    }
+    if (const std::string* sistema = datos->FindString("sistema")) {
+      dispositivo.sistema = *sistema;
+    }
+    if (std::optional<double> visto = datos->FindDouble("visto")) {
+      dispositivo.visto = base::Time::FromMillisecondsSinceUnixEpoch(
+          static_cast<int64_t>(*visto));
+    }
+    dispositivo.este = registro->id == propio;
+    dispositivo.conectado = conectados_.contains(registro->id);
+    if (dispositivo.este) {
+      // Este, siempre con su nombre de ahora y conectado si lo está.
+      dispositivo.nombre = NombreDispositivo();
+      dispositivo.sistema = SistemaDeEste();
+      dispositivo.conectado = estado_ == Estado::kEsperando ||
+                              estado_ == Estado::kSincronizada;
+      con_este = true;
+    }
+    lista.push_back(std::move(dispositivo));
+  }
+  if (!con_este) {
+    Dispositivo este;
+    este.id = propio;
+    este.nombre = NombreDispositivo();
+    este.sistema = SistemaDeEste();
+    este.visto = base::Time::Now();
+    este.este = true;
+    lista.push_back(std::move(este));
+  }
+  std::ranges::sort(lista, [](const Dispositivo& a, const Dispositivo& b) {
+    if (a.este != b.este) {
+      return a.este;
+    }
+    if (a.conectado != b.conectado) {
+      return a.conectado;
+    }
+    return a.visto > b.visto;
+  });
+  return lista;
 }
 
 void Servicio::AnadirObservador(Observador* observador) {

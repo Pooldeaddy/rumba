@@ -1966,5 +1966,77 @@
  "Dirección del calendario": {
   "pt": "Endereço do calendário",
   "fr": "Adresse du calendrier"
+ },
+ "Leer el QR con la cámara": {
+  "pt": "Ler o QR com a câmara",
+  "fr": "Lire le QR avec la caméra"
+ },
+ "Escríbelo en Rumba en el otro dispositivo, en Biblioteca → Sincronización, o enséñale el QR a su cámara. Quien lo tenga puede ver tus datos: no lo compartas.": {
+  "pt": "Escreve-o no Rumba do outro dispositivo, em Biblioteca → Sincronização, ou mostra o QR à câmara dele. Quem o tiver pode ver os teus dados: não o partilhes.",
+  "fr": "Saisis-le dans Rumba sur l’autre appareil, dans Bibliothèque → Synchronisation, ou montre le QR à sa caméra. Quiconque l’a peut voir tes données : ne le partage pas."
+ },
+ "Tus dispositivos": {
+  "pt": "Os teus dispositivos",
+  "fr": "Tes appareils"
+ },
+ "Enseña a la cámara el QR que sale en tu otro dispositivo, en Biblioteca → Sincronización → Ver el código.": {
+  "pt": "Mostra à câmara o QR que aparece no teu outro dispositivo, em Biblioteca → Sincronização → Ver o código.",
+  "fr": "Montre à la caméra le QR affiché sur ton autre appareil, dans Bibliothèque → Synchronisation → Voir le code."
+ },
+ "Código QR para añadir otro dispositivo": {
+  "pt": "Código QR para adicionar outro dispositivo",
+  "fr": "Code QR pour ajouter un autre appareil"
+ },
+ "Aún no se ha conectado": {
+  "pt": "Ainda não se ligou",
+  "fr": "Ne s’est pas encore connecté"
+ },
+ "Visto hace un momento": {
+  "pt": "Visto há um momento",
+  "fr": "Vu il y a un instant"
+ },
+ "Visto hace ${minutos} minutos": {
+  "pt": "Visto há ${minutos} minutos",
+  "fr": "Vu il y a ${minutos} minutes"
+ },
+ "Visto hace 1 hora": {
+  "pt": "Visto há 1 hora",
+  "fr": "Vu il y a 1 heure"
+ },
+ "Visto hace ${horas} horas": {
+  "pt": "Visto há ${horas} horas",
+  "fr": "Vu il y a ${horas} heures"
+ },
+ "Visto ayer": {
+  "pt": "Visto ontem",
+  "fr": "Vu hier"
+ },
+ "Visto hace ${dias} días": {
+  "pt": "Visto há ${dias} dias",
+  "fr": "Vu il y a ${dias} jours"
+ },
+ "Este dispositivo": {
+  "pt": "Este dispositivo",
+  "fr": "Cet appareil"
+ },
+ "Conectado ahora": {
+  "pt": "Ligado agora",
+  "fr": "Connecté maintenant"
+ },
+ "Guardar": {
+  "pt": "Guardar",
+  "fr": "Enregistrer"
+ },
+ "Nombre de este dispositivo": {
+  "pt": "Nome deste dispositivo",
+  "fr": "Nom de cet appareil"
+ },
+ "¿Quitar «${d.nombre}» de la sincronización? Dejará de recibir y de mandar cambios en cuanto se conecte; lo que ya tiene se queda en él.": {
+  "pt": "Retirar «${d.nombre}» da sincronização? Deixará de receber e de enviar alterações assim que se ligar; o que já tem fica nele.",
+  "fr": "Retirer « ${d.nombre} » de la synchronisation ? Il cessera de recevoir et d’envoyer des modifications dès qu’il se connectera ; ce qu’il a déjà lui reste."
+ },
+ "No se ha podido usar la cámara. Escribe el código a mano.": {
+  "pt": "Não foi possível usar a câmara. Escreve o código à mão.",
+  "fr": "Impossible d’utiliser la caméra. Saisis le code à la main."
  }
 }

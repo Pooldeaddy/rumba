@@ -74,6 +74,19 @@ struct ExtensionQueFalta {
   string nombre;
 };
 
+// Un dispositivo de la cadena.
+struct DispositivoSincro {
+  string id;
+  string nombre;
+  // «Windows», «macOS» o «Linux».
+  string sistema;
+  // La última vez que se conectó, en milisegundos desde 1970 (0: no se sabe).
+  double visto;
+  bool este;
+  // Encendido y conectado ahora mismo.
+  bool conectado;
+};
+
 struct Sincro {
   // 0 apagada, 1 conectando, 2 esperando a otros, 3 sincronizada,
   // 4 sin conexión.
@@ -82,6 +95,12 @@ struct Sincro {
   int32 otros;
   // El código para añadir otro dispositivo; vacío si está apagada.
   string codigo;
+  // El mismo código como QR: un byte por módulo (1 oscuro, 0 claro), de
+  // `qr_lado` por `qr_lado`. Vacío si está apagada.
+  array<uint8> qr;
+  int32 qr_lado;
+  // Este primero, luego los conectados y luego por la última vez visto.
+  array<DispositivoSincro> dispositivos;
   // Las de otros dispositivos que no están en este.
   array<ExtensionQueFalta> extensiones;
 };
@@ -192,6 +211,10 @@ interface PageHandler {
   // False si el código no es válido.
   UnirseCadena(string codigo) => (bool valido);
   SalirCadena();
+  // Nombre de este dispositivo (vacío: el del equipo).
+  RenombrarDispositivo(string nombre);
+  // Quita otro dispositivo de la cadena.
+  QuitarDispositivo(string id);
 };
 
 interface Page {

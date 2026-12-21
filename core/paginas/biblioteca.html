@@ -233,6 +233,7 @@
         <form id="unirse-cadena" class="fila">
           <input id="codigo-cadena" required autocomplete="off" spellcheck="false" data-es-placeholder="Código de otro dispositivo" data-en-placeholder="Code from another device" data-es-aria-label="Código de otro dispositivo" data-en-aria-label="Code from another device">
           <button class="plano" data-es="Unirme" data-en="Join"></button>
+          <button id="leer-qr" type="button" class="plano" hidden data-es="Leer el QR con la cámara" data-en="Scan the QR code with the camera"></button>
         </form>
         <p id="error-cadena" class="error" role="alert"></p>
       </div>
@@ -242,7 +243,7 @@
         <label class="ajuste">
           <span>
             <b data-es="Código para añadir otro dispositivo" data-en="Code to add another device"></b>
-            <small data-es="Escríbelo en Rumba en el otro dispositivo, en Biblioteca → Sincronización. Quien lo tenga puede ver tus datos: no lo compartas." data-en="Type it into Rumba on the other device, under Library → Sync. Anyone who has it can see your data: don't share it."></small>
+            <small data-es="Escríbelo en Rumba en el otro dispositivo, en Biblioteca → Sincronización, o enséñale el QR a su cámara. Quien lo tenga puede ver tus datos: no lo compartas." data-en="Type it into Rumba on the other device, under Library → Sync, or show the QR code to its camera. Anyone who has it can see your data: don't share it."></small>
           </span>
         </label>
         <div class="fila">
@@ -250,6 +251,9 @@
           <button id="ver-codigo" class="plano" data-es="Ver el código" data-en="Show the code"></button>
           <button id="copiar-codigo" class="plano" hidden data-es="Copiar" data-en="Copy"></button>
         </div>
+        <div id="qr-sincro" hidden></div>
+        <header><h2 data-es="Tus dispositivos" data-en="Your devices"></h2></header>
+        <div id="lista-dispositivos"></div>
         <div id="extensiones-sincro" hidden>
           <header><h2 data-es="Extensiones de tus otros dispositivos" data-en="Extensions from your other devices"></h2></header>
           <p class="explica" data-es="No se instalan solas: elige cuáles quieres aquí." data-en="They don't install on their own: choose the ones you want here."></p>
@@ -261,6 +265,15 @@
       </div>
     </section>
   </main>
+
+  <dialog id="dialogo-qr">
+    <p data-es="Enseña a la cámara el QR que sale en tu otro dispositivo, en Biblioteca → Sincronización → Ver el código." data-en="Show the camera the QR code on your other device, under Library → Sync → Show the code."></p>
+    <video id="video-qr" autoplay muted playsinline></video>
+    <p id="error-qr" class="error" role="alert"></p>
+    <div class="fila">
+      <button id="cerrar-qr" class="plano" data-es="Cancelar" data-en="Cancel"></button>
+    </div>
+  </dialog>
 
   <dialog id="confirmar">
     <p id="confirmar-texto"></p>
