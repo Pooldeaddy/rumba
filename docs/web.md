@@ -16,7 +16,9 @@ Para cambiar un texto: edítalo en `textos.py` **en los cinco idiomas** y ejecut
 
 - El botón **Descargar para Windows** va a `/descargar/windows`. Lo responde `servidor/actualizaciones/servidor.py` con una redirección al instalador de la última versión **estable**. Así la web no cambia con cada versión.
 - El navegador de la portada y los dispositivos de la sincronización están dibujados con CSS (no hay capturas): no se quedan viejos cuando cambia la interfaz.
-- La sincronización sale como «Muy pronto» hasta que esté hecha.
+- **Funciones**: la rejilla de arriba lleva lo principal, y «Y para el día a día» las funciones pequeñas en cuatro grupos (`g1_` a `g4_`: `g1_1b` es el nombre y `g1_1s` la frase). Al terminar una función que se note, añádela aquí. Solo va lo que ya funciona en Windows, y se dice lo que necesita (las de `g4_` piden una IA en el equipo).
+- La sincronización ya está hecha en el navegador, pero sale como «Muy pronto» hasta que el relevo funcione en el VPS. Entonces, cambia `sync_etiqueta` en los cinco idiomas. No se menciona el QR porque Rumba no puede leerlo en Windows.
+- Rumba no tiene sus textos propios en alemán: la web en alemán lo dice en `descarga_intro`.
 
 ## Dominios
 
@@ -36,7 +38,7 @@ En el proveedor del dominio, los cuatro nombres tienen que apuntar (registros A 
 3. Copia `servidor/actualizaciones/Caddyfile` a `/etc/caddy/Caddyfile` y recarga Caddy: `systemctl reload caddy`.
 4. Comprueba que `https://rumbabrowser.com/` te lleva a tu idioma y que `https://rumbabrowser.com/descargar/windows` descarga el instalador (hace falta una versión estable publicada).
 
-Para verla en local: `python -m http.server 8770` dentro de `web/publicar/` y abrir `http://127.0.0.1:8770/es/` (en local no hay redirección por idioma ni descarga).
+Para verla en local: `python -m http.server 8770` dentro de `web/publicar/` (o la configuración `web` de `.claude/launch.json`) y abrir `http://127.0.0.1:8770/es/` (en local no hay redirección por idioma ni descarga).
 
 ## Pendiente
 

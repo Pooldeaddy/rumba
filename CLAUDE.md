@@ -12,6 +12,7 @@ Todo va en español: interfaz, documentación, commits y respuestas.
 - `chromium/src/...`: cambios a Chromium, los mínimos, marcados con un comentario `// Rumba: ...`. No están en este git: se guardan al exportarlos a `parches/`.
 - Textos nuevos de la interfaz: en C++, `rumba::idioma::Texto(u"español", u"inglés")`; en páginas, `t()` o `data-es`. Portugués y francés se añaden en `core/idioma/traducciones.json`, y luego `python scripts/traducciones.py`.
 - `docs/<función>.md` explica cada función y dice en qué archivos está. Lee solo el de la función que toques, y actualízalo con ella. `docs/prueba-final.md` es la lista de pruebas a mano.
+- `web/`: la web de presentación, en cinco idiomas. Cuando una función que se note esté terminada, añádela también ahí (`docs/web.md`).
 
 ## Compilar y guardar (Windows, Git Bash)
 
