@@ -591,7 +591,7 @@ index 97e7fef48c..c6f1d4d3c1 100644
    base::OneShotTimer expand_on_hover_iph_startup_timer_;
    base::OneShotTimer expand_on_hover_iph_collapse_timer_;
 diff --git a/chrome/browser/ui/toolbar/app_menu_model.cc b/chrome/browser/ui/toolbar/app_menu_model.cc
-index 5948689e73..f176567496 100644
+index 5948689e73..451a4c4489 100644
 --- a/chrome/browser/ui/toolbar/app_menu_model.cc
 +++ b/chrome/browser/ui/toolbar/app_menu_model.cc
 @@ -178,6 +178,13 @@
@@ -681,7 +681,7 @@ index 5948689e73..f176567496 100644
    if (AddSafetyHubMenuItem() || AddGlobalErrorMenuItems() ||
        AddDefaultBrowserMenuItems() || has_scheduled_restart_item) {
      AddSeparator(ui::NORMAL_SEPARATOR);
-@@ -2576,6 +2628,284 @@ void AppMenuModel::Build() {
+@@ -2576,6 +2628,288 @@ void AppMenuModel::Build() {
    uma_action_recorded_ = false;
  }
  
@@ -828,6 +828,10 @@ index 5948689e73..f176567496 100644
 +  // Biblioteca.
 +  ui::SimpleMenuModel* const biblioteca = submenu();
 +  if (normal) {
++    biblioteca->AddItemWithIcon(
++        accion(rumba::kBiblioteca),
++        texto(u"Abrir la Biblioteca", u"Open the Library"),
++        icono(rumba::kIconoBiblioteca));
 +    auto recientes =
 +        std::make_unique<RecentTabsSubMenuModel>(provider_, browser_);
 +    recientes->RegisterLogMenuMetricsCallback(base::BindRepeating(
@@ -863,7 +867,7 @@ index 5948689e73..f176567496 100644
 +      texto(u"Borrar datos de navegación…", u"Delete browsing data…"),
 +      icono(kDeleteIcon));
 +  AddSubMenuWithIcon(IDC_RUMBA_MENU_BIBLIOTECA, texto(u"Biblioteca", u"Library"),
-+                     biblioteca, icono(kMenuBookIcon));
++                     biblioteca, icono(rumba::kIconoBiblioteca));
 +  AddSeparator(ui::NORMAL_SEPARATOR);
 +
 +  // La página.

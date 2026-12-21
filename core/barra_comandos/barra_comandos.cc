@@ -185,6 +185,7 @@ constexpr Accion kAcciones[] = {
     {u"Tamaño normal (zoom 100 %)", u"Reset zoom (100%)", IDC_ZOOM_NORMAL,
      &kZoomInIcon},
     {u"Pantalla completa", u"Full screen", IDC_FULLSCREEN, &kFullscreenIcon},
+    {u"Biblioteca", u"Library", kBiblioteca, &kIconoBiblioteca},
     {u"Pestañas archivadas", u"Archived tabs", kArchivo, &kTabIcon},
     {u"Notas", u"Notes", kNotas, &kNotesIcon},
     {u"Calendario y recordatorios", u"Calendar and reminders", kCalendario,
@@ -560,6 +561,7 @@ class BarraComandos : public views::View,
       return true;
     }
     switch (accion.comando) {
+      case kBiblioteca:
       case kArchivo:
       case kNotas:
       case kEspaciosYEnlaces:
@@ -1109,6 +1111,8 @@ void EjecutarAccion(BrowserWindowInterface* browser, int comando) {
     chrome::ShowSettingsSubPage(browser, escudos::kPaginaExcepciones);
   } else if (comando == kAspecto) {
     chrome::ShowSettingsSubPage(browser, "appearance");
+  } else if (comando == kBiblioteca) {
+    biblioteca::Abrir(browser);
   } else if (comando == kArchivo) {
     biblioteca::Abrir(browser, biblioteca::kSeccionArchivo);
   } else if (comando == kNotas) {

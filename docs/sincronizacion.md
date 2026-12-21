@@ -1,6 +1,6 @@
 # Sincronización sin nube (diseño)
 
-> Estado (2026-12-17): diseño aprobado en lo esencial. Hecho: el relevo (`servidor/sincro/relevo.py`, probado con `prueba_relevo.py`) y, en el navegador, `core/sincro/` (cadena, almacén con sus pruebas, conexión y servicio) con la pantalla **Biblioteca → Sincronización**. Viajan los ajustes de aspecto, los espacios (nombre, color, orden, carpetas y webs fijadas), los favoritos, los marcadores, las contraseñas y la lista de extensiones (que en los demás se instalan con un clic, no solas). Va antes del lanzamiento.
+> Estado (2026-12-17): diseño aprobado en lo esencial. Hecho: el relevo (`servidor/sincro/relevo.py`, probado con `prueba_relevo.py`) y, en el navegador, `core/sincro/` (cadena, almacén con sus pruebas, conexión y servicio) con la pantalla **Biblioteca → Ajustes → Sincronización**. Viajan los ajustes de aspecto, los espacios (nombre, color, orden, carpetas y webs fijadas), los favoritos, los marcadores, las contraseñas y la lista de extensiones (que en los demás se instalan con un clic, no solas). Va antes del lanzamiento.
 
 ## En el código
 
@@ -12,7 +12,7 @@
 | Servicio por perfil (no en incógnito ni invitado) | `core/sincro/servicio.{h,cc}`; se crea en `chrome_browser_main_extra_parts_profiles.cc` |
 | Espacios, carpetas, fijadas y favoritos | `core/sincro/lateral.{h,cc}` (se compila con el lateral y se registra desde el selector de espacios) y `carpetas::Retratar`/`Igualar` en `core/carpetas/carpetas.cc` |
 | Marcadores | `core/sincro/marcadores.{h,cc}`: un registro por marcador y por carpeta, con su uuid de Chromium; las carpetas fijas (barra, otros, móvil) tienen el mismo uuid en todas partes |
-| Extensiones | `core/sincro/extensiones.{h,cc}`: solo las de la tienda instaladas a mano; en los demás aparecen en Biblioteca → Sincronización con «Instalar» |
+| Extensiones | `core/sincro/extensiones.{h,cc}`: solo las de la tienda instaladas a mano; en los demás aparecen en Biblioteca → Ajustes → Sincronización con «Instalar» |
 | Contraseñas | `core/sincro/contrasenas.{h,cc}`: un registro por contraseña; el identificador es el SHA-256 de su clave única (web, campos y usuario). No viajan las de «nunca guardar» ni las de inicio con otra cuenta |
 | Notas y recordatorios | `Servicio::AlCambiarLista`/`AplicarLista` en `core/sincro/servicio.cc`: un registro por nota o recordatorio, con su id. Las imágenes de las capturas no viajan |
 | Pantalla | `core/paginas/biblioteca.{html,ts,css}` y `core/biblioteca/biblioteca_ui.cc` |
@@ -110,7 +110,7 @@ Consecuencias, explicadas así a quien lo use:
 
 ## En la interfaz
 
-- **Biblioteca → Sincronización** (hecho): «Empezar en este dispositivo» o «Unirme» con el código de otro; el estado («Esperando a tus otros dispositivos», «Sincronizada con N dispositivos», «Sin conexión»), «Ver el código» y «Dejar de sincronizar este dispositivo».
+- **Biblioteca → Ajustes → Sincronización** (hecho): «Empezar en este dispositivo» o «Unirme» con el código de otro; el estado («Esperando a tus otros dispositivos», «Sincronizada con N dispositivos», «Sin conexión»), «Ver el código» y «Dejar de sincronizar este dispositivo».
 - **Ver el código** enseña también un QR con el código (`components/qr_code_generator`, hecho en `biblioteca_ui.cc`; la página lo pinta en SVG).
 - **Leer el QR con la cámara**, en el formulario de «Unirme»: solo sale donde el navegador tiene `BarcodeDetector`, que hoy es Mac. En Windows Chromium no trae lector de QR propio; haría falta una biblioteca (p. ej. quirc), y para eso hay que pedir permiso para descargarla. Mientras, en Windows se escribe el código.
 - **Tus dispositivos** (hecho): cada uno con su nombre, su sistema y «Conectado ahora» o «Visto hace…». El de aquí sale primero, con «Cambiar el nombre»; los demás, con «Quitar».

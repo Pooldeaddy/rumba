@@ -599,10 +599,6 @@
   "pt": "Estudo",
   "fr": "Études"
  },
- "Limpiar: archivar las pestañas sin fijar. Clic derecho: más": {
-  "pt": "Limpar: arquivar as guias não fixadas. Clique direito: mais",
-  "fr": "Nettoyer : archiver les onglets non épinglés. Clic droit : plus"
- },
  "Archivar las demás pestañas del espacio": {
   "pt": "Arquivar as outras guias do espaço",
   "fr": "Archiver les autres onglets de l'espace"
@@ -1655,9 +1651,9 @@
   "pt": "Código para adicionar outro dispositivo",
   "fr": "Code pour ajouter un autre appareil"
  },
- "Escríbelo en Rumba en el otro dispositivo, en Biblioteca → Sincronización. Quien lo tenga puede ver tus datos: no lo compartas.": {
-  "pt": "Digite-o no Rumba do outro dispositivo, em Biblioteca → Sincronização. Quem tiver o código pode ver seus dados: não o compartilhe.",
-  "fr": "Saisissez-le dans Rumba sur l'autre appareil, dans Bibliothèque → Synchronisation. Quiconque l'a peut voir vos données : ne le partagez pas."
+ "Escríbelo en Rumba en el otro dispositivo, en Biblioteca → Ajustes → Sincronización. Quien lo tenga puede ver tus datos: no lo compartas.": {
+  "pt": "Digite-o no Rumba do outro dispositivo, em Biblioteca → Ajustes → Sincronização. Quem tiver o código pode ver seus dados: não o compartilhe.",
+  "fr": "Saisissez-le dans Rumba sur l'autre appareil, dans Bibliothèque → Réglages → Synchronisation. Quiconque l'a peut voir vos données : ne le partagez pas."
  },
  "Extensiones de tus otros dispositivos": {
   "pt": "Extensões dos seus outros dispositivos",
@@ -1971,17 +1967,17 @@
   "pt": "Ler o QR com a câmara",
   "fr": "Lire le QR avec la caméra"
  },
- "Escríbelo en Rumba en el otro dispositivo, en Biblioteca → Sincronización, o enséñale el QR a su cámara. Quien lo tenga puede ver tus datos: no lo compartas.": {
-  "pt": "Escreve-o no Rumba do outro dispositivo, em Biblioteca → Sincronização, ou mostra o QR à câmara dele. Quem o tiver pode ver os teus dados: não o partilhes.",
-  "fr": "Saisis-le dans Rumba sur l’autre appareil, dans Bibliothèque → Synchronisation, ou montre le QR à sa caméra. Quiconque l’a peut voir tes données : ne le partage pas."
+ "Escríbelo en Rumba en el otro dispositivo, en Biblioteca → Ajustes → Sincronización, o enséñale el QR a su cámara. Quien lo tenga puede ver tus datos: no lo compartas.": {
+  "pt": "Escreve-o no Rumba do outro dispositivo, em Biblioteca → Ajustes → Sincronização, ou mostra o QR à câmara dele. Quem o tiver pode ver os teus dados: não o partilhes.",
+  "fr": "Saisis-le dans Rumba sur l’autre appareil, dans Bibliothèque → Réglages → Synchronisation, ou montre le QR à sa caméra. Quiconque l’a peut voir tes données : ne le partage pas."
  },
  "Tus dispositivos": {
   "pt": "Os teus dispositivos",
   "fr": "Tes appareils"
  },
- "Enseña a la cámara el QR que sale en tu otro dispositivo, en Biblioteca → Sincronización → Ver el código.": {
-  "pt": "Mostra à câmara o QR que aparece no teu outro dispositivo, em Biblioteca → Sincronização → Ver o código.",
-  "fr": "Montre à la caméra le QR affiché sur ton autre appareil, dans Bibliothèque → Synchronisation → Voir le code."
+ "Enseña a la cámara el QR que sale en tu otro dispositivo, en Biblioteca → Ajustes → Sincronización → Ver el código.": {
+  "pt": "Mostra à câmara o QR que aparece no teu outro dispositivo, em Biblioteca → Ajustes → Sincronização → Ver o código.",
+  "fr": "Montre à la caméra le QR affiché sur ton autre appareil, dans Bibliothèque → Réglages → Synchronisation → Voir le code."
  },
  "Código QR para añadir otro dispositivo": {
   "pt": "Código QR para adicionar outro dispositivo",
@@ -2054,5 +2050,109 @@
  "Barra de direcciones arriba": {
   "pt": "Barra de endereços no topo",
   "fr": "Barre d'adresse en haut"
+ },
+ "Abrir la Biblioteca": {
+  "pt": "Abrir a Biblioteca",
+  "fr": "Ouvrir la bibliothèque"
+ },
+ "${archivadas.length} pestañas": {
+  "pt": "${archivadas.length} abas",
+  "fr": "${archivadas.length} onglets"
+ },
+ "7 días": {
+  "pt": "7 dias",
+  "fr": "7 jours"
+ },
+ "Archivadas hace poco": {
+  "pt": "Arquivadas há pouco",
+  "fr": "Archivés récemment"
+ },
+ "Archivo": {
+  "pt": "Arquivo",
+  "fr": "Archives"
+ },
+ "Barra superior": {
+  "pt": "Barra superior",
+  "fr": "Barre supérieure"
+ },
+ "Buscar en la Biblioteca": {
+  "pt": "Buscar na Biblioteca",
+  "fr": "Rechercher dans la Bibliothèque"
+ },
+ "Buscar en todo": {
+  "pt": "Buscar em tudo",
+  "fr": "Tout rechercher"
+ },
+ "Buscarlo también en el historial, con la IA": {
+  "pt": "Buscar também no histórico, com a IA",
+  "fr": "Le chercher aussi dans l’historique, avec l’IA"
+ },
+ "Gestionar": {
+  "pt": "Gerenciar",
+  "fr": "Gérer"
+ },
+ "Inicio": {
+  "pt": "Início",
+  "fr": "Accueil"
+ },
+ "La IA de este equipo la busca en tu historial. Nada sale de aquí.": {
+  "pt": "A IA deste computador a procura no seu histórico. Nada sai daqui.",
+  "fr": "L’IA de cet ordinateur la cherche dans votre historique. Rien ne sort d’ici."
+ },
+ "Lleva tus espacios, notas y contraseñas a otro equipo, sin que ningún servidor los guarde.": {
+  "pt": "Leve seus espaços, notas e senhas para outro computador, sem que nenhum servidor os guarde.",
+  "fr": "Emportez vos espaces, notes et mots de passe sur un autre ordinateur, sans qu’aucun serveur ne les conserve."
+ },
+ "Más adelante": {
+  "pt": "Mais tarde",
+  "fr": "À venir"
+ },
+ "Nada para hoy.": {
+  "pt": "Nada para hoje.",
+  "fr": "Rien pour aujourd’hui."
+ },
+ "Nota nueva": {
+  "pt": "Nota nova",
+  "fr": "Nouvelle note"
+ },
+ "Nuevo recordatorio": {
+  "pt": "Novo lembrete",
+  "fr": "Nouveau rappel"
+ },
+ "Recuérdame… llamar a Ana mañana a las 5": {
+  "pt": "Lembre-me… de ligar para a Ana amanhã às 17h",
+  "fr": "Rappelle-moi… d’appeler Ana demain à 17h"
+ },
+ "Te lo recordaré el ${fecha}.": {
+  "pt": "Vou lembrar você: ${fecha}.",
+  "fr": "Je vous le rappellerai : ${fecha}."
+ },
+ "Todas": {
+  "pt": "Todas",
+  "fr": "Toutes"
+ },
+ "Ver las ${archivadas.length}": {
+  "pt": "Ver as ${archivadas.length}",
+  "fr": "Voir les ${archivadas.length}"
+ },
+ "anuncios y rastreadores": {
+  "pt": "anúncios e rastreadores",
+  "fr": "publicités et traqueurs"
+ },
+ "anuncios y rastreadores parados": {
+  "pt": "anúncios e rastreadores bloqueados",
+  "fr": "publicités et traqueurs bloqués"
+ },
+ "avisos de cookies": {
+  "pt": "avisos de cookies",
+  "fr": "bandeaux de cookies"
+ },
+ "webs peligrosas": {
+  "pt": "sites perigosos",
+  "fr": "sites dangereux"
+ },
+ "¿Qué recuerdas de esa página?": {
+  "pt": "Do que você se lembra dessa página?",
+  "fr": "De quoi vous souvenez-vous à propos de cette page ?"
  }
 }

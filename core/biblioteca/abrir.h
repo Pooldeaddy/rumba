@@ -11,9 +11,11 @@ inline constexpr char kHost[] = "rumba-biblioteca";
 inline constexpr char kSeccionArchivo[] = "archivo";
 inline constexpr char kSeccionNotas[] = "notas";
 inline constexpr char kSeccionEspacios[] = "espacios";
+inline constexpr char kSeccionCalendario[] = "calendario";
 
-// Va a la pestaña de la biblioteca si ya está abierta; si no, abre una.
-void Abrir(BrowserWindowInterface* ventana, const char* seccion);
+// Va a la pestaña de la biblioteca si ya está abierta; si no, abre una. Sin
+// `seccion`, la deja donde estuviera, o en el inicio.
+void Abrir(BrowserWindowInterface* ventana, const char* seccion = nullptr);
 
 }  // namespace rumba::biblioteca
 

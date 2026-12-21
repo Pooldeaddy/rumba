@@ -5,7 +5,7 @@
 - **Ir al lateral**: barra de comandos (Ctrl+T) → «Ir al lateral con el teclado». Si el lateral estaba oculto, se enseña. Después: flechas para moverse por las pestañas, Tab para pasar a carpetas, espacios y botones, Intro o Espacio para abrir o plegar, Esc para volver a la web.
 - **F6** recorre las zonas de la ventana (barra de arriba, lateral, web…), como en Chromium.
 - **Ctrl+Mayús+S** oculta o enseña el lateral.
-- Cualquier acción de la barra de comandos puede tener su atajo propio (Biblioteca → Atajos de teclado, `docs/atajos.md`); también «Ir al lateral» y «Ocultar o mostrar la barra lateral».
+- Cualquier acción de la barra de comandos puede tener su atajo propio (Biblioteca → Ajustes, `docs/atajos.md`); también «Ir al lateral» y «Ocultar o mostrar la barra lateral».
 
 ## Lector de pantalla
 

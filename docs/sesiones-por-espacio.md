@@ -4,7 +4,7 @@ Un espacio puede tener sus propias cookies e inicios de sesión. Sirve para tene
 
 ## Cómo se usa
 
-- Biblioteca → «Espacios y enlaces» → interruptor del espacio. O Ctrl+T → «Sesión separada para este espacio».
+- Biblioteca → Ajustes → «Sesión separada por espacio» → interruptor del espacio. O Ctrl+T → «Sesión separada para este espacio».
 - Al encenderla, sus pestañas se recargan sin ninguna cuenta abierta. Al apagarla **se borran sus datos** y se recargan con la sesión normal.
 - Los favoritos usan siempre la sesión normal, porque son comunes a todos los espacios.
 - Una pestaña que se arrastra a otro espacio toma la sesión de ese espacio y se recarga.

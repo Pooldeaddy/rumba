@@ -6,7 +6,7 @@ Como en Arc, las pestañas se reparten en espacios: Personal, Trabajo, Estudio�
 
 - **Puntos abajo del lateral.** Un punto por espacio, con su color; el del espacio actual es más grande y lleva un aro. Clic para cambiar de espacio. Al volver a un espacio se abre la última pestaña que usaste en él. Si no caben todos, los puntos se aprietan.
 - **«+» a la derecha** crea un espacio nuevo (Personal, Trabajo, Estudio y después «Espacio N»; toma el primer nombre y el primer color que no use ya otro) al final, con una pestaña nueva, y abre el editor junto a su punto para cambiarle el nombre o el color.
-- **Icono de archivar a la izquierda («Limpiar»)** archiva las pestañas del espacio menos la actual y las [fijadas](carpetas.md), y las deja en la lista de [pestañas archivadas](archivo.md). También vuelven con Ctrl+Mayús+T.
+- **El botón de la izquierda** abre la [Biblioteca](biblioteca.md). Con clic derecho, sus secciones y «Archivar las demás pestañas del espacio»: archiva todas menos la actual y las [fijadas](carpetas.md), y las deja en la lista de [pestañas archivadas](archivo.md). También vuelven con Ctrl+Mayús+T.
 - **Cambiar el nombre o el color**: clic derecho en el punto del espacio, o clic en el punto del espacio en el que ya estás. Se abre un menú junto al punto, con el nombre, el color y: abrir una pestaña en el espacio, moverlo a una ventana nueva, ir a su [sesión propia](sesiones-por-espacio.md) y sus [enlaces](enlaces.md), y eliminarlo (pregunta antes). No hay cabecera encima de las pestañas: el punto marcado ya dice en qué espacio estás.
 
 Cerrar la última pestaña de un espacio no lo quita: se abre otra en su lugar. Para quitarlo, «Eliminar el espacio».
@@ -39,7 +39,7 @@ Chromium tiñe además toda la ventana con el color del grupo enfocado, por enci
 
 | Qué | Dónde |
 | --- | --- |
-| Selector, «Limpiar», crear y editar espacios | `core/espacios/selector_espacios.cc` |
+| Selector, botón de la Biblioteca, crear y editar espacios | `core/espacios/selector_espacios.cc` |
 | Ocultar la cabecera del espacio actual | `chrome/browser/ui/views/tabs/common/tab_group_view_vertical_layout.cc` (parche 0008) |
 | Textos del menú y de los avisos | `core/espacios/textos.cc`, `chrome/browser/ui/views/tabs/groups/` (parche 0025) |
 | Activar los grupos enfocados de serie | `chrome/browser/ui/ui_features.cc` (parche 0008) |

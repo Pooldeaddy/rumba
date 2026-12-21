@@ -35,6 +35,7 @@
 #include "components/vector_icons/vector_icons.h"
 #include "rumba/archivo/archivador.h"
 #include "rumba/barra_lateral/barra_lateral.h"
+#include "rumba/barra_lateral/iconos.h"
 #include "rumba/biblioteca/abrir.h"
 #include "rumba/carpetas/carpetas.h"
 #include "rumba/espacios/modelo_espacios.h"
@@ -68,11 +69,12 @@ namespace {
 
 constexpr int kTamanoPunto = 28;
 
-// Menú de la caja de archivo.
+// Menú del botón de la Biblioteca.
 constexpr int kMenuLimpiar = 1;
 constexpr int kMenuArchivo = 2;
 constexpr int kMenuNotas = 3;
 constexpr int kMenuEspacios = 4;
+constexpr int kMenuCalendario = 5;
 
 // Nombres y colores de los espacios nuevos, por orden.
 std::u16string NombrePorDefecto(size_t n) {
@@ -213,65 +215,6 @@ class FilaPuntos : public views::View {
 };
 
 BEGIN_METADATA(FilaPuntos)
-END_METADATA
-
-// «Limpiar»: una caja de archivo dibujada a mano (Chromium no trae icono).
-class BotonLimpiar : public views::Button {
-  METADATA_HEADER(BotonLimpiar, views::Button)
-
- public:
-  explicit BotonLimpiar(PressedCallback pulsar)
-      : views::Button(std::move(pulsar)) {
-    // Clic derecho: menú con el archivo y las notas.
-    SetTriggerableEventFlags(ui::EF_LEFT_MOUSE_BUTTON |
-                             ui::EF_RIGHT_MOUSE_BUTTON);
-    const std::u16string texto =
-        idioma::Texto(u"Limpiar: archivar las pestañas sin fijar. Clic "
-                      u"derecho: más", u"Clean up: archive unpinned tabs. Right-click: more");
-    SetTooltipText(texto);
-    GetViewAccessibility().SetName(texto);
-  }
-
-  gfx::Size CalculatePreferredSize(
-      const views::SizeBounds& available_size) const override {
-    return gfx::Size(kTamanoPunto, kTamanoPunto);
-  }
-
-  void StateChanged(ButtonState old_state) override {
-    views::Button::StateChanged(old_state);
-    SchedulePaint();
-  }
-
-  void PaintButtonContents(gfx::Canvas* lienzo) override {
-    const ui::ColorProvider* colores = GetColorProvider();
-    if (!colores) {
-      return;
-    }
-    const SkColor color = colores->GetColor(ui::kColorIcon);
-    const gfx::RectF caja = gfx::RectF(GetLocalBounds());
-    if (GetState() == STATE_HOVERED || GetState() == STATE_PRESSED) {
-      cc::PaintFlags fondo;
-      fondo.setAntiAlias(true);
-      fondo.setColor(SkColorSetA(color, 0x22));
-      lienzo->DrawRoundRect(caja, 8, fondo);
-    }
-    // Icono de 16 px centrado: tapa y caja con ranura.
-    const float x = caja.CenterPoint().x() - 8;
-    const float y = caja.CenterPoint().y() - 8;
-    cc::PaintFlags trazo;
-    trazo.setAntiAlias(true);
-    trazo.setColor(color);
-    trazo.setStyle(cc::PaintFlags::kStroke_Style);
-    trazo.setStrokeWidth(1.6f);
-    trazo.setStrokeCap(cc::PaintFlags::kRound_Cap);
-    lienzo->DrawRoundRect(gfx::RectF(x + 1.5f, y + 2.5f, 13, 3.5f), 1, trazo);
-    lienzo->DrawRoundRect(gfx::RectF(x + 2.5f, y + 6, 11, 8), 1.5f, trazo);
-    lienzo->DrawLine(gfx::PointF(x + 6.5f, y + 9), gfx::PointF(x + 9.5f, y + 9),
-                     trazo);
-  }
-};
-
-BEGIN_METADATA(BotonLimpiar)
 END_METADATA
 
 }  // namespace
@@ -593,7 +536,7 @@ void SelectorEspacios::Reconstruir() {
     return;
   }
   puntos_.clear();
-  caja_ = nullptr;
+  boton_biblioteca_ = nullptr;
   RemoveAllChildViews();
 
   // Espacios en el orden en que están en la tira.
@@ -610,14 +553,24 @@ void SelectorEspacios::Reconstruir() {
       modelo_->GetFocusedGroup();
   SkColor color_espacio = SK_ColorTRANSPARENT;
 
-  // A la izquierda, «Limpiar»; del mismo ancho que «+», para centrar los
+  // A la izquierda, la Biblioteca; del mismo ancho que «+», para centrar los
   // puntos. En incógnito no se guarda nada: solo queda el hueco.
   if (browser_->GetProfile()->IsOffTheRecord()) {
     AddChildView(std::make_unique<views::View>())
         ->SetPreferredSize(gfx::Size(kTamanoPunto, kTamanoPunto));
   } else {
-    caja_ = AddChildView(std::make_unique<BotonLimpiar>(base::BindRepeating(
-        &SelectorEspacios::PulsarCaja, base::Unretained(this))));
+    auto libros = views::CreateVectorImageButtonWithNativeTheme(
+        base::BindRepeating(&SelectorEspacios::PulsarBiblioteca,
+                            base::Unretained(this)),
+        kIconoBiblioteca, 18);
+    // Clic derecho: menú con sus secciones.
+    libros->SetTriggerableEventFlags(ui::EF_LEFT_MOUSE_BUTTON |
+                                     ui::EF_RIGHT_MOUSE_BUTTON);
+    const std::u16string texto = idioma::Texto(u"Biblioteca", u"Library");
+    libros->SetTooltipText(texto);
+    libros->GetViewAccessibility().SetName(texto);
+    libros->SetPreferredSize(gfx::Size(kTamanoPunto, kTamanoPunto));
+    boton_biblioteca_ = AddChildView(std::move(libros));
   }
   auto* fila = AddChildView(std::make_unique<FilaPuntos>());
 
@@ -771,24 +724,22 @@ bool SelectorEspacios::Limpiar() {
   return modelo_->count() != antes;
 }
 
-void SelectorEspacios::PulsarCaja(const ui::Event& evento) {
+void SelectorEspacios::PulsarBiblioteca(const ui::Event& evento) {
   if (!evento.IsMouseEvent() || !evento.AsMouseEvent()->IsRightMouseButton()) {
-    // Si no hay nada que archivar, lo que se busca es la lista.
-    if (!Limpiar()) {
-      biblioteca::Abrir(browser_, biblioteca::kSeccionArchivo);
-    }
+    biblioteca::Abrir(browser_);
     return;
   }
   menu_ = std::make_unique<ui::SimpleMenuModel>(this);
-  menu_->AddItem(kMenuLimpiar, idioma::Texto(u"Archivar las demás pestañas del espacio", u"Archive the other tabs in this space"));
-  menu_->AddSeparator(ui::NORMAL_SEPARATOR);
   menu_->AddItem(kMenuArchivo, idioma::Texto(u"Pestañas archivadas", u"Archived tabs"));
   menu_->AddItem(kMenuNotas, idioma::Texto(u"Notas", u"Notes"));
+  menu_->AddItem(kMenuCalendario, idioma::Texto(u"Calendario y recordatorios", u"Calendar and reminders"));
   menu_->AddItem(kMenuEspacios,
                  idioma::Texto(u"Espacios, sesiones y enlaces…", u"Spaces, sessions and links…"));
+  menu_->AddSeparator(ui::NORMAL_SEPARATOR);
+  menu_->AddItem(kMenuLimpiar, idioma::Texto(u"Archivar las demás pestañas del espacio", u"Archive the other tabs in this space"));
   menu_runner_ = std::make_unique<views::MenuRunner>(
       menu_.get(), views::MenuRunner::CONTEXT_MENU);
-  menu_runner_->RunMenuAt(GetWidget(), nullptr, caja_->GetBoundsInScreen(),
+  menu_runner_->RunMenuAt(GetWidget(), nullptr, boton_biblioteca_->GetBoundsInScreen(),
                           views::MenuAnchorPosition::kBubbleTopRight,
                           ui::mojom::MenuSourceType::kMouse);
 }
@@ -803,6 +754,9 @@ void SelectorEspacios::ExecuteCommand(int id, int event_flags) {
       break;
     case kMenuNotas:
       biblioteca::Abrir(browser_, biblioteca::kSeccionNotas);
+      break;
+    case kMenuCalendario:
+      biblioteca::Abrir(browser_, biblioteca::kSeccionCalendario);
       break;
     case kMenuEspacios:
       biblioteca::Abrir(browser_, biblioteca::kSeccionEspacios);

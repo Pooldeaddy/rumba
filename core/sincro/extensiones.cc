@@ -1,6 +1,6 @@
 // Sincronización de las extensiones: un registro (tipo "extension") por cada
 // extensión de la Chrome Web Store instalada a mano. En los demás
-// dispositivos no se instalan solas: aparecen en Biblioteca → Sincronización
+// dispositivos no se instalan solas: aparecen en Biblioteca → Ajustes
 // con un enlace a la tienda. Se compila con lateral.cc.
 
 #include "rumba/sincro/extensiones.h"

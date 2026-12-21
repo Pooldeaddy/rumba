@@ -59,10 +59,13 @@ Para verla: cierra Rumba y ábrelo una vez con `rumba.exe --user-data-dir=%TEMP%
 
 ## 3 bis. Archivo, notas, sesiones y enlaces
 
-A1. La caja de abajo a la izquierda archiva las demás pestañas del espacio, menos las fijadas. Otro clic abre la lista; un clic en una pestaña la recupera en su espacio.
-A2. En la lista, «Archivar las pestañas que no uses» está en «Al día». Mañana, las que no hayas tocado estarán allí.
+A0. **Biblioteca**: el botón de los libros, abajo a la izquierda, la abre en Inicio; otro clic desde otra pestaña vuelve a ella. Menú arriba; ensancha y estrecha la ventana: todo se recoloca sin cortarse.
+A0b. En Inicio, escribe «llamar a Ana mañana a las 5» en «Recuérdame…»: sale en «Más adelante» y con un punto en el día.
+A0c. «Buscar en todo»: escribe parte de una nota o de una pestaña archivada y sale; Esc vuelve a donde estabas.
+A1. Clic derecho en ese botón → «Archivar las demás pestañas del espacio», menos las fijadas. En Biblioteca → Archivo, un clic en una pestaña la recupera en su espacio.
+A2. En Archivo, «Archivar las pestañas que no uses» está en «Al día». Mañana, las que no hayas tocado estarán allí.
 A3. Ctrl+T → «Notas»: crea una, cierra Rumba y ábrelo: sigue ahí. «Guardar como archivo» la baja.
-A4. Biblioteca → «Espacios y enlaces»: enciende la sesión propia de un espacio y entra con **otra cuenta** de una web que ya uses (correo, redes). Las dos cuentas quedan abiertas a la vez, cada una en su espacio, también al cerrar y abrir Rumba.
+A4. Biblioteca → Ajustes → «Sesión separada por espacio»: enciende la sesión propia de un espacio y entra con **otra cuenta** de una web que ya uses (correo, redes). Las dos cuentas quedan abiertas a la vez, cada una en su espacio, también al cerrar y abrir Rumba.
 A5. En la misma página, añade una regla (por ejemplo `github.com` → Trabajo) y abre un enlace a esa web desde otro espacio en pestaña nueva: va a su espacio.
 A6. Con Rumba como navegador predeterminado y abierto, pulsa un enlace del correo: se abre en una ventana pequeña. «Abrir en…» la pasa al espacio.
 
@@ -72,11 +75,11 @@ A7. El botón de la chispa abre el panel. La primera vez pide elegir motor; la c
 A7b. Con Ollama elegido, «Preparar todo»: descarga, prepara y queda listo para preguntar sin abrir ninguna ventana (varios GB; enseña cuánto antes de empezar). Prueba a cerrar el panel a mitad y volver a abrirlo.
 A8. En un artículo, Ctrl+T → «Resumir esta página»: abre el panel y lo resume.
 A9. Pídele que pulse un botón o escriba en un buscador: enseña qué va a hacer y espera tu permiso. Con «No» no hace nada.
-A10. En una ventana de incógnito no está ni la chispa ni la caja de archivar.
+A10. En una ventana de incógnito no está ni la chispa ni el botón de la Biblioteca.
 
 ## 3 quater. Sincronización (con el relevo ya en el VPS)
 
-S1. En un equipo: Biblioteca → Sincronización → «Empezar en este dispositivo». «Ver el código» lo enseña.
+S1. En un equipo: Biblioteca → Ajustes → Sincronización → «Empezar en este dispositivo». «Ver el código» lo enseña.
 S2. En otro equipo (o en otro perfil): «Unirme» con ese código. En unos segundos pone «Sincronizada con 1 dispositivo» y aparecen los espacios, carpetas (con su color), fijadas y favoritos del primero. Su «Personal» se junta con el del otro: no sale repetido.
 S3. Crea, renombra y borra un marcador en uno: en el otro pasa lo mismo en unos segundos. Igual con una contraseña guardada.
 S4. Cambia «Botones con fondo y sombra» en uno: cambia en el otro.
@@ -132,7 +135,7 @@ S10. «Quitar» el otro desde uno: desaparece de la lista y el quitado vuelve a 
 Las de IA necesitan una IA en este equipo (Ollama, preparado desde el asistente).
 
 27a. **Barra de comandos**: `2+2*3` da 8 (Intro lo copia); `5 km en millas`; una palabra de una nota la encuentra («· Nota»).
-27b. **Avisos de cookies**: en una web de noticias con aviso, desaparece solo sin aceptar nada. Biblioteca → Escudos cuenta «Avisos de cookies rechazados».
+27b. **Avisos de cookies**: en una web de noticias con aviso, desaparece solo sin aceptar nada. Biblioteca → Ajustes → Escudos cuenta «Avisos de cookies rechazados».
 27c. **Mini reproductor**: con un vídeo o música sonando, cambia de pestaña: abajo en el lateral sale el reproductor con pausa y «volver a la pestaña».
 27d. **Ordenar con IA**: en el lateral, «Ordenar» reparte las pestañas del día en carpetas; «Deshacer» lo deja como estaba.
 27e. **Paneles web**: Ctrl+T → «Añadir esta web como panel del lateral». Su icono, abajo en el lateral, abre la web en un panel sobre la página; otro clic lo cierra.
@@ -144,14 +147,14 @@ Las de IA necesitan una IA en este equipo (Ollama, preparado desde el asistente)
 27k. **Vistazo**: con el ratón sobre un enlace, pulsa **Mayúsculas** (sola): sale una tarjeta con el título y un resumen. Es Mayúsculas y no Alt porque Alt abre el menú de la ventana en Windows.
 27l. **Recordar**: Ctrl+T y escribe algo como «esa receta de arroz de la otra semana»: la fila «Buscar en mi historial con IA» lleva a Biblioteca → Recordar con lo encontrado.
 27m. **Enviar pestaña**: con la sincronización entre dos equipos, Ctrl+T → «Enviar esta pestaña a mis otros dispositivos»: se abre en el otro con el aviso «Pestaña enviada desde…».
-27n. **Atajos de teclado**: Biblioteca → Atajos de teclado: pon Ctrl+Alt+J a «Duplicar esta pestaña» y pruébalo en una web.
+27n. **Atajos de teclado**: Biblioteca → Ajustes → Atajos de teclado: pon Ctrl+Alt+J a «Duplicar esta pestaña» y pruébalo en una web.
 27o. **Idiomas**: en Configuración → Idiomas, pon Rumba en portugués o francés y reinicia: la barra de comandos, el lateral, la Biblioteca y la bienvenida salen en ese idioma.
 27p. **Teclado en el lateral**: Ctrl+T → «Ir al lateral con el teclado»; flechas, Tab e Intro para moverse; Esc para volver.
 
 ## 9 ter. Productividad (tanda de Navidad)
 
 27q. **Recordatorios**: Ctrl+T → «recuérdame probar Rumba en 2 minutos» → Intro. A los 2 minutos sale la notificación de Windows con «Posponer 10 min» y «Hecho». Clic derecho en una pestaña → «Recuérdamela…» → «Dentro de una hora»: se cierra y abajo sale «Te la recuerdo…» con «Deshacer».
-27r. **Calendario**: Biblioteca → Calendario. Pega en «Tus calendarios» la dirección secreta iCal de tu Google Calendar u Outlook: salen tus citas en el mes. Desde 15 minutos antes de una reunión con Meet, Teams o Zoom, abajo en el lateral sale su tarjeta con «Unirse».
+27r. **Calendario**: Biblioteca → Calendario. Pulsa «Tus calendarios» y pega la dirección secreta iCal de tu Google Calendar u Outlook: salen tus citas en el mes. Desde 15 minutos antes de una reunión con Meet, Teams o Zoom, abajo en el lateral sale su tarjeta con «Unirse».
 27s. **Notas con casillas**: en una nota, escribe `[] ` al empezar la línea: se vuelve casilla; Ctrl+Intro la marca. En una web, Ctrl+T → «Nota de esta web»: la nota queda unida a esa web y su tarjeta sale en el lateral mientras estás en ella.
 27t. **Avisos sin leer**: fija Gmail u Outlook como favorito: con correo sin leer, su casilla lleva la píldora con el número.
 27u. **Espacio con candado**: Ctrl+T → «Candado en este espacio»; luego «Bloquear ahora»: la web y las pestañas se tapan. «Desbloquear con Windows Hello» pide cara, huella o PIN y vuelve todo.

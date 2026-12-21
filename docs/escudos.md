@@ -17,8 +17,8 @@ Rumba bloquea anuncios y rastreadores en todas las webs, sin extensiones, con Ea
 - Cuando una web tenía algo bloqueado, la barra de direcciones lo indica con el icono de anuncios bloqueados; su aviso permite quitar los escudos en esa web.
 - **Webs peligrosas**: antes de abrir una web que aparece en una lista pública de estafa o suplantación (*phishing*), Rumba enseña un aviso con «Volver a un sitio seguro» y «Entrar de todos modos». Si se entra, esa web (y sus subdominios) ya no avisa hasta cerrar Rumba. No usa la Navegación segura de Google: no se manda nada a nadie, la lista va con Rumba. Esto funciona aunque se quiten los escudos en la web.
 
-- **Avisos de cookies**: Rumba pulsa por ti «Rechazar», «Solo las necesarias» o «Continuar sin aceptar». Nunca pulsa «Aceptar». Se apaga en la Biblioteca → «Escudos». Con los escudos quitados en una web, tampoco lo hace en ella.
-- **Estadísticas**: la Biblioteca → «Escudos» enseña lo bloqueado, los avisos de cookies rechazados y las webs peligrosas paradas en los últimos 7 días (con una barra por día) y el total de 30 días. Solo se guarda un número por día y tipo, en el perfil: ni webs ni direcciones. En incógnito no se cuenta nada.
+- **Avisos de cookies**: Rumba pulsa por ti «Rechazar», «Solo las necesarias» o «Continuar sin aceptar». Nunca pulsa «Aceptar». Se apaga en Biblioteca → Ajustes → Escudos. Con los escudos quitados en una web, tampoco lo hace en ella.
+- **Estadísticas**: Biblioteca → Ajustes → Escudos enseña lo bloqueado, los avisos de cookies rechazados y las webs peligrosas paradas en los últimos 7 días (con una barra por día) y el total de 30 días. Solo se guarda un número por día y tipo, en el perfil: ni webs ni direcciones. En incógnito no se cuenta nada.
 
 ## Cómo está hecho
 

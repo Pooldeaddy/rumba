@@ -19,6 +19,9 @@ extern const gfx::VectorIcon kIconoEscudoContorno;
 // Chispa: el asistente.
 extern const gfx::VectorIcon kIconoChispa;
 
+// La Biblioteca: tres libros en la balda, el último apoyado.
+extern const gfx::VectorIcon kIconoBiblioteca;
+
 // La ola de Rumba en un solo color: botón del menú principal.
 extern const gfx::VectorIcon kIconoRumba;
 // Para el menú: un espacio, navegador predeterminado e importar.

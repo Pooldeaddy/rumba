@@ -88,8 +88,8 @@ class SelectorEspacios : public views::View,
                carpetas::Peticion peticion);
   // Archiva las demás pestañas del espacio activo.
   bool Limpiar();
-  // La caja de archivo: con el botón izquierdo, limpiar; con el derecho, menú.
-  void PulsarCaja(const ui::Event& evento);
+  // Con el botón izquierdo, la abre; con el derecho, menú.
+  void PulsarBiblioteca(const ui::Event& evento);
   // Cada pocos minutos: archiva las pestañas que llevan tiempo sin usarse.
   void RevisarArchivo();
   // Tras restaurar la sesión, si se eligió abrir otra cosa al arrancar.
@@ -120,7 +120,7 @@ class SelectorEspacios : public views::View,
   std::map<tab_groups::TabGroupId, raw_ptr<views::View>> puntos_;
   std::optional<tab_groups::TabGroupId> editar_al_reconstruir_;
   std::unique_ptr<views::Widget> editor_;
-  raw_ptr<views::View> caja_ = nullptr;
+  raw_ptr<views::View> boton_biblioteca_ = nullptr;
   std::unique_ptr<ui::SimpleMenuModel> menu_;
   std::unique_ptr<views::MenuRunner> menu_runner_;
   base::RepeatingTimer reloj_archivo_;

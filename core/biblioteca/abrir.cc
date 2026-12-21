@@ -17,7 +17,8 @@ void Abrir(BrowserWindowInterface* ventana, const char* seccion) {
   if (!ventana) {
     return;
   }
-  const GURL url(base::StrCat({"chrome://", kHost, "/#", seccion}));
+  const GURL url(base::StrCat(
+      {"chrome://", kHost, "/#", seccion ? seccion : "inicio"}));
   TabStripModel* const modelo = ventana->GetTabStripModel();
   for (int i = 0; i < modelo->count(); ++i) {
     content::WebContents* const contenido = modelo->GetWebContentsAt(i);
@@ -26,9 +27,11 @@ void Abrir(BrowserWindowInterface* ventana, const char* seccion) {
         modelo->GetTabGroupForTab(i) != modelo->GetFocusedGroup()) {
       continue;
     }
-    contenido->GetController().LoadURL(url, content::Referrer(),
-                                       ui::PAGE_TRANSITION_AUTO_TOPLEVEL,
-                                       std::string());
+    if (seccion) {
+      contenido->GetController().LoadURL(url, content::Referrer(),
+                                         ui::PAGE_TRANSITION_AUTO_TOPLEVEL,
+                                         std::string());
+    }
     modelo->ActivateTabAt(i);
     return;
   }

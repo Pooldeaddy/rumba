@@ -1,12 +1,16 @@
-// Biblioteca de Rumba: pestañas archivadas, notas, y los espacios con sus
-// sesiones y sus enlaces. Habla con core/biblioteca/biblioteca_ui.cc.
+// Biblioteca de Rumba: un vistazo a todo, pestañas archivadas, notas,
+// calendario, recordar y los ajustes de espacios, enlaces, escudos,
+// sincronización y atajos. Habla con core/biblioteca/biblioteca_ui.cc.
 
 import {browserProxyFactory} from './biblioteca.mojom-webui.js';
-import type {Ajustes, Archivada, Atajo, DiaEscudos, Espacio, EventoCalendario, Nota, RecordatorioCal, Regla, Sincro} from './biblioteca.mojom-webui.js';
+import type {Ajustes, Archivada, Atajo, Colores, DiaEscudos, DispositivoSincro, Espacio, EventoCalendario, Nota, RecordatorioCal, Regla, Sincro} from './biblioteca.mojom-webui.js';
 import {$, confirmar, dominio, el, idiomaPagina, sinTildes, t, traducir} from './comun.js';
 
 const {handler: navegador, callbackRouter: avisos} =
     browserProxyFactory.getInstance();
+
+// Una dirección de esta página, para los iconos y las fichas.
+const NS_SVG = 'http://www.w3.org/2000/svg';
 
 const idioma = idiomaPagina === 'en' ? 'en' : navigator.language;
 
@@ -30,49 +34,99 @@ function dia(fecha: number): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
+// Una web en una lista: su icono, el título y de dónde es.
+function filaWeb(
+    titulo: string, url: string, detalle: string, hora: string,
+    alAbrir: () => void, alQuitar?: () => void): HTMLElement {
+  const icono = el('img', {alt: '', loading: 'lazy'});
+  icono.src = 'chrome://favicon2/?size=16&scaleFactor=2x' +
+      `&allowGoogleServerFallback=0&pageUrl=${encodeURIComponent(url)}`;
+  const quitar = t('Quitar de la lista', 'Remove from the list');
+  return el(
+      'div', {className: 'web'},
+      el('button', {className: 'abrir', title: url, onclick: alAbrir},
+         el('span', {className: 'icono-web'}, icono),
+         el('span', {className: 'crece'},
+            el('b', {className: 'corta'}, titulo || url),
+            el('small', {className: 'corta'},
+               [dominio(url), detalle].filter(Boolean).join(' · '))),
+         !!hora && el('time', {}, hora)),
+      alQuitar && el('button', {
+        className: 'quitar',
+        title: quitar,
+        ariaLabel: quitar,
+        onclick: alQuitar,
+      }, '✕'));
+}
+
+function filaArchivada(a: Archivada, conHora = true): HTMLElement {
+  return filaWeb(
+      a.titulo, a.url, a.espacio, conHora ? horaDe(a.fecha) : '',
+      () => navegador.recuperar(a.id, a.url, a.espacio),
+      conHora ? () => navegador.quitarArchivadas([a.id]) : undefined);
+}
+
+// Los espacios con pestañas archivadas, para enseñar solo las de uno.
+let espacioArchivo: string|null = null;
+
+function pintarFiltro() {
+  const nombres = [...new Set(archivadas.map(a => a.espacio))].filter(Boolean);
+  if (espacioArchivo !== null && !nombres.includes(espacioArchivo)) {
+    espacioArchivo = null;
+  }
+  const ficha = (nombre: string|null, texto: string) => {
+    const color = espacios.find(e => e.nombre === nombre)?.color;
+    const punto = el('span', {className: 'punto'});
+    if (color) {
+      punto.style.background = color;
+    }
+    const boton = el('button', {
+      className: 'ficha',
+      onclick: () => {
+        espacioArchivo = nombre;
+        pintarArchivo();
+      },
+    }, !!color && punto, texto);
+    boton.setAttribute('aria-pressed', String(espacioArchivo === nombre));
+    return boton;
+  };
+  $('filtro-espacios').replaceChildren(...(nombres.length < 2 ? [] : [
+    ficha(null, t('Todas', 'All')),
+    ...nombres.map(n => ficha(n, n)),
+  ]));
+}
+
 function pintarArchivo() {
-  const buscado = sinTildes($<HTMLInputElement>('buscar-archivo').value.trim());
+  pintarFiltro();
   const lista = archivadas.filter(
-      a => !buscado ||
-          sinTildes(`${a.titulo} ${a.url} ${a.espacio}`).includes(buscado));
+      a => espacioArchivo === null || a.espacio === espacioArchivo);
   const sitio = $('lista-archivo');
   sitio.replaceChildren();
   let ultimo = '';
+  let columnas: HTMLElement|null = null;
   for (const a of lista.slice(0, cuantas)) {
     const suyo = dia(a.fecha);
-    if (suyo !== ultimo) {
+    if (suyo !== ultimo || !columnas) {
       ultimo = suyo;
-      sitio.append(el('h3', {}, suyo));
+      columnas = el('div', {className: 'lista'});
+      sitio.append(el('h3', {}, suyo), columnas);
     }
-    const texto = t('Quitar de la lista', 'Remove from the list');
-    sitio.append(el(
-        'div', {className: 'archivada'},
-        el('button', {
-             className: 'abrir',
-             title: a.url,
-             onclick: () => navegador.recuperar(a.id, a.url, a.espacio),
-           },
-           el('span', {className: 'corta'}, a.titulo || a.url),
-           el('small', {className: 'corta'}, dominio(a.url))),
-        a.espacio && el('small', {className: 'corta'}, a.espacio),
-        el('button', {
-          className: 'quitar',
-          title: texto,
-          ariaLabel: texto,
-          onclick: () => navegador.quitarArchivadas([a.id]),
-        }, '✕')));
+    columnas.append(filaArchivada(a));
   }
   if (lista.length > cuantas) {
     sitio.append(el('button', {
+      className: 'ver-mas',
       onclick: () => {
         cuantas += 200;
         pintarArchivo();
       },
     }, t('Ver más', 'Show more')));
   }
+  $('cuantas-archivadas').textContent = archivadas.length === 0 ? '' :
+      archivadas.length === 1 ? t('1 pestaña', '1 tab') :
+      t(`${archivadas.length} pestañas`, `${archivadas.length} tabs`);
   $('archivo-vacio').hidden = lista.length > 0;
-  $('archivo-vacio').textContent = buscado ?
-      t('Nada con ese texto.', 'Nothing matches.') :
+  $('archivo-vacio').textContent =
       t('Aquí quedarán las pestañas que se archiven.',
         'Archived tabs will show up here.');
   $('vaciar-archivo').hidden = archivadas.length === 0;
@@ -81,6 +135,8 @@ function pintarArchivo() {
 async function cargarArchivo() {
   archivadas = (await navegador.obtenerArchivo()).archivadas;
   pintarArchivo();
+  pintarInicioArchivo();
+  pintarResultados();
 }
 
 // --- Notas ---
@@ -96,21 +152,30 @@ function notaNueva(): Nota {
   return {id: '', titulo: '', texto: '', url: '', fecha: 0, imagen: ''};
 }
 
+// La primera línea con texto, sin las marcas de Markdown.
+function primeraLinea(texto: string): string {
+  return (texto.trim().split('\n')[0] ?? '')
+      .replace(/^\s*[-*+] \[[ xX]\]\s*/, '')
+      .replace(/^[#>*\-\s]+/, '');
+}
+
+function nombreNota(n: Nota): string {
+  return n.titulo || primeraLinea(n.texto) || t('Sin título', 'Untitled');
+}
+
+function fechaCorta(fecha: number): string {
+  return new Date(fecha).toLocaleDateString(
+      idioma, {day: 'numeric', month: 'short'});
+}
+
 function pintarNotas() {
-  const buscado = sinTildes($<HTMLInputElement>('buscar-notas').value.trim());
-  const lista = notas.filter(
-      n => !buscado || sinTildes(`${n.titulo} ${n.texto}`).includes(buscado));
-  $('lista-notas').replaceChildren(...lista.map(n => {
-    const primera =
-        (n.texto.trim().split('\n')[0] ?? '').replace(/^[#>*\-\s]+/, '');
-    const fecha = new Date(n.fecha).toLocaleDateString(
-        idioma, {day: 'numeric', month: 'short'});
+  $('lista-notas').replaceChildren(...notas.map(n => {
+    const primera = primeraLinea(n.texto);
     const boton = el(
         'button', {className: 'nota', onclick: () => abrirNota(n)},
-        el('b', {className: 'corta'},
-           n.titulo || primera || t('Sin título', 'Untitled')),
+        el('b', {className: 'corta'}, nombreNota(n)),
         el('small', {className: 'corta'},
-           fecha + (n.titulo && primera ? ` · ${primera}` : '')));
+           fechaCorta(n.fecha) + (n.titulo && primera ? ` · ${primera}` : '')));
     if (n.id === abierta.id) {
       boton.setAttribute('aria-current', 'true');
     }
@@ -174,6 +239,8 @@ async function cargarNotas() {
   const antes = notas.length;
   notas = (await navegador.obtenerNotas()).notas;
   cargadas = true;
+  pintarInicioNotas();
+  pintarResultados();
   const vacia = !abierta.id && !abierta.titulo && !abierta.texto;
   if (webPedida) {
     abrirNotaDeWeb();
@@ -540,6 +607,7 @@ async function cargarEspacios() {
   reglas = (await navegador.obtenerReglas()).reglas;
   pintarEspacios();
   pintarReglas();
+  pintarFiltro();
 }
 
 async function anadirRegla() {
@@ -597,6 +665,7 @@ async function cargarSincro() {
   $('codigo-sincro').textContent = sincro.codigo;
   pintarQr(sincro.qr, sincro.qrLado);
   pintarDispositivos(sincro);
+  pintarInicioDispositivos(sincro);
   const lista = $('lista-extensiones-sincro');
   lista.replaceChildren();
   for (const extension of sincro.extensiones) {
@@ -664,29 +733,36 @@ function haceCuanto(ms: number): string {
                       t(`Visto hace ${dias} días`, `Seen ${dias} days ago`);
 }
 
+// Verde si está encendido y conectado.
+function puntoDispositivo(d: DispositivoSincro): HTMLElement {
+  return el('span', {
+    className: 'punto ' + (d.este || d.conectado ? 'vivo' : 'lejos'),
+  });
+}
+
+function estadoDispositivo(d: DispositivoSincro): string {
+  return d.este   ? t('Este dispositivo', 'This device') :
+      d.conectado ? t('Conectado ahora', 'Connected now') :
+                    haceCuanto(d.visto);
+}
+
 function pintarDispositivos(s: Sincro) {
   const lista = $('lista-dispositivos');
   lista.replaceChildren();
   for (const d of s.dispositivos) {
-    const icono = el('span', {className: 'dispositivo-icono'},
-                     d.sistema === 'macOS' ? '💻' : '🖥️');
-    icono.setAttribute('aria-hidden', 'true');
+    const icono = puntoDispositivo(d);
     const nombre = el('b', {}, d.nombre);
-    const estado = el('small', {},
-                      d.este ? t('Este dispositivo', 'This device') :
-                          d.conectado ? t('Conectado ahora', 'Connected now') :
-                                        haceCuanto(d.visto));
-    if (d.conectado && !d.este) {
-      estado.classList.add('conectado');
-    }
-    const texto = el('span', {className: 'dispositivo-texto crece'}, nombre,
-                     el('small', {}, d.sistema), estado);
+    const texto = el(
+        'span', {className: 'dispositivo-texto crece'}, nombre,
+        el('small', {},
+           [d.sistema, estadoDispositivo(d)].filter(Boolean).join(' · ')));
     const fila = el('div', {className: 'linea'}, icono, texto);
     if (d.este) {
       const renombrar = el('button', {className: 'plano'},
                            t('Cambiar el nombre', 'Rename'));
       renombrar.onclick = () => {
-        const campo = el('input', {value: d.nombre, maxLength: 60});
+        const campo =
+            el('input', {className: 'campo', value: d.nombre, maxLength: 60});
         campo.setAttribute('aria-label', t('Nombre de este dispositivo',
                                            'Name of this device'));
         const guardar = el('button', {className: 'plano'}, t('Guardar', 'Save'));
@@ -1146,8 +1222,10 @@ async function cargarCaptura() {
 // --- Arranque ---
 
 const SECCIONES =
-    ['archivo', 'notas', 'calendario', 'recordar', 'atajos', 'espacios',
-     'escudos', 'sincro', 'captura'];
+    ['inicio', 'archivo', 'notas', 'calendario', 'recordar', 'ajustes',
+     'captura'];
+// Las que son una tarjeta de Ajustes, con su dirección de siempre.
+const TARJETAS = ['escudos', 'espacios', 'sincro', 'atajos'];
 
 // La nota pedida con «#notas/<id>» (desde la barra de comandos o el
 // lateral), o la de una web con «#notas/web/<dirección>».
@@ -1188,14 +1266,20 @@ function irASeccion() {
     notaPedida = id;
     abrirNotaPedida();
   }
-  const actual = SECCIONES.includes(pedida) ? pedida : 'archivo';
+  const actual = SECCIONES.includes(pedida) ? pedida :
+      TARJETAS.includes(pedida)            ? 'ajustes' :
+                                             'inicio';
+  $<HTMLInputElement>('buscar-todo').value = '';
+  $('resultados').hidden = true;
+  document.querySelector('main')!.scrollTop = 0;
   for (const s of SECCIONES) {
     $(`seccion-${s}`).hidden = s !== actual;
     // La captura no sale en el menú.
-    const enlace = document.querySelector(`nav a[href="#${s}"]`);
+    const enlace = document.querySelector(`nav a[data-seccion="${s}"]`);
     if (s === actual) {
       enlace?.setAttribute('aria-current', 'page');
-      document.title = enlace?.textContent || t('Captura', 'Capture');
+      document.title = s === 'inicio' ? t('Biblioteca', 'Library') :
+          enlace?.textContent || t('Captura', 'Capture');
     } else {
       enlace?.removeAttribute('aria-current');
     }
@@ -1208,18 +1292,300 @@ function irASeccion() {
     } else {
       $('texto-recordar').focus();
     }
-  } else if (actual === 'atajos') {
-    cargarAtajos();
-  } else if (actual === 'espacios') {
-    cargarEspacios();
-  } else if (actual === 'escudos') {
-    cargarEscudos();
+  } else if (actual === 'inicio') {
+    cargarInicio();
+  } else if (actual === 'ajustes') {
+    // «#sincro» y las demás: Ajustes, con su tarjeta señalada.
+    for (const tarjeta of TARJETAS) {
+      $(`tarjeta-${tarjeta}`).classList.toggle('pedida', tarjeta === pedida);
+    }
+    cargarAjustes().then(() => {
+      if (pedida !== 'ajustes') {
+        $(`tarjeta-${pedida}`).scrollIntoView({block: 'nearest'});
+      }
+    });
   } else if (actual === 'captura') {
     cargarCaptura();
   } else if (actual === 'calendario') {
     cargarCalendario();
     cargarEnlaces();
   }
+}
+
+// Lo de la página que cambia fuera de ella.
+async function cargarAjustes() {
+  await Promise.all([cargarAtajos(), cargarEspacios(), cargarEscudos()]);
+}
+
+// --- Buscador de arriba: archivo, notas y acciones, sin salir de aquí ---
+
+function pintarResultados() {
+  const texto = $<HTMLInputElement>('buscar-todo').value.trim();
+  const sitio = $('resultados');
+  if (!texto) {
+    if (!sitio.hidden) {
+      sitio.hidden = true;
+      $(`seccion-${seccionActual()}`).hidden = false;
+    }
+    return;
+  }
+  const buscado = sinTildes(texto);
+  const tiene = (...donde: string[]) =>
+      donde.some(d => sinTildes(d).includes(buscado));
+  const grupo = (titulo: string, filas: HTMLElement[]) => filas.length ?
+      [el('h3', {}, titulo), el('div', {className: 'lista'}, ...filas)] :
+      [];
+  const halladas = notas.filter(n => tiene(n.titulo, n.texto, dominio(n.url)));
+  const enNotas = halladas.slice(0, 12).map(n => {
+    const linea = n.texto.split('\n').find(l => tiene(l)) ?? n.texto;
+    const icono = document.createElementNS(NS_SVG, 'svg');
+    icono.classList.add('icono');
+    const uso = document.createElementNS(NS_SVG, 'use');
+    uso.setAttribute('href', '#i-notas');
+    icono.append(uso);
+    return el(
+        'div', {className: 'web'},
+        el('button', {
+             className: 'abrir',
+             onclick: () => {
+               location.hash = `#notas/${n.id}`;
+             },
+           },
+           el('span', {className: 'icono-web'}, icono),
+           el('span', {className: 'crece'},
+              el('b', {className: 'corta'}, nombreNota(n)),
+              el('small', {className: 'corta'}, primeraLinea(linea))),
+           el('time', {}, fechaCorta(n.fecha))));
+  });
+  const enArchivo =
+      archivadas.filter(a => tiene(a.titulo, a.url, a.espacio))
+          .slice(0, 60)
+          .map(a => filaWeb(
+                   a.titulo, a.url, a.espacio, fechaCorta(a.fecha),
+                   () => navegador.recuperar(a.id, a.url, a.espacio)));
+  const recordar = el('button', {
+    className: 'primario ver-mas',
+    onclick: () => {
+      location.hash = `#recordar/${encodeURIComponent(texto)}`;
+    },
+  }, t('Buscarlo también en el historial, con la IA',
+       'Look for it in your history too, with AI'));
+  for (const s of SECCIONES) {
+    $(`seccion-${s}`).hidden = true;
+  }
+  sitio.hidden = false;
+  sitio.replaceChildren(
+      ...grupo(t('Notas', 'Notes'), enNotas),
+      ...grupo(t('Pestañas archivadas', 'Archived tabs'), enArchivo),
+      ...(enNotas.length + enArchivo.length ? [] : [
+        el('p', {className: 'vacio'}, t('Nada con ese texto.', 'Nothing matches.')),
+      ]),
+      recordar);
+}
+
+function seccionActual(): string {
+  const enlace =
+      document.querySelector<HTMLElement>('nav a[aria-current]');
+  return enlace?.dataset['seccion'] ?? 'captura';
+}
+
+// --- Inicio ---
+
+function mayuscula(texto: string): string {
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+async function cargarInicio() {
+  $('fecha-hoy').textContent = mayuscula(new Date().toLocaleDateString(
+      idioma, {weekday: 'long', day: 'numeric', month: 'long'}));
+  pintarInicioNotas();
+  pintarInicioArchivo();
+  cargarEscudos();
+  const dia1 = new Date();
+  const desde = new Date(dia1.getFullYear(), dia1.getMonth(), 1);
+  const hasta = new Date(dia1.getFullYear(), dia1.getMonth() + 2, 1);
+  const r = await navegador.obtenerCalendario(desde.getTime(), hasta.getTime());
+  pintarInicioCitas(r.eventos, r.recordatorios);
+}
+
+function pintarInicioCitas(
+    todos: EventoCalendario[], avisosDia: RecordatorioCal[]) {
+  const inicio = hoy().getTime();
+  const manana = new Date(hoy());
+  manana.setDate(manana.getDate() + 1);
+  const deHoy = enRango(todos, avisosDia, inicio, manana.getTime());
+  const luego = [
+    ...todos.filter(e => e.inicio >= manana.getTime())
+        .map(e => ({cuando: e.inicio, fila: () => filaEvento(e, true)})),
+    ...avisosDia.filter(r => r.cuando >= manana.getTime() && !r.hecho)
+        .map(r => ({cuando: r.cuando, fila: () => filaRecordatorio(r, true)})),
+  ].sort((a, b) => a.cuando - b.cuando).slice(0, 4);
+  const filas: HTMLElement[] = [
+    ...deHoy.eventos.map(e => filaEvento(e)),
+    ...deHoy.recordatorios.map(r => filaRecordatorio(r)),
+  ];
+  $('inicio-citas').replaceChildren(
+      ...(filas.length ? filas : [
+        el('small', {}, t('Nada para hoy.', 'Nothing for today.')),
+      ]),
+      ...(luego.length ? [
+        el('h3', {}, t('Más adelante', 'Coming up')),
+        ...luego.map(l => l.fila()),
+      ] : []));
+
+  // El mes, para ver de un vistazo qué días tienen algo.
+  const primero = new Date(hoy().getFullYear(), hoy().getMonth(), 1);
+  const dias = new Date(
+      primero.getFullYear(), primero.getMonth() + 1, 0).getDate();
+  const piezas: HTMLElement[] = [];
+  for (let i = 0; i < 7; i++) {
+    // El 1 de enero de 2024 fue lunes.
+    piezas.push(el('span', {}, new Date(2024, 0, 1 + i).toLocaleDateString(
+        idioma, {weekday: 'narrow'})));
+  }
+  for (let i = 0; i < (primero.getDay() + 6) % 7; i++) {
+    piezas.push(el('span'));
+  }
+  for (let n = 1; n <= dias; n++) {
+    const d = new Date(primero.getFullYear(), primero.getMonth(), n);
+    const fin = new Date(primero.getFullYear(), primero.getMonth(), n + 1);
+    const suyo = enRango(todos, avisosDia, d.getTime(), fin.getTime());
+    const cuantos = suyo.eventos.length + suyo.recordatorios.length;
+    const boton = el('button', {
+      onclick: () => {
+        diaElegido = d;
+        mesVisto = primero;
+        location.hash = '#calendario';
+      },
+    }, String(n));
+    boton.classList.toggle('con-algo', cuantos > 0);
+    boton.classList.toggle('hoy-mini', mismoDia(d, hoy()));
+    boton.setAttribute('aria-label', d.toLocaleDateString(
+        idioma, {day: 'numeric', month: 'long'}) + (cuantos ? ` · ${cuantos}` : ''));
+    piezas.push(boton);
+  }
+  $('inicio-mes').replaceChildren(...piezas);
+}
+
+// La captura de una nota, en pequeño. Se guarda para no volver a pedirla.
+const miniaturas = new Map<string, Promise<string>>();
+
+function miniatura(id: string): HTMLElement {
+  if (!miniaturas.has(id)) {
+    miniaturas.set(id, navegador.obtenerImagen(id).then(r => r.png));
+  }
+  const imagen = el('img', {alt: ''});
+  miniaturas.get(id)!.then(png => {
+    if (png) {
+      imagen.src = `data:image/png;base64,${png}`;
+    } else {
+      imagen.remove();
+    }
+  });
+  return imagen;
+}
+
+function pintarInicioNotas() {
+  // En una ventana alta, dos filas.
+  const huecos = innerHeight >= 900 && notas.length >= 5 ? 6 : 3;
+  const ultimas: HTMLElement[] = notas.slice(0, huecos).map(n => {
+    const texto = n.texto.replace(/^\s*[-*+] \[ \] ?/gm, '☐ ')
+                      .replace(/^\s*[-*+] \[[xX]\] ?/gm, '☑ ')
+                      .slice(0, 400);
+    return el(
+        'button', {
+          className: 'notita',
+          onclick: () => {
+            location.hash = `#notas/${n.id}`;
+          },
+        },
+        el('b', {className: 'corta'}, nombreNota(n)),
+        !!n.imagen && miniatura(n.imagen), el('p', {}, texto),
+        el('small', {}, fechaCorta(n.fecha)));
+  });
+  if (ultimas.length < huecos) {
+    ultimas.push(el('button', {
+      className: 'notita nueva',
+      onclick: async () => {
+        location.hash = '#notas';
+        await abrirNota(notaNueva());
+        $('titulo-nota').focus();
+      },
+    }, t('Nota nueva', 'New note')));
+  }
+  $('inicio-notas').replaceChildren(...ultimas);
+}
+
+// Las que quepan enteras en la tarjeta.
+function pintarInicioArchivo() {
+  const lista = $('inicio-archivo');
+  if ($('seccion-inicio').hidden) {
+    return;
+  }
+  const columnas = getComputedStyle(lista).gridTemplateColumns.split(' ').length;
+  const pocas = archivadas.length <= columnas * 3;
+  lista.parentElement!.classList.toggle('pocas', pocas);
+  // En una ventana estrecha la página crece hacia abajo.
+  const filas = pocas || innerWidth <= 1080 ?
+      4 :
+      Math.max(1, Math.floor((lista.clientHeight + 2) / 52));
+  lista.replaceChildren(
+      ...archivadas.slice(0, columnas * filas).map(a => filaArchivada(a, false)));
+  if (!archivadas.length) {
+    lista.append(el('small', {className: 'abrir'},
+                    t('Aquí quedarán las pestañas que se archiven.',
+                      'Archived tabs will show up here.')));
+  }
+  $('inicio-ver-archivo').textContent = archivadas.length ?
+      t(`Ver las ${archivadas.length}`, `See all ${archivadas.length}`) :
+      t('Archivo', 'Archive');
+}
+
+function pintarInicioDispositivos(s: Sincro) {
+  const lista = $('inicio-dispositivos');
+  if (s.estado === 0) {
+    lista.replaceChildren(
+        el('small', {}, t('Lleva tus espacios, notas y contraseñas a otro equipo, sin que ningún servidor los guarde.',
+                          'Take your spaces, notes and passwords to another computer, with no server keeping them.')));
+    return;
+  }
+  lista.replaceChildren(...s.dispositivos.slice(0, 5).map(
+      d => el('div', {className: 'linea'}, puntoDispositivo(d),
+              el('span', {className: 'dispositivo-texto crece'},
+                 el('b', {className: 'corta'}, d.nombre),
+                 el('small', {}, estadoDispositivo(d))))));
+}
+
+function enlazarInicio() {
+  new ResizeObserver(() => pintarInicioArchivo())
+      .observe($('inicio-archivo').parentElement!);
+  $('inicio-recordar').onsubmit = async e => {
+    e.preventDefault();
+    const campo = $<HTMLInputElement>('inicio-texto-recordar');
+    const texto = campo.value.trim();
+    if (!texto) {
+      return;
+    }
+    const {cuando} = await navegador.crearRecordatorio(texto);
+    if (!cuando) {
+      return;
+    }
+    campo.value = '';
+    const fecha = new Date(cuando).toLocaleString(
+        idioma, {weekday: 'long', day: 'numeric', month: 'long',
+                 hour: '2-digit', minute: '2-digit'});
+    $('inicio-aviso-recordar').textContent =
+        t(`Te lo recordaré el ${fecha}.`, `I'll remind you on ${fecha}.`);
+  };
+}
+
+// --- Colores de la paleta (rumba/aspecto) ---
+
+function ponerColores(colores: Colores) {
+  const estilo = document.documentElement.style;
+  estilo.setProperty('--pal-acento', colores.acento);
+  estilo.setProperty('--pal-segundo', colores.segundo);
+  estilo.setProperty('--pal-sobre', colores.sobre);
 }
 
 // --- Calendario ---
@@ -1253,15 +1619,28 @@ function inicioRejilla(): Date {
   return d;
 }
 
-// Lo que toca un día: eventos que lo pisan y recordatorios de ese día.
-function deDia(dia: Date): {eventos: EventoCalendario[], recordatorios: RecordatorioCal[]} {
-  const inicio = dia.getTime();
-  const fin = new Date(dia.getFullYear(), dia.getMonth(), dia.getDate() + 1).getTime();
+// Los eventos que pisan un rato y los recordatorios que caen en él.
+function enRango(
+    todos: EventoCalendario[], avisosDia: RecordatorioCal[], inicio: number,
+    fin: number): {eventos: EventoCalendario[], recordatorios: RecordatorioCal[]} {
   return {
-    eventos: eventos.filter(
+    eventos: todos.filter(
         e => e.inicio < fin && (e.fin > inicio || (e.fin === e.inicio && e.inicio >= inicio))),
-    recordatorios: recordatorios.filter(r => r.cuando >= inicio && r.cuando < fin),
+    recordatorios: avisosDia.filter(r => r.cuando >= inicio && r.cuando < fin),
   };
+}
+
+function deDia(dia: Date) {
+  return enRango(
+      eventos, recordatorios, dia.getTime(),
+      new Date(dia.getFullYear(), dia.getMonth(), dia.getDate() + 1).getTime());
+}
+
+// Las semanas que ocupa el mes que se ve: cuatro, cinco o seis.
+function semanasDelMes(): number {
+  const dias = new Date(
+      mesVisto.getFullYear(), mesVisto.getMonth() + 1, 0).getDate();
+  return Math.ceil(((mesVisto.getDay() + 6) % 7 + dias) / 7);
 }
 
 async function cargarCalendario() {
@@ -1298,7 +1677,7 @@ function pintarCalendario() {
     return el('span', {}, d.toLocaleDateString(idioma, {weekday: 'short'}));
   }));
   const casillas: HTMLElement[] = [];
-  for (let i = 0; i < 42; i++) {
+  for (let i = 0; i < semanasDelMes() * 7; i++) {
     const d = new Date(lunes);
     d.setDate(d.getDate() + i);
     const {eventos: suyos, recordatorios: rs} = deDia(d);
@@ -1316,7 +1695,7 @@ function pintarCalendario() {
             className: 'marca recordatorio' + (r.hecho ? ' hecho' : ''),
             title: horaDe(r.cuando) + ' ' + (r.texto || dominio(r.url)),
           },
-          '🔔 ' + (r.texto || dominio(r.url)))),
+          r.texto || dominio(r.url))),
     ];
     const mas = suyos.length + rs.length - marcas.length;
     const casilla = el(
@@ -1343,51 +1722,76 @@ function pintarCalendario() {
   pintarDia();
 }
 
+// La hora, o el día si es de más adelante.
+function horaCita(ms: number, conDia: boolean, todoElDia = false): string {
+  if (conDia) {
+    return new Date(ms).toLocaleDateString(
+        idioma, {weekday: 'short', day: 'numeric'});
+  }
+  return todoElDia ? t('Todo el día', 'All day') : horaDe(ms);
+}
+
+function filaEvento(e: EventoCalendario, conDia = false): HTMLElement {
+  const horas = e.todoElDia ? '' : `${horaDe(e.inicio)}–${horaDe(e.fin)}`;
+  return el(
+      'div', {className: 'cita'},
+      el('span', {className: 'hora'}, horaCita(e.inicio, conDia, e.todoElDia)),
+      el('span', {className: 'franja'}),
+      el('span', {className: 'crece'},
+         el('b', {title: e.titulo}, e.titulo || t('Sin título', 'Untitled')),
+         el('small', {},
+            [horas, e.lugar, e.calendario].filter(Boolean).join(' · '))),
+      !!e.enlace && !conDia && el('button', {
+        className: 'primario',
+        textContent: t('Unirse', 'Join'),
+        onclick: () => navegador.abrirDireccion(e.enlace),
+      }));
+}
+
+function filaRecordatorio(r: RecordatorioCal, conDia = false): HTMLElement {
+  const marca = el('input', {type: 'checkbox', checked: r.hecho});
+  marca.setAttribute('aria-label', t('Hecho', 'Done'));
+  marca.onchange = () =>
+      navegador.guardarRecordatorio({...r, hecho: marca.checked});
+  const texto = r.texto || dominio(r.url);
+  const borrar = t('Borrar', 'Delete');
+  return el(
+      'div', {className: 'cita recordatorio' + (r.hecho ? ' hecho' : '')},
+      el('span', {className: 'hora'}, horaCita(r.cuando, conDia)),
+      el('span', {className: 'franja'}),
+      el('span', {className: 'crece'},
+         r.url ? el('a', {
+           href: '#',
+           textContent: texto,
+           title: r.url,
+           onclick: (ev: Event) => {
+             ev.preventDefault();
+             navegador.abrirDireccion(r.url);
+           },
+         }) : el('b', {title: texto}, texto),
+         el('small', {},
+            [conDia ? horaDe(r.cuando) : '',
+             r.url ? t('Pestaña que vuelve', 'Tab coming back') :
+                     t('Recordatorio', 'Reminder')].filter(Boolean).join(' · '))),
+      el('button', {
+        className: 'quitar',
+        textContent: '✕',
+        title: borrar,
+        ariaLabel: borrar,
+        onclick: () => navegador.borrarRecordatorio(r.id),
+      }),
+      marca);
+}
+
 function pintarDia() {
   const titulo = diaElegido.toLocaleDateString(
       idioma, {weekday: 'long', day: 'numeric', month: 'long'});
   $('dia-elegido').textContent = titulo.replace(/^./, c => c.toUpperCase());
   const {eventos: suyos, recordatorios: rs} = deDia(diaElegido);
-  const filas: HTMLElement[] = suyos.map(e => el(
-      'div', {className: 'cita'},
-      el('span', {className: 'hora'},
-         e.todoElDia ? t('Todo el día', 'All day') :
-                       `${horaDe(e.inicio)}–${horaDe(e.fin)}`),
-      el('span', {className: 'crece'}, el('b', {}, e.titulo || t('Sin título', 'Untitled')),
-         el('small', {}, [e.lugar, e.calendario].filter(Boolean).join(' · '))),
-      e.enlace ? el('button', {
-        className: 'primario',
-        textContent: t('Unirse', 'Join'),
-        onclick: () => navegador.abrirDireccion(e.enlace),
-      }) : null));
-  for (const r of rs) {
-    const marca = el('input', {type: 'checkbox', checked: r.hecho});
-    marca.setAttribute('aria-label', t('Hecho', 'Done'));
-    marca.onchange = () => navegador.guardarRecordatorio({...r, hecho: marca.checked});
-    const texto = r.texto || dominio(r.url);
-    filas.push(el(
-        'div', {className: 'cita recordatorio' + (r.hecho ? ' hecho' : '')},
-        el('span', {className: 'hora'}, horaDe(r.cuando)),
-        marca,
-        el('span', {className: 'crece'},
-           r.url ? el('a', {
-             href: '#',
-             textContent: texto,
-             title: r.url,
-             onclick: (ev: Event) => {
-               ev.preventDefault();
-               navegador.abrirDireccion(r.url);
-             },
-           }) : el('b', {}, texto),
-           el('small', {}, r.url ? t('Pestaña que vuelve', 'Tab coming back') :
-                                   t('Recordatorio', 'Reminder'))),
-        el('button', {
-          className: 'plano quitar',
-          textContent: '×',
-          title: t('Borrar', 'Delete'),
-          onclick: () => navegador.borrarRecordatorio(r.id),
-        })));
-  }
+  const filas: HTMLElement[] = [
+    ...suyos.map(e => filaEvento(e)),
+    ...rs.map(r => filaRecordatorio(r)),
+  ];
   $('lista-dia').replaceChildren(...filas);
   $('dia-vacio').hidden = filas.length > 0;
 }
@@ -1413,6 +1817,8 @@ async function cargarEnlaces() {
 }
 
 function pintarEnlaces() {
+  $('tus-calendarios').textContent = t('Tus calendarios', 'Your calendars') +
+      (enlaces.length ? ` · ${enlaces.length}` : '');
   $('lista-enlaces').replaceChildren(...enlaces.map(e => el(
       'div', {className: 'linea'},
       el('span', {className: 'crece corta', title: e}, dominio(e) + ' · ' +
@@ -1429,6 +1835,12 @@ function pintarEnlaces() {
 }
 
 function enlazarCalendario() {
+  const calendarios = $<HTMLDialogElement>('dialogo-calendarios');
+  $('tus-calendarios').onclick = () => {
+    $('error-enlace').textContent = '';
+    calendarios.showModal();
+  };
+  $('cerrar-calendarios').onclick = () => calendarios.close();
   const mover = (meses: number) => {
     mesVisto = new Date(mesVisto.getFullYear(), mesVisto.getMonth() + meses, 1);
     cargarCalendario();
@@ -1452,9 +1864,9 @@ function enlazarCalendario() {
                    [...enlaces, campo.value])).enlaces;
     if (enlaces.length > antes) {
       campo.value = '';
-      $('error-calendario').textContent = '';
+      $('error-enlace').textContent = '';
     } else {
-      $('error-calendario').textContent =
+      $('error-enlace').textContent =
           t('Esa dirección no vale: tiene que empezar por https:// o webcal://.',
             'That address does not work: it must start with https:// or webcal://.');
     }
@@ -1546,6 +1958,9 @@ function pintarAtajos() {
       textContent: atajo.tecla ? t('Cambiar', 'Change') : t('Poner', 'Set'),
       onclick: () => {
         grabando = atajo.comando;
+        // Con esta dirección delante, el navegador deja pasar las teclas a la
+        // página en vez de hacer su atajo (BrowserView).
+        history.replaceState(null, '', '#atajos');
         avisoAtajos('');
         pintarAtajos();
       },
@@ -1629,19 +2044,12 @@ async function buscarRecuerdo() {
   estado.hidden = paginas.length > 0;
   estado.textContent = aviso;
   for (const p of paginas) {
-    lista.append(el(
-        'div', {className: 'archivada'},
-        el('button', {
-             className: 'abrir',
-             title: p.url,
-             onclick: () => navegador.abrirDireccion(p.url),
-           },
-           el('span', {className: 'corta'}, p.titulo || p.url),
-           el('small', {className: 'corta'}, dominio(p.url))),
-        el('small', {},
-           p.dias === 0 ? t('hoy', 'today') :
-               p.dias === 1 ? t('ayer', 'yesterday') :
-                              t(`hace ${p.dias} días`, `${p.dias} days ago`))));
+    lista.append(filaWeb(
+        p.titulo, p.url, '',
+        p.dias === 0 ? t('hoy', 'today') :
+            p.dias === 1 ? t('ayer', 'yesterday') :
+                           t(`hace ${p.dias} días`, `${p.dias} days ago`),
+        () => navegador.abrirDireccion(p.url)));
   }
 }
 
@@ -1663,25 +2071,28 @@ async function cargarEscudos() {
   $('cifra-cookies').textContent = numero(suma(semana, 'cookies'));
   $('cifra-peligrosas').textContent = numero(suma(semana, 'peligrosas'));
 
-  const barras = $('barras-escudos');
-  barras.replaceChildren();
+  $('inicio-bloqueos').textContent = numero(suma(semana, 'bloqueos'));
+
   const maximo = Math.max(1, ...semana.map(d => d.bloqueos));
   const diaCorto = new Intl.DateTimeFormat(idioma, {weekday: 'short'});
   const resumen: string[] = [];
-  semana.forEach((d, i) => {
+  const columnas = semana.map((d, i) => {
+    const ultima = i === semana.length - 1;
     const [a, m, dd] = d.dia.split('-').map(Number);
-    const nombre = i === semana.length - 1 ? t('hoy', 'today') :
-                                             diaCorto.format(new Date(a!, m! - 1, dd));
-    const barra = el('div', {className: 'barra'});
+    const nombre = ultima ? t('hoy', 'today') :
+                            diaCorto.format(new Date(a!, m! - 1, dd));
+    const barra = el('i');
     barra.style.setProperty('--alto', `${Math.round(100 * d.bloqueos / maximo)}%`);
-    barra.title = `${nombre}: ${numero(d.bloqueos)}`;
-    if (i === semana.length - 1) {
-      barra.classList.add('hoy');
-    }
-    barras.append(el('div', {className: 'columna'}, barra,
-                     el('small', {textContent: nombre})));
     resumen.push(`${nombre} ${numero(d.bloqueos)}`);
+    return el('div', {
+      className: 'columna' + (ultima ? ' ultima' : ''),
+      title: `${nombre}: ${numero(d.bloqueos)}`,
+    }, el('span', {}, barra), el('small', {}, nombre));
   });
+  $('inicio-barras').replaceChildren(
+      ...columnas.map(c => c.cloneNode(true)));
+  const barras = $('barras-escudos');
+  barras.replaceChildren(...columnas);
   barras.setAttribute('aria-label',
       t('Bloqueos por día: ', 'Blocked per day: ') + resumen.join(', '));
   $('mes-escudos').textContent = t(
@@ -1705,16 +2116,28 @@ async function empezar() {
   avisos.cambioArchivo.addListener(cargarArchivo);
   avisos.cambioNotas.addListener(cargarNotas);
   avisos.cambioCalendario.addListener(() => {
-    if (location.hash.startsWith('#calendario')) {
+    const actual = seccionActual();
+    if (actual === 'calendario') {
       cargarCalendario();
+    } else if (actual === 'inicio') {
+      cargarInicio();
     }
   });
+  avisos.cambioColores.addListener(ponerColores);
   addEventListener('hashchange', irASeccion);
   irASeccion();
   cargarArchivo();
   cargarNotas();
+  cargarEspacios();
+  enlazarInicio();
 
-  $('buscar-archivo').oninput = pintarArchivo;
+  $('buscar-todo').oninput = pintarResultados;
+  $('buscar-todo').onkeydown = e => {
+    if (e.key === 'Escape') {
+      $<HTMLInputElement>('buscar-todo').value = '';
+      pintarResultados();
+    }
+  };
   $('vaciar-archivo').onclick = async () => {
     if (await confirmar(
             t('¿Olvidar todas las pestañas archivadas?',
@@ -1724,7 +2147,6 @@ async function empezar() {
     }
   };
 
-  $('buscar-notas').oninput = pintarNotas;
   $('nueva-nota').onclick = async () => {
     await abrirNota(notaNueva());
     $('titulo-nota').focus();
@@ -1746,17 +2168,17 @@ async function empezar() {
   };
   addEventListener('pagehide', () => guardarYa());
   addEventListener('focus', () => {
-    if (location.hash === '#espacios') {
-      cargarEspacios();
-    } else if (location.hash === '#escudos') {
-      cargarEscudos();
+    if (seccionActual() === 'ajustes') {
+      cargarAjustes();
+    } else if (seccionActual() === 'inicio') {
+      cargarInicio();
     }
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       guardarYa();
-    } else if (location.hash === '#espacios') {
-      cargarEspacios();
+    } else if (seccionActual() === 'ajustes') {
+      cargarAjustes();
     }
   });
 

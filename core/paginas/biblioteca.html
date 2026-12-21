@@ -1,5 +1,5 @@
 <!doctype html>
-<html dir="ltr" lang="es">
+<html dir="ltr" lang="es" style="--pal-acento: $i18n{rumbaAcento}; --pal-segundo: $i18n{rumbaSegundo}; --pal-sobre: $i18n{rumbaSobre}">
 <head>
   <meta charset="utf-8">
   <meta name="color-scheme" content="light dark">
@@ -10,143 +10,262 @@
   <script type="module" src="biblioteca.js"></script>
 </head>
 <body>
-  <nav>
-    <h1 data-es="Biblioteca" data-en="Library"></h1>
-    <a href="#archivo" data-es="Pestañas archivadas" data-en="Archived tabs"></a>
-    <a href="#notas" data-es="Notas" data-en="Notes"></a>
-    <a href="#calendario" data-es="Calendario" data-en="Calendar"></a>
-    <a href="#recordar" data-es="Recordar" data-en="Recall"></a>
-    <a href="#espacios" data-es="Espacios y enlaces" data-en="Spaces and links"></a>
-    <a href="#atajos" data-es="Atajos de teclado" data-en="Keyboard shortcuts"></a>
-    <a href="#escudos" data-es="Escudos" data-en="Shields"></a>
-    <a href="#sincro" data-es="Sincronización" data-en="Sync"></a>
-  </nav>
+  <svg hidden>
+    <symbol id="i-inicio" viewBox="0 0 20 20"><path d="M3 9.5 10 4l7 5.5V16a1 1 0 0 1-1 1h-3.5v-4.5h-5V17H4a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-archivo" viewBox="0 0 20 20"><rect x="2.8" y="3.5" width="14.4" height="4" rx="1.2"/><path d="M4 7.5V15a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 16 15V7.5M8 11h4"/></symbol>
+    <symbol id="i-notas" viewBox="0 0 20 20"><path d="M5.5 3h9A1.5 1.5 0 0 1 16 4.5V12l-5 5H5.5A1.5 1.5 0 0 1 4 15.5v-11A1.5 1.5 0 0 1 5.5 3zM11 17v-3.5a1.5 1.5 0 0 1 1.5-1.5H16M7 7h6M7 10h3"/></symbol>
+    <symbol id="i-calendario" viewBox="0 0 20 20"><rect x="3" y="4.2" width="14" height="12.6" rx="2"/><path d="M3 8.2h14M7 2.8v2.8M13 2.8v2.8"/></symbol>
+    <symbol id="i-recordar" viewBox="0 0 20 20"><path d="M8.5 3.5c.7 4.4 2.1 5.8 6.5 6.5-4.4.7-5.8 2.1-6.5 6.5C7.8 12.1 6.4 10.7 2 10c4.4-.7 5.8-2.1 6.5-6.5zM15.5 2.5v3M14 4h3"/></symbol>
+    <symbol id="i-ajustes" viewBox="0 0 20 20"><path d="M3 6h7M14 6h3M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/></symbol>
+    <symbol id="i-buscar" viewBox="0 0 20 20"><circle cx="9" cy="9" r="5"/><path d="m13 13 4 4"/></symbol>
+    <symbol id="i-antes" viewBox="0 0 20 20"><path d="m12 5-5 5 5 5"/></symbol>
+    <symbol id="i-despues" viewBox="0 0 20 20"><path d="m8 5 5 5-5 5"/></symbol>
+  </svg>
+
+  <div class="barra">
+    <nav data-es-aria-label="Biblioteca" data-en-aria-label="Library">
+      <a href="#inicio" data-seccion="inicio" data-es-title="Inicio" data-en-title="Home"><svg class="icono" aria-hidden="true"><use href="#i-inicio"/></svg><span data-es="Inicio" data-en="Home"></span></a>
+      <a href="#archivo" data-seccion="archivo" data-es-title="Archivo" data-en-title="Archive"><svg class="icono" aria-hidden="true"><use href="#i-archivo"/></svg><span data-es="Archivo" data-en="Archive"></span></a>
+      <a href="#notas" data-seccion="notas" data-es-title="Notas" data-en-title="Notes"><svg class="icono" aria-hidden="true"><use href="#i-notas"/></svg><span data-es="Notas" data-en="Notes"></span></a>
+      <a href="#calendario" data-seccion="calendario" data-es-title="Calendario" data-en-title="Calendar"><svg class="icono" aria-hidden="true"><use href="#i-calendario"/></svg><span data-es="Calendario" data-en="Calendar"></span></a>
+      <a href="#recordar" data-seccion="recordar" data-es-title="Recordar" data-en-title="Recall"><svg class="icono" aria-hidden="true"><use href="#i-recordar"/></svg><span data-es="Recordar" data-en="Recall"></span></a>
+      <a href="#ajustes" data-seccion="ajustes" data-es-title="Ajustes" data-en-title="Settings"><svg class="icono" aria-hidden="true"><use href="#i-ajustes"/></svg><span data-es="Ajustes" data-en="Settings"></span></a>
+    </nav>
+    <label class="buscador"><svg class="icono" aria-hidden="true"><use href="#i-buscar"/></svg><input id="buscar-todo" type="search" autocomplete="off" data-es-placeholder="Buscar en todo" data-en-placeholder="Search everything" data-es-aria-label="Buscar en la Biblioteca" data-en-aria-label="Search the Library"></label>
+  </div>
 
   <main>
+    <!-- Lo encontrado con el buscador de arriba, en vez de la sección. -->
+    <section id="resultados" hidden aria-live="polite"></section>
+
+    <!-- Inicio: un vistazo a todo -->
+    <section id="seccion-inicio" class="inicio" hidden>
+      <h1 id="fecha-hoy"></h1>
+      <div class="tarjeta hoy">
+        <h2><span data-es="Hoy" data-en="Today"></span><a href="#calendario" data-es="Calendario" data-en="Calendar"></a></h2>
+        <div id="inicio-citas" class="citas"></div>
+        <div id="inicio-mes" class="mini"></div>
+        <form id="inicio-recordar">
+          <input id="inicio-texto-recordar" class="campo" autocomplete="off" data-es-placeholder="Recuérdame… llamar a Ana mañana a las 5" data-en-placeholder="Remind me to… call Ana tomorrow at 5pm" data-es-aria-label="Nuevo recordatorio" data-en-aria-label="New reminder">
+          <small id="inicio-aviso-recordar" role="status"></small>
+        </form>
+      </div>
+      <div class="pila">
+        <div class="tarjeta ultimas-notas">
+          <h2><span data-es="Notas" data-en="Notes"></span><a href="#notas" data-es="Todas" data-en="All"></a></h2>
+          <div id="inicio-notas" class="notitas"></div>
+        </div>
+        <div class="tarjeta recientes">
+          <h2><span data-es="Archivadas hace poco" data-en="Recently archived"></span><a id="inicio-ver-archivo" href="#archivo"></a></h2>
+          <div id="inicio-archivo" class="lista"></div>
+        </div>
+      </div>
+      <div class="pila">
+        <div class="tarjeta resumen-escudos">
+          <h2><span data-es="Escudos" data-en="Shields"></span><a href="#escudos" data-es="7 días" data-en="7 days"></a></h2>
+          <div><b id="inicio-bloqueos" class="cifra">0</b><small data-es="anuncios y rastreadores parados" data-en="ads and trackers stopped"></small></div>
+          <div id="inicio-barras" class="barras" aria-hidden="true"></div>
+        </div>
+        <div class="tarjeta mis-dispositivos">
+          <h2><span data-es="Tus dispositivos" data-en="Your devices"></span><a href="#sincro" data-es="Gestionar" data-en="Manage"></a></h2>
+          <div id="inicio-dispositivos"></div>
+        </div>
+      </div>
+    </section>
+
     <!-- Pestañas archivadas -->
     <section id="seccion-archivo" hidden>
-      <header>
-        <h2 data-es="Pestañas archivadas" data-en="Archived tabs"></h2>
-        <input id="buscar-archivo" type="search" data-es-placeholder="Buscar" data-en-placeholder="Search" data-es-aria-label="Buscar en las pestañas archivadas" data-en-aria-label="Search archived tabs">
-        <button id="vaciar-archivo" class="plano peligro" data-es="Vaciar" data-en="Empty"></button>
-      </header>
-      <label class="ajuste">
-        <span>
-          <b data-es="Archivar las pestañas que no uses" data-en="Archive unused tabs"></b>
-          <small data-es="Se cierran solas y quedan aquí. Nunca los favoritos, las de carpetas, la que suena ni la última de cada espacio." data-en="They close on their own and stay here. Never favorites, tabs in folders, tabs playing sound or the last one in each space."></small>
-        </span>
-        <select id="horas">
+      <div class="filtros">
+        <h1><span data-es="Archivo" data-en="Archive"></span> <small id="cuantas-archivadas"></small></h1>
+        <div id="filtro-espacios" class="fichas" role="group" data-es-aria-label="Espacio" data-en-aria-label="Space"></div>
+        <div class="fin" data-es-title="Se cierran solas y quedan aquí. Nunca los favoritos, las de carpetas, la que suena ni la última de cada espacio." data-en-title="They close on their own and stay here. Never favorites, tabs in folders, tabs playing sound or the last one in each space.">
+          <small data-es="Archivar las pestañas que no uses" data-en="Archive unused tabs"></small>
+          <select id="horas" data-es-aria-label="Archivar las pestañas que no uses" data-en-aria-label="Archive unused tabs">
           <option value="12" data-es="A las 12 horas" data-en="After 12 hours"></option>
           <option value="24" data-es="Al día" data-en="After a day"></option>
           <option value="168" data-es="A la semana" data-en="After a week"></option>
           <option value="720" data-es="Al mes" data-en="After a month"></option>
           <option value="0" data-es="Nunca" data-en="Never"></option>
         </select>
-      </label>
+          <button id="vaciar-archivo" class="plano peligro" data-es="Vaciar" data-en="Empty"></button>
+        </div>
+      </div>
       <div id="lista-archivo"></div>
       <p id="archivo-vacio" class="vacio" hidden></p>
     </section>
 
-    <!-- Recordar: el historial por lo que se recuerda -->
-    <section id="seccion-recordar" hidden>
-      <header>
-        <h2 data-es="Recordar" data-en="Recall"></h2>
-      </header>
-      <p class="explica" data-es="Describe lo que recuerdas de una página que viste: la IA de este equipo la busca en tu historial. Nada sale del equipo." data-en="Describe what you remember about a page you saw: the AI on this computer looks for it in your history. Nothing leaves this computer."></p>
-      <form id="form-recordar" class="fila">
-        <input id="texto-recordar" type="search" autocomplete="off" data-es-placeholder="Esa receta de arroz que vi la semana pasada…" data-en-placeholder="That rice recipe I saw last week…" data-es-aria-label="Lo que recuerdas" data-en-aria-label="What you remember">
-        <button id="boton-recordar" type="submit" data-es="Buscar" data-en="Search"></button>
-      </form>
-      <p id="estado-recordar" class="vacio" hidden></p>
-      <div id="lista-recordar"></div>
-    </section>
-
-    <!-- Atajos de teclado -->
-    <section id="seccion-atajos" hidden>
-      <header>
-        <h2 data-es="Atajos de teclado" data-en="Keyboard shortcuts"></h2>
-        <input id="buscar-atajos" type="search" data-es-placeholder="Buscar" data-en-placeholder="Search" data-es-aria-label="Buscar una acción" data-en-aria-label="Search an action">
-      </header>
-      <p class="explica" data-es="Pon a cualquier acción de la barra de comandos la combinación que quieras. Hace falta Ctrl o Alt, o una tecla F. Tus atajos mandan sobre los de serie." data-en="Give any command bar action the key combination you like. It needs Ctrl or Alt, or an F key. Your shortcuts win over the built-in ones."></p>
-      <p id="aviso-atajos" class="vacio" role="status" hidden></p>
-      <div id="lista-atajos" class="atajos"></div>
-    </section>
-
     <!-- Notas -->
-    <section id="seccion-notas" hidden>
-      <div class="notas">
-        <div class="indice">
-          <div class="fila">
-            <input id="buscar-notas" type="search" data-es-placeholder="Buscar" data-en-placeholder="Search" data-es-aria-label="Buscar en las notas" data-en-aria-label="Search notes">
-            <button id="nueva-nota" class="primario" data-es="Nueva" data-en="New"></button>
-          </div>
-          <div id="lista-notas"></div>
+    <section id="seccion-notas" class="notas" hidden>
+      <div class="indice">
+        <button id="nueva-nota" class="primario" data-es="Nota nueva" data-en="New note"></button>
+        <div id="lista-notas"></div>
+      </div>
+      <div class="editor">
+        <div class="fila">
+          <small id="estado-nota" aria-live="polite"></small>
+          <button id="casilla-nota" class="plano" data-es="Casilla" data-en="Checkbox" data-es-title="Casilla (escribe [] al empezar la línea; Ctrl+Intro la marca)" data-en-title="Checkbox (type [] at the start of a line; Ctrl+Enter ticks it)"></button>
+          <button id="exportar-nota" class="plano" data-es="Guardar como archivo" data-en="Save as a file"></button>
+          <button id="borrar-nota" class="plano peligro" data-es="Borrar" data-en="Delete"></button>
         </div>
-        <div class="editor">
+        <div class="hoja">
           <input id="titulo-nota" data-es-placeholder="Título" data-en-placeholder="Title" data-es-aria-label="Título de la nota" data-en-aria-label="Note title">
           <a id="origen-nota" href="#" hidden></a>
           <img id="imagen-nota" alt="" hidden>
           <div id="texto-nota" class="bloques" role="textbox" aria-multiline="true" data-es-aria-label="Texto de la nota" data-en-aria-label="Note text"></div>
-          <div class="fila pie">
-            <button id="casilla-nota" class="plano" data-es-title="Casilla (escribe [] al empezar la línea; Ctrl+Intro la marca)" data-en-title="Checkbox (type [] at the start of a line; Ctrl+Enter ticks it)"><span aria-hidden="true">☑</span> <span data-es="Casilla" data-en="Checkbox"></span></button>
-            <small id="estado-nota" aria-live="polite"></small>
-            <button id="exportar-nota" class="plano" data-es="Guardar como archivo" data-en="Save as a file"></button>
-            <button id="borrar-nota" class="plano peligro" data-es="Borrar" data-en="Delete"></button>
-          </div>
         </div>
       </div>
     </section>
 
     <!-- Calendario: recordatorios y los calendarios de la persona -->
-    <section id="seccion-calendario" hidden>
-      <header>
-        <h2 id="mes-calendario"></h2>
-        <button id="mes-antes" class="plano redondo" data-es-aria-label="Mes anterior" data-en-aria-label="Previous month">‹</button>
-        <button id="mes-hoy" class="plano" data-es="Hoy" data-en="Today"></button>
-        <button id="mes-despues" class="plano redondo" data-es-aria-label="Mes siguiente" data-en-aria-label="Next month">›</button>
-      </header>
-      <div class="calendario">
-        <div class="mes">
-          <div id="dias-semana" class="dias-semana" aria-hidden="true"></div>
-          <div id="rejilla" class="rejilla"></div>
+    <section id="seccion-calendario" class="calendario" hidden>
+      <div class="mes">
+        <div class="fila">
+          <h1 id="mes-calendario"></h1>
+          <button id="mes-antes" class="plano redondo" data-es-aria-label="Mes anterior" data-en-aria-label="Previous month"><svg class="icono" aria-hidden="true"><use href="#i-antes"/></svg></button>
+          <button id="mes-hoy" class="plano" data-es="Hoy" data-en="Today"></button>
+          <button id="mes-despues" class="plano redondo" data-es-aria-label="Mes siguiente" data-en-aria-label="Next month"><svg class="icono" aria-hidden="true"><use href="#i-despues"/></svg></button>
+          <button id="tus-calendarios" class="plano fin"></button>
         </div>
-        <aside class="dia">
-          <h3 id="dia-elegido"></h3>
-          <div id="lista-dia"></div>
-          <p id="dia-vacio" class="vacio" hidden data-es="Nada este día." data-en="Nothing on this day."></p>
-          <form id="nuevo-recordatorio" class="nuevo-recordatorio">
-            <input id="texto-recordatorio" required autocomplete="off" data-es-placeholder="Recordarme…" data-en-placeholder="Remind me to…" data-es-aria-label="Qué recordar" data-en-aria-label="What to remember">
-            <div class="fila">
-              <input id="hora-recordatorio" type="time" value="09:00" required data-es-aria-label="Hora" data-en-aria-label="Time">
-              <button class="primario" data-es="Añadir" data-en="Add"></button>
-            </div>
-          </form>
-          <p class="explica pista" data-es="También desde la barra de comandos: «recuérdame llamar a Ana mañana a las 5»." data-en="Also from the command bar: “remind me to call Ana tomorrow at 5pm”."></p>
-        </aside>
+        <p id="error-calendario" class="error" role="alert"></p>
+        <div id="dias-semana" class="dias-semana" aria-hidden="true"></div>
+        <div id="rejilla" class="rejilla"></div>
+      </div>
+      <aside class="tarjeta dia">
+        <h2 id="dia-elegido"></h2>
+        <div id="lista-dia" class="citas"></div>
+        <p id="dia-vacio" class="vacio" hidden data-es="Nada este día." data-en="Nothing on this day."></p>
+        <form id="nuevo-recordatorio">
+          <input id="texto-recordatorio" class="campo" required autocomplete="off" data-es-placeholder="Recordarme…" data-en-placeholder="Remind me to…" data-es-aria-label="Qué recordar" data-en-aria-label="What to remember">
+          <div class="fila">
+            <input id="hora-recordatorio" class="campo" type="time" value="09:00" required data-es-aria-label="Hora" data-en-aria-label="Time">
+            <button class="primario" data-es="Añadir" data-en="Add"></button>
+          </div>
+        </form>
+      </aside>
+    </section>
+
+    <!-- Recordar: el historial por lo que se recuerda -->
+    <section id="seccion-recordar" class="recordar" hidden>
+      <h1 data-es="¿Qué recuerdas de esa página?" data-en="What do you remember about that page?"></h1>
+      <p data-es="La IA de este equipo la busca en tu historial. Nada sale de aquí." data-en="The AI on this computer looks for it in your history. Nothing leaves it."></p>
+      <form id="form-recordar" class="grande">
+        <input id="texto-recordar" type="search" autocomplete="off" data-es-placeholder="Esa receta de arroz que vi la semana pasada…" data-en-placeholder="That rice recipe I saw last week…" data-es-aria-label="Lo que recuerdas" data-en-aria-label="What you remember">
+        <button id="boton-recordar" class="primario" type="submit" data-es="Buscar" data-en="Search"></button>
+      </form>
+      <p id="estado-recordar" class="vacio" role="status" hidden></p>
+      <div id="lista-recordar" class="lista"></div>
+    </section>
+
+    <!-- Ajustes: escudos, espacios, enlaces, sincronización y atajos. Cada
+         tarjeta tiene su dirección (#escudos, #espacios, #sincro, #atajos). -->
+    <section id="seccion-ajustes" class="ajustes" hidden>
+      <div class="tarjeta" id="tarjeta-escudos">
+        <h2 data-es="Escudos" data-en="Shields"></h2>
+        <div class="cifras">
+          <div><b id="cifra-bloqueos" class="cifra">0</b><small data-es="anuncios y rastreadores" data-en="ads and trackers"></small></div>
+          <div><b id="cifra-cookies" class="cifra">0</b><small data-es="avisos de cookies" data-en="cookie notices"></small></div>
+          <div><b id="cifra-peligrosas" class="cifra">0</b><small data-es="webs peligrosas" data-en="dangerous sites"></small></div>
+        </div>
+        <div id="barras-escudos" class="barras" role="img"></div>
+        <small id="mes-escudos"></small>
+        <label class="ajuste">
+          <span>
+            <b data-es="Rechazar los avisos de cookies" data-en="Reject cookie notices"></b>
+            <small data-es="Rumba pulsa «Rechazar» o «Solo las necesarias» por ti. Nunca acepta. Con los escudos quitados en una web, tampoco lo hace en ella." data-en="Rumba clicks “Reject” or “Only necessary” for you. It never accepts. Where shields are off, it doesn't either."></small>
+          </span>
+          <input id="rechazar-cookies" class="interruptor" type="checkbox">
+        </label>
       </div>
 
-      <header><h2 data-es="Tus calendarios" data-en="Your calendars"></h2></header>
-      <p class="explica" data-es="Pega la dirección secreta de tu calendario en formato iCal y verás tus citas aquí y la próxima reunión en el lateral, con su botón para unirte. Rumba la lee cada 10 minutos, sin tu cuenta ni tus cookies, y no la sincroniza: quien la tenga puede ver tu agenda." data-en="Paste your calendar's secret address in iCal format to see your events here and your next meeting in the sidebar, with a button to join. Rumba reads it every 10 minutes, without your account or cookies, and doesn't sync it: anyone who has it can see your schedule."></p>
-      <details class="ayuda">
-        <summary data-es="¿Dónde está esa dirección?" data-en="Where do I find that address?"></summary>
-        <ul>
-          <li data-es="Google Calendar: Configuración → tu calendario → «Dirección secreta en formato iCal»." data-en="Google Calendar: Settings → your calendar → “Secret address in iCal format”."></li>
-          <li data-es="Outlook y Microsoft 365: Configuración → Calendario → Calendarios compartidos → Publicar un calendario → enlace ICS." data-en="Outlook and Microsoft 365: Settings → Calendar → Shared calendars → Publish a calendar → ICS link."></li>
-          <li data-es="iCloud: comparte el calendario como público y copia el enlace (webcal://)." data-en="iCloud: share the calendar publicly and copy the link (webcal://)."></li>
-        </ul>
-      </details>
-      <div id="lista-enlaces"></div>
-      <form id="nuevo-enlace" class="fila">
-        <input id="texto-enlace" required autocomplete="off" spellcheck="false" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" data-es-aria-label="Dirección del calendario" data-en-aria-label="Calendar address">
+      <div class="tarjeta" id="tarjeta-espacios">
+        <h2 data-es="Sesión separada por espacio" data-en="Separate session per space"></h2>
+        <small data-es="Un espacio con sesión separada tiene sus propias cookies: puedes entrar con otra cuenta en la misma web. Al quitarla se borran sus datos y se recargan sus pestañas. Las extensiones y las contraseñas guardadas son las mismas en todos." data-en="A space with a separate session has its own cookies, so you can sign in to the same website with another account. Turning it off deletes its data and reloads its tabs. Extensions and saved passwords are shared by all spaces."></small>
+        <div id="lista-espacios"></div>
+      </div>
+
+      <div class="tarjeta" id="tarjeta-enlaces">
+        <h2 data-es="Abrir siempre en un espacio" data-en="Always open in a space"></h2>
+        <small data-es="Los enlaces a estas webs que abren una pestaña o llegan de otra aplicación van a su espacio. Vale un dominio (github.com) o parte de una web (google.com/maps)." data-en="Links to these websites that open a tab or come from another app go to their space. Use a domain (github.com) or part of a website (google.com/maps)."></small>
+        <div id="lista-reglas"></div>
+        <form id="nueva-regla" class="fila">
+        <input id="patron" class="campo" required placeholder="github.com" data-es-aria-label="Web" data-en-aria-label="Website">
+        <span aria-hidden="true">→</span>
+        <select id="espacio-regla" data-es-aria-label="Espacio" data-en-aria-label="Space"></select>
         <button class="primario" data-es="Añadir" data-en="Add"></button>
       </form>
-      <p id="error-calendario" class="error" role="alert"></p>
+        <p id="error-regla" class="error" role="alert"></p>
+        <label class="ajuste">
+          <span>
+            <b data-es="Enlaces de otras aplicaciones, en una ventana pequeña" data-en="Open links from other apps in a small window"></b>
+            <small data-es="Para mirarlos sin meterlos en ningún espacio. Un botón los pasa al que quieras." data-en="Have a look without adding them to any space. One button moves them to the space you choose."></small>
+          </span>
+          <input id="ventana-pequena" class="interruptor" type="checkbox">
+        </label>
+      </div>
+
+      <div class="tarjeta" id="tarjeta-sincro">
+        <h2 data-es="Sincronización" data-en="Sync"></h2>
+        <small data-es="Tus dispositivos se pasan los datos entre ellos, cifrados con una clave que solo tienen ellos. Ningún servidor los guarda: si pierdes todos tus dispositivos, no se pueden recuperar. Viajan tus espacios con sus carpetas y webs fijadas, los favoritos, los marcadores, las contraseñas, las notas, los recordatorios, la lista de extensiones y el aspecto de Rumba." data-en="Your devices pass data to each other, encrypted with a key only they hold. No server keeps it: if you lose all your devices, it can't be recovered. Your spaces with their folders and pinned sites, favorites, bookmarks, passwords, notes, reminders, your list of extensions and Rumba's appearance travel."></small>
+        <div id="sincro-apagada" hidden>
+        <div class="fila">
+          <button id="crear-cadena" class="primario" data-es="Empezar en este dispositivo" data-en="Start on this device"></button>
+        </div>
+        <form id="unirse-cadena" class="fila">
+          <input id="codigo-cadena" required autocomplete="off" spellcheck="false" data-es-placeholder="Código de otro dispositivo" data-en-placeholder="Code from another device" data-es-aria-label="Código de otro dispositivo" data-en-aria-label="Code from another device">
+          <button class="plano" data-es="Unirme" data-en="Join"></button>
+          <button id="leer-qr" type="button" class="plano" hidden data-es="Leer el QR con la cámara" data-en="Scan the QR code with the camera"></button>
+        </form>
+        <p id="error-cadena" class="error" role="alert"></p>
+      </div>
+
+      <div id="sincro-encendida" hidden>
+        <p class="estado-sincro"><span id="punto-sincro" aria-hidden="true"></span><b id="estado-sincro" aria-live="polite"></b></p>
+        <label class="ajuste">
+          <span>
+            <b data-es="Código para añadir otro dispositivo" data-en="Code to add another device"></b>
+            <small data-es="Escríbelo en Rumba en el otro dispositivo, en Biblioteca → Ajustes → Sincronización, o enséñale el QR a su cámara. Quien lo tenga puede ver tus datos: no lo compartas." data-en="Type it into Rumba on the other device, under Library → Settings → Sync, or show the QR code to its camera. Anyone who has it can see your data: don't share it."></small>
+          </span>
+        </label>
+        <div class="fila">
+          <code id="codigo-sincro" hidden></code>
+          <button id="ver-codigo" data-es="Ver el código" data-en="Show the code"></button>
+          <button id="copiar-codigo" hidden data-es="Copiar" data-en="Copy"></button>
+        </div>
+        <div id="qr-sincro" hidden></div>
+        <h3 data-es="Tus dispositivos" data-en="Your devices"></h3>
+        <div id="lista-dispositivos"></div>
+        <div id="extensiones-sincro" hidden>
+          <h3 data-es="Extensiones de tus otros dispositivos" data-en="Extensions from your other devices"></h3>
+          <p class="explica" data-es="No se instalan solas: elige cuáles quieres aquí." data-en="They don't install on their own: choose the ones you want here."></p>
+          <div id="lista-extensiones-sincro"></div>
+        </div>
+        <div class="fila">
+          <button id="salir-cadena" class="peligro" data-es="Dejar de sincronizar este dispositivo" data-en="Stop syncing this device"></button>
+        </div>
+      </div>
+      </div>
+
+      <div class="tarjeta" id="tarjeta-atajos">
+        <h2 data-es="Atajos de teclado" data-en="Keyboard shortcuts"></h2>
+        <small data-es="Pon a cualquier acción de la barra de comandos la combinación que quieras. Hace falta Ctrl o Alt, o una tecla F. Tus atajos mandan sobre los de serie." data-en="Give any command bar action the key combination you like. It needs Ctrl or Alt, or an F key. Your shortcuts win over the built-in ones."></small>
+        <input id="buscar-atajos" class="campo" type="search" data-es-placeholder="Buscar una acción" data-en-placeholder="Search an action" data-es-aria-label="Buscar una acción" data-en-aria-label="Search an action">
+        <p id="aviso-atajos" class="aviso" role="status" hidden></p>
+        <div id="lista-atajos" class="atajos"></div>
+      </div>
+
+      <div class="tarjeta" id="tarjeta-otros">
+        <h2 data-es="Barra superior" data-en="Top bar"></h2>
+        <label class="ajuste">
+          <span><b data-es="Botón del asistente en la barra superior" data-en="Assistant button in the top bar"></b></span>
+          <input id="boton-asistente" class="interruptor" type="checkbox">
+        </label>
+      </div>
     </section>
 
     <!-- Captura con notas. No sale en el menú: la abre la barra de comandos. -->
     <section id="seccion-captura" hidden>
-      <header>
-        <h2 data-es="Captura" data-en="Capture"></h2>
+      <header class="fila">
+        <h1 data-es="Captura" data-en="Capture"></h1>
         <div id="herramientas" class="herramientas" role="toolbar" data-es-aria-label="Herramientas" data-en-aria-label="Tools">
           <button data-herramienta="recortar" data-es="Recortar" data-en="Crop"></button>
           <button data-herramienta="lapiz" data-es="Lápiz" data-en="Pen"></button>
@@ -167,107 +286,32 @@
       </div>
       <p id="captura-vacia" class="vacio" hidden data-es="No hay ninguna captura. Hazla desde la barra de comandos (Ctrl+T): «Captura con notas»." data-en="There is no capture. Take one from the command bar (Ctrl+T): “Capture with notes”."></p>
     </section>
-
-    <!-- Espacios y enlaces -->
-    <section id="seccion-espacios" hidden>
-      <header><h2 data-es="Sesión separada por espacio" data-en="Separate session per space"></h2></header>
-      <p class="explica" data-es="Un espacio con sesión separada tiene sus propias cookies: puedes entrar con otra cuenta en la misma web. Al quitarla se borran sus datos y se recargan sus pestañas. Las extensiones y las contraseñas guardadas son las mismas en todos." data-en="A space with a separate session has its own cookies, so you can sign in to the same website with another account. Turning it off deletes its data and reloads its tabs. Extensions and saved passwords are shared by all spaces."></p>
-      <div id="lista-espacios"></div>
-
-      <header><h2 data-es="Abrir siempre en un espacio" data-en="Always open in a space"></h2></header>
-      <p class="explica" data-es="Los enlaces a estas webs que abren una pestaña o llegan de otra aplicación van a su espacio. Vale un dominio (github.com) o parte de una web (google.com/maps)." data-en="Links to these websites that open a tab or come from another app go to their space. Use a domain (github.com) or part of a website (google.com/maps)."></p>
-      <div id="lista-reglas"></div>
-      <form id="nueva-regla" class="fila">
-        <input id="patron" required placeholder="github.com" data-es-aria-label="Web" data-en-aria-label="Website">
-        <span aria-hidden="true">→</span>
-        <select id="espacio-regla" data-es-aria-label="Espacio" data-en-aria-label="Space"></select>
-        <button class="primario" data-es="Añadir" data-en="Add"></button>
-      </form>
-      <p id="error-regla" class="error" role="alert"></p>
-
-      <header><h2 data-es="Otros" data-en="Other"></h2></header>
-      <label class="ajuste">
-        <span>
-          <b data-es="Enlaces de otras aplicaciones, en una ventana pequeña" data-en="Open links from other apps in a small window"></b>
-          <small data-es="Para mirarlos sin meterlos en ningún espacio. Un botón los pasa al que quieras." data-en="Have a look without adding them to any space. One button moves them to the space you choose."></small>
-        </span>
-        <input id="ventana-pequena" class="interruptor" type="checkbox">
-      </label>
-      <label class="ajuste">
-        <span><b data-es="Botón del asistente en la barra superior" data-en="Assistant button in the top bar"></b></span>
-        <input id="boton-asistente" class="interruptor" type="checkbox">
-      </label>
-    </section>
-
-    <!-- Escudos -->
-    <section id="seccion-escudos" hidden>
-      <header><h2 data-es="Escudos" data-en="Shields"></h2></header>
-      <p class="explica" data-es="Lo que han hecho por ti esta semana. Solo se guardan números por día, en este equipo: ni webs ni direcciones." data-en="What they did for you this week. Only daily numbers are kept, on this device: no websites, no addresses."></p>
-      <div class="cifras">
-        <div><small data-es="Anuncios y rastreadores bloqueados" data-en="Ads and trackers blocked"></small><b id="cifra-bloqueos">0</b></div>
-        <div><small data-es="Avisos de cookies rechazados" data-en="Cookie notices rejected"></small><b id="cifra-cookies">0</b></div>
-        <div><small data-es="Webs peligrosas paradas" data-en="Dangerous sites stopped"></small><b id="cifra-peligrosas">0</b></div>
-      </div>
-      <div id="barras-escudos" class="barras" role="img"></div>
-      <p id="mes-escudos" class="explica"></p>
-
-      <header><h2 data-es="Ajustes" data-en="Settings"></h2></header>
-      <label class="ajuste">
-        <span>
-          <b data-es="Rechazar los avisos de cookies" data-en="Reject cookie notices"></b>
-          <small data-es="Rumba pulsa «Rechazar» o «Solo las necesarias» por ti. Nunca acepta. Con los escudos quitados en una web, tampoco lo hace en ella." data-en="Rumba clicks “Reject” or “Only necessary” for you. It never accepts. Where shields are off, it doesn't either."></small>
-        </span>
-        <input id="rechazar-cookies" class="interruptor" type="checkbox">
-      </label>
-    </section>
-
-    <!-- Sincronización -->
-    <section id="seccion-sincro" hidden>
-      <header><h2 data-es="Sincronización" data-en="Sync"></h2></header>
-      <p class="explica" data-es="Tus dispositivos se pasan los datos entre ellos, cifrados con una clave que solo tienen ellos. Ningún servidor los guarda: si pierdes todos tus dispositivos, no se pueden recuperar. Viajan tus espacios con sus carpetas y webs fijadas, los favoritos, los marcadores, las contraseñas, las notas, los recordatorios, la lista de extensiones y el aspecto de Rumba." data-en="Your devices pass data to each other, encrypted with a key only they hold. No server keeps it: if you lose all your devices, it can't be recovered. Your spaces with their folders and pinned sites, favorites, bookmarks, passwords, notes, reminders, your list of extensions and Rumba's appearance travel."></p>
-
-      <div id="sincro-apagada" hidden>
-        <div class="fila">
-          <button id="crear-cadena" class="primario" data-es="Empezar en este dispositivo" data-en="Start on this device"></button>
-        </div>
-        <form id="unirse-cadena" class="fila">
-          <input id="codigo-cadena" required autocomplete="off" spellcheck="false" data-es-placeholder="Código de otro dispositivo" data-en-placeholder="Code from another device" data-es-aria-label="Código de otro dispositivo" data-en-aria-label="Code from another device">
-          <button class="plano" data-es="Unirme" data-en="Join"></button>
-          <button id="leer-qr" type="button" class="plano" hidden data-es="Leer el QR con la cámara" data-en="Scan the QR code with the camera"></button>
-        </form>
-        <p id="error-cadena" class="error" role="alert"></p>
-      </div>
-
-      <div id="sincro-encendida" hidden>
-        <p class="estado-sincro"><span id="punto-sincro" aria-hidden="true"></span><b id="estado-sincro" aria-live="polite"></b></p>
-        <label class="ajuste">
-          <span>
-            <b data-es="Código para añadir otro dispositivo" data-en="Code to add another device"></b>
-            <small data-es="Escríbelo en Rumba en el otro dispositivo, en Biblioteca → Sincronización, o enséñale el QR a su cámara. Quien lo tenga puede ver tus datos: no lo compartas." data-en="Type it into Rumba on the other device, under Library → Sync, or show the QR code to its camera. Anyone who has it can see your data: don't share it."></small>
-          </span>
-        </label>
-        <div class="fila">
-          <code id="codigo-sincro" hidden></code>
-          <button id="ver-codigo" class="plano" data-es="Ver el código" data-en="Show the code"></button>
-          <button id="copiar-codigo" class="plano" hidden data-es="Copiar" data-en="Copy"></button>
-        </div>
-        <div id="qr-sincro" hidden></div>
-        <header><h2 data-es="Tus dispositivos" data-en="Your devices"></h2></header>
-        <div id="lista-dispositivos"></div>
-        <div id="extensiones-sincro" hidden>
-          <header><h2 data-es="Extensiones de tus otros dispositivos" data-en="Extensions from your other devices"></h2></header>
-          <p class="explica" data-es="No se instalan solas: elige cuáles quieres aquí." data-en="They don't install on their own: choose the ones you want here."></p>
-          <div id="lista-extensiones-sincro"></div>
-        </div>
-        <div class="fila">
-          <button id="salir-cadena" class="plano peligro" data-es="Dejar de sincronizar este dispositivo" data-en="Stop syncing this device"></button>
-        </div>
-      </div>
-    </section>
   </main>
 
+  <dialog id="dialogo-calendarios">
+    <h2 data-es="Tus calendarios" data-en="Your calendars"></h2>
+    <p data-es="Pega la dirección secreta de tu calendario en formato iCal y verás tus citas aquí y la próxima reunión en el lateral, con su botón para unirte. Rumba la lee cada 10 minutos, sin tu cuenta ni tus cookies, y no la sincroniza: quien la tenga puede ver tu agenda." data-en="Paste your calendar's secret address in iCal format to see your events here and your next meeting in the sidebar, with a button to join. Rumba reads it every 10 minutes, without your account or cookies, and doesn't sync it: anyone who has it can see your schedule."></p>
+    <details class="ayuda">
+        <summary data-es="¿Dónde está esa dirección?" data-en="Where do I find that address?"></summary>
+        <ul>
+          <li data-es="Google Calendar: Configuración → tu calendario → «Dirección secreta en formato iCal»." data-en="Google Calendar: Settings → your calendar → “Secret address in iCal format”."></li>
+          <li data-es="Outlook y Microsoft 365: Configuración → Calendario → Calendarios compartidos → Publicar un calendario → enlace ICS." data-en="Outlook and Microsoft 365: Settings → Calendar → Shared calendars → Publish a calendar → ICS link."></li>
+          <li data-es="iCloud: comparte el calendario como público y copia el enlace (webcal://)." data-en="iCloud: share the calendar publicly and copy the link (webcal://)."></li>
+        </ul>
+      </details>
+    <div id="lista-enlaces"></div>
+    <form id="nuevo-enlace" class="fila">
+      <input id="texto-enlace" class="campo" required autocomplete="off" spellcheck="false" placeholder="https://calendar.google.com/calendar/ical/…/basic.ics" data-es-aria-label="Dirección del calendario" data-en-aria-label="Calendar address">
+      <button class="primario" data-es="Añadir" data-en="Add"></button>
+    </form>
+    <p id="error-enlace" class="error" role="alert"></p>
+    <div class="fila pie">
+      <button id="cerrar-calendarios" class="plano" data-es="Hecho" data-en="Done"></button>
+    </div>
+  </dialog>
+
   <dialog id="dialogo-qr">
-    <p data-es="Enseña a la cámara el QR que sale en tu otro dispositivo, en Biblioteca → Sincronización → Ver el código." data-en="Show the camera the QR code on your other device, under Library → Sync → Show the code."></p>
+    <p data-es="Enseña a la cámara el QR que sale en tu otro dispositivo, en Biblioteca → Ajustes → Sincronización → Ver el código." data-en="Show the camera the QR code on your other device, under Library → Settings → Sync → Show the code."></p>
     <video id="video-qr" autoplay muted playsinline></video>
     <p id="error-qr" class="error" role="alert"></p>
     <div class="fila">

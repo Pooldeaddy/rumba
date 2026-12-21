@@ -184,6 +184,19 @@ constexpr gfx::PathElement kCerrar[] = {
     LINE_TO, 14.5f, 14.5f,
     MOVE_TO, 14.5f, 5.5f,
     LINE_TO, 5.5f, 14.5f};
+
+// Tres libros: dos de pie y uno apoyado.
+constexpr gfx::PathElement kBiblioteca[] = {
+    CANVAS_DIMENSIONS, 20,
+    STROKE, 1.5f,
+    ROUND_RECT, 2.75f, 3.25f, 3.75f, 13.5f, 1,
+    ROUND_RECT, 6.5f, 5.25f, 3.75f, 11.5f, 1,
+    MOVE_TO, 11.6f, 5.3f,
+    LINE_TO, 14.3f, 4.55f,
+    LINE_TO, 17.4f, 15.9f,
+    LINE_TO, 14.7f, 16.65f,
+    CLOSE};
+constexpr gfx::VectorIconRep kBibliotecaRep[] = {{kBiblioteca}};
 constexpr gfx::VectorIconRep kReproducirRep[] = {{kReproducir}};
 constexpr gfx::VectorIconRep kPausaRep[] = {{kPausa}};
 constexpr gfx::VectorIconRep kAnteriorRep[] = {{kAnterior}};
@@ -193,6 +206,7 @@ constexpr gfx::VectorIconRep kCerrarRep[] = {{kCerrar}};
 
 }  // namespace
 
+constexpr gfx::VectorIcon kIconoBiblioteca(kBibliotecaRep, 1, "rumba::kIconoBiblioteca");
 constexpr gfx::VectorIcon kIconoRumba(kRumbaRep, 1, "rumba::kIconoRumba");
 constexpr gfx::VectorIcon kIconoReproducir(kReproducirRep, 1, "rumba::kIconoReproducir");
 constexpr gfx::VectorIcon kIconoPausa(kPausaRep, 1, "rumba::kIconoPausa");

@@ -10,6 +10,9 @@
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
 #include "base/base64.h"
+#include "base/strings/strcat.h"
+#include "base/strings/string_util.h"
+#include "base/strings/stringprintf.h"
 #include "base/strings/utf_string_conversions.h"
 #include "mojo/public/cpp/bindings/callback_helpers.h"
 #include "rumba/recordar/recordar.h"
@@ -19,7 +22,16 @@
 #include "chrome/browser/ui/navigator/browser_navigator.h"
 #include "chrome/browser/ui/navigator/browser_navigator_params.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
+#include "chrome/browser/ui/webui/favicon_source.h"
+#include "chrome/common/webui_url_constants.h"
+#include "components/favicon_base/favicon_url_parser.h"
+#include "components/prefs/pref_change_registrar.h"
 #include "components/prefs/pref_service.h"
+#include "content/public/browser/url_data_source.h"
+#include "rumba/aspecto/aspecto.h"
+#include "rumba/idioma/idioma.h"
+#include "rumba/recordatorios/interpretar.h"
+#include "ui/gfx/color_utils.h"
 #include "rumba/atajos/atajos.h"
 #include "components/tab_groups/tab_group_color.h"
 #include "components/tabs/public/tab_interface.h"
@@ -79,6 +91,22 @@ std::string ColorCss(tab_groups::TabGroupColorId color) {
   }
 }
 
+mojom::ColoresPtr LeerColores(const PrefService* prefs) {
+  const auto css = [](SkColor color) {
+    return base::StringPrintf("#%06X", color & 0xFFFFFF);
+  };
+  const Paleta paleta = LeerAspecto(prefs).paleta;
+  // El segundo es el color del degradado que no es el acento.
+  const SkColor segundo =
+      paleta.inicio == paleta.acento ? paleta.fin : paleta.inicio;
+  // Blanco mientras se lea, como en el resto de Rumba.
+  const SkColor sobre =
+      color_utils::GetContrastRatio(paleta.acento, SK_ColorWHITE) >= 3.0f
+          ? SK_ColorWHITE
+          : SkColorSetRGB(0x1E, 0x1B, 0x24);
+  return mojom::Colores::New(css(paleta.acento), css(segundo), css(sobre));
+}
+
 class BibliotecaHandler : public mojom::PageHandler,
                           public sincro::Servicio::Observador {
  public:
@@ -103,6 +131,12 @@ class BibliotecaHandler : public mojom::PageHandler,
                      base::Unretained(&page_)));
     if (sincro::Servicio* servicio = Sincro()) {
       servicio->AnadirObservador(this);
+    }
+    preferencias_.Init(perfil_->GetPrefs());
+    for (const char* pref : {kPrefPaleta, kPrefColor}) {
+      preferencias_.Add(
+          pref, base::BindRepeating(&BibliotecaHandler::MandarColores,
+                                    base::Unretained(this)));
     }
     auto cambio_calendario = base::BindRepeating(
         [](mojo::Remote<mojom::Page>* page) { (*page)->CambioCalendario(); },
@@ -285,6 +319,38 @@ class BibliotecaHandler : public mojom::PageHandler,
                   recordatorios::Guardar(perfil, std::move(r)));
             },
             perfil_, std::move(nuevo), std::move(callback)));
+  }
+
+  void CrearRecordatorio(const std::string& texto,
+                         CrearRecordatorioCallback callback) override {
+    const std::u16string escrito(base::TrimWhitespace(
+        base::UTF8ToUTF16(texto.substr(0, 500)), base::TRIM_ALL));
+    if (perfil_->IsOffTheRecord() || escrito.empty()) {
+      std::move(callback).Run(0);
+      return;
+    }
+    const base::Time ahora = base::Time::Now();
+    // Vale con «recuérdame» delante o sin él.
+    std::optional<recordatorios::Interpretado> r =
+        recordatorios::Interpretar(escrito, ahora);
+    if (!r) {
+      r = recordatorios::Interpretar(
+          base::StrCat({idioma::Texto(u"recuérdame ", u"remind me to "),
+                        escrito}),
+          ahora);
+    }
+    recordatorios::Recordatorio nuevo;
+    nuevo.texto =
+        base::UTF16ToUTF8(r && !r->que.empty() ? r->que : escrito);
+    const std::optional<base::Time> cuando =
+        r && r->cuando ? r->cuando : recordatorios::Dia(ahora, 1, 9, 0);
+    if (!cuando) {
+      std::move(callback).Run(0);
+      return;
+    }
+    nuevo.cuando = *cuando;
+    recordatorios::Guardar(perfil_, std::move(nuevo));
+    std::move(callback).Run(cuando->InMillisecondsFSinceUnixEpoch());
   }
 
   void BorrarRecordatorio(const std::string& id) override {
@@ -579,6 +645,10 @@ class BibliotecaHandler : public mojom::PageHandler,
   }
 
  private:
+  void MandarColores() {
+    page_->CambioColores(LeerColores(perfil_->GetPrefs()));
+  }
+
   sincro::Servicio* Sincro() {
     return perfil_->IsOffTheRecord() ? nullptr
                                      : sincro::Servicio::De(perfil_);
@@ -604,6 +674,7 @@ class BibliotecaHandler : public mojom::PageHandler,
   // La página de la biblioteca, dueña de este objeto a través de BibliotecaUI.
   const raw_ptr<content::WebContents> contenido_;
   const raw_ptr<Profile> perfil_;
+  PrefChangeRegistrar preferencias_;
   base::CallbackListSubscription aviso_archivo_;
   base::CallbackListSubscription aviso_notas_;
   base::CallbackListSubscription aviso_recordatorios_;
@@ -621,8 +692,18 @@ bool BibliotecaUIConfig::IsWebUIEnabled(content::BrowserContext* contexto) {
 
 BibliotecaUI::BibliotecaUI(content::WebUI* web_ui)
     : ui::MojoWebUIController(web_ui, /*enable_chrome_send=*/false) {
-  content::WebUIDataSource* source = content::WebUIDataSource::CreateAndAdd(
-      Profile::FromWebUI(web_ui), biblioteca::kHost);
+  Profile* const perfil = Profile::FromWebUI(web_ui);
+  content::WebUIDataSource* source =
+      content::WebUIDataSource::CreateAndAdd(perfil, biblioteca::kHost);
+  // Los colores van ya en el HTML, para que no se vea cambiar al abrir.
+  const mojom::ColoresPtr colores = LeerColores(perfil->GetPrefs());
+  source->AddString("rumbaAcento", colores->acento);
+  source->AddString("rumbaSegundo", colores->segundo);
+  source->AddString("rumbaSobre", colores->sobre);
+  // Los iconos de las webs, del historial de este equipo.
+  content::URLDataSource::Add(
+      perfil, std::make_unique<FaviconSource>(
+                  perfil, chrome::FaviconUrlFormat::kFavicon2));
   webui::SetupWebUIDataSource(source, kRumbaPaginasResources,
                               IDR_RUMBA_PAGINAS_BIBLIOTECA_HTML);
 }
