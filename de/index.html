@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rumba · Der Browser mit Seitenleiste, Bereichen und Schutzschilden</title>
+  <meta name="description" content="Rumba ist ein Browser für Windows mit Seitenleiste, Bereichen, Ordnern, Befehlsleiste und geteilter Ansicht. Er blockiert Werbung und Tracker ohne Erweiterungen und holt deine Arc-Bereiche mit einem Klick.">
+  <link rel="icon" href="/marca/logo.svg" type="image/svg+xml">
+  <link rel="canonical" href="https://rumbabrowser.com/de/">
+  <link rel="alternate" hreflang="es" href="https://rumbabrowser.com/es/">
+  <link rel="alternate" hreflang="en" href="https://rumbabrowser.com/en/">
+  <link rel="alternate" hreflang="pt" href="https://rumbabrowser.com/pt/">
+  <link rel="alternate" hreflang="fr" href="https://rumbabrowser.com/fr/">
+  <link rel="alternate" hreflang="de" href="https://rumbabrowser.com/de/">
+  <link rel="alternate" hreflang="x-default" href="https://rumbabrowser.com/">
+  <link rel="stylesheet" href="/estilos.css">
+  <meta property="og:title" content="Rumba · Der Browser mit Seitenleiste, Bereichen und Schutzschilden">
+  <meta property="og:description" content="Seitenleiste, Bereiche, Ordner und geteilte Ansicht. Ohne Werbung, ohne Tracker, ohne Cloud. Gemacht in Málaga.">
+  <meta property="og:url" content="https://rumbabrowser.com/de/">
+  <meta property="og:image" content="https://rumbabrowser.com/marca/logotipo-oscuro.svg">
+</head>
+<body>
+
+<header class="arriba">
+  <div class="ancho">
+    <a href="/de/" aria-label="Rumba, Startseite">
+      <img class="logotipo oscuro" src="/marca/logotipo-oscuro.svg" alt="Rumba">
+      <img class="logotipo blanco" src="/marca/logotipo-blanco.svg" alt="Rumba">
+    </a>
+    <nav class="menu">
+      <a href="#funciones">Funktionen</a>
+      <a href="#arc">Von Arc</a>
+      <a href="#privacidad">Datenschutz</a>
+      <details class="idiomas">
+        <summary aria-label="Sprache"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3Z"/></svg>Deutsch</summary>
+        <ul>
+          <li><a href="/es/" hreflang="es" lang="es">Español</a></li>
+          <li><a href="/en/" hreflang="en" lang="en">English</a></li>
+          <li><a href="/pt/" hreflang="pt" lang="pt">Português</a></li>
+          <li><a href="/fr/" hreflang="fr" lang="fr">Français</a></li>
+          <li><a href="/de/" hreflang="de" lang="de" aria-current="page">Deutsch</a></li>
+        </ul>
+      </details>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="portada ancho">
+    <span class="etiqueta">Testversion · Windows 10 und 11 · Mac folgt</span>
+    <h1>Surfen im <span class="ola">eigenen Rhythmus</span></h1>
+    <p class="entradilla">Rumba ordnet deine Tabs in einer Seitenleiste, trennt Arbeit und Privates in Bereiche und öffnet alles über die Befehlsleiste. Ohne Werbung, ohne Tracker und ohne Konto.</p>
+    <div class="acciones">
+      <a class="boton principal" href="#descarga">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
+        Für Windows herunterladen
+      </a>
+      <a class="boton secundario" href="#arc">Du kommst von Arc?</a>
+    </div>
+    <p class="nota">Kostenlos und ohne Konto. Funktioniert mit Chrome-Erweiterungen.</p>
+
+    <div class="navegador" aria-hidden="true">
+      <div class="lateral">
+        <div class="direccion">duckduckgo.com</div>
+        <div class="fijadas"><span></span><span></span><span></span></div>
+        <div class="carpeta"><i></i>Reise nach Lissabon</div>
+        <div class="pestana activa"><i></i>Posteingang</div>
+        <div class="pestana"><i style="--c: var(--violeta)"></i>Design · Board</div>
+        <div class="separador"></div>
+        <div class="pestana"><i style="--c: #f5b041"></i>Sommerrezepte</div>
+        <div class="pestana"><i style="--c: #48c9b0"></i>Karte von Málaga</div>
+        <div class="pestana"><i style="--c: #5dade2"></i>Dokumentation</div>
+        <div class="tarjeta"><i></i>Meeting · in 8 Min.</div>
+        <div class="espacios"><span></span><span></span><span></span></div>
+      </div>
+      <div class="web">
+        <div class="panel"><b></b><span></span><span></span><span></span><div class="imagen"></div></div>
+        <div class="panel"><b></b><span></span><span></span><span></span><div class="imagen"></div></div>
+        <div class="comandos">
+          <div class="busqueda">geteilte An</div>
+          <ul>
+            <li>Geteilte Ansicht mit neuem Tab</li>
+            <li>Geteilte Ansicht mit dem nächsten Tab</li>
+            <li>Seiten der geteilten Ansicht tauschen</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <section id="funciones">
+    <div class="ancho">
+      <h2>Alles zur Hand, nichts zu viel</h2>
+      <p class="intro">Was Arc besonders gemacht hat, in einem Browser, der bleibt. Basiert auf Chromium: Websites funktionieren wie in Chrome.</p>
+      <div class="rejilla">
+        <article class="funcion">
+          <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></div>
+          <h3>Seitenleiste und Bereiche</h3><p>Vertikale Tabs und ein Bereich für alles (Privat, Arbeit, Studium…), jeder mit eigenen Tabs und eigener Farbe. Mit <kbd>Strg</kbd>+<kbd>Umschalt</kbd>+<kbd>S</kbd> ausblenden – sie erscheint wieder, wenn du die Maus heranführst.</p>
+        </article>
+        <article class="funcion">
+          <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg></div>
+          <h3>Ordner und angeheftete Seiten</h3><p>Hefte deine Stammseiten an und sortiere sie in farbige Ordner, die sich mit einer Animation öffnen. Importierte Lesezeichen kommen gleich in Ordnern an.</p>
+        </article>
+        <article class="funcion">
+          <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></div>
+          <h3>Befehlsleiste</h3><p><kbd>Strg</kbd>+<kbd>T</kbd> öffnet ein Feld, das mit deinen meistbesuchten Seiten ergänzt, zu einem offenen Tab springt oder jede Rumba-Aktion ausführt. Es rechnet auch und wandelt Einheiten um.</p>
+        </article>
+        <article class="funcion">
+          <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M12 4v16M3 12h18"/></svg></div>
+          <h3>Bis zu vier Seiten gleichzeitig</h3><p>Geteilte Ansicht mit zwei, drei oder vier Seiten. Zieh einen Tab auf die Seite oder drück <kbd>Strg</kbd>+<kbd>Alt</kbd>+<kbd>N</kbd>.</p>
+        </article>
+        <article class="funcion">
+          <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M6.3 6.3l2.1 2.1m7.2 7.2 2.1 2.1m0-11.4-2.1 2.1m-7.2 7.2-2.1 2.1"/></svg></div>
+          <h3>Ein Assistent mit der KI deiner Wahl</h3><p>Fasse die offene Seite oder ein PDF zusammen, übersetze oder frag, was du willst. Mit einer KI auf deinem Rechner, kostenlos und ohne dass etwas ihn verlässt, oder mit deinem Schlüssel für Claude, Gemini, OpenAI oder Mistral.</p>
+        </article>
+        <article class="funcion">
+          <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="7" width="15" height="13" rx="3"/><path d="M3 15V6a3 3 0 0 1 3-3h9"/></svg></div>
+          <h3>Linkvorschau</h3><p><kbd>Umschalt</kbd>+Klick öffnet einen Link in einem schwebenden Fenster. Kurz reinschauen und weitermachen.</p>
+        </article>
+        <article class="funcion">
+          <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 9.5 4-1.2 7-5 7-9.5V6l-7-3Z"/></svg></div>
+          <h3>Schutzschilde</h3><p>Blockiert Werbung und Tracker auf allen Seiten und lehnt Cookie-Hinweise für dich ab. Zeigt, wie viele gestoppt wurden. Ohne Erweiterungen.</p>
+        </article>
+        <article class="funcion">
+          <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2.5 20h19L12 3Z"/><path d="M12 10v4m0 3h.01"/></svg></div>
+          <h3>Warnung vor gefährlichen Seiten</h3><p>Bevor du eine bekannte Malware- oder Phishing-Seite öffnest, warnt dich Rumba. Mit öffentlichen Listen, ohne jemandem zu verraten, was du besuchst.</p>
+        </article>
+        <article class="funcion">
+          <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z"/></svg></div>
+          <h3>Dunkelmodus für jede Seite</h3><p>Ein Klick auf den Mond verdunkelt die offene Seite, auch ohne eigenen Dunkelmodus. Rumba merkt es sich fürs nächste Mal.</p>
+        </article>
+        <article class="funcion">
+          <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18M3.5 9h17M3.5 15h17"/></svg></div>
+          <h3>Dein Stil</h3><p>Ein Fenster aus Glas, mit deinen Farben und deinem Profilfoto. Ordne die Knöpfe oben an, wie du willst, verschiebe die Adressleiste in die Seitenleiste und lege eigene Tastenkürzel fest.</p>
+        </article>
+        <article class="funcion">
+          <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3h4v3a2 2 0 1 0 4 0V3h3v7h-3a2 2 0 1 0 0 4h3v7h-7v-3a2 2 0 1 0-4 0v3H3v-7h3a2 2 0 1 0 0-4H3V3h7Z"/></svg></div>
+          <h3>Deine Chrome-Erweiterungen</h3><p>Installiere, was du schon nutzt, aus dem Chrome Web Store: Passwortmanager, Übersetzer, was du willst.</p>
+        </article>
+        <article class="funcion">
+          <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg></div>
+          <h3>Leicht</h3><p>Schickt ungenutzte Tabs schlafen, um Speicher zu sparen, und weckt sie, sobald du zurückkommst.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="dia">
+    <div class="ancho">
+      <h2>Und für jeden Tag</h2>
+      <p class="intro">Kleine Dinge, die Zeit sparen, schon im Browser.</p>
+      <div class="grupos">
+        <article class="grupo">
+          <h3><span class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Z"/><path d="M10 21h4"/></svg></span>Nichts vergessen</h3>
+          <dl>
+            <div><dt>Erinnerungen</dt><dd>Schreib auf Englisch „remind me to call Ana tomorrow at 5“ oder lass einen Tab zur passenden Zeit zurückkommen.</dd></div>
+            <div><dt>Kalender</dt><dd>Deine Termine aus Google, Outlook oder iCloud, ohne Zugriff auf dein Konto. Vor einem Meeting erscheint der Beitreten-Knopf in der Seitenleiste.</dd></div>
+            <div><dt>Notizen</dt><dd>Mit Kästchen für deine Listen und einer Notiz pro Seite, die beim nächsten Besuch wieder da ist.</dd></div>
+            <div><dt>Screenshots mit Notizen</dt><dd>Seite zuschneiden, mit Stift, Pfeilen und Text markieren, dann kopieren oder speichern.</dd></div>
+          </dl>
+        </article>
+        <article class="grupo">
+          <h3><span class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/></svg></span>Bei der Sache bleiben</h3>
+          <dl>
+            <div><dt>Fokusmodus</dt><dd>25 oder 50 Minuten ohne Seitenleiste und mit einem Hinweis auf Seiten, die ablenken.</dd></div>
+            <div><dt>Seitenpanels</dt><dd>WhatsApp, Telegram oder Musik, einen Klick entfernt über der Seite, mit Mitteilungen und ungelesenen Nachrichten.</dd></div>
+            <div><dt>Mini-Player</dt><dd>Wechsle den Tab, und die Musik bleibt in der Seitenleiste griffbereit: Pause, weiter oder zurück zu ihr.</dd></div>
+            <div><dt>Vorlesen</dt><dd>Hör dir einen Artikel oder ein PDF mit den Stimmen deines Rechners an.</dd></div>
+          </dl>
+        </article>
+        <article class="grupo">
+          <h3><span class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>Alles an seinem Platz</h3>
+          <dl>
+            <div><dt>Eine Sitzung pro Bereich</dt><dd>Das Arbeitskonto in einem Bereich, deins in einem anderen, auf derselben Seite und gleichzeitig.</dd></div>
+            <div><dt>Gesperrte Bereiche</dt><dd>Verbirg einen Bereich vor fremden Blicken und öffne ihn mit Windows Hello: Gesicht, Fingerabdruck oder PIN.</dd></div>
+            <div><dt>Seiten mit festem Bereich</dt><dd>Leg fest, welche Seiten zu welchem Bereich gehören – ihre Links öffnen sich immer dort.</dd></div>
+            <div><dt>Tabs, die sich selbst aufräumen</dt><dd>Was du einen Tag nicht nutzt, kommt in die Bibliothek, zu deinen Notizen und deinem Kalender, falls du es zurückwillst.</dd></div>
+          </dl>
+        </article>
+        <article class="grupo">
+          <h3><span class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4l1.8 5.2L18 11l-5.2 1.8L11 18l-1.8-5.2L4 11l5.2-1.8L11 4Z"/><path d="M19 16v4m-2-2h4"/></svg></span>KI, die auf deinem Rechner bleibt</h3>
+          <dl>
+            <div><dt>Kurzer Blick auf einen Link</dt><dd>Maus auf einen Link, <kbd>Umschalt</kbd> drücken und in zwei, drei Sätzen lesen, worum es geht – ohne ihn zu öffnen.</dd></div>
+            <div><dt>Wiederfinden</dt><dd>„Das Reisrezept von letzter Woche“: Beschreib es, und Rumba findet es in deinem Verlauf.</dd></div>
+            <div><dt>Tabs ordnen</dt><dd>Ein Klick sortiert die Tabs des Tages in benannte Ordner. Gefällt es dir nicht, machst du es rückgängig.</dd></div>
+            <div><dt>Downloads mit klaren Namen</dt><dd>„document.pdf“? Rumba schlägt einen klaren Namen vor und fragt, bevor es ihn ändert.</dd></div>
+          </dl>
+          <p class="aclaracion">Optional: nutzt das kostenlose Ollama, das Rumba für dich installieren und einrichten kann.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="arc">
+    <div class="ancho">
+      <div class="arc">
+        <div>
+          <h2>Du kommst von Arc? Wir holen alles rüber</h2>
+          <p>Rumba findet Arc auf deinem Rechner und übernimmt Bereiche, Ordner, Favoriten, Tabs und Verlauf – alles an seinem Platz. Ohne manuellen Export. Importiert auch aus Chrome, Edge, Brave, Vivaldi, Opera, Firefox und Zen. Aus Zen kommen auch Bereiche und Ordner mit.</p>
+          <a class="boton principal" href="#descarga">Rumba herunterladen</a>
+        </div>
+        <ol>
+          <li>Installiere Rumba und öffne es.</li>
+          <li>Klick auf dem Willkommensbildschirm auf „Meine Bereiche holen“.</li>
+          <li>Mach weiter, wo du warst: gleiche Bereiche, gleiche Tastenkürzel.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section id="privacidad">
+    <div class="ancho">
+      <h2>Was du in Rumba machst, geht nur dich etwas an</h2>
+      <p class="intro">Ohne Konto, ohne Werbung und ohne Nutzungsstatistiken. Was Rumba aus dem Internet braucht, holt es, ohne zu verraten, wer du bist.</p>
+      <ul class="lista-privacidad">
+        <li><div><b>DuckDuckGo als Standard</b><span>Wähle jederzeit eine andere Suchmaschine; keine wird aufgezwungen.</span></div></li>
+        <li><div><b>Keine Telemetrie</b><span>Rumba sendet keine Nutzungsstatistiken und keine Fehlerberichte.</span></div></li>
+        <li><div><b>Kein Google dazwischen</b><span>Schutzschilde und Warnungen vor gefährlichen Seiten fragen nicht bei Google nach.</span></div></li>
+        <li><div><b>Server ohne Protokolle</b><span>Updates und Listen kommen von unserem Server, der weder IPs noch Anfragen speichert.</span></div></li>
+        <li><div><b>KI nur, wenn du willst</b><span>Bis du eine auswählst, spricht der Assistent mit niemandem. Läuft sie auf deinem Rechner, verlässt ihn nichts.</span></div></li>
+        <li><div><b>Signierte Updates</b><span>Jedes Update ist signiert, und Rumba prüft die Signatur vor der Installation.</span></div></li>
+      </ul>
+
+      <div class="sincro">
+        <div class="dispositivos" aria-hidden="true">
+          <span class="equipo portatil"></span>
+          <span class="enlace"><i></i><i></i><i></i></span>
+          <span class="equipo sobremesa"></span>
+        </div>
+        <div>
+          <span class="etiqueta">Bald verfügbar</span>
+          <h3>Synchronisieren ohne Cloud</h3>
+          <p>Deine Bereiche, Ordner, Lesezeichen, Notizen, Erinnerungen, Einstellungen und Passwörter auf all deinen Rechnern. Ende-zu-Ende-verschlüsselt und auf keinem Server gespeichert: Sie reisen von Gerät zu Gerät und leben nur dort.</p>
+          <ul>
+            <li>Verbinde deine Rechner mit einem Code und sieh in einer Liste, welche gerade verbunden sind.</li>
+            <li>Niemand sonst hat den Schlüssel, auch wir nicht.</li>
+            <li>Schick den Tab, den du gerade ansiehst, an einen anderen deiner Rechner.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="descarga" id="descarga">
+    <div class="ancho">
+      <img src="/marca/logo.svg" alt="">
+      <h2>Probier es heute aus</h2>
+      <p class="intro">Rumba für Windows 10 und 11 (64 Bit), auf Englisch, Spanisch, Portugiesisch und Französisch. Rumbas eigene Texte gibt es noch nicht auf Deutsch. Die Mac-Version folgt.</p>
+      <a class="boton principal" href="https://github.com/Pooldeaddy/rumba/releases/latest/download/Rumba-Instalador.exe">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
+        Für Windows herunterladen
+      </a>
+      <p class="aviso">Dies ist eine Testversion und noch nicht signiert. Windows warnt deshalb vielleicht vor einem unbekannten Herausgeber: Wähle „Weitere Informationen“ und dann „Trotzdem ausführen“. Sie aktualisiert sich noch nicht selbst und bekommt keine Sicherheitsupdates: Nutze sie zum Ausprobieren, nicht als Hauptbrowser. Der Code liegt auf <a href="https://github.com/Pooldeaddy/rumba">GitHub</a>.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="ancho">
+    <span>Rumba, gemacht in Málaga von Codingvibe.</span>
+    <span>Basiert auf <a href="https://www.chromium.org/">Chromium</a>, freier Software. Arc ist eine Marke von The Browser Company; Rumba steht in keiner Verbindung dazu.</span>
+  </div>
+</footer>
+
+</body>
+</html>
