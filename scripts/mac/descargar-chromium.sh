@@ -41,7 +41,7 @@ fallo() { error "$1"; error 'Vuelve a ejecutar este script: retoma desde donde s
 
 if (( ! existe )); then
   titulo '[1/3] Descarga inicial'
-  fetch --nohooks "${sin_hist[@]}" chromium || fallo 'fetch ha fallado.'
+  fetch --nohooks ${sin_hist[@]+"${sin_hist[@]}"} chromium || fallo 'fetch ha fallado.'
 fi
 
 habia_parches=0
@@ -53,13 +53,13 @@ fi
 
 titulo "[2/3] Fijando src/ en Chromium $version"
 prof=(); (( historial )) || prof=(--depth=1)
-git -C "$SRC" fetch "${prof[@]}" origin "+refs/tags/$version:refs/tags/$version" || fallo "No se pudo descargar la etiqueta $version."
+git -C "$SRC" fetch ${prof[@]+"${prof[@]}"} origin "+refs/tags/$version:refs/tags/$version" || fallo "No se pudo descargar la etiqueta $version."
 hash="$(git -C "$SRC" rev-parse "refs/tags/$version~0")"
 git -C "$SRC" -c advice.detachedHead=false checkout "$hash" || fallo "No se pudo cambiar src/ a $version (¿hay cambios a mano? git -C $SRC status)."
 
 titulo '[3/3] Sincronizando dependencias (gclient sync -D)'
 jobs=(); (( trabajos > 0 )) && jobs=(--jobs "$trabajos")
-gclient sync -D "${sin_hist[@]}" "${jobs[@]}" --revision "src@$hash" || fallo 'gclient sync ha fallado (si ves errores 429, espera y usa --trabajos 4).'
+gclient sync -D ${sin_hist[@]+"${sin_hist[@]}"} ${jobs[@]+"${jobs[@]}"} --revision "src@$hash" || fallo 'gclient sync ha fallado (si ves errores 429, espera y usa --trabajos 4).'
 
 (( habia_parches )) && { titulo 'Volviendo a aplicar los parches de Rumba'; "$(dirname "$0")/aplicar-parches.sh"; }
 

@@ -44,6 +44,11 @@ target_cpu = "arm64"       # Apple Silicon; para Intel, otra carpeta con target_
 
 # Comportamiento de Rumba
 disable_fieldtrial_testing_config = true   # sin experimentos de prueba de Google
+
+# Vídeo con H.264 y AAC, y vídeo protegido (docs/codecs.md)
+proprietary_codecs = true
+ffmpeg_branding = "Chrome"
+enable_widevine = true
 ARGS
   else
     cat > "$out/args.gn" <<'ARGS'
@@ -56,6 +61,11 @@ v8_symbol_level = 0
 
 # Comportamiento de Rumba
 disable_fieldtrial_testing_config = true   # sin experimentos de prueba de Google
+
+# Vídeo con H.264 y AAC, y vídeo protegido (docs/codecs.md)
+proprietary_codecs = true
+ffmpeg_branding = "Chrome"
+enable_widevine = true
 
 # Para compilar más rápido
 optimize_webui = false
@@ -79,7 +89,7 @@ titulo "[2/2] autoninja -C out/$carpeta $objetivo"
 gris 'La primera vez tarda varias horas. Puedes parar con Ctrl+C y relanzar: sigue donde lo dejó.'
 j=(); (( trabajos > 0 )) && j=(-j "$trabajos")
 # shellcheck disable=SC2086  # $objetivo puede llevar varios objetivos separados por espacios
-if ! NINJA_SUMMARIZE_BUILD=1 autoninja "${j[@]}" -C "out/$carpeta" $objetivo; then
+if ! NINJA_SUMMARIZE_BUILD=1 autoninja ${j[@]+"${j[@]}"} -C "out/$carpeta" $objetivo; then
   error "La compilación se detuvo ($(( (SECONDS-inicio)/60 )) min). Si fue por falta de memoria, relanza con --trabajos 8."
   exit 1
 fi

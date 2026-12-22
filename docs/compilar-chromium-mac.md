@@ -2,7 +2,7 @@
 
 Guía para preparar un Mac, compilar Rumba y crear su `.dmg`. Es la versión para Mac de [compilar-chromium-windows.md](compilar-chromium-windows.md) y de [instalador-windows.md](instalador-windows.md).
 
-Estado: **preparado, sin probar en un Mac**. Los scripts y los cambios están hechos desde Windows; la primera compilación en un Mac dirá qué falta. Lo que hay que comprobar está en la sección 8.
+Estado (2026-12-22): **preparado, sin probar en un Mac**. Los 26 parches encajan en un Chromium limpio de la versión fijada, pero nada se ha compilado para Mac. Los scripts y los cambios están hechos desde Windows; la primera compilación en un Mac dirá qué falta. Lo que hay que comprobar está en la sección 8.
 
 - **Fuente:** guía oficial de Chromium, [`docs/mac_build_instructions.md`](https://chromium.googlesource.com/chromium/src/+/main/docs/mac_build_instructions.md). Si algo no cuadra, manda la oficial.
 - Chromium para Mac **solo se compila en un Mac**: no se puede hacer desde Windows.
@@ -36,7 +36,7 @@ sudo xcodebuild -license accept
 ## 3. Preparar el entorno
 
 ```bash
-git clone <repositorio de Rumba> ~/RUMBA
+git clone https://github.com/Pooldeaddy/rumba.git ~/RUMBA
 cd ~/RUMBA
 scripts/mac/configurar-entorno.sh
 ```
@@ -140,6 +140,7 @@ Por comprobar en el primer Mac:
 - [ ] Que compila: es la primera vez que nuestros parches y `core/` se compilan para Mac.
 - [ ] `Assets.car` (sección 6).
 - [ ] La barra lateral, los espacios y la barra de comandos con la barra de menús y los atajos de Mac (⌘ en vez de Ctrl).
+- [ ] Lo añadido en diciembre: lista en [traspaso-mac.md](traspaso-mac.md).
 - [ ] **Aspecto** ([aspecto.md](aspecto.md)): el material de la ventana (`browser_native_widget_mac.mm`), los grises del sistema y «Del sistema» con el color de énfasis. Está escrito sin compilar.
 - [ ] **Carpetas** ([carpetas.md](carpetas.md)): crear, cambiar el nombre con F2 y arrastrar.
 - [ ] **Importar desde Arc**: el formato de Arc para Mac es el original, del que salió el de Windows, pero no lo hemos visto. Hay que probarlo con espacios, carpetas y pestañas reales, y el historial (`User Data/Default/History`).

@@ -1,6 +1,9 @@
 # Rumba · variables y funciones comunes de los scripts de Mac. Se carga con «source».
 # shellcheck shell=bash
 
+# El bash de macOS es el 3.2: con «set -u», una lista vacía da error si se escribe "${lista[@]}".
+# Si puede estar vacía, se escribe ${lista[@]+"${lista[@]}"}.
+
 RUTA="${RUTA:-$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)}"
 DT="$RUTA/depot_tools"
 CR="$RUTA/chromium"
