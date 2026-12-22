@@ -471,9 +471,9 @@
   "pt": "Desfazer a pasta (mantém as guias)",
   "fr": "Défaire le dossier (garde les onglets)"
  },
- "Cerrar la carpeta y sus pestañas": {
-  "pt": "Fechar a pasta e suas guias",
-  "fr": "Fermer le dossier et ses onglets"
+ "Eliminar la carpeta y sus pestañas": {
+  "pt": "Excluir a pasta e suas guias",
+  "fr": "Supprimer le dossier et ses onglets"
  },
  "Eliminar la carpeta": {
   "pt": "Excluir a pasta",

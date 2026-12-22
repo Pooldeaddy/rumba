@@ -1899,7 +1899,7 @@ index b026f1a766..e3abbeabfc 100644
    // `child_width` calculation above rounds width down and this can result in
    // off-by-one width calculations when the number of children on a row changes.
 diff --git a/chrome/browser/ui/views/tabs/common/tab_group_view.cc b/chrome/browser/ui/views/tabs/common/tab_group_view.cc
-index 66a4e8ee69..e0fc940a32 100644
+index 66a4e8ee69..7c7ead622b 100644
 --- a/chrome/browser/ui/views/tabs/common/tab_group_view.cc
 +++ b/chrome/browser/ui/views/tabs/common/tab_group_view.cc
 @@ -4,6 +4,9 @@
@@ -1940,14 +1940,13 @@ index 66a4e8ee69..e0fc940a32 100644
    collection_node_ = nullptr;
  }
  
-@@ -598,6 +615,44 @@ const TabCollectionNode* TabGroupView::GetCollectionNodeFromView(
+@@ -598,6 +615,43 @@ const TabCollectionNode* TabGroupView::GetCollectionNodeFromView(
    return nullptr;
  }
  
 +std::optional<const TabCollectionNode*> TabGroupView::RumbaAlArrastrar(
 +    const gfx::Rect& bounds) {
-+  if (!carpetas_rumba_ || GetTabStripCollapseState() !=
-+                              tabs::VerticalTabStripCollapseState::kExpanded) {
++  if (!carpetas_rumba_) {
 +    return std::nullopt;
 +  }
 +  return carpetas_rumba_->AlArrastrar(bounds, [this](const views::View& v) {
@@ -1985,7 +1984,7 @@ index 66a4e8ee69..e0fc940a32 100644
  std::optional<BrowserRootView::DropIndex> TabGroupView::GetLinkDropIndex(
      const gfx::Point& loc_in_group) {
    if (!collection_node_) {
-@@ -799,6 +854,12 @@ bool TabGroupView::ShouldShowGroupLine() const {
+@@ -799,6 +853,12 @@ bool TabGroupView::ShouldShowGroupLine() const {
  }
  
  bool TabGroupView::ShouldShowUnfocusButton() const {
@@ -1999,19 +1998,21 @@ index 66a4e8ee69..e0fc940a32 100644
           GetFocusTransitionRole() != FocusTransitionRole::kNone;
  }
 diff --git a/chrome/browser/ui/views/tabs/common/tab_group_view_vertical_layout.cc b/chrome/browser/ui/views/tabs/common/tab_group_view_vertical_layout.cc
-index 85c7771c57..440d7ce25c 100644
+index 85c7771c57..172292029d 100644
 --- a/chrome/browser/ui/views/tabs/common/tab_group_view_vertical_layout.cc
 +++ b/chrome/browser/ui/views/tabs/common/tab_group_view_vertical_layout.cc
-@@ -5,6 +5,8 @@
+@@ -4,7 +4,10 @@
+ 
  #include "chrome/browser/ui/views/tabs/common/tab_group_view_vertical_layout.h"
  
++#include <map>  // Rumba
  #include <algorithm>
 +#include <optional>
 +#include <vector>
  
  #include "chrome/browser/ui/layout_constants.h"
  #include "chrome/browser/ui/views/tabs/common/tab_collection_node.h"
-@@ -12,6 +14,8 @@
+@@ -12,6 +15,8 @@
  #include "chrome/browser/ui/views/tabs/common/tab_group_line_view.h"
  #include "chrome/browser/ui/views/tabs/common/tab_group_unfocus_button.h"
  #include "chrome/browser/ui/views/tabs/common/tab_group_view.h"
@@ -2020,7 +2021,7 @@ index 85c7771c57..440d7ce25c 100644
  #include "ui/gfx/animation/tween.h"
  #include "ui/gfx/geometry/rect.h"
  #include "ui/gfx/geometry/size.h"
-@@ -85,6 +89,12 @@ views::ProposedLayout TabGroupViewVerticalLayout::CalculateProposedLayout(
+@@ -85,6 +90,12 @@ views::ProposedLayout TabGroupViewVerticalLayout::CalculateProposedLayout(
  
    header_bounds.set_y(height);
    header_bounds.set_height(scale_for_ephemeral(kGroupHeaderHeight));
@@ -2033,7 +2034,7 @@ index 85c7771c57..440d7ce25c 100644
    // If width is bounded, the group header should respect the width constraints
    // and take up the available width excluding trailing horizontal padding.
    if (size_bounds.width().is_bounded()) {
-@@ -125,33 +135,81 @@ views::ProposedLayout TabGroupViewVerticalLayout::CalculateProposedLayout(
+@@ -125,33 +136,98 @@ views::ProposedLayout TabGroupViewVerticalLayout::CalculateProposedLayout(
      group_line_bounds.set_y(height);
    }
  
@@ -2077,7 +2078,10 @@ index 85c7771c57..440d7ce25c 100644
 +      }
 +    }
 +  }
-+
+ 
+-    auto drag_data = TabGroupView().GetVisualDataForDraggedView(*child);
++  // Rumba: lo que ocupa cada carpeta abierta con lo suyo, y cuántas filas son.
++  std::map<views::View*, std::pair<gfx::Rect, int>> fondos;
 +  for (const FilaVista& fila : filas) {
 +    views::View* const child = fila.vista;
 +    if (!fila.visible &&
@@ -2089,8 +2093,7 @@ index 85c7771c57..440d7ce25c 100644
 +    gfx::Rect bounds = fila.alto
 +                           ? gfx::Rect(0, *fila.alto)
 +                           : gfx::Rect(child->GetPreferredSize(size_bounds));
- 
--    auto drag_data = TabGroupView().GetVisualDataForDraggedView(*child);
++
 +    auto drag_data = fila.alto ? std::nullopt
 +                               : TabGroupView().GetVisualDataForDraggedView(
 +                                     *child);
@@ -2113,13 +2116,28 @@ index 85c7771c57..440d7ce25c 100644
 +          gfx::Tween::LinearIntValueBetween(fila.escala, 0, bounds.height()));
 +      separacion = gfx::Tween::LinearIntValueBetween(fila.escala, 0,
 +                                                     kTabVerticalPadding);
++    }
++    layouts.child_layouts.emplace_back(child, fila.visible, bounds);
++    if (fila.visible && !drag_data) {
++      for (views::View* fondo : fila.fondos) {
++        auto& [zona, cuantas] = fondos[fondo];
++        zona.Union(bounds);
++        ++cuantas;
++      }
      }
 -    layouts.child_layouts.emplace_back(child, child->GetVisible(), bounds);
 -    height += bounds.height() + kTabVerticalPadding;
-+    layouts.child_layouts.emplace_back(child, fila.visible, bounds);
 +    height += bounds.height() + separacion;
      width = std::max(width, bounds.width() + base_child_x);
    }
++  if (carpetas) {
++    for (views::View* fondo : carpetas->Fondos()) {
++      const auto it = fondos.find(fondo);
++      const bool se_ve = it != fondos.end() && it->second.second > 1;
++      layouts.child_layouts.emplace_back(
++          fondo, se_ve, se_ve ? it->second.first : gfx::Rect());
++    }
++  }
    // Remove excess padding.
    height -= kTabVerticalPadding;
  

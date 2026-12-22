@@ -42,6 +42,7 @@ class View;
 namespace rumba {
 
 class CabeceraEspacio;
+class FondoCarpeta;
 class LineaEspacio;
 
 class CarpetasEnGrupo : public TabStripModelObserver,
@@ -77,13 +78,19 @@ class CarpetasEnGrupo : public TabStripModelObserver,
     float escala = 1.0f;
     // Vacío en el nombre del espacio.
     std::optional<carpetas::Fila> fila;
+    // Con el lateral en iconos: los fondos de las carpetas en las que está.
+    std::vector<raw_ptr<views::View>> fondos;
   };
-  // Con el lateral encogido no hay sitio para carpetas: solo las pestañas.
+  // Con el lateral en iconos (`desplegado` falso) no hay nombre del espacio ni
+  // sangrías: lo de una carpeta abierta se distingue por el fondo de color que
+  // comparte con ella.
   // `con_nombre`: el espacio es el que se está viendo.
   std::vector<FilaVista> Filas(bool desplegado, bool con_nombre) const;
 
   // Las vistas que pone esta clase.
   std::vector<views::View*> Propias() const;
+  // Los fondos, que van detrás de lo demás y se colocan aparte.
+  std::vector<views::View*> Fondos() const;
 
   // Las pestañas arrastradas ocupan `bloque`. Las coloca en su carpeta, o
   // entre las del día, y devuelve el nodo que les queda detrás (o nulo).
@@ -164,6 +171,7 @@ class CarpetasEnGrupo : public TabStripModelObserver,
   raw_ptr<CabeceraEspacio> nombre_ = nullptr;
   raw_ptr<LineaEspacio> linea_ = nullptr;
   std::map<std::string, raw_ptr<CabeceraCarpeta>> cabeceras_;
+  std::map<std::string, raw_ptr<FondoCarpeta>> fondos_;
   bool programado_ = false;
 
   // Mientras se arrastran pestañas sobre este espacio.

@@ -26,8 +26,13 @@
 #include "rumba/carpetas/cabecera_espacio.h"
 #include "rumba/carpetas/carpetas.h"
 #include "rumba/carpetas/ordenar.h"
+#include "cc/paint/paint_flags.h"
+#include "ui/base/metadata/metadata_impl_macros.h"
+#include "ui/gfx/canvas.h"
 #include "ui/gfx/geometry/rect.h"
+#include "ui/gfx/geometry/rect_f.h"
 #include "ui/gfx/range/range.h"
+#include "ui/views/accessibility/view_accessibility.h"
 #include "ui/views/layout/proposed_layout.h"
 #include "ui/views/view.h"
 #include "url/gurl.h"
@@ -83,6 +88,40 @@ bool EstaActiva(const TabCollectionNode& nodo) {
 }
 
 }  // namespace
+
+// El fondo de una carpeta abierta y de lo que lleva dentro, con el lateral en
+// iconos: ahí no hay sitio para sangrías.
+class FondoCarpeta : public views::View {
+  METADATA_HEADER(FondoCarpeta, views::View)
+
+ public:
+  FondoCarpeta() {
+    SetCanProcessEventsWithinSubtree(false);
+    GetViewAccessibility().SetIsIgnored(true);
+  }
+
+  void PonerColor(SkColor color) {
+    if (color != color_) {
+      color_ = color;
+      SchedulePaint();
+    }
+  }
+
+  void OnPaint(gfx::Canvas* lienzo) override {
+    cc::PaintFlags pincel;
+    pincel.setAntiAlias(true);
+    pincel.setColor(SkColorSetA(color_, 0x38));
+    lienzo->DrawRoundRect(
+        gfx::RectF(GetLocalBounds()),
+        GetLayoutConstant(LayoutConstant::kVerticalTabCornerRadius), pincel);
+  }
+
+ private:
+  SkColor color_ = SK_ColorTRANSPARENT;
+};
+
+BEGIN_METADATA(FondoCarpeta)
+END_METADATA
 
 CarpetasEnGrupo::FilaVista::FilaVista() = default;
 CarpetasEnGrupo::FilaVista::FilaVista(const FilaVista&) = default;
@@ -141,7 +180,7 @@ std::vector<CarpetasEnGrupo::FilaVista> CarpetasEnGrupo::Filas(
     puestas.insert(&nodo);
     FilaVista fila;
     fila.vista = nodo.view();
-    fila.sangria = SangriaDe(nivel);
+    fila.sangria = desplegado ? SangriaDe(nivel) : 0;
     fila.visible = visible;
     fila.fila = {.tipo = tipo,
                  .clave = {.pestana = NumeroDe(nodo)},
@@ -149,10 +188,10 @@ std::vector<CarpetasEnGrupo::FilaVista> CarpetasEnGrupo::Filas(
     filas.push_back(fila);
   };
 
-  if (desplegado) {
+  {
     FilaVista nombre;
     nombre.vista = nombre_;
-    nombre.visible = con_nombre;
+    nombre.visible = desplegado && con_nombre;
     nombre.alto = CabeceraEspacio::kAlto;
     filas.push_back(nombre);
 
@@ -168,7 +207,19 @@ std::vector<CarpetasEnGrupo::FilaVista> CarpetasEnGrupo::Filas(
     const carpetas::Plano* animada = nullptr;
     const bool animando = !animada_.empty() && despliegue_.is_animating();
     const float escala = static_cast<float>(despliegue_.GetCurrentValue());
+    // Los fondos de las carpetas que se están recorriendo, con su nivel.
+    std::vector<std::pair<int, raw_ptr<views::View>>> dentro_de;
+    auto poner_fondos = [&](FilaVista& fila) {
+      if (!desplegado) {
+        for (const auto& [nivel, fondo] : dentro_de) {
+          fila.fondos.push_back(fondo);
+        }
+      }
+    };
     for (const carpetas::Plano& plano : planos) {
+      while (!dentro_de.empty() && plano.nivel <= dentro_de.back().first) {
+        dentro_de.pop_back();
+      }
       if (plegada && plano.nivel <= plegada->nivel) {
         plegada = nullptr;
       }
@@ -189,6 +240,7 @@ std::vector<CarpetasEnGrupo::FilaVista> CarpetasEnGrupo::Filas(
         if (animada && !plegada && !EstaActiva(*it->second)) {
           filas.back().escala = escala;
         }
+        poner_fondos(filas.back());
         continue;
       }
       const auto it = cabeceras_.find(plano.clave.carpeta);
@@ -198,7 +250,7 @@ std::vector<CarpetasEnGrupo::FilaVista> CarpetasEnGrupo::Filas(
       const bool cerrada = carpetas::Buscar(plano.clave.carpeta).plegada;
       FilaVista fila;
       fila.vista = it->second.get();
-      fila.sangria = SangriaDe(plano.nivel);
+      fila.sangria = desplegado ? SangriaDe(plano.nivel) : 0;
       fila.visible = !plegada;
       if (animada && !plegada) {
         fila.escala = escala;
@@ -208,6 +260,11 @@ std::vector<CarpetasEnGrupo::FilaVista> CarpetasEnGrupo::Filas(
                    .clave = plano.clave,
                    .padre = plano.padre,
                    .plegada = cerrada};
+      if (const auto fondo = fondos_.find(plano.clave.carpeta);
+          fondo != fondos_.end()) {
+        dentro_de.emplace_back(plano.nivel, fondo->second.get());
+      }
+      poner_fondos(fila);
       filas.push_back(fila);
       cabeceras_puestas.insert(it->second.get());
       const bool es_animada =
@@ -244,10 +301,6 @@ std::vector<CarpetasEnGrupo::FilaVista> CarpetasEnGrupo::Filas(
     fila.alto = 0;
     filas.push_back(fila);
   };
-  if (!desplegado) {
-    esconder(nombre_);
-    esconder(linea_);
-  }
   for (const auto& [id, cabecera] : cabeceras_) {
     if (!cabeceras_puestas.contains(cabecera.get())) {
       esconder(cabecera.get());
@@ -264,23 +317,33 @@ std::vector<views::View*> CarpetasEnGrupo::Propias() const {
   return vistas;
 }
 
+std::vector<views::View*> CarpetasEnGrupo::Fondos() const {
+  std::vector<views::View*> vistas;
+  for (const auto& [id, fondo] : fondos_) {
+    vistas.push_back(fondo.get());
+  }
+  return vistas;
+}
+
 std::vector<carpetas::Fila> CarpetasEnGrupo::FilasSin(
     base::FunctionRef<bool(const FilaVista&)> arrastrada) const {
   // Del reparto solo valen los altos y dónde empieza todo: si el último cambio
   // aún no se ha colocado, lo demás está sin actualizar.
   std::map<const views::View*, int> altos;
   int y = 0;
+  bool con_nombre = false;
   for (const views::ChildLayout& puesto : reparto_.Run().child_layouts) {
+    // Aunque no se vea (lateral en iconos), dice dónde empiezan las filas.
+    if (puesto.child_view.get() == nombre_) {
+      y = puesto.bounds.y();
+      con_nombre = puesto.visible;
+    }
     if (puesto.visible) {
       altos[puesto.child_view.get()] = puesto.bounds.height();
-      if (puesto.child_view.get() == nombre_) {
-        y = puesto.bounds.y();
-      }
     }
   }
   std::vector<carpetas::Fila> filas;
-  for (const FilaVista& vista : Filas(/*desplegado=*/true,
-                                      /*con_nombre=*/true)) {
+  for (const FilaVista& vista : Filas(/*desplegado=*/true, con_nombre)) {
     if (!vista.visible || (vista.fila && arrastrada(vista))) {
       continue;
     }
@@ -675,6 +738,12 @@ void CarpetasEnGrupo::Sincronizar() {
     }
     CabeceraCarpeta* cabecera = it->second.get();
     it = cabeceras_.erase(it);
+    if (const auto fondo = fondos_.find(cabecera->id());
+        fondo != fondos_.end()) {
+      FondoCarpeta* const suyo = fondo->second.get();
+      fondos_.erase(fondo);
+      vista_->RemoveChildViewT(suyo);
+    }
     // La cabecera puede ser quien ha pedido el cambio: se borra después.
     base::SingleThreadTaskRunner::GetCurrentDefault()->DeleteSoon(
         FROM_HERE, vista_->RemoveChildViewT(cabecera));
@@ -684,11 +753,15 @@ void CarpetasEnGrupo::Sincronizar() {
     if (!cabecera) {
       cabecera = vista_->AddChildView(std::make_unique<CabeceraCarpeta>(
           una.id, weak_factory_.GetWeakPtr()));
+      fondos_[una.id] =
+          vista_->AddChildViewAt(std::make_unique<FondoCarpeta>(), 0);
     }
     const carpetas::Carpeta carpeta = carpetas::Buscar(una.id);
     cabecera->Poner(carpeta.nombre, carpeta.plegada,
                     static_cast<int>(carpetas::PestanasDe(una.id).size()),
                     carpeta.color);
+    fondos_[una.id]->PonerColor(
+        CabeceraCarpeta::ColorDe(una.id, carpeta.color));
     if (carpetas::TomarPeticionDeNombre(una.id)) {
       base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
           FROM_HERE, base::BindOnce(&CarpetasEnGrupo::EditarNombre,

@@ -54,6 +54,8 @@ constexpr int kAltoCarpeta = 16;
 constexpr int kAltoDeMas = 6;
 constexpr int kEntre = 8;
 constexpr int kFlecha = 14;
+// Con menos ancho, el lateral está en iconos.
+constexpr int kAnchoEstrecha = 72;
 // Lo que hay que mover el ratón para que cuente como arrastre.
 constexpr int kUmbralArrastre = 5;
 
@@ -256,11 +258,34 @@ void CabeceraCarpeta::Poner(const std::u16string& nombre,
   } else {
     GetViewAccessibility().SetIsExpanded();
   }
+  PonerAviso();
   SchedulePaint();
 }
 
+bool CabeceraCarpeta::Estrecha() const {
+  return width() < kAnchoEstrecha;
+}
+
+void CabeceraCarpeta::PonerAviso() {
+  if (!Estrecha()) {
+    SetTooltipText(std::u16string());
+    return;
+  }
+  std::u16string aviso(nombre_->GetText());
+  if (pestanas_ > 0) {
+    aviso += u" (" + base::NumberToString16(pestanas_) + u")";
+  }
+  SetTooltipText(aviso);
+}
+
+void CabeceraCarpeta::OnBoundsChanged(const gfx::Rect& antes) {
+  if ((antes.width() < kAnchoEstrecha) != Estrecha()) {
+    PonerAviso();
+  }
+}
+
 void CabeceraCarpeta::EditarNombre() {
-  if (casilla_ || !GetWidget()) {
+  if (casilla_ || !GetWidget() || Estrecha()) {
     return;
   }
   auto casilla = std::make_unique<Casilla>(
@@ -335,7 +360,9 @@ void CabeceraCarpeta::OnPaint(gfx::Canvas* lienzo) {
     if (!activa) {
       suyo = color_utils::AlphaBlend(suyo, color, 0.7f);
     }
-    const float x_carpeta = kMargen + (kIcono - kAnchoCarpeta) / 2.0f;
+    const float x_carpeta = Estrecha()
+                                ? (width() - kAnchoCarpeta) / 2.0f
+                                : kMargen + (kIcono - kAnchoCarpeta) / 2.0f;
     PintarCarpeta(lienzo,
                   gfx::RectF(GetMirroredXWithWidthInView(
                                  static_cast<int>(x_carpeta), kAnchoCarpeta),
@@ -343,7 +370,7 @@ void CabeceraCarpeta::OnPaint(gfx::Canvas* lienzo) {
                              kAltoCarpeta),
                   suyo, abierta);
   }
-  if (casilla_) {
+  if (casilla_ || Estrecha()) {
     return;
   }
   const int x_flecha = width() - kMargen - kFlecha;
@@ -525,8 +552,11 @@ void CabeceraCarpeta::ShowContextMenuForViewImpl(
   menu_->AddItemWithIcon(
       kNuevaCarpeta, idioma::Texto(u"Nueva carpeta dentro", u"New folder inside"),
       icono(vector_icons::kFolderOpenIcon));
-  menu_->AddItemWithIcon(kRenombrar, idioma::Texto(u"Cambiar el nombre", u"Rename"),
-                         icono(vector_icons::kEditIcon));
+  if (!Estrecha()) {
+    menu_->AddItemWithIcon(kRenombrar,
+                           idioma::Texto(u"Cambiar el nombre", u"Rename"),
+                           icono(vector_icons::kEditIcon));
+  }
   menu_->AddSubMenuWithIcon(kMenuColores, idioma::Texto(u"Color", u"Color"),
                             menu_colores_.get(),
                             MuestraDe(ColorDe(id_, color_), false));
@@ -536,8 +566,8 @@ void CabeceraCarpeta::ShowContextMenuForViewImpl(
                            idioma::Texto(u"Deshacer la carpeta (deja las pestañas)", u"Ungroup folder (keep tabs)"),
                            icono(kTabIcon));
     menu_->AddItemWithIcon(kCerrar,
-                           idioma::Texto(u"Cerrar la carpeta y sus pestañas", u"Close folder and its tabs"),
-                           icono(kCloseIcon));
+                           idioma::Texto(u"Eliminar la carpeta y sus pestañas", u"Delete folder and its tabs"),
+                           icono(kDeleteIcon));
   } else {
     menu_->AddItemWithIcon(kCerrar,
                            idioma::Texto(u"Eliminar la carpeta", u"Delete folder"),
