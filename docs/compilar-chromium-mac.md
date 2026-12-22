@@ -141,7 +141,7 @@ Por comprobar en el primer Mac:
 - [ ] `Assets.car` (sección 6).
 - [ ] La barra lateral, los espacios y la barra de comandos con la barra de menús y los atajos de Mac (⌘ en vez de Ctrl).
 - [ ] Lo añadido en diciembre: lista en [traspaso-mac.md](traspaso-mac.md).
-- [ ] **Aspecto** ([aspecto.md](aspecto.md)): el material de la ventana (`browser_native_widget_mac.mm`), los grises del sistema y «Del sistema» con el color de énfasis. Está escrito sin compilar.
+- [ ] **Aspecto** ([aspecto.md](aspecto.md)): el cristal de la ventana (`browser_native_widget_mac.mm`), los grises del sistema y «Del sistema» con el color de énfasis. Está escrito sin compilar.
 - [ ] **Carpetas** ([carpetas.md](carpetas.md)): crear, cambiar el nombre con F2 y arrastrar.
 - [ ] **Importar desde Arc**: el formato de Arc para Mac es el original, del que salió el de Windows, pero no lo hemos visto. Hay que probarlo con espacios, carpetas y pestañas reales, y el historial (`User Data/Default/History`).
 - [ ] «Usar Rumba» como navegador predeterminado desde la bienvenida.

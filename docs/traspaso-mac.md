@@ -46,10 +46,14 @@ En este orden:
 | [Importar de Arc](importar-arc.md) | Con espacios, carpetas y pestañas reales. Arc se lee, no se toca |
 | [Importar de otros navegadores](importar-navegadores.md) | Las rutas en `~/Library/Application Support`; Safari no está |
 | [Recordatorios](recordatorios.md) y [calendario](calendario.md) | Las notificaciones de macOS y su permiso |
+| Importar de Zen ([importar-navegadores.md](importar-navegadores.md)) | Que encuentre el perfil de Zen y traiga espacios, esenciales, fijadas y carpetas |
 | [Leer en voz alta](voz.md) | Las voces del sistema |
 | [Asistente](asistente.md) | «Preparar todo» solo está en Windows: en Mac hay que instalar Ollama aparte |
 | [Atajos propios](atajos.md) | Grabar una combinación con ⌘ y con ⌥ (⌥ cambia la letra que se escribe) |
-| [Vista dividida](vista-dividida.md) de 3 y 4 paneles, [paneles web](paneles.md), lateral flotante | El tamaño, las esquinas y las transparencias |
+| [Cristal](aspecto.md) de la ventana y el lateral | Un solo cristal, el de los menús: `NSVisualEffectMaterialMenu` en `browser_native_widget_mac.mm`. Escrito sin compilar. `core/cristal` es solo de Windows. El lateral en iconos u oculto, al desplegarse sobre la web, tiene que desenfocarla |
+| Menús | Los del clic derecho son los de macOS: no llevan el cristal ni los iconos de Rumba |
+| [Vista dividida](vista-dividida.md) de 3 y 4 paneles, lateral flotante | El tamaño y las esquinas |
+| [Paneles web](paneles.md) | Los no leídos, los avisos con el panel cerrado y los permisos de macOS para micrófono, cámara y notificaciones (WhatsApp y Telegram) |
 | [Biblioteca](biblioteca.md) y dirección en el lateral ([aspecto.md](aspecto.md)) | Que se vean igual que en Windows |
 | [Vídeo](codecs.md) | H.264 y AAC. Widevine necesita la firma VMP de castLabs |
 
