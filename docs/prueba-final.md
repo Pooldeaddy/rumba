@@ -165,6 +165,10 @@ Las de IA necesitan una IA en este equipo (Ollama, preparado desde el asistente)
 27x. **Lateral flotante**: oculta el lateral y lleva el ratón al borde: sale del mismo tamaño desde el principio, sin crecer, con todo el alto y las esquinas bien redondeadas. Con el material Mica o Acrílico (Configuración → Aspecto) se ve la web de detrás desenfocada a través del lateral, también al sacarlo con el botón o con Ctrl+Mayús+S.
 27y. **Barra superior por zonas**: arrastra un botón (por ejemplo, recargar) a la derecha de la barra de direcciones: mientras arrastras se ven las cinco zonas; al soltar queda pegado a la dirección. Llévalo también al borde derecho. Nunca quedan dos botones montados, y al soltarlo el botón no se queda resaltado.
 27z. **Sincronización**: con dos equipos unidos, una nota o un recordatorio nuevos en uno aparecen en el otro.
+28a. **Ocultar botones**: clic derecho en el botón de grupos o en el de buscar pestañas → «Ocultar este botón»: desaparece al momento. Vuelve en Configuración → Aspecto. Con el de buscar oculto, Ctrl+Mayús+A sigue funcionando.
+28b. **Personalizar la barra**: clic derecho en la barra superior → «Personalizar la barra de herramientas…»: al encender «Marcadores», «Imprimir» o «Inicio» salen al momento junto a las flechas, y al apagarlos se van.
+28c. **Menús de cristal**: clic derecho en la barra superior y en un hueco del lateral: los dos llevan iconos y dejan ver, desenfocado, lo de detrás. En el primero, prueba Mover y Tamaño con las flechas del teclado.
+28d. **Transparencia**: Configuración → Aspecto: cambia el nivel con Mica y con acrílico; cada uno recuerda el suyo.
 
 ## 10. Desinstalar (opcional, al final)
 

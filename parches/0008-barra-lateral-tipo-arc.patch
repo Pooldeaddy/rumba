@@ -1595,7 +1595,7 @@ index 9a3cbaabc1..a908a3949f 100644
  
  void BrowserViewTabbedLayoutImpl::DoPostLayoutCleanup() {
 diff --git a/chrome/browser/ui/views/frame/themed_background.cc b/chrome/browser/ui/views/frame/themed_background.cc
-index 169aee34fb..d3c1a17a44 100644
+index 169aee34fb..a70f448d3f 100644
 --- a/chrome/browser/ui/views/frame/themed_background.cc
 +++ b/chrome/browser/ui/views/frame/themed_background.cc
 @@ -4,11 +4,17 @@
@@ -1636,7 +1636,7 @@ index 169aee34fb..d3c1a17a44 100644
  }  // namespace
  
  ThemedBackground::ThemedBackground(BrowserView* browser_view,
-@@ -109,12 +128,58 @@ void ThemedBackground::PaintBackground(gfx::Canvas* canvas,
+@@ -109,12 +128,66 @@ void ThemedBackground::PaintBackground(gfx::Canvas* canvas,
                                         ThemeChoice theme_choice) {
    bool painted =
        PaintThemeCustomImage(canvas, view, browser_view, theme_choice);
@@ -1682,6 +1682,14 @@ index 169aee34fb..d3c1a17a44 100644
 +  if (browser_view->GetProfile()->IsOffTheRecord()) {
 +    // Las ventanas privadas se distinguen por no llevar color.
 +    aspecto.intensidad = 0;
++  }
++  // Con menos transparencia, el color de la ventana tapa parte del material (o,
++  // en el lateral flotante, de la web que tiene detrás).
++  if (material && aspecto.transparencia < 100) {
++    canvas->DrawColor(SkColorSetA(
++        view->GetColorProvider()->GetColor(
++            GetThemeChoiceInfo(ThemeChoice::kFrameTheme, view).second),
++        255 * (100 - aspecto.transparencia) / 100));
 +  }
 +  rumba::PintarDegradado(
 +      canvas, view->GetLocalBounds(), origen.OffsetFromOrigin(),
@@ -2394,10 +2402,10 @@ index babf845b41..3a94ac0f6b 100644
      "//cc/paint",
      "//chrome/app:branded_strings",
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-index 6c8c3d3fb1..6e81952c3e 100644
+index 6c8c3d3fb1..a7d3da1fee 100644
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-@@ -4,6 +4,34 @@
+@@ -4,6 +4,38 @@
  
  #include "chrome/browser/ui/views/toolbar/toolbar_view.h"
  
@@ -2411,6 +2419,7 @@ index 6c8c3d3fb1..6e81952c3e 100644
 +#include "ui/views/controls/menu/menu_delegate.h"  // Rumba
 +#include "ui/views/vector_icons.h"  // Rumba
 +#include "chrome/app/vector_icons/vector_icons.h"  // Rumba
++#include "components/vector_icons/vector_icons.h"  // Rumba
 +#include "base/strings/string_util.h"
 +#include "chrome/browser/browser_process.h"
 +#include "rumba/asistente/abrir.h"  // Rumba
@@ -2418,6 +2427,9 @@ index 6c8c3d3fb1..6e81952c3e 100644
 +#include "rumba/barra_lateral/iconos.h"  // Rumba
 +#include "rumba/barra_lateral/indicador_carga.h"  // Rumba
 +#include "rumba/enlaces/boton_mini.h"  // Rumba
++#include "rumba/idioma/idioma.h"  // Rumba
++#include "ui/views/controls/menu/menu_runner.h"  // Rumba
++#include "chrome/common/webui_url_constants.h"  // Rumba
 +#include "rumba/enlaces/enlaces.h"  // Rumba
 +#include "rumba/escudos/cosmetico.h"  // Rumba: contador de los escudos
 +#include "rumba/escudos/excepciones.h"  // Rumba: webs sin escudos
@@ -2432,7 +2444,7 @@ index 6c8c3d3fb1..6e81952c3e 100644
  #include <algorithm>
  #include <memory>
  #include <utility>
-@@ -135,6 +163,7 @@
+@@ -135,6 +167,7 @@
  #include "components/strings/grit/components_strings.h"
  #include "content/public/browser/render_view_host.h"
  #include "content/public/browser/web_contents.h"
@@ -2440,7 +2452,7 @@ index 6c8c3d3fb1..6e81952c3e 100644
  #include "third_party/skia/include/core/SkPath.h"
  #include "third_party/skia/include/core/SkPathBuilder.h"
  #include "ui/accessibility/ax_node_data.h"
-@@ -147,6 +176,7 @@
+@@ -147,6 +180,7 @@
  #include "ui/base/window_open_disposition_utils.h"
  #include "ui/color/color_id.h"
  #include "ui/color/color_provider.h"
@@ -2448,7 +2460,7 @@ index 6c8c3d3fb1..6e81952c3e 100644
  #include "ui/compositor/layer.h"
  #include "ui/gfx/canvas.h"
  #include "ui/gfx/geometry/insets.h"
-@@ -159,6 +189,9 @@
+@@ -159,6 +193,9 @@
  #include "ui/views/cascading_property.h"
  #include "ui/views/controls/button/label_button.h"
  #include "ui/views/controls/separator.h"
@@ -2458,7 +2470,7 @@ index 6c8c3d3fb1..6e81952c3e 100644
  #include "ui/views/layout/fill_layout.h"
  #include "ui/views/layout/flex_layout.h"
  #include "ui/views/layout/flex_layout_view.h"
-@@ -188,6 +221,345 @@ DEFINE_UI_CLASS_PROPERTY_KEY(ActionItemEngagedIndicatorStyle,
+@@ -188,6 +225,415 @@ DEFINE_UI_CLASS_PROPERTY_KEY(ActionItemEngagedIndicatorStyle,
  
  namespace {
  
@@ -2799,12 +2811,82 @@ index 6c8c3d3fb1..6e81952c3e 100644
 +BEGIN_METADATA(BotonLateral)
 +END_METADATA
 +
++// Rumba: botón de la barra superior que se puede ocultar con el clic derecho.
++// Vuelve desde Configuración > Aspecto.
++class BotonOcultable : public ToolbarButton,
++                       public ui::SimpleMenuModel::Delegate {
++  METADATA_HEADER(BotonOcultable, ToolbarButton)
++
++ public:
++  BotonOcultable(BrowserWindowInterface* browser, const char* preferencia)
++      : browser_(browser), preferencia_(preferencia) {}
++
++  // Lo enseña o lo oculta según la preferencia, ahora y cuando cambie.
++  void Seguir(BooleanPrefMember* miembro) {
++    miembro->Init(preferencia_, browser_->GetProfile()->GetPrefs(),
++                  base::BindRepeating(
++                      [](BotonOcultable* yo, BooleanPrefMember* miembro) {
++                        yo->SetVisible(miembro->GetValue());
++                        if (yo->parent()) {
++                          yo->parent()->InvalidateLayout();
++                        }
++                      },
++                      base::Unretained(this), base::Unretained(miembro)));
++    SetVisible(miembro->GetValue());
++  }
++
++  // ToolbarButton:
++  void ShowContextMenuForViewImpl(
++      views::View* source,
++      const gfx::Point& point,
++      ui::mojom::MenuSourceType source_type) override {
++    menu_ = std::make_unique<ui::SimpleMenuModel>(this);
++    menu_->AddItemWithIcon(
++        kOcultar,
++        rumba::idioma::Texto(u"Ocultar este botón", u"Hide this button"),
++        ui::ImageModel::FromVectorIcon(vector_icons::kVisibilityOffIcon,
++                                       ui::kColorMenuIcon,
++                                       ui::SimpleMenuModel::kDefaultIconSize));
++    menu_->AddItemWithIcon(
++        kAspecto,
++        rumba::idioma::Texto(u"Personalizar en Aspecto…",
++                             u"Customize in Appearance…"),
++        ui::ImageModel::FromVectorIcon(kBrushFilledIcon, ui::kColorMenuIcon,
++                                       ui::SimpleMenuModel::kDefaultIconSize));
++    ejecutor_ = std::make_unique<views::MenuRunner>(
++        menu_.get(),
++        views::MenuRunner::CONTEXT_MENU | views::MenuRunner::HAS_MNEMONICS);
++    ejecutor_->RunMenuAt(GetWidget(), nullptr, gfx::Rect(point, gfx::Size()),
++                         views::MenuAnchorPosition::kTopLeft, source_type);
++  }
++
++  // ui::SimpleMenuModel::Delegate:
++  void ExecuteCommand(int id, int event_flags) override {
++    if (id == kOcultar) {
++      browser_->GetProfile()->GetPrefs()->SetBoolean(preferencia_, false);
++    } else {
++      chrome::ShowSettingsSubPage(browser_, chrome::kAppearanceSubPage);
++    }
++  }
++
++ private:
++  enum Orden { kOcultar = 1, kAspecto };
++
++  raw_ptr<BrowserWindowInterface> browser_;
++  const char* const preferencia_;
++  std::unique_ptr<ui::SimpleMenuModel> menu_;
++  std::unique_ptr<views::MenuRunner> ejecutor_;
++};
++
++BEGIN_METADATA(BotonOcultable)
++END_METADATA
++
 +ToolbarView::RumbaCrearMenuGrupos g_rumba_crear_menu_grupos = nullptr;
 +
  // Gets the display mode for a given browser.
  ToolbarView::DisplayMode GetDisplayMode(BrowserWindowInterface* browser) {
    // Checked in this order because even tabbed PWAs use the CUSTOM_TAB
-@@ -304,6 +676,9 @@ ToolbarView::ToolbarView(BrowserWindowInterface* browser,
+@@ -304,6 +750,9 @@ ToolbarView::ToolbarView(BrowserWindowInterface* browser,
  }
  
  ToolbarView::~ToolbarView() {
@@ -2814,7 +2896,7 @@ index 6c8c3d3fb1..6e81952c3e 100644
    if (glic_split_button_controller_) {
      glic_split_button_controller_->SetVerticalTabsDelegate(nullptr);
    }
-@@ -338,6 +713,9 @@ void ToolbarView::Init() {
+@@ -338,6 +787,9 @@ void ToolbarView::Init() {
    aura::WindowOcclusionTracker::ScopedPause pause_occlusion;
  #endif
  
@@ -2824,7 +2906,7 @@ index 6c8c3d3fb1..6e81952c3e 100644
    std::unique_ptr<LocationBarView> location_bar_view;
    std::unique_ptr<WebUILocationBar> webui_location_bar;
    if (features::IsWebUILocationBarEnabled() &&
-@@ -381,7 +759,11 @@ void ToolbarView::Init() {
+@@ -381,7 +833,11 @@ void ToolbarView::Init() {
      pinned_toolbar_actions_container_ = AddChildView(
          std::make_unique<PinnedToolbarActionsContainer>(browser_view_, this));
      pinned_toolbar_actions_ = pinned_toolbar_actions_container_;
@@ -2837,7 +2919,7 @@ index 6c8c3d3fb1..6e81952c3e 100644
      SetLayoutManager(std::make_unique<views::FlexLayout>())
          ->SetOrientation(views::LayoutOrientation::kHorizontal)
          .SetCrossAxisAlignment(views::LayoutAlignment::kCenter)
-@@ -475,6 +857,104 @@ void ToolbarView::Init() {
+@@ -475,6 +931,108 @@ void ToolbarView::Init() {
      location_bar_ = toolbar_webview_->GetLocationBar();
    }
  
@@ -2900,7 +2982,8 @@ index 6c8c3d3fb1..6e81952c3e 100644
 +
 +    if (browser_->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL) {
 +      if (!browser_->GetProfile()->IsOffTheRecord()) {
-+        auto grupos = std::make_unique<ToolbarButton>();
++        auto grupos = std::make_unique<BotonOcultable>(
++            browser_, rumba::kPrefBotonGrupos);
 +        grupos->SetVectorIcons(kGridViewIcon, kGridViewIcon);
 +        const std::u16string texto_grupos =
 +            es ? u"Espacios y grupos guardados" : u"Spaces and saved groups";
@@ -2923,11 +3006,13 @@ index 6c8c3d3fb1..6e81952c3e 100644
 +                grupos.get()));
 +        rumba_controlador_grupos_ = controlador.get();
 +        grupos->SetButtonController(std::move(controlador));
++        grupos->Seguir(&rumba_ver_grupos_);
 +        rumba_grupos_ = AddChildView(std::move(grupos));
 +      }
 +
 +      // La burbuja de buscar pestañas la configura (TabSearchBubbleHost).
-+      auto buscar = std::make_unique<ToolbarButton>();
++      auto buscar = std::make_unique<BotonOcultable>(
++          browser_, rumba::kPrefBotonBuscar);
 +      buscar->SetVectorIcons(kManageSearchIcon, kManageSearchIcon);
 +      const std::u16string texto_buscar =
 +          es ? u"Buscar pestañas (Ctrl+Mayús+A)"
@@ -2935,6 +3020,7 @@ index 6c8c3d3fb1..6e81952c3e 100644
 +      buscar->SetTooltipText(texto_buscar);
 +      buscar->GetViewAccessibility().SetName(texto_buscar);
 +      buscar->SetID(kIdRumbaBuscar);
++      buscar->Seguir(&rumba_ver_buscar_);
 +      rumba_buscar_ = AddChildView(std::move(buscar));
 +    }
 +  }
@@ -2942,7 +3028,7 @@ index 6c8c3d3fb1..6e81952c3e 100644
    if (features::IsWebUIGlicButtonEnabled() && toolbar_webview_ &&
        glic::GlicEnabling::IsProfileEligible(browser_view_->GetProfile()) &&
        base::FeatureList::IsEnabled(features::kGlicActorUi) &&
-@@ -686,6 +1166,53 @@ void ToolbarView::Init() {
+@@ -686,6 +1244,63 @@ void ToolbarView::Init() {
  
    InitLayout();
  
@@ -2970,7 +3056,9 @@ index 6c8c3d3fb1..6e81952c3e 100644
 +    rumba_carga_ = AddChildView(std::make_unique<rumba::IndicadorCarga>());
 +    rumba_barra_ = std::make_unique<rumba::BarraSuperior>(
 +        this, location_bar_view_, app_menu_button_, rumba_desborde_,
-+        rumba_carga_, std::vector<views::View*>{back_, forward_},
++        rumba_carga_,
++        std::vector<views::View*>{back_, forward_, home_,
++                                  pinned_toolbar_actions_container_},
 +        std::vector<views::View*>{custom_tab_bar_, toolbar_divider_,
 +                                  glic_button_divider_, overflow_button_,
 +                                  toolbar_webview_},
@@ -2986,6 +3074,14 @@ index 6c8c3d3fb1..6e81952c3e 100644
 +        }
 +      }
 +    }));
++    rumba_barra_->SetPuestoEnGrupo(
++        base::BindRepeating([](views::View* grupo, views::View* boton) {
++          auto* const iconos =
++              views::AsViewClass<ToolbarIconContainerView>(grupo);
++          return iconos
++                     ? iconos->GetAnimatingLayoutManager()->CanBeVisible(boton)
++                     : boton->GetVisible();
++        }));
 +    AddPreTargetHandler(rumba_barra_.get());
 +    rumba_direccion_en_lateral_.Init(
 +        rumba::kPrefDireccionEnLateral, browser_->GetProfile()->GetPrefs(),
@@ -2996,7 +3092,7 @@ index 6c8c3d3fb1..6e81952c3e 100644
    for (auto* button : std::array<views::Button*, 5>{back_, forward_, reload_,
                                                      home_, avatar_}) {
      if (button) {
-@@ -1275,6 +1802,11 @@ void ToolbarView::Update(WebContents* tab) {
+@@ -1275,6 +1890,11 @@ void ToolbarView::Update(WebContents* tab) {
      location_bar_->Update(tab);
    }
  
@@ -3008,7 +3104,7 @@ index 6c8c3d3fb1..6e81952c3e 100644
    if (custom_tab_bar_) {
      custom_tab_bar_->UpdateContents();
    }
-@@ -1482,6 +2014,14 @@ gfx::Size ToolbarView::CalculatePreferredSize(
+@@ -1482,6 +2102,14 @@ gfx::Size ToolbarView::CalculatePreferredSize(
        size = location_bar_->PreferredSize();
        break;
      case DisplayMode::kNormal:
@@ -3023,7 +3119,7 @@ index 6c8c3d3fb1..6e81952c3e 100644
        size = AccessiblePaneView::CalculatePreferredSize(available_size);
        // Because there are odd cases where something causes one of the views in
        // the toolbar to report an unreasonable height (see crbug.com/41471763),
-@@ -1538,6 +2078,64 @@ gfx::Size ToolbarView::GetMinimumSize() const {
+@@ -1538,6 +2166,64 @@ gfx::Size ToolbarView::GetMinimumSize() const {
    return size;
  }
  
@@ -3088,7 +3184,7 @@ index 6c8c3d3fb1..6e81952c3e 100644
  void ToolbarView::Layout(PassKey) {
    // If we have not been initialized yet just do nothing.
    if (!initialized_) {
-@@ -1557,13 +2155,31 @@ void ToolbarView::Layout(PassKey) {
+@@ -1557,13 +2243,36 @@ void ToolbarView::Layout(PassKey) {
      LayoutCommon();
    }
  
@@ -3100,13 +3196,18 @@ index 6c8c3d3fb1..6e81952c3e 100644
 +    rumba_barra_->SetActiva(en_lateral);
 +    rumba_carga_->SetVisible(en_lateral);
 +    // Los botones del lateral, solo con la barra superior.
-+    for (views::View* boton :
-+         {static_cast<views::View*>(rumba_lateral_.get()),
-+          static_cast<views::View*>(rumba_grupos_.get()),
-+          static_cast<views::View*>(rumba_buscar_.get())}) {
-+      if (boton && boton->GetVisible() != en_lateral) {
-+        boton->SetVisible(en_lateral);
++    // Los de grupos y buscar, además, si el usuario no los ha ocultado.
++    const auto mostrar = [en_lateral](views::View* boton, bool querido) {
++      if (boton && boton->GetVisible() != (en_lateral && querido)) {
++        boton->SetVisible(en_lateral && querido);
 +      }
++    };
++    mostrar(rumba_lateral_, true);
++    if (rumba_grupos_) {
++      mostrar(rumba_grupos_, rumba_ver_grupos_.GetValue());
++    }
++    if (rumba_buscar_) {
++      mostrar(rumba_buscar_, rumba_ver_buscar_.GetValue());
 +    }
 +  }
 +
@@ -3121,7 +3222,7 @@ index 6c8c3d3fb1..6e81952c3e 100644
      if (was_overflow_button_visible != show_overflow_button) {
        views::ManualLayoutUtil(layout_manager_)
            .SetViewHidden(toolbar_controller_->overflow_button(),
-@@ -1574,6 +2190,13 @@ void ToolbarView::Layout(PassKey) {
+@@ -1574,6 +2283,13 @@ void ToolbarView::Layout(PassKey) {
      }
    }
  
@@ -3136,7 +3237,7 @@ index 6c8c3d3fb1..6e81952c3e 100644
    // happen.
    LayoutSuperclass<AccessiblePaneView>(this);
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.h b/chrome/browser/ui/views/toolbar/toolbar_view.h
-index 53351cbd5d..10e6808778 100644
+index 53351cbd5d..32c0a81ab3 100644
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.h
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.h
 @@ -73,8 +73,15 @@ class PerformanceInterventionButton;
@@ -3188,7 +3289,7 @@ index 53351cbd5d..10e6808778 100644
    bool AcceleratorPressed(const ui::Accelerator& acc) override;
    void ChildPreferredSizeChanged(views::View* child) override;
    void ChildVisibilityChanged(View* child) override;
-@@ -403,6 +429,32 @@ class ToolbarView : public views::AccessiblePaneView,
+@@ -403,6 +429,35 @@ class ToolbarView : public views::AccessiblePaneView,
    raw_ptr<ReloadButton> reload_ = nullptr;
    raw_ptr<WebUIToolbarWebView> toolbar_webview_ = nullptr;
    raw_ptr<HomeButton> home_ = nullptr;
@@ -3211,6 +3312,9 @@ index 53351cbd5d..10e6808778 100644
 +  std::unique_ptr<views::MenuDelegate> rumba_menu_grupos_;
 +  // Rumba: si se enseña el botón del asistente.
 +  BooleanPrefMember rumba_ver_asistente_;
++  // Rumba: lo mismo con el de los grupos y el de buscar pestañas.
++  BooleanPrefMember rumba_ver_grupos_;
++  BooleanPrefMember rumba_ver_buscar_;
 +  // Rumba: si se quiere la barra de direcciones en el lateral, y el sitio que
 +  // tenía entre los hijos de esta, para dejarla igual al volver.
 +  BooleanPrefMember rumba_direccion_en_lateral_;
@@ -3221,7 +3325,7 @@ index 53351cbd5d..10e6808778 100644
    raw_ptr<SplitTabsToolbarButton> split_tabs_ = nullptr;
    raw_ptr<CustomTabBarView> custom_tab_bar_ = nullptr;
    raw_ptr<LocationBarView> location_bar_view_ = nullptr;
-@@ -499,6 +551,9 @@ class ToolbarView : public views::AccessiblePaneView,
+@@ -499,6 +554,9 @@ class ToolbarView : public views::AccessiblePaneView,
  
    bool was_mouse_down_ = false;
  

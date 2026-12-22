@@ -91,6 +91,8 @@ std::vector<std::string> Ajustes() {
   ajustes.push_back(kPrefDireccionEnLaWeb);
   ajustes.push_back(kPrefDireccionEnLateral);
   ajustes.push_back(kPrefSombraIconos);
+  ajustes.push_back(kPrefBotonGrupos);
+  ajustes.push_back(kPrefBotonBuscar);
   return ajustes;
 }
 

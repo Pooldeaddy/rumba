@@ -55,10 +55,6 @@
   "pt": "O do macOS",
   "fr": "Celle de macOS"
  },
- "El de macOS, con más color": {
-  "pt": "O do macOS, com mais cor",
-  "fr": "Celle de macOS, plus colorée"
- },
  "Translúcido": {
   "pt": "Translúcido",
   "fr": "Translucide"
@@ -66,10 +62,6 @@
  "Mica (el de Windows 11)": {
   "pt": "Mica (o do Windows 11)",
   "fr": "Mica (celle de Windows 11)"
- },
- "Mica con más color": {
-  "pt": "Mica com mais cor",
-  "fr": "Mica plus colorée"
  },
  "Acrílico (translúcido)": {
   "pt": "Acrílico (translúcido)",
@@ -2154,5 +2146,45 @@
  "¿Qué recuerdas de esa página?": {
   "pt": "Do que você se lembra dessa página?",
   "fr": "De quoi vous souvenez-vous à propos de cette page ?"
+ },
+ "Botón de espacios y grupos guardados": {
+  "pt": "Botão de espaços e grupos salvos",
+  "fr": "Bouton des espaces et groupes enregistrés"
+ },
+ "Si lo quitas, los espacios siguen en el menú de Rumba": {
+  "pt": "Se você o remover, os espaços continuam no menu do Rumba",
+  "fr": "Si vous le retirez, les espaces restent dans le menu de Rumba"
+ },
+ "Botón de buscar pestañas": {
+  "pt": "Botão de pesquisar abas",
+  "fr": "Bouton de recherche d'onglets"
+ },
+ "Si lo quitas, se buscan con Ctrl+Mayús+A o desde el menú de Rumba": {
+  "pt": "Se você o remover, pesquise com Ctrl+Shift+A ou pelo menu do Rumba",
+  "fr": "Si vous le retirez, cherchez avec Ctrl+Maj+A ou depuis le menu de Rumba"
+ },
+ "Ocultar este botón": {
+  "pt": "Ocultar este botão",
+  "fr": "Masquer ce bouton"
+ },
+ "Personalizar en Aspecto…": {
+  "pt": "Personalizar em Aparência…",
+  "fr": "Personnaliser dans Apparence…"
+ },
+ "Transparencia": {
+  "pt": "Transparência",
+  "fr": "Transparence"
+ },
+ "Nada": {
+  "pt": "Nenhuma",
+  "fr": "Aucune"
+ },
+ "Máxima": {
+  "pt": "Máxima",
+  "fr": "Maximale"
+ },
+ "Personalizar la barra de herramientas…": {
+  "pt": "Personalizar a barra de ferramentas…",
+  "fr": "Personnaliser la barre d'outils…"
  }
 }

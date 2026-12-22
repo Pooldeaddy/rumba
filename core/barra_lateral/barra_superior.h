@@ -101,6 +101,13 @@ class BarraSuperior : public ui::EventHandler,
     al_empezar_ = std::move(al_empezar);
   }
 
+  // Dice si el usuario tiene puesto un botón (segundo) de un grupo (primero),
+  // aunque ahora esté oculto por falta de sitio. Para el menú «»».
+  void SetPuestoEnGrupo(
+      base::RepeatingCallback<bool(views::View*, views::View*)> puesto) {
+    puesto_en_grupo_ = std::move(puesto);
+  }
+
   // ui::EventHandler: arrastrar un botón para cambiarlo de sitio.
   void OnMouseEvent(ui::MouseEvent* evento) override;
 
@@ -171,6 +178,7 @@ class BarraSuperior : public ui::EventHandler,
   // deslizándose.
   raw_ptr<views::View> soltado_;
   base::RepeatingCallback<void(views::View*)> al_empezar_;
+  base::RepeatingCallback<bool(views::View*, views::View*)> puesto_en_grupo_;
   int desplazamiento_ = 0;
   int x_raton_ = 0;
   // Dónde empieza la zona de encima de la web. Quieta durante el arrastre, para

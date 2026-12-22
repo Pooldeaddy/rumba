@@ -125,6 +125,11 @@ void AnadirMezclador(ui::ColorProvider* proveedor,
   m[ui::kColorFrameInactive] = {n.fondo_inactivo};
   m[kColorToolbar] = {n.capa};
 
+#if BUILDFLAG(IS_WIN)
+  // Menús: la marca del ratón deja ver el cristal.
+  m[ui::kColorMenuItemBackgroundSelected] = {n.encima};
+#endif
+
   // Pestañas.
   m[kColorTabBackgroundActiveFrameActive] = {n.pestana};
   m[kColorTabBackgroundActiveFrameInactive] = {n.pestana};

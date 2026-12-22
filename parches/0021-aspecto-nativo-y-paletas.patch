@@ -11,7 +11,7 @@ index ca433ca419..32438cc818 100644
      "//chrome/app:command_ids",
      "//chrome/app/theme:chrome_unscaled_resources",
 diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
-index 728f1ed501..621d02d0b7 100644
+index 728f1ed501..0714e6cd23 100644
 --- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
 +++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
 @@ -120,6 +120,7 @@
@@ -22,12 +22,16 @@ index 728f1ed501..621d02d0b7 100644
  #endif
  
  namespace {
-@@ -266,6 +267,19 @@ const PrefsUtil::TypedPrefMap& PrefsUtil::GetAllowlistedKeys() {
+@@ -266,6 +267,25 @@ const PrefsUtil::TypedPrefMap& PrefsUtil::GetAllowlistedKeys() {
        settings_api::PrefType::kBoolean;
    (*s_allowlist)[autofill::prefs::kAutofillGmailOtpFillingEnabled] =
        settings_api::PrefType::kBoolean;
 +  // Rumba: Configuración > Aspecto.
 +  (*s_allowlist)[rumba::kPrefMaterial] = settings_api::PrefType::kNumber;
++  (*s_allowlist)[rumba::kPrefTransparenciaMica] =
++      settings_api::PrefType::kNumber;
++  (*s_allowlist)[rumba::kPrefTransparenciaAcrilico] =
++      settings_api::PrefType::kNumber;
 +  (*s_allowlist)[rumba::kPrefPaleta] = settings_api::PrefType::kString;
 +  (*s_allowlist)[rumba::kPrefColor] = settings_api::PrefType::kString;
 +  (*s_allowlist)[rumba::kPrefIntensidad] = settings_api::PrefType::kNumber;
@@ -39,6 +43,8 @@ index 728f1ed501..621d02d0b7 100644
 +  (*s_allowlist)[rumba::kPrefDireccionEnLateral] =
 +      settings_api::PrefType::kBoolean;
 +  (*s_allowlist)[rumba::kPrefSombraIconos] = settings_api::PrefType::kBoolean;
++  (*s_allowlist)[rumba::kPrefBotonGrupos] = settings_api::PrefType::kBoolean;
++  (*s_allowlist)[rumba::kPrefBotonBuscar] = settings_api::PrefType::kBoolean;
    (*s_allowlist)[bookmarks::prefs::kShowBookmarkBar] =
        settings_api::PrefType::kBoolean;
    (*s_allowlist)[bookmarks::prefs::kBookmarkBarVisibilityState] =
@@ -191,10 +197,10 @@ index 0000000000..e03aa22fa4
 +}
 diff --git a/chrome/browser/resources/settings/appearance_page/rumba_aspecto.html.ts b/chrome/browser/resources/settings/appearance_page/rumba_aspecto.html.ts
 new file mode 100644
-index 0000000000..f27ea52bce
+index 0000000000..79b68d4c38
 --- /dev/null
 +++ b/chrome/browser/resources/settings/appearance_page/rumba_aspecto.html.ts
-@@ -0,0 +1,70 @@
+@@ -0,0 +1,96 @@
 +import {html, nothing} from '//resources/lit/v3_0/lit.rollup.js';
 +
 +import type {RumbaAspectoElement} from './rumba_aspecto.js';
@@ -244,6 +250,26 @@ index 0000000000..f27ea52bce
 +      pref-key="rumba.aspecto.material" .menuOptions="${this.materiales_}">
 +  </settings-dropdown-menu>
 +</div>
++${this.prefTransparencia_() === 'rumba.aspecto.transparencia_mica' ? html`
++<div class="cr-row">
++  <div class="flex cr-padded-text" aria-hidden="true">$i18n{rumbaTransparencia}</div>
++  <settings-slider pref-key="rumba.aspecto.transparencia_mica"
++      .ticks="${this.pasos_}" .updateValueInstantly="${false}"
++      label-aria="$i18n{rumbaTransparencia}"
++      label-min="$i18n{rumbaTransparenciaMin}"
++      label-max="$i18n{rumbaTransparenciaMax}">
++  </settings-slider>
++</div>` : nothing}
++${this.prefTransparencia_() === 'rumba.aspecto.transparencia_acrilico' ? html`
++<div class="cr-row">
++  <div class="flex cr-padded-text" aria-hidden="true">$i18n{rumbaTransparencia}</div>
++  <settings-slider pref-key="rumba.aspecto.transparencia_acrilico"
++      .ticks="${this.pasos_}" .updateValueInstantly="${false}"
++      label-aria="$i18n{rumbaTransparencia}"
++      label-min="$i18n{rumbaTransparenciaMin}"
++      label-max="$i18n{rumbaTransparenciaMax}">
++  </settings-slider>
++</div>` : nothing}
 +<settings-toggle-button class="hr" pref-key="rumba.aspecto.degradado"
 +    label="$i18n{rumbaDegradado}" sub-label="$i18n{rumbaDegradadoDetalle}">
 +</settings-toggle-button>
@@ -263,14 +289,20 @@ index 0000000000..f27ea52bce
 +<settings-toggle-button class="hr" pref-key="rumba.aspecto.sombra_iconos"
 +    label="$i18n{rumbaSombraIconos}" sub-label="$i18n{rumbaSombraIconosDetalle}">
 +</settings-toggle-button>
++<settings-toggle-button class="hr" pref-key="rumba.aspecto.boton_grupos"
++    label="$i18n{rumbaBotonGrupos}" sub-label="$i18n{rumbaBotonGruposDetalle}">
++</settings-toggle-button>
++<settings-toggle-button class="hr" pref-key="rumba.aspecto.boton_buscar"
++    label="$i18n{rumbaBotonBuscar}" sub-label="$i18n{rumbaBotonBuscarDetalle}">
++</settings-toggle-button>
 +<!--_html_template_end_-->`;
 +}
 diff --git a/chrome/browser/resources/settings/appearance_page/rumba_aspecto.ts b/chrome/browser/resources/settings/appearance_page/rumba_aspecto.ts
 new file mode 100644
-index 0000000000..79f005759b
+index 0000000000..f535cdc736
 --- /dev/null
 +++ b/chrome/browser/resources/settings/appearance_page/rumba_aspecto.ts
-@@ -0,0 +1,158 @@
+@@ -0,0 +1,178 @@
 +/**
 + * @fileoverview Aspecto de Rumba: paleta de color, intensidad y material de la
 + * ventana. Las preferencias son las de rumba/aspecto/aspecto.h.
@@ -282,6 +314,7 @@ index 0000000000..79f005759b
 +import {PrefService} from '/shared/settings/prefs2/pref_service.js';
 +import {PrefServiceObserverMixinLit} from '/shared/settings/prefs2/pref_service_observer_mixin_lit.js';
 +import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
++import type {PropertyValues} from 'chrome://resources/lit/v3_0/lit.rollup.js';
 +
 +import type {DropdownMenuOptionList} from '../controls/settings_dropdown_menu.js';
 +import {loadTimeData} from '../i18n_setup.js';
@@ -329,12 +362,15 @@ index 0000000000..79f005759b
 +      paletaPref_: {type: Object},
 +      colorPref_: {type: Object},
 +      degradadoPref_: {type: Object},
++      materialPref_: {type: Object},
 +    };
 +  }
 +
 +  private accessor paletaPref_: PrefObject<string>|undefined = undefined;
 +  private accessor colorPref_: PrefObject<string>|undefined = undefined;
 +  protected accessor degradadoPref_: PrefObject<boolean>|undefined = undefined;
++
++  private accessor materialPref_: PrefObject<number>|undefined = undefined;
 +
 +  protected readonly paletas_: Paleta[] = [
 +    ...PALETAS.map(([clave, nombre, inicio, fin]) => ({
@@ -354,7 +390,6 @@ index 0000000000..79f005759b
 +
 +  protected readonly materiales_: DropdownMenuOptionList = [
 +    {value: 0, name: loadTimeData.getString('rumbaMaterialMica')},
-+    {value: 1, name: loadTimeData.getString('rumbaMaterialMicaAlt')},
 +    {value: 2, name: loadTimeData.getString('rumbaMaterialAcrilico')},
 +    {value: 3, name: loadTimeData.getString('rumbaMaterialSolido')},
 +  ];
@@ -365,7 +400,24 @@ index 0000000000..79f005759b
 +      'rumba.aspecto.paleta': 'paletaPref_',
 +      'rumba.aspecto.color': 'colorPref_',
 +      'rumba.aspecto.degradado': 'degradadoPref_',
++      'rumba.aspecto.material': 'materialPref_',
 +    });
++  }
++
++  override updated(changed: PropertyValues<this>) {
++    super.updated(changed);
++    // Mica Alt (1) ya no existe: quien lo tuviera elegido usa Mica.
++    if (this.materialPref_?.value === 1) {
++      PrefService.getInstance().setPrefValue('rumba.aspecto.material', 0);
++    }
++  }
++
++  // La transparencia se guarda aparte para cada material; el sólido no tiene.
++  protected prefTransparencia_(): string {
++    return {
++      0: 'rumba.aspecto.transparencia_mica',
++      2: 'rumba.aspecto.transparencia_acrilico',
++    }[this.materialPref_?.value ?? 0] || '';
 +  }
 +
 +  protected esElegida_(clave: string): boolean {
@@ -600,7 +652,7 @@ index 721cb586c2..aab9b8b6e0 100644
      key.custom_theme->AddColorMixers(provider, key);
    }
 diff --git a/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.cc b/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.cc
-index 234e7a390a..fc6989a1ec 100644
+index 234e7a390a..7a51d14d36 100644
 --- a/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.cc
 +++ b/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.cc
 @@ -4,6 +4,7 @@
@@ -621,7 +673,19 @@ index 234e7a390a..fc6989a1ec 100644
  #include "content/public/browser/browser_thread.h"
  #include "ui/base/mojom/menu_source_type.mojom-shared.h"
  #include "ui/base/mojom/window_show_state.mojom.h"
-@@ -293,6 +297,34 @@ void BrowserDesktopWindowTreeHostWin::Init(
+@@ -272,6 +276,11 @@ BrowserDesktopWindowTreeHostWin::AsDesktopWindowTreeHost() {
+ }
+ 
+ bool BrowserDesktopWindowTreeHostWin::UsesNativeSystemMenu() const {
++  // Rumba: el de la ventana, como los demás menús, con iconos.
++  if (rumba::BarraLateralActiva() &&
++      (!browser_view_ || browser_view_->GetIsNormalType())) {
++    return false;
++  }
+   return !features::IsMenuSimplificationEnabled();
+ }
+ 
+@@ -293,6 +302,31 @@ void BrowserDesktopWindowTreeHostWin::Init(
    virtual_desktop_helper_ =
        base::MakeRefCounted<VirtualDesktopHelper>(params.workspace);
    virtual_desktop_helper_->Init(GetHWND());
@@ -636,9 +700,6 @@ index 234e7a390a..fc6989a1ec 100644
 +  }
 +  DWM_SYSTEMBACKDROP_TYPE tipo = DWMSBT_MAINWINDOW;
 +  switch (rumba::LeerAspecto(browser_view_->GetProfile()->GetPrefs()).material) {
-+    case rumba::Material::kMicaAlt:
-+      tipo = DWMSBT_TABBEDWINDOW;
-+      break;
 +    case rumba::Material::kAcrilico:
 +      tipo = DWMSBT_TRANSIENTWINDOW;
 +      break;
@@ -656,7 +717,7 @@ index 234e7a390a..fc6989a1ec 100644
  }
  
  void BrowserDesktopWindowTreeHostWin::Show(
-@@ -431,6 +463,29 @@ bool BrowserDesktopWindowTreeHostWin::PreHandleMSG(UINT message,
+@@ -431,6 +465,29 @@ bool BrowserDesktopWindowTreeHostWin::PreHandleMSG(UINT message,
        // We always return true to indicate the message was handled,
        // regardless of the base class result.
        return true;
@@ -686,7 +747,7 @@ index 234e7a390a..fc6989a1ec 100644
      case WM_SYSCOMMAND:
        if ((w_param & 0xFFF0) == SC_KEYMENU && l_param == ' ') {
          if (!UsesNativeSystemMenu()) {
-@@ -543,8 +598,22 @@ bool BrowserDesktopWindowTreeHostWin::ShouldUseNativeFrame() const {
+@@ -543,8 +600,22 @@ bool BrowserDesktopWindowTreeHostWin::ShouldUseNativeFrame() const {
  
  bool BrowserDesktopWindowTreeHostWin::ShouldWindowContentsBeTransparent()
      const {
@@ -800,7 +861,7 @@ index 7c85a21674..33e609f6b0 100644
    NSView* __strong tint_view_;
    NSView* __strong opaque_background_view_;
 diff --git a/chrome/browser/ui/views/frame/browser_native_widget_mac.mm b/chrome/browser/ui/views/frame/browser_native_widget_mac.mm
-index bb9776e4a8..450f39d704 100644
+index bb9776e4a8..fb26fae8f6 100644
 --- a/chrome/browser/ui/views/frame/browser_native_widget_mac.mm
 +++ b/chrome/browser/ui/views/frame/browser_native_widget_mac.mm
 @@ -22,6 +22,9 @@
@@ -839,7 +900,7 @@ index bb9776e4a8..450f39d704 100644
  @interface OpaqueFrameBackgroundView : NSView
  @end
  
-@@ -365,6 +380,80 @@ void BrowserNativeWidgetMac::OnWindowFullscreenTransitionComplete() {
+@@ -365,6 +380,77 @@ void BrowserNativeWidgetMac::OnWindowFullscreenTransitionComplete() {
    if (browser_view_) {
      browser_view_->FullscreenStateChanged();
    }
@@ -900,9 +961,6 @@ index bb9776e4a8..450f39d704 100644
 +    GetWidget()->GetRootView()->SchedulePaint();
 +  }
 +  switch (material) {
-+    case rumba::Material::kMicaAlt:
-+      material_rumba_.material = NSVisualEffectMaterialUnderWindowBackground;
-+      break;
 +    case rumba::Material::kAcrilico:
 +      material_rumba_.material = NSVisualEffectMaterialHUDWindow;
 +      break;
@@ -920,7 +978,7 @@ index bb9776e4a8..450f39d704 100644
  }
  
  void BrowserNativeWidgetMac::OnWindowWillStartLiveResize() {
-@@ -813,6 +902,7 @@ void BrowserNativeWidgetMac::OnWidgetInitDone() {
+@@ -813,6 +899,7 @@ void BrowserNativeWidgetMac::OnWidgetInitDone() {
        GetWidget()->RegisterPaintAsActiveChangedCallback(
            base::BindRepeating(&BrowserNativeWidgetMac::UpdateBackgroundColor,
                                base::Unretained(this)));
@@ -928,7 +986,7 @@ index bb9776e4a8..450f39d704 100644
    // GlassFrameService is only available if glass frame is enabled.
    if (auto* const glass_frame_service = GlassFrameService::GetInstance()) {
      glass_eligibility_subscription_ =
-@@ -872,6 +962,7 @@ void BrowserNativeWidgetMac::EndInputContextDeferral() {
+@@ -872,6 +959,7 @@ void BrowserNativeWidgetMac::EndInputContextDeferral() {
  
  void BrowserNativeWidgetMac::OnWidgetThemeChanged(views::Widget* widget) {
    NativeWidgetMac::OnWidgetThemeChanged(widget);

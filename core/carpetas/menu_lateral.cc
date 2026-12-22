@@ -3,16 +3,21 @@
 #include <optional>
 
 #include "base/strings/utf_string_conversions.h"
+#include "chrome/app/vector_icons/vector_icons.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/browser/ui/tabs/tab_strip_model_delegate.h"
 #include "components/tab_groups/tab_group_id.h"
+#include "components/vector_icons/vector_icons.h"
 #include "content/public/browser/web_contents.h"
+#include "rumba/barra_lateral/iconos.h"
 #include "rumba/carpetas/carpetas.h"
 #include "rumba/carpetas/ordenar.h"
 #include "rumba/paneles/paneles.h"
 #include "rumba/idioma/idioma.h"
+#include "ui/base/models/image_model.h"
+#include "ui/color/color_id.h"
 
 namespace rumba {
 namespace {
@@ -27,6 +32,10 @@ enum Comando {
   kPanel,
   kNuevoEspacio,
 };
+
+ui::ImageModel Icono(const gfx::VectorIcon& icono) {
+  return ui::ImageModel::FromVectorIcon(icono, ui::kColorMenuIcon, 16);
+}
 
 }  // namespace
 
@@ -43,18 +52,18 @@ std::unique_ptr<MenuLateral> MenuLateral::Crear(TabStripModel* modelo) {
 MenuLateral::MenuLateral(TabStripModel* modelo)
     : ui::SimpleMenuModel(this),
       ventana_(modelo->delegate()->GetBrowserWindowInterface()->GetWeakPtr()) {
-  AddItem(kNuevaPestana, idioma::Texto(u"Nueva pestaña", u"New tab"));
-  AddItem(kNuevaVentana, idioma::Texto(u"Nueva ventana", u"New window"));
-  AddItem(kNuevaCarpeta, idioma::Texto(u"Nueva carpeta", u"New folder"));
+  AddItemWithIcon(kNuevaPestana, idioma::Texto(u"Nueva pestaña", u"New tab"), Icono(kAddIcon));
+  AddItemWithIcon(kNuevaVentana, idioma::Texto(u"Nueva ventana", u"New window"), Icono(kWebAssetIcon));
+  AddItemWithIcon(kNuevaCarpeta, idioma::Texto(u"Nueva carpeta", u"New folder"), Icono(vector_icons::kFolderOpenIcon));
   AddSeparator(ui::NORMAL_SEPARATOR);
-  AddItem(kEditar, idioma::Texto(u"Nombre y color del espacio…", u"Space name and color…"));
+  AddItemWithIcon(kEditar, idioma::Texto(u"Nombre y color del espacio…", u"Space name and color…"), Icono(kEditIcon));
   if (!modelo->profile()->IsOffTheRecord()) {
-    AddItem(kLimpiar, idioma::Texto(u"Archivar las pestañas sin fijar", u"Archive unpinned tabs"));
-    AddItem(kOrdenar, idioma::Texto(u"Ordenar las pestañas del día con IA", u"Tidy today's tabs with AI"));
-    AddItem(kPanel, idioma::Texto(u"Añadir esta web como panel", u"Add this site as a panel"));
+    AddItemWithIcon(kLimpiar, idioma::Texto(u"Archivar las pestañas sin fijar", u"Archive unpinned tabs"), Icono(kContractIcon));
+    AddItemWithIcon(kOrdenar, idioma::Texto(u"Ordenar las pestañas del día con IA", u"Tidy today's tabs with AI"), Icono(kIconoChispa));
+    AddItemWithIcon(kPanel, idioma::Texto(u"Añadir esta web como panel", u"Add this site as a panel"), Icono(kDockToLeftIcon));
   }
   AddSeparator(ui::NORMAL_SEPARATOR);
-  AddItem(kNuevoEspacio, idioma::Texto(u"Nuevo espacio", u"New space"));
+  AddItemWithIcon(kNuevoEspacio, idioma::Texto(u"Nuevo espacio", u"New space"), Icono(kGridViewIcon));
 }
 
 MenuLateral::~MenuLateral() = default;

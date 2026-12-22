@@ -15,6 +15,25 @@ constexpr gfx::PathElement kLuna[] = {
     ARC_TO, 6, 6, 0, 0, 1, 8.36f, 3.19f,
     CLOSE};
 
+// Cuatro flechas desde el centro: mover.
+constexpr gfx::PathElement kMover[] = {
+    CANVAS_DIMENSIONS, 20,
+    STROKE, 1.5f,
+    MOVE_TO, 10, 2.5f, V_LINE_TO, 17.5f,
+    MOVE_TO, 2.5f, 10, H_LINE_TO, 17.5f,
+    MOVE_TO, 7.8f, 4.7f, LINE_TO, 10, 2.5f, LINE_TO, 12.2f, 4.7f,
+    MOVE_TO, 7.8f, 15.3f, LINE_TO, 10, 17.5f, LINE_TO, 12.2f, 15.3f,
+    MOVE_TO, 4.7f, 7.8f, LINE_TO, 2.5f, 10, LINE_TO, 4.7f, 12.2f,
+    MOVE_TO, 15.3f, 7.8f, LINE_TO, 17.5f, 10, LINE_TO, 15.3f, 12.2f};
+
+// Una diagonal con flecha en cada punta: cambiar el tamaño.
+constexpr gfx::PathElement kTamano[] = {
+    CANVAS_DIMENSIONS, 20,
+    STROKE, 1.5f,
+    MOVE_TO, 4, 4, LINE_TO, 16, 16,
+    MOVE_TO, 4, 9, V_LINE_TO, 4, H_LINE_TO, 9,
+    MOVE_TO, 16, 11, V_LINE_TO, 16, H_LINE_TO, 11};
+
 // Escudo con los hombros curvos y una marca blanca dentro: protegido.
 constexpr gfx::PathElement kEscudo[] = {
     CANVAS_DIMENSIONS, 20,
@@ -196,6 +215,8 @@ constexpr gfx::PathElement kBiblioteca[] = {
     LINE_TO, 17.4f, 15.9f,
     LINE_TO, 14.7f, 16.65f,
     CLOSE};
+constexpr gfx::VectorIconRep kMoverRep[] = {{kMover}};
+constexpr gfx::VectorIconRep kTamanoRep[] = {{kTamano}};
 constexpr gfx::VectorIconRep kBibliotecaRep[] = {{kBiblioteca}};
 constexpr gfx::VectorIconRep kReproducirRep[] = {{kReproducir}};
 constexpr gfx::VectorIconRep kPausaRep[] = {{kPausa}};
@@ -207,6 +228,8 @@ constexpr gfx::VectorIconRep kCerrarRep[] = {{kCerrar}};
 }  // namespace
 
 constexpr gfx::VectorIcon kIconoBiblioteca(kBibliotecaRep, 1, "rumba::kIconoBiblioteca");
+constexpr gfx::VectorIcon kIconoMover(kMoverRep, 1, "rumba::kIconoMover");
+constexpr gfx::VectorIcon kIconoTamano(kTamanoRep, 1, "rumba::kIconoTamano");
 constexpr gfx::VectorIcon kIconoRumba(kRumbaRep, 1, "rumba::kIconoRumba");
 constexpr gfx::VectorIcon kIconoReproducir(kReproducirRep, 1, "rumba::kIconoReproducir");
 constexpr gfx::VectorIcon kIconoPausa(kPausaRep, 1, "rumba::kIconoPausa");

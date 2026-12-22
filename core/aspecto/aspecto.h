@@ -24,6 +24,12 @@ namespace rumba {
 //
 // Material de la ventana (enum Material).
 inline constexpr char kPrefMaterial[] = "rumba.aspecto.material";
+// Cuánto deja ver cada material lo que hay detrás, de 0 (nada) a 100 (todo lo
+// que permite el sistema).
+inline constexpr char kPrefTransparenciaMica[] =
+    "rumba.aspecto.transparencia_mica";
+inline constexpr char kPrefTransparenciaAcrilico[] =
+    "rumba.aspecto.transparencia_acrilico";
 // Clave de la paleta: «rumba», «sistema», «personal» o una de kPaletas.
 inline constexpr char kPrefPaleta[] = "rumba.aspecto.paleta";
 // Color de la paleta «personal», como «#RRGGBB».
@@ -46,11 +52,15 @@ inline constexpr char kPrefDireccionEnLateral[] =
 // Los botones de la barra superior con un fondo redondo y una sombra suave,
 // como si tuvieran el ratón encima; con el ratón, más marcado.
 inline constexpr char kPrefSombraIconos[] = "rumba.aspecto.sombra_iconos";
+// Si se enseñan en la barra superior los botones de los espacios y grupos
+// guardados y de buscar pestañas.
+inline constexpr char kPrefBotonGrupos[] = "rumba.aspecto.boton_grupos";
+inline constexpr char kPrefBotonBuscar[] = "rumba.aspecto.boton_buscar";
 
 // Se guarda en las preferencias: no cambiar los números.
 enum class Material {
   kMica = 0,      // El de las ventanas de Windows 11; en Mac, el del lateral.
-  kMicaAlt = 1,   // Mica con más color del fondo de escritorio.
+  // El 1 era Mica Alt, que se quitó: quien lo tuviera pasa a Mica.
   kAcrilico = 2,  // Translúcido: se ve lo que hay detrás.
   kSolido = 3,    // Sin transparencia.
 };
@@ -65,6 +75,7 @@ struct Paleta {
 
 struct Aspecto {
   Material material = Material::kMica;
+  int transparencia = 100;  // La del material elegido.
   Paleta paleta;
   int intensidad = 50;
   bool degradado = true;

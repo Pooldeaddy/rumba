@@ -274,9 +274,9 @@ void BarraSuperior::SetActiva(bool activa) {
 
 std::string BarraSuperior::Clave(const views::View* vista) {
   std::string clase(vista->GetClassName());
-  // El botón de los escudos era un ToolbarButton cualquiera: se guarda con
-  // ese nombre para no perder el orden guardado antes.
-  if (clase == "BotonEscudos") {
+  // Los botones de los escudos, los grupos y buscar pestañas eran un
+  // ToolbarButton cualquiera: se guardan con ese nombre para no perder el orden guardado antes.
+  if (clase == "BotonEscudos" || clase == "BotonOcultable") {
     clase = "ToolbarButton";
   }
   return clase + ":" + base::NumberToString(vista->GetID());
@@ -380,6 +380,18 @@ BarraSuperior::Zonas BarraSuperior::Repartir() const {
     desde_lista(kOrdenBotonesAntesDireccion, kAntesDireccion);
     desde_lista(kOrdenBotonesTrasDireccion, kTrasDireccion);
     desde_lista(kOrdenBotonesDerecha, kDerecha);
+  }
+  // Los que van con la web y el usuario no ha puesto en ningún sitio (acaba de
+  // añadirlos al personalizar la barra): ahí caben; en el lateral, no.
+  if (preferencias_) {
+    const base::ListValue& lateral =
+        preferencias_->GetList(kOrdenBotonesBarraSuperior);
+    for (views::View* vista : encima_de_la_web_) {
+      if (std::ranges::contains(unidades, vista) && !puesta(vista) &&
+          !lateral.contains(Clave(vista))) {
+        zonas[kWeb].push_back(vista);
+      }
+    }
   }
   for (views::View* vista : unidades) {
     if (!puesta(vista)) {
@@ -619,13 +631,18 @@ void BarraSuperior::Colocar() {
     guia_->SchedulePaint();
   }
 
-  // El resto (separadores...), sin tamaño.
+  // El resto (separadores...), sin tamaño. Los botones que el usuario ha
+  // ocultado, debajo del menú: la búsqueda de pestañas cuelga del suyo y se
+  // puede abrir con el teclado.
+  const gfx::Point ancla_ocultos =
+      menu_ ? menu_->bounds().bottom_left() : gfx::Point();
   for (views::View* hijo : barra_->children()) {
     if (hijo != direcciones_ && hijo != menu_ && hijo != desborde_ &&
         hijo != carga_ && hijo != guia_ &&
         !std::ranges::contains(puestos, hijo) &&
         !std::ranges::contains(desbordados_, hijo)) {
-      hijo->SetBoundsRect(gfx::Rect());
+      hijo->SetBoundsRect(gfx::Rect(
+          hijo->GetVisible() ? gfx::Point() : ancla_ocultos, gfx::Size()));
     }
   }
 }
@@ -637,8 +654,8 @@ void BarraSuperior::MostrarDesborde() {
   objetivos_.clear();
   modelo_menu_ = std::make_unique<ui::SimpleMenuModel>(this);
 
-  auto anadir = [this](views::Button* boton) {
-    if (!boton || !boton->GetVisible() || !boton->GetEnabled()) {
+  auto anadir = [this](views::Button* boton, bool se_ve) {
+    if (!boton || !se_ve || !boton->GetEnabled()) {
       return;
     }
     std::u16string nombre = boton->GetViewAccessibility().GetCachedName();
@@ -663,12 +680,15 @@ void BarraSuperior::MostrarDesborde() {
 
   for (views::View* vista : desbordados_) {
     if (auto* boton = views::AsViewClass<views::Button>(vista)) {
-      anadir(boton);
+      anadir(boton, boton->GetVisible());
       continue;
     }
-    // Un grupo de botones (extensiones, acciones fijadas): cada uno.
+    // Un grupo de botones (extensiones, acciones fijadas): cada uno. Sin sitio,
+    // el grupo los tiene ocultos: vale con que el usuario los haya puesto.
     for (views::View* hijo : vista->children()) {
-      anadir(views::AsViewClass<views::Button>(hijo));
+      anadir(views::AsViewClass<views::Button>(hijo),
+             puesto_en_grupo_ ? puesto_en_grupo_.Run(vista, hijo)
+                              : hijo->GetVisible());
     }
   }
   if (objetivos_.empty()) {

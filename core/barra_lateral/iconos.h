@@ -28,6 +28,10 @@ extern const gfx::VectorIcon kIconoRumba;
 extern const gfx::VectorIcon kIconoPunto;
 extern const gfx::VectorIcon kIconoCorazon;
 extern const gfx::VectorIcon kIconoImportar;
+// Cuatro flechas: mover la ventana.
+extern const gfx::VectorIcon kIconoMover;
+// Dos flechas en diagonal: cambiar el tamaño.
+extern const gfx::VectorIcon kIconoTamano;
 
 // Mini reproductor: reproducir, pausa, anterior, siguiente, imagen sobre
 // imagen y cerrar.
