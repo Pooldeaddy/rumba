@@ -1554,6 +1554,20 @@ index 22aa8988a3..da7160fcb2 100644
    // Non-owning pointer to the associated profile.
    raw_ptr<Profile> profile_;
  
+diff --git a/components/resources/BUILD.gn b/components/resources/BUILD.gn
+index b07e47bb81..a9881ae067 100644
+--- a/components/resources/BUILD.gn
++++ b/components/resources/BUILD.gn
+@@ -188,6 +188,9 @@ if (generate_about_credits) {
+       rebase_path(about_credits_file, root_build_dir),
+     ]
+ 
++    # Rumba: licencias de las listas de los escudos.
++    extra_third_party_notice_dirs = [ "rumba/escudos/listas" ]
++
+     # Defined by downstream projects.
+     if (defined(extra_third_party_notice_dirs)) {
+       args += [ "--extra-third-party-dirs=$extra_third_party_notice_dirs" ]
 diff --git a/components/sessions/core/tab_restore_service_helper.cc b/components/sessions/core/tab_restore_service_helper.cc
 index fddf2d92e8..1b75add13d 100644
 --- a/components/sessions/core/tab_restore_service_helper.cc

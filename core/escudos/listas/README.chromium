@@ -1,0 +1,21 @@
+Name: EasyList and EasyPrivacy
+URL: https://easylist.to/
+License: CC-BY-SA-3.0
+License File: licencias/easylist.txt
+Shipped: yes
+
+-------------------- DEPENDENCY DIVIDER --------------------
+
+Name: Phishing.Database
+URL: https://github.com/Phishing-Database/Phishing.Database
+License: MIT
+License File: licencias/phishing-database.txt
+Shipped: yes
+
+-------------------- DEPENDENCY DIVIDER --------------------
+
+Name: CERT Polska warning list
+URL: https://cert.pl/en/warning-list/
+License: Custom
+License File: licencias/cert-polska.txt
+Shipped: yes

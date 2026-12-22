@@ -115,6 +115,8 @@ S10. «Quitar» el otro desde uno: desaparece de la lista y el quitado vuelve a 
 
 20a. Clic derecho en el escudo: «Quitar los escudos en esta web» la añade a «Webs sin escudos»; «Quitarlos solo hasta cerrar Rumba» dura hasta cerrar. En Configuración → Privacidad y seguridad → Escudos se pueden añadir y borrar webs.
 
+20b. `rumba://credits`: están «EasyList and EasyPrivacy», «Phishing.Database» y «CERT Polska warning list», cada una con su licencia.
+
 ## 7. Vídeo
 
 21. Una web de vídeo en MP4/H.264 que antes no iba (la que fallaba, o cualquier vídeo de una web de noticias) se reproduce con sonido.
