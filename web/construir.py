@@ -18,6 +18,9 @@ sys.path.insert(0, os.path.join(AQUI, 'fuente'))
 from textos import IDIOMAS, NOMBRES, TEXTOS  # noqa: E402
 
 DOMINIO = 'https://rumbabrowser.com'
+# El instalador de la última versión publicada en GitHub. Cuando esté el servidor,
+# '/descargar/windows' (docs/web.md).
+DESCARGA = 'https://github.com/Pooldeaddy/rumba/releases/latest/download/Rumba-Instalador.exe'
 SALIDA = os.path.join(AQUI, 'publicar')
 
 
@@ -43,14 +46,14 @@ def construir():
     base = set(TEXTOS['es'])
     for idioma in IDIOMAS:
         textos = dict(TEXTOS[idioma])
-        faltan = (claves - {'lang', 'alternativas', 'menu_idiomas', 'nombre_idioma'}) - set(textos)
+        faltan = (claves - {'lang', 'descarga', 'alternativas', 'menu_idiomas', 'nombre_idioma'}) - set(textos)
         sobran = set(textos) - base
         if faltan or sobran:
             sys.exit(f'{idioma}: faltan {sorted(faltan)}, sobran {sorted(sobran)}')
         # Los títulos van también en atributos: sin comillas sueltas.
         for clave in ('titulo', 'descripcion', 'og_descripcion', 'inicio', 'idioma'):
             textos[clave] = html.escape(textos[clave], quote=True)
-        textos.update(lang=idioma, alternativas=alternativas(),
+        textos.update(lang=idioma, descarga=DESCARGA, alternativas=alternativas(),
                       menu_idiomas=menu_idiomas(idioma), nombre_idioma=NOMBRES[idioma])
         pagina = re.sub(r'\{\{(\w+)\}\}', lambda m: textos[m.group(1)], plantilla)
         carpeta = os.path.join(SALIDA, idioma)

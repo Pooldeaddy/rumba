@@ -556,6 +556,8 @@ kbd {
 }
 .descarga img { width: 84px; height: 84px; }
 .descarga .intro { margin-inline: auto; }
+.aviso { max-width: 44em; margin: 24px auto 0; font-size: 14px; color: var(--suave); }
+.aviso a { color: inherit; }
 
 /* Pie */
 footer {

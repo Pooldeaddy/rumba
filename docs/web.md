@@ -14,7 +14,8 @@ En cinco idiomas: español, inglés, portugués, francés y alemán. Cada idioma
 
 Para cambiar un texto: edítalo en `textos.py` **en los cinco idiomas** y ejecuta `python web/construir.py`. Si falta o sobra alguna clave en un idioma, avisa y no construye.
 
-- El botón **Descargar para Windows** va a `/descargar/windows`. Lo responde `servidor/actualizaciones/servidor.py` con una redirección al instalador de la última versión **estable**. Así la web no cambia con cada versión.
+- Los botones de descarga de arriba bajan a la sección **Descarga**, para que se lea el aviso de versión de prueba. El de esa sección lleva al instalador de la última versión publicada en GitHub (`DESCARGA` en `construir.py`): el archivo tiene que llamarse siempre `Rumba-Instalador.exe` y la versión no puede ir marcada como «pre-release», o el enlace no la encuentra.
+- **Cuando el servidor funcione**: pon `DESCARGA = '/descargar/windows'` (lo responde `servidor/actualizaciones/servidor.py` con la última versión estable), quita de `descarga_aviso` que no se actualiza sola y vuelve a decir en `nota` y `f12_p` que se actualiza sola. **Cuando esté firmada**, quita el resto del aviso.
 - El navegador de la portada y los dispositivos de la sincronización están dibujados con CSS (no hay capturas): no se quedan viejos cuando cambia la interfaz.
 - **Funciones**: la rejilla de arriba lleva lo principal, y «Y para el día a día» las funciones pequeñas en cuatro grupos (`g1_` a `g4_`: `g1_1b` es el nombre y `g1_1s` la frase). Al terminar una función que se note, añádela aquí. Solo va lo que ya funciona en Windows, y se dice lo que necesita (las de `g4_` piden una IA en el equipo).
 - La sincronización ya está hecha en el navegador, pero sale como «Muy pronto» hasta que el relevo funcione en el VPS. Entonces, cambia `sync_etiqueta` en los cinco idiomas. No se menciona el QR porque Rumba no puede leerlo en Windows.
@@ -45,4 +46,4 @@ Para verla en local: `python -m http.server 8770` dentro de `web/publicar/` (o l
 - Capturas o un vídeo corto de Rumba de verdad, cuando la interfaz esté cerrada.
 - La página de Mac cuando haya versión para Mac.
 - La página de ayuda (`/ayuda`, la enlaza el instalador: `rumba_web_ayuda` en `core/actualizador/actualizador.gni`).
-- Abrir la descarga al público cuando estén la licencia de AAC y la firma de código.
+- Firma de código y AAC del sistema (`docs/codecs.md`), también para la versión de prueba.
