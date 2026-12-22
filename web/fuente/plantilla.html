@@ -42,7 +42,7 @@
     <h1>{{h1_a}} <span class="ola">{{h1_ola}}</span></h1>
     <p class="entradilla">{{entradilla}}</p>
     <div class="acciones">
-      <a class="boton principal" href="/descargar/windows">
+      <a class="boton principal" href="#descarga">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
         {{descargar_windows}}
       </a>
@@ -188,7 +188,7 @@
         <div>
           <h2>{{arc_h2}}</h2>
           <p>{{arc_p}}</p>
-          <a class="boton principal" href="/descargar/windows">{{arc_boton}}</a>
+          <a class="boton principal" href="#descarga">{{arc_boton}}</a>
         </div>
         <ol>
           <li>{{arc_1}}</li>
@@ -232,15 +232,16 @@
     </div>
   </section>
 
-  <section class="descarga">
+  <section class="descarga" id="descarga">
     <div class="ancho">
       <img src="/marca/logo.svg" alt="">
       <h2>{{descarga_h2}}</h2>
       <p class="intro">{{descarga_intro}}</p>
-      <a class="boton principal" href="/descargar/windows">
+      <a class="boton principal" href="{{descarga}}">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
         {{descargar_windows}}
       </a>
+      <p class="aviso">{{descarga_aviso}}</p>
     </div>
   </section>
 </main>
