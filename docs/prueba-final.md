@@ -16,7 +16,7 @@ Para verla: cierra Rumba y ábrelo una vez con `rumba.exe --user-data-dir=%TEMP%
 
 4. La bienvenida sale en español; elige buscador (DuckDuckGo marcado) y ofrece «Usar Rumba» como predeterminado.
 5. Si Arc está instalado: «¿Vienes de Arc?» con el resumen. «Traer mis espacios» crea los espacios con sus pestañas, favoritos e historial.
-6. Ctrl+T → «importar»: aparecen Arc, Chrome, Edge, Brave, Vivaldi y Opera (los que estén instalados). Importar uno trae sus marcadores e historial.
+6. Ctrl+T → «importar»: aparecen Arc, Chrome, Edge, Brave, Vivaldi, Opera, Firefox y Zen (los que estén instalados). Importar uno trae sus marcadores e historial.
 
 ## 3. Barra lateral, espacios y barra de comandos
 
@@ -169,6 +169,8 @@ Las de IA necesitan una IA en este equipo (Ollama, preparado desde el asistente)
 28b. **Personalizar la barra**: clic derecho en la barra superior → «Personalizar la barra de herramientas…»: al encender «Marcadores», «Imprimir» o «Inicio» salen al momento junto a las flechas, y al apagarlos se van.
 28c. **Menús de cristal**: clic derecho en la barra superior y en un hueco del lateral: los dos llevan iconos y dejan ver, desenfocado, lo de detrás. En el primero, prueba Mover y Tamaño con las flechas del teclado.
 28d. **Transparencia**: Configuración → Aspecto: cambia el nivel con Mica y con acrílico; cada uno recuerda el suyo.
+28e. **Carpetas con el lateral en iconos**: Ctrl+Mayús+L: las carpetas siguen ahí con su icono. Un clic las abre y salen los iconos de sus webs sobre un fondo de su color; otro las cierra. Arrastra una pestaña dentro y fuera de una carpeta, y una carpeta entera.
+28f. **Barra de direcciones**: en una web, el icono de la izquierda no lleva círculo; en Configuración sale «Rumba» y una raya, sin pastilla. Al pasar el ratón se marcan.
 
 ## 10. Desinstalar (opcional, al final)
 

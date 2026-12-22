@@ -1038,10 +1038,18 @@ index 66b5ec2944..39c74d4cb7 100644
    // IDR_THEME_TOOLBAR does not exist; otherwise returns a nullptr.
    static std::optional<SkColor> GetBackgroundColor(
 diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/browser/ui/views/location_bar/location_bar_view.cc
-index 0bf5b0e521..6d3d9099ca 100644
+index 0bf5b0e521..69f7139d10 100644
 --- a/chrome/browser/ui/views/location_bar/location_bar_view.cc
 +++ b/chrome/browser/ui/views/location_bar/location_bar_view.cc
-@@ -1558,7 +1558,11 @@ void LocationBarView::RefreshBackground() {
+@@ -96,6 +96,7 @@
+ #include "chrome/browser/web_applications/link_capturing_features.h"
+ #include "chrome/common/chrome_features.h"
+ #include "chrome/grit/generated_resources.h"
++#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
+ #include "components/commerce/core/commerce_feature_list.h"
+ #include "components/content_settings/core/browser/host_content_settings_map.h"
+ #include "components/contextual_search/input_state_model.h"
+@@ -1558,7 +1559,11 @@ void LocationBarView::RefreshBackground() {
  
    // Keep the views::Textfield in sync. It needs an opaque background to
    // correctly enable subpixel AA.
@@ -1054,3 +1062,18 @@ index 0bf5b0e521..6d3d9099ca 100644
  
    // The divider between indicators and request chips should have the same color
    // as the omnibox.
+@@ -2597,6 +2602,14 @@ ui::ImageModel LocationBarView::GetLocationIcon(
+     if (background && color_provider) {
+       dark_mode = color_utils::IsDark(
+           background->color().ResolveToSkColor(color_provider));
++      // Rumba: el icono no lleva fondo (LocationIconView::UpdateBackground()):
++      // manda el color de las letras.
++      if (rumba::BarraLateralActiva() &&
++          background->color().ResolveToSkColor(color_provider) ==
++              SK_ColorTRANSPARENT) {
++        dark_mode =
++            !color_utils::IsDark(location_icon_view_->GetForegroundColor());
++      }
+     }
+   }
+   const int dip_size = GetLayoutConstant(LayoutConstant::kLocationBarIconSize);

@@ -7,6 +7,7 @@ Configuración → «Importar marcadores y configuración» (o «Importar desde 
 | Arc | Espacios, favoritos, pestañas, carpetas, vistas divididas, historial y extensiones | Rumba ([importar-arc.md](importar-arc.md)) |
 | Google Chrome, Microsoft Edge, Brave, Vivaldi, Opera, Chromium | Marcadores, historial y extensiones | Rumba |
 | Firefox | Marcadores, historial, contraseñas y buscadores | Chromium |
+| Zen, LibreWolf, Waterfox, Floorp | Marcadores, historial y datos de formularios | Chromium, con lo que añade Rumba |
 | Archivo HTML de marcadores | Marcadores | Chromium |
 
 ## Navegadores basados en Chromium
@@ -32,6 +33,23 @@ Dónde busca cada navegador:
 Los perfiles y sus nombres salen de `Local State` (`profile.info_cache`); solo se listan los que tienen marcadores o historial.
 
 Lo que importa Chromium (Firefox y archivos HTML de marcadores) llega igual al lateral: al terminar, cada carpeta de marcadores nueva pasa a una carpeta del espacio.
+
+## Navegadores hechos sobre Firefox
+
+Guardan los datos igual que Firefox, pero en su propia carpeta, y Chromium solo mira la de Firefox. Rumba busca además estas (`DetectRumbaFirefoxDerivados()` en `chrome/browser/importer/importer_list.cc`), y a partir de ahí importa el mismo código que para Firefox:
+
+| Navegador | Windows (`%APPDATA%`) y Mac (`~/Library/Application Support`) |
+| --- | --- |
+| Zen | `zen` |
+| LibreWolf | `librewolf` |
+| Waterfox | `Waterfox` |
+| Floorp | `Floorp` |
+
+- Solo salen los perfiles que se han usado (los que tienen `places.sqlite`).
+- El navegador tiene que estar cerrado; si no, Rumba pide cerrarlo por su nombre.
+- **Contraseñas: no**, por lo mismo que en los de Chromium. Se exportan a CSV desde el navegador.
+- **Los espacios, las pestañas fijadas y las carpetas de Zen no se traen**: no son marcadores, van en `zen-sessions.jsonlz4`.
+- Solo se ha probado con Zen.
 
 ## Dónde está
 

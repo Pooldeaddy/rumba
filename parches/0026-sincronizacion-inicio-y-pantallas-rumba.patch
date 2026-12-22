@@ -1,3 +1,200 @@
+diff --git a/chrome/browser/importer/BUILD.gn b/chrome/browser/importer/BUILD.gn
+index 441d4cfe92..d84c31f460 100644
+--- a/chrome/browser/importer/BUILD.gn
++++ b/chrome/browser/importer/BUILD.gn
+@@ -47,6 +47,7 @@ source_set("impl") {
+   deps = [
+     ":importer",
+     "//chrome/browser:shell_integration",
++    "//rumba/idioma",  # Rumba
+     "//chrome/browser/bookmarks",
+     "//chrome/browser/favicon",
+     "//chrome/browser/first_run",
+diff --git a/chrome/browser/importer/external_process_importer_client.cc b/chrome/browser/importer/external_process_importer_client.cc
+index cf319714e5..68ddadb03a 100644
+--- a/chrome/browser/importer/external_process_importer_client.cc
++++ b/chrome/browser/importer/external_process_importer_client.cc
+@@ -9,6 +9,7 @@
+ #include "base/functional/bind.h"
+ #include "base/logging.h"
+ #include "base/strings/string_number_conversions.h"
++#include "base/strings/utf_string_conversions.h"
+ #include "chrome/browser/importer/external_process_importer_host.h"
+ #include "chrome/browser/importer/in_process_importer_bridge.h"
+ #include "chrome/common/importer/firefox_importer_utils.h"
+@@ -18,6 +19,7 @@
+ #include "components/user_data_importer/common/imported_bookmark_entry.h"
+ #include "components/user_data_importer/mojom/bookmark_html_parser.mojom.h"
+ #include "content/public/browser/service_process_host.h"
++#include "rumba/idioma/idioma.h"  // Rumba
+ #include "ui/base/l10n/l10n_util.h"
+ 
+ ExternalProcessImporterClient::ExternalProcessImporterClient(
+@@ -55,6 +57,15 @@ void ExternalProcessImporterClient::Start() {
+   localized_strings.try_emplace(
+       IDS_BOOKMARK_GROUP_FROM_FIREFOX,
+       l10n_util::GetStringUTF8(IDS_BOOKMARK_GROUP_FROM_FIREFOX));
++  // Rumba: la carpeta lleva el nombre del navegador del que viene (Zen…).
++  if (source_profile_.importer_type == user_data_importer::TYPE_FIREFOX &&
++      source_profile_.importer_name !=
++          l10n_util::GetStringUTF16(IDS_IMPORT_FROM_FIREFOX)) {
++    localized_strings[IDS_BOOKMARK_GROUP_FROM_FIREFOX] =
++        base::UTF16ToUTF8(rumba::idioma::Texto(u"Importado de ",
++                                               u"Imported from ") +
++                          source_profile_.importer_name);
++  }
+   localized_strings.try_emplace(
+       IDS_BOOKMARK_GROUP_FROM_SAFARI,
+       l10n_util::GetStringUTF8(IDS_BOOKMARK_GROUP_FROM_SAFARI));
+diff --git a/chrome/browser/importer/external_process_importer_host.cc b/chrome/browser/importer/external_process_importer_host.cc
+index 051ffd1259..8e9daf8f7e 100644
+--- a/chrome/browser/importer/external_process_importer_host.cc
++++ b/chrome/browser/importer/external_process_importer_host.cc
+@@ -18,6 +18,8 @@
+ #include "components/bookmarks/browser/bookmark_model.h"
+ #include "components/search_engines/template_url_service.h"
+ #include "content/public/browser/browser_thread.h"
++#include "chrome/grit/generated_resources.h"
++#include "ui/base/l10n/l10n_util.h"
+ 
+ using bookmarks::BookmarkModel;
+ using content::BrowserThread;
+@@ -133,7 +135,13 @@ void ExternalProcessImporterHost::ShowWarningDialog() {
+   importer::ShowImportLockDialog(
+       parent_window_,
+       base::BindOnce(&ExternalProcessImporterHost::OnImportLockDialogEnd,
+-                     weak_ptr_factory_.GetWeakPtr()));
++                     weak_ptr_factory_.GetWeakPtr()),
++      IDS_IMPORTER_LOCK_TITLE, IDS_IMPORTER_LOCK_TEXT,
++      // Rumba: Zen y los demás hechos sobre Firefox.
++      source_profile_.importer_name ==
++              l10n_util::GetStringUTF16(IDS_IMPORT_FROM_FIREFOX)
++          ? std::u16string()
++          : source_profile_.importer_name);
+ }
+ 
+ void ExternalProcessImporterHost::OnImportLockDialogEnd(bool is_continue) {
+diff --git a/chrome/browser/importer/importer_list.cc b/chrome/browser/importer/importer_list.cc
+index 1d7c9bca11..057faf13a0 100644
+--- a/chrome/browser/importer/importer_list.cc
++++ b/chrome/browser/importer/importer_list.cc
+@@ -6,6 +6,11 @@
+ 
+ #include <stdint.h>
+ 
++#include <array>
++
++#include "base/base_paths.h"
++#include "base/path_service.h"
++#include "base/files/file_util.h"
+ #include "base/functional/bind.h"
+ #include "base/task/task_traits.h"
+ #include "base/task/thread_pool.h"
+@@ -157,6 +162,71 @@ void DetectFirefoxProfiles(
+   }
+ }
+ 
++// Rumba: navegadores hechos sobre Firefox. Guardan los datos igual que él, pero
++// en su propia carpeta. Las contraseñas no se ofrecen: Rumba no descifra datos
++// de otros navegadores. Ver docs/importar-navegadores.md.
++void DetectRumbaFirefoxDerivados(
++    const std::string& locale,
++    std::vector<user_data_importer::SourceProfile>* profiles) {
++  struct Derivado {
++    const char* carpeta;
++    const char16_t* nombre;
++  };
++  static constexpr auto kDerivados = std::to_array<Derivado>({
++      {"zen", u"Zen"},
++      {"librewolf", u"LibreWolf"},
++      {"Waterfox", u"Waterfox"},
++      {"Floorp", u"Floorp"},
++  });
++
++  base::FilePath base_datos;
++#if BUILDFLAG(IS_WIN)
++  constexpr int kDatos = base::DIR_ROAMING_APP_DATA;
++#elif BUILDFLAG(IS_MAC)
++  constexpr int kDatos = base::DIR_APP_DATA;
++#else
++  constexpr int kDatos = base::DIR_HOME;
++#endif
++  if (!base::PathService::Get(kDatos, &base_datos)) {
++    return;
++  }
++
++  for (const Derivado& derivado : kDerivados) {
++    const base::FilePath ini =
++        base_datos.AppendASCII(derivado.carpeta).AppendASCII("profiles.ini");
++    if (!base::PathExists(ini)) {
++      continue;
++    }
++    std::vector<user_data_importer::SourceProfile> suyos;
++    for (const FirefoxDetail& detalle : GetFirefoxDetails(std::string(), ini)) {
++      // Los perfiles que no se han llegado a usar no tienen historial.
++      if (detalle.path.empty() ||
++          !base::PathExists(detalle.path.AppendASCII("places.sqlite"))) {
++        continue;
++      }
++      int version = 0;
++      base::FilePath programa;
++      GetFirefoxVersionAndPathFromProfile(detalle.path, &version, &programa);
++
++      user_data_importer::SourceProfile fuente;
++      fuente.importer_name = derivado.nombre;
++      fuente.profile = detalle.name;
++      fuente.importer_type = user_data_importer::TYPE_FIREFOX;
++      fuente.source_path = detalle.path;
++      fuente.app_path = programa;
++      fuente.services_supported = user_data_importer::HISTORY |
++                                  user_data_importer::FAVORITES |
++                                  user_data_importer::AUTOFILL_FORM_DATA;
++      fuente.locale = locale;
++      suyos.push_back(fuente);
++    }
++    if (suyos.size() == 1) {
++      suyos[0].profile.clear();
++    }
++    profiles->insert(profiles->end(), suyos.begin(), suyos.end());
++  }
++}
++
+ std::vector<user_data_importer::SourceProfile> DetectSourceProfilesWorker(
+     const std::string& locale,
+     bool include_interactive_profiles) {
+@@ -186,6 +256,7 @@ std::vector<user_data_importer::SourceProfile> DetectSourceProfilesWorker(
+ #else
+   DetectFirefoxProfiles(locale, &profiles);
+ #endif
++  DetectRumbaFirefoxDerivados(locale, &profiles);  // Rumba
+   if (include_interactive_profiles) {
+     user_data_importer::SourceProfile bookmarks_profile;
+     bookmarks_profile.importer_name =
+diff --git a/chrome/browser/importer/importer_lock_dialog.h b/chrome/browser/importer/importer_lock_dialog.h
+index 0854667dd1..65513f8dc1 100644
+--- a/chrome/browser/importer/importer_lock_dialog.h
++++ b/chrome/browser/importer/importer_lock_dialog.h
+@@ -5,6 +5,8 @@
+ #ifndef CHROME_BROWSER_IMPORTER_IMPORTER_LOCK_DIALOG_H_
+ #define CHROME_BROWSER_IMPORTER_IMPORTER_LOCK_DIALOG_H_
+ 
++#include <string>
++
+ #include "base/functional/callback_forward.h"
+ #include "chrome/grit/generated_resources.h"
+ #include "ui/gfx/native_ui_types.h"
+@@ -20,7 +22,10 @@ namespace importer {
+ void ShowImportLockDialog(gfx::NativeWindow parent,
+                           base::OnceCallback<void(bool)> callback,
+                           int importer_lock_title_id = IDS_IMPORTER_LOCK_TITLE,
+-                          int importer_lock_text_id = IDS_IMPORTER_LOCK_TEXT);
++                          int importer_lock_text_id = IDS_IMPORTER_LOCK_TEXT,
++                          // Rumba: el navegador que hay que cerrar, si no es
++                          // Firefox (Zen…).
++                          const std::u16string& rumba_navegador = {});
+ 
+ }  // namespace importer
+ 
 diff --git a/chrome/browser/notifications/BUILD.gn b/chrome/browser/notifications/BUILD.gn
 index 7406a8e4bf..d07a139af8 100644
 --- a/chrome/browser/notifications/BUILD.gn
@@ -1301,6 +1498,162 @@ index d29a81cd58..628f689dca 100644
    std::u16string GetLabelForCommandId(int command_id) const override;
    void ExecuteCommand(int command_id, int event_flags) override;
    void OnMenuWillShow(ui::SimpleMenuModel* source) override;
+diff --git a/chrome/browser/ui/views/importer/import_lock_dialog_view.cc b/chrome/browser/ui/views/importer/import_lock_dialog_view.cc
+index 660d9ec909..7d2a355888 100644
+--- a/chrome/browser/ui/views/importer/import_lock_dialog_view.cc
++++ b/chrome/browser/ui/views/importer/import_lock_dialog_view.cc
+@@ -6,6 +6,7 @@
+ 
+ #include "base/functional/bind.h"
+ #include "base/metrics/user_metrics.h"
++#include "base/strings/string_util.h"
+ #include "base/task/single_thread_task_runner.h"
+ #include "chrome/browser/importer/importer_lock_dialog.h"
+ #include "chrome/browser/ui/views/chrome_layout_provider.h"
+@@ -23,9 +24,11 @@ namespace importer {
+ void ShowImportLockDialog(gfx::NativeWindow parent,
+                           base::OnceCallback<void(bool)> callback,
+                           int importer_lock_title_id,
+-                          int importer_lock_text_id) {
++                          int importer_lock_text_id,
++                          const std::u16string& rumba_navegador) {  // Rumba
+   ImportLockDialogView::Show(parent, std::move(callback),
+-                             importer_lock_title_id, importer_lock_text_id);
++                             importer_lock_title_id, importer_lock_text_id,
++                             rumba_navegador);
+ }
+ 
+ }  // namespace importer
+@@ -34,10 +37,11 @@ void ShowImportLockDialog(gfx::NativeWindow parent,
+ void ImportLockDialogView::Show(gfx::NativeWindow parent,
+                                 base::OnceCallback<void(bool)> callback,
+                                 int importer_lock_title_id,
+-                                int importer_lock_text_id) {
++                                int importer_lock_text_id,
++                                const std::u16string& rumba_navegador) {
+   views::DialogDelegate::CreateDialogWidget(
+       new ImportLockDialogView(std::move(callback), importer_lock_title_id,
+-                               importer_lock_text_id),
++                               importer_lock_text_id, rumba_navegador),
+       gfx::NativeWindow(), gfx::NativeView())
+       ->Show();
+   base::RecordAction(UserMetricsAction("ImportLockDialogView_Shown"));
+@@ -46,7 +50,8 @@ void ImportLockDialogView::Show(gfx::NativeWindow parent,
+ ImportLockDialogView::ImportLockDialogView(
+     base::OnceCallback<void(bool)> callback,
+     int importer_lock_title_id,
+-    int importer_lock_text_id)
++    int importer_lock_text_id,
++    const std::u16string& rumba_navegador)
+     : callback_(std::move(callback)) {
+   SetTitle(importer_lock_title_id);
+ 
+@@ -71,8 +76,12 @@ ImportLockDialogView::ImportLockDialogView(
+       views::DISTANCE_MODAL_DIALOG_PREFERRED_WIDTH));
+ 
+   SetLayoutManager(std::make_unique<views::FillLayout>());
+-  views::Label* description_label =
+-      new views::Label(l10n_util::GetStringUTF16(importer_lock_text_id));
++  // Rumba: se nombra el navegador que hay que cerrar.
++  std::u16string texto = l10n_util::GetStringUTF16(importer_lock_text_id);
++  if (!rumba_navegador.empty()) {
++    base::ReplaceSubstringsAfterOffset(&texto, 0, u"Firefox", rumba_navegador);
++  }
++  views::Label* description_label = new views::Label(texto);
+   description_label->SetBorder(views::CreateEmptyBorder(
+       ChromeLayoutProvider::Get()->GetDialogInsetsForContentType(
+           views::DialogContentType::kText, views::DialogContentType::kText)));
+diff --git a/chrome/browser/ui/views/importer/import_lock_dialog_view.h b/chrome/browser/ui/views/importer/import_lock_dialog_view.h
+index b0d599cf06..6a6896db21 100644
+--- a/chrome/browser/ui/views/importer/import_lock_dialog_view.h
++++ b/chrome/browser/ui/views/importer/import_lock_dialog_view.h
+@@ -22,12 +22,14 @@ class ImportLockDialogView : public views::DialogDelegateView {
+   static void Show(gfx::NativeWindow parent,
+                    base::OnceCallback<void(bool)> callback,
+                    int importer_lock_title_id = IDS_IMPORTER_LOCK_TITLE,
+-                   int importer_lock_text_id = IDS_IMPORTER_LOCK_TEXT);
++                   int importer_lock_text_id = IDS_IMPORTER_LOCK_TEXT,
++                   const std::u16string& rumba_navegador = {});  // Rumba
+ 
+  private:
+   ImportLockDialogView(base::OnceCallback<void(bool)> callback,
+                        int importer_lock_title_id,
+-                       int importer_lock_text_id);
++                       int importer_lock_text_id,
++                       const std::u16string& rumba_navegador);  // Rumba
+   ~ImportLockDialogView() override;
+ 
+  private:
+diff --git a/chrome/browser/ui/views/location_bar/icon_label_bubble_view.cc b/chrome/browser/ui/views/location_bar/icon_label_bubble_view.cc
+index 090f4eafdf..21f875c850 100644
+--- a/chrome/browser/ui/views/location_bar/icon_label_bubble_view.cc
++++ b/chrome/browser/ui/views/location_bar/icon_label_bubble_view.cc
+@@ -20,6 +20,7 @@
+ #include "chrome/browser/ui/views/location_bar/standard_icon_label_bubble_layout_strategy.h"
+ #include "third_party/skia/include/core/SkPath.h"
+ #include "third_party/skia/include/core/SkRRect.h"
++#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
+ #include "ui/base/l10n/l10n_util.h"
+ #include "ui/base/metadata/metadata_impl_macros.h"
+ #include "ui/color/color_id.h"
+@@ -78,11 +79,16 @@ void IconLabelBubbleView::SeparatorView::OnPaint(gfx::Canvas* canvas) {
+   const SkColor separator_color = SkColorSetA(
+       owner_->delegate_->GetIconLabelBubbleSurroundingForegroundColor(),
+       owner_->delegate_->GetIconLabelBubbleSeparatorAlpha());
++  // Rumba: centrada entre el texto y la dirección, que empieza más allá.
++  const int desplazada = rumba::BarraLateralActiva() ? 4 : 0;
+   const float x = GetLocalBounds().right() -
+-                  owner_->GetEndPaddingWithSeparator() -
++                  owner_->GetEndPaddingWithSeparator() + desplazada -
+                   1.0f / canvas->image_scale();
+-  canvas->DrawLine(gfx::PointF(x, GetLocalBounds().y()),
+-                   gfx::PointF(x, GetLocalBounds().bottom()), separator_color);
++  // Rumba: una raya más corta que la barra.
++  const int margen = rumba::BarraLateralActiva() ? height() / 5 : 0;
++  canvas->DrawLine(gfx::PointF(x, GetLocalBounds().y() + margen),
++                   gfx::PointF(x, GetLocalBounds().bottom() - margen),
++                   separator_color);
+ }
+ 
+ void IconLabelBubbleView::SeparatorView::OnThemeChanged() {
+diff --git a/chrome/browser/ui/views/location_bar/location_icon_view.cc b/chrome/browser/ui/views/location_bar/location_icon_view.cc
+index 035e8b5c14..cbb51528c2 100644
+--- a/chrome/browser/ui/views/location_bar/location_icon_view.cc
++++ b/chrome/browser/ui/views/location_bar/location_icon_view.cc
+@@ -23,6 +23,7 @@
+ #include "chrome/browser/ui/views/location_bar/location_icon_state_helper.h"
+ #include "chrome/browser/ui/views/page_info/page_info_bubble_view.h"
+ #include "chrome/grit/browser_resources.h"
++#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
+ #include "components/omnibox/browser/location_bar_model.h"
+ #include "components/omnibox/browser/vector_icons.h"
+ #include "components/security_state/core/security_state.h"
+@@ -111,7 +112,11 @@ SkColor LocationIconView::GetForegroundColor() const {
+ }
+ 
+ bool LocationIconView::ShouldShowSeparator() const {
+-  return false;
++  // Rumba: el texto («Rumba», el nombre de una extensión…) va directamente
++  // sobre la barra, separado de la dirección por una raya, y no en una pastilla
++  // dentro de otra. El aviso de web peligrosa sí conserva su fondo.
++  return rumba::BarraLateralActiva() && ShouldShowLabel() &&
++         GetText() != l10n_util::GetStringUTF16(IDS_DANGEROUS_VERBOSE_STATE);
+ }
+ 
+ bool LocationIconView::ShouldShowLabelAfterAnimation() const {
+@@ -344,7 +349,11 @@ void LocationIconView::UpdateBackground() {
+           is_text_dangerous ? kColorOmniboxSecurityChipDangerousBackground
+                             : kColorOmniboxIconBackground);
+ 
+-  SetBackgroundColor(GetColorProvider()->GetColor(id));
++  // Rumba: sin fondo; al pasar el ratón se marca. Ver ShouldShowSeparator().
++  SetBackgroundColor(rumba::BarraLateralActiva() &&
++                             id == kColorOmniboxIconBackground
++                         ? SK_ColorTRANSPARENT
++                         : GetColorProvider()->GetColor(id));
+ 
+   if (is_text_dangerous) {
+     ConfigureInkDropForRefresh2023(this, kColorOmniboxSecurityChipInkDropHover,
 diff --git a/chrome/browser/ui/views/omnibox/omnibox_context_menu.cc b/chrome/browser/ui/views/omnibox/omnibox_context_menu.cc
 index 79ea11093a..eb02822a7d 100644
 --- a/chrome/browser/ui/views/omnibox/omnibox_context_menu.cc
@@ -1736,6 +2089,93 @@ index 22aa8988a3..da7160fcb2 100644
    // Non-owning pointer to the associated profile.
    raw_ptr<Profile> profile_;
  
+diff --git a/chrome/common/importer/firefox_importer_utils.cc b/chrome/common/importer/firefox_importer_utils.cc
+index 4e2f422660..4d35cb6551 100644
+--- a/chrome/common/importer/firefox_importer_utils.cc
++++ b/chrome/common/importer/firefox_importer_utils.cc
+@@ -29,7 +29,8 @@ namespace {
+ 
+ // Retrieves the file system path of the profile name.
+ base::FilePath GetProfilePath(const base::DictValue& root,
+-                              const std::string& profile_name) {
++                              const std::string& profile_name,
++                              const base::FilePath& ini_file) {  // Rumba
+   std::string path_str;
+   const std::string* is_relative =
+       root.FindStringByDottedPath(profile_name + ".IsRelative");
+@@ -50,7 +51,9 @@ base::FilePath GetProfilePath(const base::DictValue& root,
+   // path of profiles.ini. IsRelative=0 refers to a custom profile
+   // location.
+   if (*is_relative == "1")
+-    path = GetProfilesINI().DirName().Append(path);
++    path = (ini_file.empty() ? GetProfilesINI() : ini_file)
++               .DirName()
++               .Append(path);
+ 
+   return path;
+ }
+@@ -58,18 +61,21 @@ base::FilePath GetProfilePath(const base::DictValue& root,
+ } // namespace
+ 
+ std::vector<FirefoxDetail> GetFirefoxDetails(
+-    const std::string& firefox_install_id) {
+-  base::FilePath ini_file = GetProfilesINI();
++    const std::string& firefox_install_id,
++    const base::FilePath& ini_file) {  // Rumba
+   std::string content;
+-  base::ReadFileToString(ini_file, &content);
++  base::ReadFileToString(ini_file.empty() ? GetProfilesINI() : ini_file,
++                         &content);
+   DictionaryValueINIParser ini_parser;
+   ini_parser.Parse(content);
+-  return GetFirefoxDetailsFromDictionary(ini_parser.root(), firefox_install_id);
++  return GetFirefoxDetailsFromDictionary(ini_parser.root(), firefox_install_id,
++                                         ini_file);
+ }
+ 
+ std::vector<FirefoxDetail> GetFirefoxDetailsFromDictionary(
+     const base::DictValue& root,
+-    const std::string& firefox_install_id) {
++    const std::string& firefox_install_id,
++    const base::FilePath& ini_file) {  // Rumba
+   std::vector<FirefoxDetail> profile_details;
+ 
+   for (int i = 0; ; ++i) {
+@@ -84,7 +90,7 @@ std::vector<FirefoxDetail> GetFirefoxDetailsFromDictionary(
+       continue;
+ 
+     FirefoxDetail details;
+-    details.path = GetProfilePath(root, current_profile);
++    details.path = GetProfilePath(root, current_profile, ini_file);
+     std::u16string name;
+     if (const std::string* name_utf8 =
+             root.FindStringByDottedPath(current_profile + ".Name")) {
+diff --git a/chrome/common/importer/firefox_importer_utils.h b/chrome/common/importer/firefox_importer_utils.h
+index 64b6a040ba..ef718e4603 100644
+--- a/chrome/common/importer/firefox_importer_utils.h
++++ b/chrome/common/importer/firefox_importer_utils.h
+@@ -38,8 +38,10 @@ struct FirefoxDetail {
+ };
+ 
+ // Returns a vector of FirefoxDetail for available profiles.
++// Rumba: con |ini_file|, los de otro navegador hecho sobre Firefox (Zen…).
+ std::vector<FirefoxDetail> GetFirefoxDetails(
+-    const std::string& firefox_install_id);
++    const std::string& firefox_install_id,
++    const base::FilePath& ini_file = base::FilePath());
+ 
+ // Returns the path to the Firefox profile, using a custom dictionary.
+ // If |firefox_install_id| is not empty returns the default profile associated
+@@ -47,7 +49,8 @@ std::vector<FirefoxDetail> GetFirefoxDetails(
+ // Exposed for testing.
+ std::vector<FirefoxDetail> GetFirefoxDetailsFromDictionary(
+     const base::DictValue& root,
+-    const std::string& firefox_install_id);
++    const std::string& firefox_install_id,
++    const base::FilePath& ini_file = base::FilePath());  // Rumba
+ 
+ // Detects version of Firefox and installation path for the given Firefox
+ // profile.
 diff --git a/components/resources/BUILD.gn b/components/resources/BUILD.gn
 index b07e47bb81..a9881ae067 100644
 --- a/components/resources/BUILD.gn
@@ -1842,23 +2282,35 @@ index ed7ad093ce..23ebd56edd 100644
    // Typically user_color should always be set when the source has been set to
    // kAccent, however there may still be cases when this can occur (e.g. failing
    // to retrieve the system accent color on Windows).
+diff --git a/ui/views/BUILD.gn b/ui/views/BUILD.gn
+index 409bbe5eb8..63b1fd40d2 100644
+--- a/ui/views/BUILD.gn
++++ b/ui/views/BUILD.gn
+@@ -804,6 +804,7 @@ component("views") {
+   }
+ 
+   if (is_win) {
++    deps += [ "//rumba/cristal" ]  # Rumba
+     public += [
+       "controls/menu/native_menu_win.h",
+       "widget/widget_hwnd_utils.h",
 diff --git a/ui/views/controls/menu/menu_config.h b/ui/views/controls/menu/menu_config.h
-index 86b8b0bf72..7e9f5163b5 100644
+index 86b8b0bf72..1f3413259a 100644
 --- a/ui/views/controls/menu/menu_config.h
 +++ b/ui/views/controls/menu/menu_config.h
 @@ -160,6 +160,10 @@ struct VIEWS_EXPORT MenuConfig {
    // True if the scroll container should add a border stroke around the menu.
    bool use_outer_border = true;
  
-+  // Rumba: los menús dejan ver, desenfocado, lo que tienen detrás. El fondo,
-+  // las esquinas y la sombra los pone Windows 11.
++  // Rumba: los menús dejan ver, desenfocado, lo que tienen detrás
++  // (rumba/cristal). Solo en Windows 11.
 +  bool rumba_cristal = false;
 +
    // True if the icon is part of the label rather than in its own column.
    bool icons_in_label = false;
  
 diff --git a/ui/views/controls/menu/menu_config_win.cc b/ui/views/controls/menu/menu_config_win.cc
-index a2dae078cc..3fa07a6b8c 100644
+index a2dae078cc..b8c6be2f43 100644
 --- a/ui/views/controls/menu/menu_config_win.cc
 +++ b/ui/views/controls/menu/menu_config_win.cc
 @@ -8,6 +8,7 @@
@@ -1869,23 +2321,26 @@ index a2dae078cc..3fa07a6b8c 100644
  #include "ui/gfx/system_fonts_win.h"
  
  namespace views {
-@@ -25,7 +26,13 @@ void MenuConfig::InitPlatform() {
+@@ -25,6 +26,17 @@ void MenuConfig::InitPlatform() {
    separator_upper_height = 5;
    separator_lower_height = 7;
  
--  use_bubble_border = corner_radius > 0;
-+  // Rumba: con el material del sistema, el borde y la sombra no son nuestros.
++  // Rumba: esquinas más redondas que las de Windows, así que el borde, la sombra
++  // y el recorte del cristal los pone Rumba (rumba/cristal).
++  if (corner_radius > 0) {
++    corner_radius = auxiliary_corner_radius = touchable_corner_radius = 14;
++    rounded_menu_vertical_border_size = 8;
++  }
 +  rumba_cristal = corner_radius > 0 &&
 +                  base::win::GetVersion() >= base::win::Version::WIN11_22H2;
 +  if (rumba_cristal) {
-+    item_corner_radius = 5;
++    item_corner_radius = 9;
 +  }
-+  use_bubble_border = corner_radius > 0 && !rumba_cristal;
+   use_bubble_border = corner_radius > 0;
  }
  
- }  // namespace views
 diff --git a/ui/views/controls/menu/menu_host.cc b/ui/views/controls/menu/menu_host.cc
-index 3fd9561213..701b0964e8 100644
+index 3fd9561213..3351cdac06 100644
 --- a/ui/views/controls/menu/menu_host.cc
 +++ b/ui/views/controls/menu/menu_host.cc
 @@ -21,6 +21,11 @@
@@ -1907,38 +2362,34 @@ index 3fd9561213..701b0964e8 100644
 +#if BUILDFLAG(IS_WIN)  // Rumba
 +#include <windows.h>
 +
-+#include <dwmapi.h>
-+
++#include "rumba/cristal/cristal.h"
++#include "ui/native_theme/native_theme.h"
 +#include "ui/views/win/hwnd_util.h"
 +#endif
 +
  #if defined(USE_AURA)
  #include "ui/aura/client/aura_constants.h"
  #include "ui/aura/window.h"
-@@ -230,6 +243,22 @@ void MenuHost::InitMenuHost(const InitParams& init_params) {
+@@ -230,6 +243,18 @@ void MenuHost::InitMenuHost(const InitParams& init_params) {
    }
    native_view_for_gestures_ = init_params.native_view_for_gestures;
    SetContentsView(init_params.contents_view);
 +#if BUILDFLAG(IS_WIN)
-+  // Rumba: acrílico detrás del menú, claro u oscuro como el resto. Windows lo
-+  // deja liso en las ventanas inactivas, y los menús lo son siempre: se le dice
-+  // que esta está activa.
-+  if (MenuConfig::instance().rumba_cristal && !bubble_border) {
-+    const HWND hwnd = HWNDForWidget(this);
-+    const BOOL oscuro =
-+        GetColorMode() == ui::ColorProviderKey::ColorMode::kDark;
-+    ::DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, &oscuro,
-+                            sizeof(oscuro));
-+    const DWM_SYSTEMBACKDROP_TYPE material = DWMSBT_TRANSIENTWINDOW;
-+    ::DwmSetWindowAttribute(hwnd, DWMWA_SYSTEMBACKDROP_TYPE, &material,
-+                            sizeof(material));
-+    ::DefWindowProc(hwnd, WM_NCACTIVATE, TRUE, 0);
++  // Rumba: cristal detrás del menú. Con la transparencia apagada en Windows o en
++  // contraste alto, el menú lleva su fondo de siempre.
++  const ui::NativeTheme* const tema = GetNativeTheme();
++  if (MenuConfig::instance().rumba_cristal && bubble_border &&
++      !tema->prefers_reduced_transparency() &&
++      tema->forced_colors() == ui::ColorProviderKey::ForcedColors::kNone) {
++    rumba_cristal_ = rumba::Cristal::Crear(HWNDForWidget(this));
++    submenu_->GetScrollViewContainer()->SetRumbaCristal(!!rumba_cristal_);
++    RumbaColocarCristal();
 +  }
 +#endif
    ShowMenuHost(init_params.do_capture);
  }
  
-@@ -248,7 +277,30 @@ void MenuHost::ShowMenuHost(bool do_capture) {
+@@ -248,7 +273,36 @@ void MenuHost::ShowMenuHost(bool do_capture) {
          std::make_unique<aura::Window::ScopedDeleteBlocker>(GetNativeWindow());
    }
  #endif
@@ -1965,10 +2416,86 @@ index 3fd9561213..701b0964e8 100644
 +    ajustes.SetTweenType(gfx::Tween::FAST_OUT_SLOW_IN);
 +    GetLayer()->SetTransform(gfx::Transform());
 +    GetLayer()->SetOpacity(1.0f);
++#if BUILDFLAG(IS_WIN)
++    if (rumba_cristal_) {
++      rumba_cristal_->Aparecer(base::Milliseconds(170),
++                               6 * GetLayer()->device_scale_factor());
++    }
++#endif
 +  }
  
    // ShowInactive() can trigger events that cause the menu to be destroyed
    // (e.g., focus changes on macOS). If that happened, bail out early to avoid
+@@ -373,6 +427,30 @@ void MenuHost::OnMouseCaptureLost() {
+   Widget::OnMouseCaptureLost();
+ }
+ 
++#if BUILDFLAG(IS_WIN)
++void MenuHost::OnNativeWidgetSizeChanged(const gfx::Size& new_size) {
++  Widget::OnNativeWidgetSizeChanged(new_size);
++  RumbaColocarCristal();
++}
++
++void MenuHost::RumbaColocarCristal() {
++  if (!rumba_cristal_ || !submenu_ || !submenu_->GetScrollViewContainer()) {
++    return;
++  }
++  const MenuScrollViewContainer* const menu =
++      submenu_->GetScrollViewContainer();
++  gfx::RectF sitio(gfx::SizeF(GetClientAreaBoundsInScreen().size()));
++  sitio.Inset(gfx::InsetsF(menu->outside_border_insets()));
++  // Medio píxel hacia dentro, para que no asome por fuera de la raya.
++  const float escala = GetCompositor()->device_scale_factor();
++  sitio.Scale(escala);
++  sitio.Inset(0.5f);
++  const float radio = MenuConfig::instance().CornerRadiusForMenu(
++      submenu_->GetMenuItem()->GetMenuController());
++  rumba_cristal_->Colocar(sitio, radio * escala - 0.5f);
++}
++#endif
++
+ void MenuHost::OnNativeWidgetDestroyed() {
+   if (!destroying_) {
+     // We weren't explicitly told to destroy ourselves, which means the menu was
+diff --git a/ui/views/controls/menu/menu_host.h b/ui/views/controls/menu/menu_host.h
+index ac2dcdc967..c13a52a253 100644
+--- a/ui/views/controls/menu/menu_host.h
++++ b/ui/views/controls/menu/menu_host.h
+@@ -26,6 +26,12 @@ namespace ui {
+ class TextInputClient;
+ }  // namespace ui
+ 
++#if BUILDFLAG(IS_WIN)  // Rumba
++namespace rumba {
++class Cristal;
++}
++#endif
++
+ namespace views {
+ 
+ class MenuControllerTest;
+@@ -112,6 +118,10 @@ class MenuHost : public Widget,
+   internal::RootView* CreateRootView() override;
+   void OnMouseCaptureLost() override;
+   void OnNativeWidgetDestroyed() override;
++#if BUILDFLAG(IS_WIN)  // Rumba
++  void OnNativeWidgetSizeChanged(const gfx::Size& new_size) override;
++  void RumbaColocarCristal();
++#endif
+   void OnOwnerClosing() override;
+   void OnDragDropWillStart() override;
+   void OnDragDropCompleted() override;
+@@ -151,6 +161,10 @@ class MenuHost : public Widget,
+   // The view we contain, owned by `MenuItemView`.
+   raw_ptr<SubmenuView> submenu_ = nullptr;
+ 
++#if BUILDFLAG(IS_WIN)
++  std::unique_ptr<rumba::Cristal> rumba_cristal_;  // Rumba
++#endif
++
+   // If true, DestroyMenuHost has been invoked.
+   bool destroying_ = false;
+ 
 diff --git a/ui/views/controls/menu/menu_item_view.cc b/ui/views/controls/menu/menu_item_view.cc
 index b437b04ba1..fb66ba33ec 100644
 --- a/ui/views/controls/menu/menu_item_view.cc
@@ -1986,7 +2513,7 @@ index b437b04ba1..fb66ba33ec 100644
  
      ui::NativeTheme::MenuItemExtraParams menu_item_extra_params;
 diff --git a/ui/views/controls/menu/menu_scroll_view_container.cc b/ui/views/controls/menu/menu_scroll_view_container.cc
-index 5ba9566684..ce637fe8e4 100644
+index 5ba9566684..1e53789559 100644
 --- a/ui/views/controls/menu/menu_scroll_view_container.cc
 +++ b/ui/views/controls/menu/menu_scroll_view_container.cc
 @@ -28,6 +28,7 @@
@@ -1997,23 +2524,62 @@ index 5ba9566684..ce637fe8e4 100644
  #include "ui/gfx/canvas.h"
  #include "ui/gfx/color_palette.h"
  #include "ui/gfx/geometry/rounded_corners_f.h"
-@@ -644,6 +645,16 @@ void MenuScrollViewContainer::OnPaintBackground(gfx::Canvas* canvas) {
-                           flags);
-     return;
-   }
-+  // Rumba: solo un velo; debajo está el material de Windows.
-+  if (MenuConfig::instance().rumba_cristal && !HasBubbleBorder() &&
-+      GetNativeTheme()->forced_colors() ==
-+          ui::ColorProviderKey::ForcedColors::kNone) {
-+    // En claro, algo más: sobre una web oscura el material sale gris.
-+    const SkColor fondo = color_provider->GetColor(ui::kColorMenuBackground);
-+    canvas->DrawColor(
-+        SkColorSetA(fondo, color_utils::IsDark(fondo) ? 0x66 : 0x99));
+@@ -620,7 +621,32 @@ gfx::Size MenuScrollViewContainer::CalculatePreferredSize(
+   return prefsize;
+ }
+ 
++void MenuScrollViewContainer::SetRumbaCristal(bool cristal) {
++  rumba_cristal_ = cristal;
++  SchedulePaint();
++}
++
+ void MenuScrollViewContainer::OnPaintBackground(gfx::Canvas* canvas) {
++  // Rumba: un velo del color del menú sobre el cristal, y una raya fina en el
++  // borde. En claro, el velo es más denso: sobre una web oscura saldría gris.
++  if (rumba_cristal_ && HasBubbleBorder()) {
++    const SkColor fondo =
++        GetColorProvider()->GetColor(ui::kColorMenuBackground);
++    const bool oscuro = color_utils::IsDark(fondo);
++    gfx::RectF zona(GetLocalBounds());
++    zona.Inset(gfx::InsetsF(outside_border_insets_));
++    const float radio = GetCornerRadius();
++    cc::PaintFlags pintura;
++    pintura.setAntiAlias(true);
++    pintura.setColor(SkColorSetA(fondo, 0xB3));
++    canvas->DrawRoundRect(zona, radio, pintura);
++    zona.Inset(0.5f);
++    pintura.setStyle(cc::PaintFlags::kStroke_Style);
++    pintura.setStrokeWidth(1);
++    pintura.setColor(SkColorSetA(oscuro ? SK_ColorWHITE : SK_ColorBLACK, 0x1F));
++    canvas->DrawRoundRect(zona, radio - 0.5f, pintura);
 +    return;
 +  }
-   GetNativeTheme()->Paint(canvas->sk_canvas(), color_provider,
-                           ui::NativeTheme::kMenuPopupBackground,
-                           ui::NativeTheme::kNormal, bounds,
+   if (background()) {
+     View::OnPaintBackground(canvas);
+     return;
+diff --git a/ui/views/controls/menu/menu_scroll_view_container.h b/ui/views/controls/menu/menu_scroll_view_container.h
+index 64d2ec90da..e018b3d133 100644
+--- a/ui/views/controls/menu/menu_scroll_view_container.h
++++ b/ui/views/controls/menu/menu_scroll_view_container.h
+@@ -65,6 +65,9 @@ class VIEWS_EXPORT MenuScrollViewContainer : public View,
+   // bounds are recomputed.
+   void UpdateBorderForFootnote();
+ 
++  // Rumba: si detrás del menú hay cristal, el fondo es solo un velo.
++  void SetRumbaCristal(bool cristal);
++
+   // External function to check if the bubble border is used.
+   bool HasBubbleBorder() const;
+ 
+@@ -160,6 +163,8 @@ class VIEWS_EXPORT MenuScrollViewContainer : public View,
+   // Any additional insets to add inside the border.
+   gfx::Insets additional_insets_;
+ 
++  bool rumba_cristal_ = false;
++
+   // Whether the border was created with a highlighted footnote as the last
+   // item, in which case it has no bottom inset.
+   bool border_has_footnote_ = false;
 diff --git a/ui/webui/resources/cr_elements/cr_nav_menu_item_style_lit.css b/ui/webui/resources/cr_elements/cr_nav_menu_item_style_lit.css
 index e5ac9342b6..6308efbc95 100644
 --- a/ui/webui/resources/cr_elements/cr_nav_menu_item_style_lit.css
