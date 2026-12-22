@@ -14,7 +14,7 @@ declare_args() {
   rumba_crx_pkhash = "mns8PRBLcqNfbaC5wbi++T2dAL69fOITQdiuDSyqQXk="
 
   # Identificador de equipo de la cuenta de Apple Developer de Codingvibe.
-  rumba_mac_team_identifier = "PLACEHOLDER"
+  rumba_mac_team_identifier = "39A739K44P"
 }
 
 declare_args() {

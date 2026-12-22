@@ -35,7 +35,7 @@ En este orden:
    - clic derecho en el hueco vacío del lateral: en Windows va por el marco de la ventana, y en Mac necesita su propio enganche.
 3. **Hecho: listas de los escudos dentro de `Rumba.app`** (`en_el_paquete`, en `core/escudos/BUILD.gn`).
 4. **Hecho: teclas de Mac en los textos** (`teclas()`, en `core/paginas/comun.ts`).
-5. **Hecho: `Assets.car`** (el icono) y el `.dmg` sin firmar. Falta instalarlo en `/Applications` y usarlo a diario. El actualizador da error 9 en «Información de Rumba»: por comprobar con la app firmada. La firma y la notarización van al final y necesitan la cuenta de Apple.
+5. **Hecho: `Assets.car`** (el icono) y el `.dmg` sin firmar. Falta instalarlo en `/Applications` y usarlo a diario. El actualizador da error 9 en «Información de Rumba»: sigue igual con la app firmada; por investigar. El `.dmg` firmado y notarizado está hecho (22 de diciembre de 2026). La firma y la notarización van al final y necesitan la cuenta de Apple.
 
 ## Lo de diciembre, por revisar en Mac
 

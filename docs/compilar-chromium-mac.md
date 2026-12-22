@@ -2,7 +2,7 @@
 
 Guía para preparar un Mac, compilar Rumba y crear su `.dmg`. Es la versión para Mac de [compilar-chromium-windows.md](compilar-chromium-windows.md) y de [instalador-windows.md](instalador-windows.md).
 
-Estado (2026-12-22): **compilan y se abren las dos versiones, la de desarrollo y la de distribución, y hay un primer `.dmg` sin firmar** (188 MB, Apple Silicon). Con 16 GB de memoria, compila con `autoninja -local_jobs=6`: con las 10 tareas de serie no cabe y va mucho más lento. Lo que hay que comprobar está en la sección 8.
+Estado (2026-12-22): **compilan y se abren las dos versiones, la de desarrollo y la de distribución, y hay un `.dmg` firmado y notarizado por Apple** (134 MB, Apple Silicon). Con 16 GB de memoria, compila con `autoninja -local_jobs=6`: con las 10 tareas de serie no cabe y va mucho más lento. Lo que hay que comprobar está en la sección 8.
 
 - **Fuente:** guía oficial de Chromium, [`docs/mac_build_instructions.md`](https://chromium.googlesource.com/chromium/src/+/main/docs/mac_build_instructions.md). Si algo no cuadra, manda la oficial.
 - Chromium para Mac **solo se compila en un Mac**: no se puede hacer desde Windows.
@@ -111,16 +111,19 @@ Deja `out/Release/Rumba-<versión>-arm64-sin-firmar.dmg`. En otro Mac, si se des
 xcrun notarytool store-credentials rumba-notario --apple-id <correo> --team-id <EQUIPO>
 ```
 
-3. Pon el identificador del equipo (`<EQUIPO>`, 10 caracteres) en `MAC_TEAM_ID` de `chrome/app/theme/chromium/BRANDING` (parche 0001).
+3. El identificador del equipo ya está puesto en `MAC_TEAM_ID` de `chrome/app/theme/chromium/BRANDING` (parche 0001) y en `rumba_mac_team_identifier` (`core/actualizador/actualizador.gni`), que usa el actualizador. Si cambia la cuenta, cambia los dos y recompila.
+   Compila también el firmador del actualizador: `autoninja -C out/Release chrome/updater/mac/signing chrome/updater/tools:RumbaUpdaterUtil chrome/updater/mac:updater_install_script`.
 4. Firma, empaqueta y notariza:
 
 ```bash
-RUMBA_IDENTIDAD="Developer ID Application: Codingvibe (<EQUIPO>)" \
+RUMBA_IDENTIDAD="Developer ID Application: <NOMBRE> (<EQUIPO>)" \
 RUMBA_NOTARIO=rumba-notario \
 scripts/mac/empaquetar.sh
 ```
 
-Usa el firmado de Chromium (`sign_chrome.py`): firma cada parte del `.app` con sus permisos, crea el `.dmg`, lo envía a Apple y le grapa el resultado. El `.dmg` queda en `out/Release/firmado/`.
+El nombre exacto lo da `security find-identity -v -p codesigning`. Tarda unos 5 minutos.
+
+Primero firma el actualizador (`sign_updater.py`), que va dentro de la app, y luego usa el firmado de Chromium (`sign_chrome.py`): firma cada parte del `.app` con sus permisos, crea el `.dmg`, lo envía a Apple y le grapa el resultado. El `.dmg` queda en `out/Release/firmado/`.
 
 ## 8. Qué está hecho y qué hay que comprobar
 
@@ -151,4 +154,4 @@ Por comprobar en el primer Mac:
 - [ ] **Listas de los escudos dentro de `Rumba.app`**: en Windows van junto a `rumba.exe` (`rumba_escudos.dat`, `rumba_cosmetico.json`, `rumba_peligrosas.txt`, copiadas por `core/escudos/BUILD.gn` a `out/`). En Mac hay que meterlas en el paquete con un `bundle_data` (a `Resources` del framework) y que `RutaLista` (`core/escudos/actualizar_listas.cc`) las busque allí (`base::apple::FrameworkBundlePath()`) en vez de en `DIR_MODULE`. Sin eso, los escudos usan la lista corta de respaldo, sin huecos ni webs peligrosas, hasta la primera descarga del servidor.
 - [ ] **Actualizador**: el de Mac sale del mismo `chrome/updater` con la marca de Rumba (`com.codingvibe.*`). Comprobar que Rumba se registra, que el cambio de canal (beta/estable) funciona (en Mac va en las preferencias del actualizador, no en el registro: la acción de la barra de comandos solo está en Windows) y poner `rumba_mac_team_identifier` con el Team ID de Apple.
 - [ ] **Vídeo**: H.264/AAC y Widevine (castLabs) en Mac necesitan la firma VMP de castLabs además de la de Apple (`docs/codecs.md`).
-- [ ] Con cuenta de Apple: firma y notarización sin errores (`spctl -a -vv /Applications/Rumba.app` debe decir «Notarized Developer ID»).
+- [x] Con cuenta de Apple: firma y notarización sin errores (`spctl -a -vv` dice «Notarized Developer ID»; `empaquetar.sh` lo comprueba solo). `codesign --verify --strict` protesta por atributos `FinderInfo` vacíos del `.dmg`: no afecta, sin `--strict` pasa.

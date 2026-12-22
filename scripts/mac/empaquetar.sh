@@ -33,7 +33,44 @@ if [[ -n "${RUMBA_IDENTIDAD:-}" ]]; then
   fi
   rm -rf "$out/firmado"; mkdir -p "$out/firmado"
   titulo 'Firmando y empaquetando (sign_chrome.py)'
-  "$firmador" --input "$out" --output "$out/firmado" --identity "$RUMBA_IDENTIDAD" "${notarizar[@]}"
+  # sign_chrome.py pide Python 3.11, y el del sistema es el 3.9: va con el de depot_tools.
+  python="$DT/python-bin/python3"
+  # sign_chrome.py da por firmado el actualizador que va dentro de la app: se firma antes con el
+  # suyo y se mete en una copia, para no tocar lo compilado. Apple lo revisa junto con la app.
+  firmador_act="$out/Updater Packaging/sign_updater.py"
+  [[ -f "$firmador_act" && -f "$out/RumbaUpdaterUtil" ]] || { error 'Falta el firmador del actualizador. Compila: chrome/updater/mac/signing chrome/updater/tools:RumbaUpdaterUtil chrome/updater/mac:updater_install_script'; exit 1; }
+  tmp="$(mktemp -d "$out/firma.XXXXXX")"; trap 'rm -rf "$tmp"' EXIT
+  mkdir -p "$tmp/actualizador" "$tmp/zip" "$tmp/entrada"
+  "$python" "$firmador_act" --input "$out" --output "$tmp/actualizador" --identity "$RUMBA_IDENTIDAD" --notarize none
+  ditto -x -k "$tmp"/actualizador/*.zip "$tmp/zip"
+  ditto "$app" "$tmp/entrada/Rumba.app"
+  ditto "$out/Rumba Packaging" "$tmp/entrada/Rumba Packaging"
+  ayudantes="$tmp/entrada/Rumba.app/Contents/Frameworks/Rumba Framework.framework/Versions/$version/Helpers"
+  [[ -d "$ayudantes/RumbaUpdater.app" ]] || { error "No está el actualizador en $ayudantes"; exit 1; }
+  rm -rf "$ayudantes/RumbaUpdater.app"
+  ditto "$tmp/zip/RumbaUpdater.app" "$ayudantes/RumbaUpdater.app"
+  codesign --verify --deep --strict "$ayudantes/RumbaUpdater.app"
+  # El firmador pregunta a macOS (spctl) si acepta la app antes de notarizarla, y sin notarizar
+  # siempre dice que no. Esa comprobación se hace aquí abajo, con el .dmg ya notarizado.
+  cat >> "$tmp/entrada/Rumba Packaging/signing/chromium_config.py" <<'PY'
+
+    @property
+    def run_spctl_assess(self):
+        return False
+PY
+  "$python" "$tmp/entrada/Rumba Packaging/sign_chrome.py" --input "$tmp/entrada" --output "$out/firmado" --identity "$RUMBA_IDENTIDAD" "${notarizar[@]}"
+  if [[ -n "${RUMBA_NOTARIO:-}" ]]; then
+    titulo 'Comprobando la notarización'
+    for dmg in "$out/firmado"/*.dmg; do
+      xcrun stapler validate "$dmg"
+      mkdir -p "$tmp/montado"
+      hdiutil attach "$dmg" -nobrowse -readonly -mountpoint "$tmp/montado" >/dev/null
+      resultado="$(spctl --assess -vv "$tmp/montado/Rumba.app" 2>&1 || true)"
+      hdiutil detach "$tmp/montado" >/dev/null
+      echo "$resultado"
+      grep -q 'source=Notarized Developer ID' <<<"$resultado" || { error 'macOS no da la app por notarizada.'; exit 1; }
+    done
+  fi
   bien "Hecho. El .dmg está en $out/firmado"
   ls -1 "$out/firmado"/*.dmg 2>/dev/null || true
 else
