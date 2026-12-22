@@ -2,7 +2,7 @@
 
 Guía para preparar un Mac, compilar Rumba y crear su `.dmg`. Es la versión para Mac de [compilar-chromium-windows.md](compilar-chromium-windows.md) y de [instalador-windows.md](instalador-windows.md).
 
-Estado (2026-12-22): **la versión de desarrollo compila y funciona**. La de distribución y el `.dmg`, por comprobar. Lo que hay que comprobar está en la sección 8.
+Estado (2026-12-22): **compilan y se abren las dos versiones, la de desarrollo y la de distribución, y hay un primer `.dmg` sin firmar** (188 MB, Apple Silicon). Con 16 GB de memoria, compila con `autoninja -local_jobs=6`: con las 10 tareas de serie no cabe y va mucho más lento. Lo que hay que comprobar está en la sección 8.
 
 - **Fuente:** guía oficial de Chromium, [`docs/mac_build_instructions.md`](https://chromium.googlesource.com/chromium/src/+/main/docs/mac_build_instructions.md). Si algo no cuadra, manda la oficial.
 - Chromium para Mac **solo se compila en un Mac**: no se puede hacer desde Windows.
