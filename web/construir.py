@@ -62,7 +62,7 @@ def construir():
             f.write(pagina)
 
     # La raíz: el servidor manda a cada uno a su idioma según el navegador
-    # (Caddyfile). Esta página solo se ve sin servidor o si eso falla.
+    # (.htaccess). Esta página solo se ve sin servidor o si eso falla.
     enlaces = '\n'.join(f'    <li><a href="/{i}/" hreflang="{i}" lang="{i}">{NOMBRES[i]}</a></li>'
                         for i in IDIOMAS)
     with open(os.path.join(SALIDA, 'index.html'), 'w', encoding='utf-8', newline='\n') as f:
@@ -85,6 +85,7 @@ def construir():
 ''')
 
     shutil.copy(os.path.join(AQUI, 'estilos.css'), SALIDA)
+    shutil.copy(os.path.join(AQUI, '.htaccess'), SALIDA)
     shutil.copytree(os.path.join(AQUI, 'marca'), os.path.join(SALIDA, 'marca'), dirs_exist_ok=True)
     print(f'Web construida en {SALIDA}: {", ".join(IDIOMAS)}')
 
