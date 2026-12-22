@@ -1,14 +1,18 @@
 #include "rumba/escudos/escudos.h"
 
+#include <memory>
 #include <string>
 
 #include "base/files/file_path.h"
 #include "base/files/file_util.h"
 #include "base/functional/bind.h"
 #include "base/hash/hash.h"
+#include "base/memory/weak_ptr.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/path_service.h"
 #include "base/task/thread_pool.h"
+#include "base/time/time.h"
+#include "base/timer/timer.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/common/chrome_paths.h"
 #include "rumba/escudos/actualizar_listas.h"
@@ -16,6 +20,9 @@
 #include "components/subresource_filter/core/browser/ruleset_version.h"
 #include "components/subresource_filter/core/common/unindexed_ruleset.h"
 #include "components/url_pattern_index/proto/rules.pb.h"
+#include "content/public/browser/navigation_handle.h"
+#include "content/public/browser/navigation_throttle.h"
+#include "content/public/browser/navigation_throttle_registry.h"
 #include "third_party/protobuf/src/google/protobuf/io/zero_copy_stream_impl_lite.h"
 
 namespace rumba {
@@ -130,19 +137,82 @@ void Publicar(const Lista& lista) {
   if (!servicio) {
     return;
   }
+  // Sin esto no empezaría hasta que cargue la primera página, que es la que
+  // está esperando.
+  servicio->RumbaInicializarYa();
   subresource_filter::UnindexedRulesetInfo info;
   info.content_version = lista.version;
   info.ruleset_path = lista.ruta;
   servicio->IndexAndStoreAndPublishRulesetIfNeeded(info);
 }
 
+// Lo máximo que espera una página. Indexar la lista cuesta alrededor de un
+// segundo; esto es por si algo falla.
+constexpr base::TimeDelta kEsperaMaxima = base::Seconds(10);
+
+// Si se agota una espera, las siguientes páginas ya no esperan.
+bool g_espera_agotada = false;
+
+class Espera : public content::NavigationThrottle {
+ public:
+  explicit Espera(content::NavigationThrottleRegistry& registro)
+      : content::NavigationThrottle(registro) {}
+
+  // content::NavigationThrottle:
+  ThrottleCheckResult WillStartRequest() override {
+    subresource_filter::RulesetService* servicio =
+        g_browser_process->subresource_filter_ruleset_service();
+    if (g_espera_agotada || !servicio ||
+        !navigation_handle()->GetURL().SchemeIsHTTPOrHTTPS()) {
+      return PROCEED;
+    }
+    // Si la lista ya está, llama en el acto y no hay que esperar.
+    servicio->RumbaAlPublicar(
+        base::BindOnce(&Espera::AlPublicar, weak_factory_.GetWeakPtr()));
+    if (lista_) {
+      return PROCEED;
+    }
+    esperando_ = true;
+    limite_.Start(FROM_HERE, kEsperaMaxima,
+                  base::BindOnce(&Espera::Agotada, base::Unretained(this)));
+    return DEFER;
+  }
+  const char* GetNameForLogging() override { return "RumbaEsperaEscudos"; }
+
+ private:
+  void AlPublicar() {
+    lista_ = true;
+    if (esperando_) {
+      esperando_ = false;
+      limite_.Stop();
+      Resume();  // Puede borrar este objeto.
+    }
+  }
+
+  void Agotada() {
+    g_espera_agotada = true;
+    AlPublicar();
+  }
+
+  bool lista_ = false;
+  bool esperando_ = false;
+  base::OneShotTimer limite_;
+  base::WeakPtrFactory<Espera> weak_factory_{this};
+};
+
 }  // namespace
 
 void PublicarListaEscudos() {
   base::ThreadPool::PostTaskAndReplyWithResult(
-      FROM_HERE, {base::MayBlock(), base::TaskPriority::BEST_EFFORT},
+      FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
       base::BindOnce(&BuscarLista), base::BindOnce(&Publicar));
   escudos::ProgramarActualizacionListas();
+}
+
+void EsperarEscudos(content::NavigationThrottleRegistry& registro) {
+  if (registro.GetNavigationHandle().IsInOutermostMainFrame()) {
+    registro.AddThrottle(std::make_unique<Espera>(registro));
+  }
 }
 
 }  // namespace rumba

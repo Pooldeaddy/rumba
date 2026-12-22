@@ -25,7 +25,7 @@ Rumba bloquea anuncios y rastreadores en todas las webs, sin extensiones, con Ea
 Usa el **filtro de subrecursos** de Chromium, el que Chrome usa para quitar anuncios abusivos. Lo hace el propio navegador: no gasta memoria de extensión ni procesos de más.
 
 - **Listas: EasyList + EasyPrivacy + la de Rumba**, unas 138 000 reglas de bloqueo de peticiones, incluidas en Rumba (`core/escudos/listas/`; origen y licencia en su `LEEME.md`). Se convierten al formato del filtro con `ruleset_converter` y se copian junto al ejecutable como `rumba_escudos.dat` (4 MB).
-- **Pendiente:** en el primer arranque, una página abierta antes de que termine de indexarse la lista (unos segundos) queda sin filtrar hasta que se recarga. Visto en Mac; en los arranques siguientes bloquea desde la primera.
+- **La primera web espera a la lista** (`EsperarEscudos` en `core/escudos/escudos.cc`), sobre todo la primera vez, que hay que indexarla; como mucho 10 segundos. Para eso la lista se prepara sin esperar a que acabe el arranque (`ruleset_service.cc`) y Chromium no reserva una lista vacía antes de tiempo (`content_subresource_filter_throttle_manager.cc`). Antes, esa primera web se quedaba sin filtrar hasta recargarla.
 - **Al arrancar**, el filtro la indexa una vez por versión (la versión es una huella del archivo) y guarda el índice en el perfil (unos 8 MB). Las páginas que abres tú no se filtran; solo lo que piden.
 - **Sin Google**: sustituye al componente de Google, que descargaba su lista de gstatic.com. Las listas vienen con cada versión de Rumba y, entre versiones, se bajan del servidor de Rumba (ver «Listas al día»).
 - **Respaldo**: si falta `rumba_escudos.dat`, se usa la lista corta de `core/escudos/escudos.cc` (la misma que `listas/rumba.txt`).

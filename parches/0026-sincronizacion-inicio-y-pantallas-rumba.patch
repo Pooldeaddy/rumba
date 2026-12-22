@@ -1,3 +1,19 @@
+diff --git a/build/apple/tweak_info_plist.py b/build/apple/tweak_info_plist.py
+index d91204a320..367678bfdc 100755
+--- a/build/apple/tweak_info_plist.py
++++ b/build/apple/tweak_info_plist.py
+@@ -239,7 +239,10 @@ def _AddKeystoneKeys(plist, bundle_identifier, base_tag):
+     also requires the |bundle_identifier| argument (com.example.product)."""
+     plist['KSVersion'] = plist['CFBundleShortVersionString']
+     plist['KSProductID'] = bundle_identifier
+-    plist['KSUpdateURL'] = 'https://tools.google.com/service/update2'
++    # Rumba: el servidor de Rumba, no el de Google.
++    plist['KSUpdateURL'] = (
++        'https://actualizaciones.rumbabrowser.com/service/update2'
++    )
+ 
+     _RemoveKeys(plist, 'KSChannelID')
+     if base_tag != '':
 diff --git a/chrome/browser/app_controller_mac.mm b/chrome/browser/app_controller_mac.mm
 index 448c4bbef8..bd3310b9f7 100644
 --- a/chrome/browser/app_controller_mac.mm
@@ -2404,6 +2420,145 @@ index 269d756bfe..8af731f824 100644
  // Orientation of a split view. Needs to be kept in sync with
  // tab_search::mojom::SplitTabLayout in
  // chrome/browser/ui/webui/tab_search/tab_search.mojom.
+diff --git a/components/subresource_filter/content/browser/ruleset_service.cc b/components/subresource_filter/content/browser/ruleset_service.cc
+index 0e6ecd18ab..8dbaf91b06 100644
+--- a/components/subresource_filter/content/browser/ruleset_service.cc
++++ b/components/subresource_filter/content/browser/ruleset_service.cc
+@@ -198,9 +198,11 @@ std::unique_ptr<RulesetService> RulesetService::Create(
+            base::TaskShutdownBehavior::SKIP_ON_SHUTDOWN}));
+ 
+   // Runner for tasks that do not influence user experience.
++  // Rumba: USER_VISIBLE en vez de BEST_EFFORT. La primera página espera a la
++  // lista, y lo de BEST_EFFORT no empieza hasta que acaba el arranque.
+   scoped_refptr<base::SequencedTaskRunner> background_task_runner(
+       base::ThreadPool::CreateSequencedTaskRunner(
+-          {base::MayBlock(), base::TaskPriority::BEST_EFFORT,
++          {base::MayBlock(), base::TaskPriority::USER_VISIBLE,
+            base::TaskShutdownBehavior::SKIP_ON_SHUTDOWN}));
+ 
+   base::FilePath indexed_ruleset_base_dir =
+@@ -455,7 +457,29 @@ RulesetService::IndexAndWriteRulesetResult RulesetService::WriteRuleset(
+   return IndexAndWriteRulesetResult::kSuccess;
+ }
+ 
++void RulesetService::RumbaAlPublicar(base::OnceClosure callback) {
++  if (rumba_lista_) {
++    std::move(callback).Run();
++    return;
++  }
++  rumba_esperando_.push_back(std::move(callback));
++}
++
++void RulesetService::RumbaTerminarEspera() {
++  rumba_lista_ = true;
++  std::vector<base::OnceClosure> esperando;
++  esperando.swap(rumba_esperando_);
++  for (auto& callback : esperando) {
++    std::move(callback).Run();
++  }
++}
++
+ void RulesetService::FinishInitialization() {
++  // Rumba: puede llegar dos veces (RumbaInicializarYa). La segunda borraría
++  // la lista que se está guardando.
++  if (is_initialized_) {
++    return;
++  }
+   is_initialized_ = true;
+ 
+   IndexedRulesetVersion most_recently_indexed_version(config_.filter_tag);
+@@ -490,6 +514,7 @@ void RulesetService::OnWrittenRuleset(WriteRulesetCallback result_callback,
+                                       const IndexedRulesetVersion& version) {
+   CHECK(!result_callback.is_null());
+   if (!version.IsValid()) {
++    RumbaTerminarEspera();  // Rumba
+     return;
+   }
+   version.SaveToPrefs(local_state_);
+@@ -516,10 +541,12 @@ void RulesetService::OnRulesetSet(RulesetFilePtr file) {
+   // always points to an existing version of disk by invalidating the prefs.
+   if (!file->IsValid()) {
+     IndexedRulesetVersion(config_.filter_tag).SaveToPrefs(local_state_);
++    RumbaTerminarEspera();  // Rumba
+     return;
+   }
+ 
+   publisher_->PublishNewRulesetVersion(std::move(file));
++  RumbaTerminarEspera();  // Rumba
+ }
+ 
+ }  // namespace subresource_filter
+diff --git a/components/subresource_filter/content/browser/ruleset_service.h b/components/subresource_filter/content/browser/ruleset_service.h
+index 6d4fc7fb03..395fc44534 100644
+--- a/components/subresource_filter/content/browser/ruleset_service.h
++++ b/components/subresource_filter/content/browser/ruleset_service.h
+@@ -33,6 +33,7 @@
+ #include <stdint.h>
+ 
+ #include <memory>
++#include <vector>  // Rumba
+ 
+ #include "base/files/file.h"
+ #include "base/files/file_path.h"
+@@ -195,6 +196,13 @@ class RulesetService {
+ 
+   RulesetConfig config() const { return config_; }
+ 
++  // Rumba: termina ya la inicialización, sin esperar a que acabe el arranque.
++  void RumbaInicializarYa() { FinishInitialization(); }
++
++  // Rumba: ejecuta `callback` cuando haya una lista publicada, o cuando se
++  // sepa que no se ha podido. Si ya la hay, enseguida.
++  void RumbaAlPublicar(base::OnceClosure callback);
++
+  private:
+   friend class SubresourceFilteringRulesetServiceTest;
+   friend class SubresourceFilterBrowserTest;
+@@ -280,6 +288,11 @@ class RulesetService {
+ 
+   const base::FilePath indexed_ruleset_base_dir_;
+ 
++  // Rumba: páginas que esperan a la primera lista.
++  void RumbaTerminarEspera();
++  bool rumba_lista_ = false;
++  std::vector<base::OnceClosure> rumba_esperando_;
++
+   base::WeakPtrFactory<RulesetService> weak_ptr_factory_{this};
+ };
+ 
+diff --git a/components/subresource_filter/core/browser/verified_ruleset_dealer.cc b/components/subresource_filter/core/browser/verified_ruleset_dealer.cc
+index f576f92ace..cd9e747c58 100644
+--- a/components/subresource_filter/core/browser/verified_ruleset_dealer.cc
++++ b/components/subresource_filter/core/browser/verified_ruleset_dealer.cc
+@@ -118,6 +118,7 @@ void VerifiedRulesetDealer::Handle::TryOpenAndSetRulesetFile(
+     int expected_checksum,
+     base::OnceCallback<void(RulesetFilePtr)> callback) {
+   DCHECK_CALLED_ON_VALID_SEQUENCE(sequence_checker_);
++  rumba_hay_lista_ = true;  // Rumba
+   // |base::Unretained| is safe here because the |OpenAndSetRulesetFile| task
+   // will be posted before a task to delete the pointer upon destruction of
+   // |this| Handler.
+diff --git a/components/subresource_filter/core/browser/verified_ruleset_dealer.h b/components/subresource_filter/core/browser/verified_ruleset_dealer.h
+index 869021a1f2..dc9fdaea9a 100644
+--- a/components/subresource_filter/core/browser/verified_ruleset_dealer.h
++++ b/components/subresource_filter/core/browser/verified_ruleset_dealer.h
+@@ -118,11 +118,16 @@ class VerifiedRulesetDealer::Handle {
+       int expected_checksum,
+       base::OnceCallback<void(RulesetFilePtr)> callback);
+ 
++  // Rumba: si ya se ha pedido abrir una lista. Lo que se pida a `dealer_`
++  // después la encontrará, porque va en la misma cola.
++  bool RumbaHayLista() const { return rumba_hay_lista_; }
++
+  private:
+   // Note: Raw pointer, |dealer_| already holds a reference to |task_runner_|.
+   raw_ptr<base::SequencedTaskRunner> task_runner_;
+   std::unique_ptr<VerifiedRulesetDealer, base::OnTaskRunnerDeleter> dealer_;
+   SEQUENCE_CHECKER(sequence_checker_);
++  bool rumba_hay_lista_ = false;  // Rumba
+ };
+ 
+ // Holds a strong reference to MemoryMappedRuleset, and provides acceess to it.
 diff --git a/components/tabs/impl/tab_strip_collection.cc b/components/tabs/impl/tab_strip_collection.cc
 index 03d241b165..f561cb9e79 100644
 --- a/components/tabs/impl/tab_strip_collection.cc

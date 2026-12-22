@@ -104,7 +104,7 @@ index 09fc99fa2a..80d56cd149 100644
  
  content::NavigationThrottle::ThrottleCheckResult
 diff --git a/components/subresource_filter/content/browser/content_subresource_filter_throttle_manager.cc b/components/subresource_filter/content/browser/content_subresource_filter_throttle_manager.cc
-index bee91374de..896a7bbffd 100644
+index bee91374de..eb087caf7c 100644
 --- a/components/subresource_filter/content/browser/content_subresource_filter_throttle_manager.cc
 +++ b/components/subresource_filter/content/browser/content_subresource_filter_throttle_manager.cc
 @@ -13,6 +13,7 @@
@@ -115,7 +115,19 @@ index bee91374de..896a7bbffd 100644
  #include "base/strings/stringprintf.h"
  #include "base/trace_event/trace_event.h"
  #include "base/trace_event/traced_value.h"
-@@ -843,6 +844,36 @@ void ContentSubresourceFilterThrottleManager::DidDisallowFirstSubresource() {
+@@ -682,7 +683,11 @@ ContentSubresourceFilterThrottleManager::
+     // `ActivationLevel::kDryRun` for non-HTTP/HTTPS URLs (such as WebUI,
+     // extension, and file pages) so they do not initialize a ruleset handle or
+     // defer `WillProcessResponse()` waiting on the background ruleset runner.
++    // Rumba: si aún no hay lista (primer arranque), esta reserva se quedaría
++    // con una vacía y la página, sin filtrar. Se hace al llegar la respuesta,
++    // cuando la página ya ha esperado a la lista (rumba::EsperarEscudos).
+     if (base::FeatureList::IsEnabled(kAdTagging) &&
++        dealer_handle_->RumbaHayLista() &&
+         navigation_handle.GetURL().SchemeIsHTTPOrHTTPS()) {
+       mojom::ActivationState ad_tagging_state;
+       ad_tagging_state.activation_level = mojom::ActivationLevel::kDryRun;
+@@ -843,6 +848,36 @@ void ContentSubresourceFilterThrottleManager::DidDisallowFirstSubresource() {
    MaybeShowNotification(&receiver_.CurrentTargetFrame());
  }
  
