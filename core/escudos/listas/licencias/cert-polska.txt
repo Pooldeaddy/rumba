@@ -1,0 +1,5 @@
+Part of rumba_peligrosas.txt comes from the warning list published by CERT
+Polska (NASK-PIB) at https://cert.pl/en/warning-list/, which allows its use for
+any purpose, without warranty.
+
+CERT Polska and NASK-PIB do not endorse Rumba.

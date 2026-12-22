@@ -1,0 +1,16 @@
+# El cristal de los menús y de la ventana en Windows 11, con las esquinas que se quieran. Lo usa
+# //ui/views (parche 0026), así que aquí no puede depender de nada de views.
+
+import("//build/config/features.gni")
+
+source_set("cristal") {
+  public_deps = [ "//base" ]
+  deps = [ "//ui/gfx/geometry" ]
+
+  if (is_win) {
+    sources = [
+      "cristal.cc",
+      "cristal.h",
+    ]
+  }
+}

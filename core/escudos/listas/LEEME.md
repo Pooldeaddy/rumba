@@ -9,6 +9,8 @@
 | `peligrosas.txt` | Webs de estafa y de suplantación (*phishing*), para el aviso de webs peligrosas | [Lista de avisos de CERT Polska](https://cert.pl/en/warning-list/) (NASK-PIB), entera, y parte de [Phishing.Database](https://github.com/Phishing-Database/Phishing.Database). Ver abajo. Generado con `actualizar_escudos.ps1` y `peligrosas.py`. |
 | `escudos.dat` | Las tres juntas, convertidas al formato del filtro de Chromium | Generado con `core/herramientas/actualizar_escudos.ps1`. Se distribuye con Rumba bajo CC BY-SA 3.0, como EasyList. |
 
+Los autores y las licencias salen en `rumba://credits`: los lee de `README.chromium` y `licencias/`. Si se añade o se quita una lista, hay que cambiarlos ahí también. La página completa solo se genera en `out\Release`.
+
 ## Condiciones de las listas de webs peligrosas
 
 Revisadas el 16 de diciembre de 2026.

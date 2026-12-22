@@ -81,6 +81,7 @@ class LineaEspacio : public views::View {
   ~LineaEspacio() override;
 
   // views::View:
+  void OnBoundsChanged(const gfx::Rect& antes) override;
   void OnPaint(gfx::Canvas* lienzo) override;
   void OnMouseEntered(const ui::MouseEvent& evento) override;
   void OnMouseExited(const ui::MouseEvent& evento) override;
@@ -90,6 +91,8 @@ class LineaEspacio : public views::View {
   ui::Cursor GetCursor(const ui::MouseEvent& evento) override;
 
  private:
+  // Con el lateral en iconos no caben los textos.
+  bool Estrecha() const;
   gfx::Rect SitioDelTexto() const;
   gfx::Rect SitioOrdenar() const;
   // 0: nada; 1: «Limpiar»; 2: «Ordenar».

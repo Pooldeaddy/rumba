@@ -28,7 +28,7 @@ Al corregir algo en `chromium/src`, márcalo con `// Rumba: ...` y expórtalo co
 En este orden:
 
 1. **Hecho: compila.** Hace falta el componente Metal de Xcode: `xcodebuild -downloadComponent MetalToolchain` (839 MB).
-2. **Que se use bien como aplicación de Mac.** Hechos los botones de la ventana, la barra de comandos y el lateral desde la barra de menús (menú Visualización). En Mac los atajos llegan a `BrowserNativeWidgetMac::ExecuteCommand`, no a `BrowserView::AcceleratorPressed`. Falta probar a mano, con el teclado:
+2. **Que se use bien como aplicación de Mac.** Hechos los botones de la ventana, la barra de comandos y el lateral desde la barra de menús (menú Visualización). En Mac los atajos llegan a `BrowserNativeWidgetMac::ExecuteCommand`, no a `BrowserView::AcceleratorPressed`, y el menú pregunta antes a `ValidateUserInterfaceItem`: un comando propio sin acción registrada (`chrome_action_id.h`) sale desactivado, y su atajo no hace nada, si no se admite ahí. Falta probar a mano, con el teclado:
    - los botones de la ventana (cerrar, minimizar, pantalla completa) a la izquierda, sin pisar el logo ni los botones de la barra superior, también con el lateral oculto, en iconos y flotante;
    - los atajos con ⌘: ⌘T abre la barra de comandos, ⌘⇧S oculta el lateral y ⌘, abre la configuración (esta última ya está en la barra de menús: que no se ejecute dos veces);
    - la barra de menús del sistema: textos con la marca y las acciones de Rumba;
@@ -46,10 +46,14 @@ En este orden:
 | [Importar de Arc](importar-arc.md) | Con espacios, carpetas y pestañas reales. Arc se lee, no se toca |
 | [Importar de otros navegadores](importar-navegadores.md) | Las rutas en `~/Library/Application Support`; Safari no está |
 | [Recordatorios](recordatorios.md) y [calendario](calendario.md) | Las notificaciones de macOS y su permiso |
+| Importar de Zen ([importar-navegadores.md](importar-navegadores.md)) | Hecho con datos reales: lo encuentra, trae el espacio y sus pestañas, y los marcadores en carpetas. Falta con esenciales y fijadas |
 | [Leer en voz alta](voz.md) | Las voces del sistema |
 | [Asistente](asistente.md) | «Preparar todo», con la descarga real |
 | [Atajos propios](atajos.md) | Grabar una combinación con ⌘ y con ⌥ (⌥ cambia la letra que se escribe) |
-| [Vista dividida](vista-dividida.md) de 3 y 4 paneles, [paneles web](paneles.md), lateral flotante | El tamaño, las esquinas y las transparencias |
+| [Cristal](aspecto.md) de la ventana y el lateral | Un solo cristal, el de los menús: `NSVisualEffectMaterialMenu` en `browser_native_widget_mac.mm`. Se ve bien con el lateral abierto y en iconos. `core/cristal` es solo de Windows. El lateral en iconos u oculto, al desplegarse sobre la web, tiene que desenfocarla |
+| Menús | Los del clic derecho son los de macOS: no llevan el cristal ni los iconos de Rumba |
+| [Vista dividida](vista-dividida.md) de 3 y 4 paneles, lateral flotante | El tamaño y las esquinas |
+| [Paneles web](paneles.md) | El de Telegram se abre y se cierra bien. Faltan los no leídos, los avisos con el panel cerrado y los permisos de macOS para micrófono, cámara y notificaciones (WhatsApp y Telegram) |
 | [Biblioteca](biblioteca.md) y dirección en el lateral ([aspecto.md](aspecto.md)) | Que se vean igual que en Windows |
 | [Vídeo](codecs.md) | H.264 y AAC. Widevine necesita la firma VMP de castLabs |
 

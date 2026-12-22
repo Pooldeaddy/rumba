@@ -7,6 +7,8 @@ Configuración → «Importar marcadores y configuración» (o «Importar desde 
 | Arc | Espacios, favoritos, pestañas, carpetas, vistas divididas, historial y extensiones | Rumba ([importar-arc.md](importar-arc.md)) |
 | Google Chrome, Microsoft Edge, Brave, Vivaldi, Opera, Chromium | Marcadores, historial y extensiones | Rumba |
 | Firefox | Marcadores, historial, contraseñas y buscadores | Chromium |
+| Zen | Espacios, esenciales, pestañas, carpetas, vistas divididas, marcadores, historial y datos de formularios | Rumba los espacios; Chromium lo demás |
+| LibreWolf, Waterfox, Floorp | Marcadores, historial y datos de formularios | Chromium, con lo que añade Rumba |
 | Archivo HTML de marcadores | Marcadores | Chromium |
 
 ## Navegadores basados en Chromium
@@ -32,6 +34,34 @@ Dónde busca cada navegador:
 Los perfiles y sus nombres salen de `Local State` (`profile.info_cache`); solo se listan los que tienen marcadores o historial.
 
 Lo que importa Chromium (Firefox y archivos HTML de marcadores) llega igual al lateral: al terminar, cada carpeta de marcadores nueva pasa a una carpeta del espacio.
+
+## Navegadores hechos sobre Firefox
+
+Guardan los datos igual que Firefox, pero en su propia carpeta, y Chromium solo mira la de Firefox. Rumba busca además estas (`DetectRumbaFirefoxDerivados()` en `chrome/browser/importer/importer_list.cc`), y a partir de ahí importa el mismo código que para Firefox:
+
+| Navegador | Windows (`%APPDATA%`) y Mac (`~/Library/Application Support`) |
+| --- | --- |
+| Zen | `zen` |
+| LibreWolf | `librewolf` |
+| Waterfox | `Waterfox` |
+| Floorp | `Floorp` |
+
+- Solo salen los perfiles que se han usado (los que tienen `places.sqlite`).
+- El navegador tiene que estar cerrado; si no, Rumba pide cerrarlo por su nombre.
+- **Contraseñas: no**, por lo mismo que en los de Chromium. Se exportan a CSV desde el navegador.
+- Solo se ha probado con Zen.
+
+### Espacios de Zen
+
+Al importar los marcadores de Zen vienen también sus espacios (`core/importar_arc/lector_zen.{h,cc}`). El lector devuelve lo mismo que el de Arc, así que los pone el mismo código (ver [importar-arc.md](importar-arc.md)): un espacio con el mismo nombre se completa, y lo que ya está no se repite.
+
+- Salen de `zen-sessions.jsonlz4` (JSON con la compresión de Mozilla) o, si no sirve, de sus copias en `zen-sessions-backup`. Lo tiene Zen desde que guarda ahí la sesión; con versiones más viejas solo vienen los marcadores.
+- **Esenciales** → favoritos. **Fijadas** → webs fijadas del espacio, con la página que se fijó, no la última que se vio, y con el nombre que se les puso hasta que se cargan (después, el de la página). **Las demás** → pestañas del espacio, sin cargar.
+- **Carpetas**, unas dentro de otras, abiertas o cerradas como estaban. **Vistas divididas**, hasta cuatro pestañas.
+- **Nombre, emoji y color** del espacio. Los iconos que son dibujos de Zen no pasan.
+- **Contenedores**: el espacio llega, pero sin su sesión aparte; para eso, ver [sesiones-por-espacio.md](sesiones-por-espacio.md). Sus esenciales van al principio de su espacio.
+
+Pruebas: `rumba_importar_arc_unittests`.
 
 ## Dónde está
 

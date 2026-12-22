@@ -77,11 +77,16 @@ class CabeceraCarpeta : public views::View,
              int pestanas,
              int color);
 
+  // Con el lateral en iconos solo cabe la carpeta: el nombre va en el aviso
+  // que sale al pasar el ratón.
+  bool Estrecha() const;
+
   // Cambia el nombre por una casilla para escribirlo.
   void EditarNombre();
 
   // views::View:
   void Layout(PassKey) override;
+  void OnBoundsChanged(const gfx::Rect& antes) override;
   void OnPaint(gfx::Canvas* lienzo) override;
   void AddedToWidget() override;
   void RemovedFromWidget() override;
@@ -113,6 +118,7 @@ class CabeceraCarpeta : public views::View,
 
  private:
   void TerminarNombre(bool guardar);
+  void PonerAviso();
 
   const std::string id_;
   const base::WeakPtr<Delegado> delegado_;

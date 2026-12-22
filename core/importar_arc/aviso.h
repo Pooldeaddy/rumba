@@ -14,6 +14,10 @@
 class BrowserWindowInterface;
 class Profile;
 
+namespace base {
+class FilePath;
+}
+
 namespace rumba::importar_arc {
 
 // `perfil` solo se usa para comparar (es el Profile o BrowserContext).
@@ -40,6 +44,12 @@ void ImportarArchivo(BrowserWindowInterface* ventana);
 using AccionMarcadores = void (*)(Profile* perfil, int64_t carpeta);
 void RegistrarMarcadores(AccionMarcadores accion);
 void MarcadoresACarpetas(Profile* perfil, int64_t carpeta);
+
+// Los espacios de Zen, con sus esenciales, fijadas y carpetas, a la última
+// ventana del perfil. `carpeta` es la del perfil de Zen. Registrado igual.
+using AccionZen = void (*)(Profile* perfil, const base::FilePath& carpeta);
+void RegistrarZen(AccionZen accion);
+void ImportarZen(Profile* perfil, const base::FilePath& carpeta);
 
 }  // namespace rumba::importar_arc
 

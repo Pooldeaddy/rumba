@@ -183,8 +183,9 @@ class Ventana : public base::SimpleThread {
     ::DwmSetWindowAttribute(hwnd_, DWMWA_USE_IMMERSIVE_DARK_MODE, &oscuro,
                             sizeof(oscuro));
     if (material_) {
-      // El mismo material que la ventana de Rumba.
-      DWM_SYSTEMBACKDROP_TYPE tipo = DWMSBT_MAINWINDOW;
+      // Lo más parecido al cristal de Rumba (rumba/cristal), que aquí taparía
+      // lo dibujado.
+      DWM_SYSTEMBACKDROP_TYPE tipo = DWMSBT_TRANSIENTWINDOW;
       const MARGINS todo = {-1, -1, -1, -1};
       material_ =
           SUCCEEDED(::DwmSetWindowAttribute(hwnd_, DWMWA_SYSTEMBACKDROP_TYPE,

@@ -11,7 +11,7 @@ index ca433ca419..32438cc818 100644
      "//chrome/app:command_ids",
      "//chrome/app/theme:chrome_unscaled_resources",
 diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
-index 728f1ed501..621d02d0b7 100644
+index 728f1ed501..337593e7d5 100644
 --- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
 +++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
 @@ -120,6 +120,7 @@
@@ -22,12 +22,11 @@ index 728f1ed501..621d02d0b7 100644
  #endif
  
  namespace {
-@@ -266,6 +267,19 @@ const PrefsUtil::TypedPrefMap& PrefsUtil::GetAllowlistedKeys() {
+@@ -266,6 +267,20 @@ const PrefsUtil::TypedPrefMap& PrefsUtil::GetAllowlistedKeys() {
        settings_api::PrefType::kBoolean;
    (*s_allowlist)[autofill::prefs::kAutofillGmailOtpFillingEnabled] =
        settings_api::PrefType::kBoolean;
 +  // Rumba: Configuración > Aspecto.
-+  (*s_allowlist)[rumba::kPrefMaterial] = settings_api::PrefType::kNumber;
 +  (*s_allowlist)[rumba::kPrefPaleta] = settings_api::PrefType::kString;
 +  (*s_allowlist)[rumba::kPrefColor] = settings_api::PrefType::kString;
 +  (*s_allowlist)[rumba::kPrefIntensidad] = settings_api::PrefType::kNumber;
@@ -39,6 +38,8 @@ index 728f1ed501..621d02d0b7 100644
 +  (*s_allowlist)[rumba::kPrefDireccionEnLateral] =
 +      settings_api::PrefType::kBoolean;
 +  (*s_allowlist)[rumba::kPrefSombraIconos] = settings_api::PrefType::kBoolean;
++  (*s_allowlist)[rumba::kPrefBotonGrupos] = settings_api::PrefType::kBoolean;
++  (*s_allowlist)[rumba::kPrefBotonBuscar] = settings_api::PrefType::kBoolean;
    (*s_allowlist)[bookmarks::prefs::kShowBookmarkBar] =
        settings_api::PrefType::kBoolean;
    (*s_allowlist)[bookmarks::prefs::kBookmarkBarVisibilityState] =
@@ -191,7 +192,7 @@ index 0000000000..e03aa22fa4
 +}
 diff --git a/chrome/browser/resources/settings/appearance_page/rumba_aspecto.html.ts b/chrome/browser/resources/settings/appearance_page/rumba_aspecto.html.ts
 new file mode 100644
-index 0000000000..f27ea52bce
+index 0000000000..a023989f4a
 --- /dev/null
 +++ b/chrome/browser/resources/settings/appearance_page/rumba_aspecto.html.ts
 @@ -0,0 +1,70 @@
@@ -238,12 +239,6 @@ index 0000000000..f27ea52bce
 +      label-max="$i18n{rumbaIntensidadMax}">
 +  </settings-slider>
 +</div>
-+<div class="cr-row">
-+  <div class="flex cr-padded-text" aria-hidden="true">$i18n{rumbaMaterial}</div>
-+  <settings-dropdown-menu label="$i18n{rumbaMaterial}"
-+      pref-key="rumba.aspecto.material" .menuOptions="${this.materiales_}">
-+  </settings-dropdown-menu>
-+</div>
 +<settings-toggle-button class="hr" pref-key="rumba.aspecto.degradado"
 +    label="$i18n{rumbaDegradado}" sub-label="$i18n{rumbaDegradadoDetalle}">
 +</settings-toggle-button>
@@ -263,19 +258,24 @@ index 0000000000..f27ea52bce
 +<settings-toggle-button class="hr" pref-key="rumba.aspecto.sombra_iconos"
 +    label="$i18n{rumbaSombraIconos}" sub-label="$i18n{rumbaSombraIconosDetalle}">
 +</settings-toggle-button>
++<settings-toggle-button class="hr" pref-key="rumba.aspecto.boton_grupos"
++    label="$i18n{rumbaBotonGrupos}" sub-label="$i18n{rumbaBotonGruposDetalle}">
++</settings-toggle-button>
++<settings-toggle-button class="hr" pref-key="rumba.aspecto.boton_buscar"
++    label="$i18n{rumbaBotonBuscar}" sub-label="$i18n{rumbaBotonBuscarDetalle}">
++</settings-toggle-button>
 +<!--_html_template_end_-->`;
 +}
 diff --git a/chrome/browser/resources/settings/appearance_page/rumba_aspecto.ts b/chrome/browser/resources/settings/appearance_page/rumba_aspecto.ts
 new file mode 100644
-index 0000000000..79f005759b
+index 0000000000..db74fe850a
 --- /dev/null
 +++ b/chrome/browser/resources/settings/appearance_page/rumba_aspecto.ts
-@@ -0,0 +1,158 @@
+@@ -0,0 +1,149 @@
 +/**
-+ * @fileoverview Aspecto de Rumba: paleta de color, intensidad y material de la
-+ * ventana. Las preferencias son las de rumba/aspecto/aspecto.h.
++ * @fileoverview Aspecto de Rumba: paleta de color, intensidad y otros ajustes
++ * de la ventana. Las preferencias son las de rumba/aspecto/aspecto.h.
 + */
-+import '../controls/settings_dropdown_menu.js';
 +import '../controls/settings_slider.js';
 +import '../controls/settings_toggle_button.js';
 +
@@ -283,7 +283,6 @@ index 0000000000..79f005759b
 +import {PrefServiceObserverMixinLit} from '/shared/settings/prefs2/pref_service_observer_mixin_lit.js';
 +import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
 +
-+import type {DropdownMenuOptionList} from '../controls/settings_dropdown_menu.js';
 +import {loadTimeData} from '../i18n_setup.js';
 +
 +import {getCss} from './rumba_aspecto.css.js';
@@ -351,13 +350,6 @@ index 0000000000..79f005759b
 +
 +  protected readonly pasos_: number[] =
 +      Array.from({length: 21}, (_, i) => i * 5);
-+
-+  protected readonly materiales_: DropdownMenuOptionList = [
-+    {value: 0, name: loadTimeData.getString('rumbaMaterialMica')},
-+    {value: 1, name: loadTimeData.getString('rumbaMaterialMicaAlt')},
-+    {value: 2, name: loadTimeData.getString('rumbaMaterialAcrilico')},
-+    {value: 3, name: loadTimeData.getString('rumbaMaterialSolido')},
-+  ];
 +
 +  override connectedCallback() {
 +    super.connectedCallback();
@@ -600,7 +592,7 @@ index 721cb586c2..aab9b8b6e0 100644
      key.custom_theme->AddColorMixers(provider, key);
    }
 diff --git a/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.cc b/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.cc
-index 234e7a390a..fc6989a1ec 100644
+index 234e7a390a..e8ade38117 100644
 --- a/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.cc
 +++ b/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.cc
 @@ -4,6 +4,7 @@
@@ -615,48 +607,66 @@ index 234e7a390a..fc6989a1ec 100644
  #include "chrome/common/chrome_constants.h"
  #include "components/policy/core/common/policy_pref_names.h"
  #include "components/prefs/pref_service.h"
-+#include "rumba/aspecto/aspecto.h"  // Rumba
 +#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
++#include "rumba/cristal/cristal.h"  // Rumba
 +#include "ui/native_theme/native_theme.h"  // Rumba
  #include "content/public/browser/browser_thread.h"
  #include "ui/base/mojom/menu_source_type.mojom-shared.h"
  #include "ui/base/mojom/window_show_state.mojom.h"
-@@ -293,6 +297,34 @@ void BrowserDesktopWindowTreeHostWin::Init(
+@@ -272,6 +276,11 @@ BrowserDesktopWindowTreeHostWin::AsDesktopWindowTreeHost() {
+ }
+ 
+ bool BrowserDesktopWindowTreeHostWin::UsesNativeSystemMenu() const {
++  // Rumba: el de la ventana, como los demás menús, con iconos.
++  if (rumba::BarraLateralActiva() &&
++      (!browser_view_ || browser_view_->GetIsNormalType())) {
++    return false;
++  }
+   return !features::IsMenuSimplificationEnabled();
+ }
+ 
+@@ -293,6 +302,32 @@ void BrowserDesktopWindowTreeHostWin::Init(
    virtual_desktop_helper_ =
        base::MakeRefCounted<VirtualDesktopHelper>(params.workspace);
    virtual_desktop_helper_->Init(GetHWND());
-+  PonerMaterialRumba();
++  PonerCristalRumba();
 +}
 +
-+// Rumba: le dice a Windows qué material poner detrás de la ventana.
-+void BrowserDesktopWindowTreeHostWin::PonerMaterialRumba() {
-+  if (base::win::GetVersion() < base::win::Version::WIN11_22H2 ||
-+      !browser_view_ || !browser_view_->GetIsNormalType()) {
++// Rumba: el mismo cristal que los menús, detrás de toda la ventana.
++void BrowserDesktopWindowTreeHostWin::PonerCristalRumba() {
++  if (!ShouldWindowContentsBeTransparent()) {
++    rumba_cristal_.reset();
 +    return;
 +  }
-+  DWM_SYSTEMBACKDROP_TYPE tipo = DWMSBT_MAINWINDOW;
-+  switch (rumba::LeerAspecto(browser_view_->GetProfile()->GetPrefs()).material) {
-+    case rumba::Material::kMicaAlt:
-+      tipo = DWMSBT_TABBEDWINDOW;
-+      break;
-+    case rumba::Material::kAcrilico:
-+      tipo = DWMSBT_TRANSIENTWINDOW;
-+      break;
-+    case rumba::Material::kMica:
-+    case rumba::Material::kSolido:
-+      break;
++  if (rumba_cristal_) {
++    return;
 +  }
++  rumba_cristal_ = rumba::Cristal::Crear(GetHWND());
++  if (rumba_cristal_ && !rumba_cristal_->Llenar()) {
++    rumba_cristal_.reset();
++  }
++  // Si no se puede, el acrílico de Windows, que es lo más parecido.
++  const DWM_SYSTEMBACKDROP_TYPE tipo =
++      rumba_cristal_ ? DWMSBT_NONE : DWMSBT_TRANSIENTWINDOW;
 +  ::DwmSetWindowAttribute(GetHWND(), DWMWA_SYSTEMBACKDROP_TYPE, &tipo,
 +                          sizeof(tipo));
 +}
 +
 +void BrowserDesktopWindowTreeHostWin::FrameTypeChanged() {
-+  PonerMaterialRumba();
++  PonerCristalRumba();
 +  DesktopWindowTreeHostWin::FrameTypeChanged();
  }
  
  void BrowserDesktopWindowTreeHostWin::Show(
-@@ -431,6 +463,29 @@ bool BrowserDesktopWindowTreeHostWin::PreHandleMSG(UINT message,
+@@ -409,6 +444,7 @@ void BrowserDesktopWindowTreeHostWin::HandleCreate() {
+ }
+ 
+ void BrowserDesktopWindowTreeHostWin::HandleDestroying() {
++  rumba_cristal_.reset();  // Rumba
+   browser_window_property_manager_.reset();
+   DesktopWindowTreeHostWin::HandleDestroying();
+ }
+@@ -431,6 +467,29 @@ bool BrowserDesktopWindowTreeHostWin::PreHandleMSG(UINT message,
        // We always return true to indicate the message was handled,
        // regardless of the base class result.
        return true;
@@ -686,23 +696,23 @@ index 234e7a390a..fc6989a1ec 100644
      case WM_SYSCOMMAND:
        if ((w_param & 0xFFF0) == SC_KEYMENU && l_param == ' ') {
          if (!UsesNativeSystemMenu()) {
-@@ -543,8 +598,22 @@ bool BrowserDesktopWindowTreeHostWin::ShouldUseNativeFrame() const {
+@@ -543,8 +602,22 @@ bool BrowserDesktopWindowTreeHostWin::ShouldUseNativeFrame() const {
  
  bool BrowserDesktopWindowTreeHostWin::ShouldWindowContentsBeTransparent()
      const {
 -  CHECK(browser_view_);
 -  return false;
-+  // Rumba: transparente para que se vea el material de Windows detrás.
++  // Rumba: transparente para que se vea el cristal que tiene detrás. Con la
++  // transparencia apagada en Windows o en contraste alto, color liso.
 +  if (!browser_view_ || !browser_view_->GetIsNormalType() ||
 +      !rumba::BarraLateralActiva() || IsFullscreen() ||
-+      base::win::GetVersion() < base::win::Version::WIN11_22H2 ||
-+      rumba::LeerAspecto(browser_view_->GetProfile()->GetPrefs()).material ==
-+          rumba::Material::kSolido) {
++      base::win::GetVersion() < base::win::Version::WIN11_22H2) {
 +    return false;
 +  }
 +  const ui::NativeTheme* const nativo =
 +      ui::NativeTheme::GetInstanceForNativeUi();
-+  if (nativo->forced_colors() != ui::ColorProviderKey::ForcedColors::kNone) {
++  if (nativo->prefers_reduced_transparency() ||
++      nativo->forced_colors() != ui::ColorProviderKey::ForcedColors::kNone) {
 +    return false;
 +  }
 +  const ThemeService* const tema =
@@ -712,10 +722,21 @@ index 234e7a390a..fc6989a1ec 100644
  
  void BrowserDesktopWindowTreeHostWin::ClientDestroyedWidget() {
 diff --git a/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.h b/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.h
-index 2f5e7d43e3..55c663a130 100644
+index 2f5e7d43e3..7a88a3a6a4 100644
 --- a/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.h
 +++ b/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.h
-@@ -75,6 +75,7 @@ class BrowserDesktopWindowTreeHostWin
+@@ -27,6 +27,10 @@ class BrowserView;
+ class BrowserWindowPropertyManager;
+ class VirtualDesktopHelper;
+ 
++namespace rumba {  // Rumba
++class Cristal;
++}  // namespace rumba
++
+ namespace views {
+ class DesktopNativeWidgetAura;
+ class NativeMenuWin;
+@@ -75,6 +79,7 @@ class BrowserDesktopWindowTreeHostWin
    views::FrameMode GetFrameMode() const override;
    bool ShouldUseNativeFrame() const override;
    bool ShouldWindowContentsBeTransparent() const override;
@@ -723,22 +744,24 @@ index 2f5e7d43e3..55c663a130 100644
    void HandleWindowMinimizedOrRestored(bool restored) override;
    void ClientDestroyedWidget() override;
  
-@@ -84,6 +85,9 @@ class BrowserDesktopWindowTreeHostWin
+@@ -84,6 +89,9 @@ class BrowserDesktopWindowTreeHostWin
    void OnProfileWasRemoved(const base::FilePath& profile_path,
                             const std::u16string& profile_name) override;
  
-+  // Rumba: pone el material elegido detrás de la ventana.
-+  void PonerMaterialRumba();
++  // Rumba: pone o quita el cristal detrás de la ventana.
++  void PonerCristalRumba();
 +
    // Kicks off an asynchronous update of |workspace_|, and notifies
    // WindowTreeHost of its value.
    void UpdateWorkspace();
-@@ -96,6 +100,9 @@ class BrowserDesktopWindowTreeHostWin
+@@ -96,6 +104,11 @@ class BrowserDesktopWindowTreeHostWin
    raw_ptr<BrowserView> browser_view_;
    raw_ptr<BrowserWidget> browser_widget_;
  
 +  // Rumba: el botón derecho se pulsó en la barra de título o en el lateral.
 +  bool rumba_right_press_on_caption_ = false;
++
++  std::unique_ptr<rumba::Cristal> rumba_cristal_;  // Rumba
 +
    std::unique_ptr<BrowserWindowPropertyManager>
        browser_window_property_manager_;
@@ -771,7 +794,7 @@ index 0a99f10090..fe878284fd 100644
      // In glass mode, painting to frame color happens in the opaque background
      // view instead.
 diff --git a/chrome/browser/ui/views/frame/browser_native_widget_mac.h b/chrome/browser/ui/views/frame/browser_native_widget_mac.h
-index 7c85a21674..e931868bf4 100644
+index 7c85a21674..b8de201bc4 100644
 --- a/chrome/browser/ui/views/frame/browser_native_widget_mac.h
 +++ b/chrome/browser/ui/views/frame/browser_native_widget_mac.h
 @@ -22,6 +22,7 @@
@@ -794,7 +817,7 @@ index 7c85a21674..e931868bf4 100644
    void OnVerticalTabStripResizingChanged(bool is_resizing);
    void RemoveGlassBackground(
        const viz::FrameTimingDetails& frame_timing_details);
-+  // Rumba: pone o quita detrás de la ventana el material elegido en Aspecto.
++  // Rumba: pone o quita detrás de la ventana el cristal de los menús.
 +  void ActualizarMaterialRumba();
    // Called when the window's first frame is on screen. Posts
    // EndInputContextDeferral().
@@ -808,7 +831,7 @@ index 7c85a21674..e931868bf4 100644
    NSView* __strong tint_view_;
    NSView* __strong opaque_background_view_;
 diff --git a/chrome/browser/ui/views/frame/browser_native_widget_mac.mm b/chrome/browser/ui/views/frame/browser_native_widget_mac.mm
-index bb9776e4a8..4b7ae55372 100644
+index bb9776e4a8..39e49f7450 100644
 --- a/chrome/browser/ui/views/frame/browser_native_widget_mac.mm
 +++ b/chrome/browser/ui/views/frame/browser_native_widget_mac.mm
 @@ -22,6 +22,9 @@
@@ -859,7 +882,7 @@ index bb9776e4a8..4b7ae55372 100644
    } else {
      *override_titlebar_height = false;
      *titlebar_height = 0;
-@@ -365,6 +385,80 @@ - (NSTouchBar*)makeTouchBar {
+@@ -365,6 +385,67 @@ - (NSTouchBar*)makeTouchBar {
    if (browser_view_) {
      browser_view_->FullscreenStateChanged();
    }
@@ -881,12 +904,9 @@ index bb9776e4a8..4b7ae55372 100644
 +    return;
 +  }
 +  Profile* const perfil = browser_view_->GetProfile();
-+  const rumba::Material material =
-+      rumba::LeerAspecto(perfil->GetPrefs()).material;
 +  const ThemeService* const tema = ThemeServiceFactory::GetForProfile(perfil);
 +  const bool poner = rumba::BarraLateralActiva() &&
 +                     browser_view_->GetIsNormalType() &&
-+                     material != rumba::Material::kSolido &&
 +                     !GetWidget()->IsFullscreen() && tema &&
 +                     !tema->UsingExtensionTheme();
 +  if (!poner) {
@@ -913,23 +933,13 @@ index bb9776e4a8..4b7ae55372 100644
 +    material_rumba_.autoresizingMask =
 +        NSViewWidthSizable | NSViewHeightSizable;
 +    material_rumba_.blendingMode = NSVisualEffectBlendingModeBehindWindow;
-+    material_rumba_.state = NSVisualEffectStateFollowsWindowActiveState;
++    material_rumba_.state = NSVisualEffectStateActive;
++    // El de los menús, como en Windows.
++    material_rumba_.material = NSVisualEffectMaterialMenu;
 +    [contenido addSubview:material_rumba_
 +               positioned:NSWindowBelow
 +               relativeTo:nil];
 +    GetWidget()->GetRootView()->SchedulePaint();
-+  }
-+  switch (material) {
-+    case rumba::Material::kMicaAlt:
-+      material_rumba_.material = NSVisualEffectMaterialUnderWindowBackground;
-+      break;
-+    case rumba::Material::kAcrilico:
-+      material_rumba_.material = NSVisualEffectMaterialHUDWindow;
-+      break;
-+    case rumba::Material::kMica:
-+    case rumba::Material::kSolido:
-+      material_rumba_.material = NSVisualEffectMaterialSidebar;
-+      break;
 +  }
 +  // El claro u oscuro de Rumba, aunque el del sistema sea otro.
 +  material_rumba_.appearance = [NSAppearance
@@ -940,7 +950,23 @@ index bb9776e4a8..4b7ae55372 100644
  }
  
  void BrowserNativeWidgetMac::OnWindowWillStartLiveResize() {
-@@ -680,6 +774,26 @@ - (NSTouchBar*)makeTouchBar {
+@@ -414,6 +495,15 @@ - (NSTouchBar*)makeTouchBar {
+     remote_cocoa::mojom::ValidateUserInterfaceItemResult* result) {
+   BrowserWindowInterface* const browser =
+       browser_view_ ? browser_view_->browser() : nullptr;
++  // Rumba: los de la barra de menús no tienen acción registrada; los hace
++  // ExecuteCommand(), más abajo.
++  if (browser &&
++      (tag == IDC_RUMBA_BARRA_COMANDOS || tag == IDC_RUMBA_OCULTAR_BARRA ||
++       tag == IDC_RUMBA_MENU_BIBLIOTECA)) {
++    result->enable = browser_view_->GetIsNormalType() &&
++                     ![AppController.sharedController keyWindowIsModal];
++    return;
++  }
+   if (!browser || !chrome::SupportsCommand(browser, tag)) {
+     result->enable = false;
+     return;
+@@ -680,6 +770,26 @@ - (NSTouchBar*)makeTouchBar {
      menu_controller->Cancel(views::MenuController::ExitType::kAll);
    }
  
@@ -967,7 +993,7 @@ index bb9776e4a8..4b7ae55372 100644
    BrowserWindowInterface* browser = browser_view_->browser();
  
    if (command == IDC_TOGGLE_VERTICAL_TABS) {
-@@ -813,6 +927,7 @@ - (NSTouchBar*)makeTouchBar {
+@@ -813,6 +923,7 @@ - (NSTouchBar*)makeTouchBar {
        GetWidget()->RegisterPaintAsActiveChangedCallback(
            base::BindRepeating(&BrowserNativeWidgetMac::UpdateBackgroundColor,
                                base::Unretained(this)));
@@ -975,7 +1001,7 @@ index bb9776e4a8..4b7ae55372 100644
    // GlassFrameService is only available if glass frame is enabled.
    if (auto* const glass_frame_service = GlassFrameService::GetInstance()) {
      glass_eligibility_subscription_ =
-@@ -872,6 +987,7 @@ - (NSTouchBar*)makeTouchBar {
+@@ -872,6 +983,7 @@ - (NSTouchBar*)makeTouchBar {
  
  void BrowserNativeWidgetMac::OnWidgetThemeChanged(views::Widget* widget) {
    NativeWidgetMac::OnWidgetThemeChanged(widget);
@@ -1027,10 +1053,18 @@ index 66b5ec2944..39c74d4cb7 100644
    // IDR_THEME_TOOLBAR does not exist; otherwise returns a nullptr.
    static std::optional<SkColor> GetBackgroundColor(
 diff --git a/chrome/browser/ui/views/location_bar/location_bar_view.cc b/chrome/browser/ui/views/location_bar/location_bar_view.cc
-index 0bf5b0e521..6d3d9099ca 100644
+index 0bf5b0e521..69f7139d10 100644
 --- a/chrome/browser/ui/views/location_bar/location_bar_view.cc
 +++ b/chrome/browser/ui/views/location_bar/location_bar_view.cc
-@@ -1558,7 +1558,11 @@ void LocationBarView::RefreshBackground() {
+@@ -96,6 +96,7 @@
+ #include "chrome/browser/web_applications/link_capturing_features.h"
+ #include "chrome/common/chrome_features.h"
+ #include "chrome/grit/generated_resources.h"
++#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
+ #include "components/commerce/core/commerce_feature_list.h"
+ #include "components/content_settings/core/browser/host_content_settings_map.h"
+ #include "components/contextual_search/input_state_model.h"
+@@ -1558,7 +1559,11 @@ void LocationBarView::RefreshBackground() {
  
    // Keep the views::Textfield in sync. It needs an opaque background to
    // correctly enable subpixel AA.
@@ -1043,3 +1077,18 @@ index 0bf5b0e521..6d3d9099ca 100644
  
    // The divider between indicators and request chips should have the same color
    // as the omnibox.
+@@ -2597,6 +2602,14 @@ ui::ImageModel LocationBarView::GetLocationIcon(
+     if (background && color_provider) {
+       dark_mode = color_utils::IsDark(
+           background->color().ResolveToSkColor(color_provider));
++      // Rumba: el icono no lleva fondo (LocationIconView::UpdateBackground()):
++      // manda el color de las letras.
++      if (rumba::BarraLateralActiva() &&
++          background->color().ResolveToSkColor(color_provider) ==
++              SK_ColorTRANSPARENT) {
++        dark_mode =
++            !color_utils::IsDark(location_icon_view_->GetForegroundColor());
++      }
+     }
+   }
+   const int dip_size = GetLayoutConstant(LayoutConstant::kLocationBarIconSize);

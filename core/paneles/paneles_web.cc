@@ -4,24 +4,40 @@
 #include <vector>
 
 #include "base/functional/bind.h"
+#include "base/no_destructor.h"
 #include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
+#include "base/task/sequenced_task_runner.h"
 #include "chrome/browser/browser_process.h"
+#include "chrome/browser/content_settings/host_content_settings_map_factory.h"
+#include "chrome/browser/content_settings/page_specific_content_settings_delegate.h"
 #include "chrome/browser/favicon/favicon_service_factory.h"
+#include "chrome/browser/favicon/favicon_utils.h"
+#include "chrome/browser/file_select_helper.h"
+#include "chrome/browser/media/webrtc/media_capture_devices_dispatcher.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/navigator/browser_navigator.h"
 #include "chrome/browser/ui/navigator/browser_navigator_params.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/browser/ui/views/frame/browser_view.h"
+#include "chrome/browser/ui/chrome_pages.h"
 #include "chrome/browser/ui/views/frame/multi_contents_view.h"
+#include "chrome/browser/ui/webui/webui_embedding_context.h"
+#include "components/content_settings/browser/page_specific_content_settings.h"
+#include "components/content_settings/core/browser/host_content_settings_map.h"
+#include "components/favicon/content/content_favicon_driver.h"
 #include "components/favicon/core/favicon_service.h"
 #include "components/favicon_base/favicon_types.h"
 #include "components/keyed_service/core/service_access_type.h"
+#include "components/permissions/permission_recovery_success_rate_tracker.h"
+#include "components/permissions/permission_request_manager.h"
 #include "components/prefs/pref_service.h"
 #include "components/vector_icons/vector_icons.h"
+#include "content/public/browser/file_select_listener.h"
 #include "content/public/browser/web_contents.h"
 #include "rumba/barra_lateral/iconos.h"
+#include "rumba/barra_lateral/no_leidos.h"
 #include "rumba/paneles/paneles.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
 #include "ui/base/models/image_model.h"
@@ -37,6 +53,7 @@
 #include "ui/views/controls/button/image_button.h"
 #include "ui/views/controls/button/image_button_factory.h"
 #include "ui/views/controls/label.h"
+#include "ui/views/controls/resize_area.h"
 #include "ui/views/controls/menu/menu_runner.h"
 #include "ui/views/controls/webview/webview.h"
 #include "ui/views/layout/box_layout.h"
@@ -49,9 +66,20 @@
 namespace rumba {
 namespace {
 
-constexpr int kAncho = 420;
+constexpr int kAnchoMinimo = 320;
+// Franja del borde derecho que se arrastra para cambiar el ancho.
+constexpr int kAgarre = 5;
 constexpr int kMargen = 8;
 constexpr int kIcono = 18;
+// Lo que se espera al abrir la ventana antes de cargar las webs que avisan,
+// para no estorbar al arranque.
+constexpr base::TimeDelta kEspera = base::Seconds(8);
+
+// Las filas de paneles de todas las ventanas.
+std::vector<PanelesWeb*>& Todas() {
+  static base::NoDestructor<std::vector<PanelesWeb*>> todas;
+  return *todas;
+}
 
 std::u16string Texto(const char* es, const char* en) {
   return base::UTF8ToUTF16(idioma::Texto8(es, en));
@@ -62,17 +90,42 @@ std::u16string Nombre(const paneles::Panel& panel) {
                                                 : panel.nombre);
 }
 
-// El botón de un panel: el icono de la web; clic derecho, «Quitar el panel».
+// El botón de un panel: el icono de la web con sus no leídos; clic derecho,
+// el menú.
 class Boton : public views::ImageButton, public views::ContextMenuController {
   METADATA_HEADER(Boton, views::ImageButton)
 
  public:
-  Boton(PressedCallback pulsar, base::RepeatingClosure quitar)
-      : views::ImageButton(std::move(pulsar)), quitar_(std::move(quitar)) {
+  enum Opcion { kRecargar, kPermisos, kQuitar };
+
+  Boton(const std::u16string& nombre,
+        PressedCallback pulsar,
+        base::RepeatingCallback<void(int)> elegir)
+      : views::ImageButton(std::move(pulsar)),
+        nombre_(nombre),
+        elegir_(std::move(elegir)) {
+    PonerAviso(std::u16string());
     SetPreferredSize(gfx::Size(30, 30));
     SetImageHorizontalAlignment(views::ImageButton::ALIGN_CENTER);
     SetImageVerticalAlignment(views::ImageButton::ALIGN_MIDDLE);
     set_context_menu_controller(this);
+  }
+
+  void PonerAviso(const std::u16string& aviso) {
+    aviso_ = aviso;
+    const std::u16string texto =
+        aviso.empty() ? nombre_ : nombre_ + u" (" + aviso + u")";
+    SetTooltipText(texto);
+    GetViewAccessibility().SetName(texto);
+    SchedulePaint();
+  }
+
+  // views::ImageButton:
+  void PaintButtonContents(gfx::Canvas* canvas) override {
+    views::ImageButton::PaintButtonContents(canvas);
+    gfx::Rect icono = GetLocalBounds();
+    icono.ClampToCenteredSize(gfx::Size(kIcono, kIcono));
+    PintarNoLeidos(canvas, icono, aviso_);
   }
 
  private:
@@ -83,23 +136,37 @@ class Boton : public views::ImageButton, public views::ContextMenuController {
       ui::mojom::MenuSourceType tipo) override {
     class Delegado : public ui::SimpleMenuModel::Delegate {
      public:
-      explicit Delegado(base::RepeatingClosure quitar)
-          : quitar_(std::move(quitar)) {}
-      void ExecuteCommand(int id, int flags) override { quitar_.Run(); }
+      explicit Delegado(base::RepeatingCallback<void(int)> elegir)
+          : elegir_(std::move(elegir)) {}
+      void ExecuteCommand(int id, int flags) override { elegir_.Run(id); }
 
      private:
-      base::RepeatingClosure quitar_;
+      base::RepeatingCallback<void(int)> elegir_;
     };
-    delegado_ = std::make_unique<Delegado>(quitar_);
+    delegado_ = std::make_unique<Delegado>(elegir_);
     menu_ = std::make_unique<ui::SimpleMenuModel>(delegado_.get());
-    menu_->AddItem(0, Texto("Quitar el panel", "Remove panel"));
+    auto icono = [](const gfx::VectorIcon& dibujo) {
+      return ui::ImageModel::FromVectorIcon(dibujo, ui::kColorMenuIcon, 16);
+    };
+    menu_->AddItemWithIcon(kRecargar, Texto("Volver a cargar", "Reload"),
+                           icono(vector_icons::kRefreshIcon));
+    menu_->AddItemWithIcon(
+        kPermisos,
+        Texto("Avisos, micrófono y otros permisos",
+              "Notifications, microphone and other permissions"),
+        icono(vector_icons::kSettingsIcon));
+    menu_->AddSeparator(ui::NORMAL_SEPARATOR);
+    menu_->AddItemWithIcon(kQuitar, Texto("Quitar el panel", "Remove panel"),
+                           icono(kIconoCerrar));
     runner_ = std::make_unique<views::MenuRunner>(
         menu_.get(), views::MenuRunner::CONTEXT_MENU);
     runner_->RunMenuAt(GetWidget(), nullptr, gfx::Rect(punto, gfx::Size()),
                        views::MenuAnchorPosition::kTopLeft, tipo);
   }
 
-  base::RepeatingClosure quitar_;
+  const std::u16string nombre_;
+  std::u16string aviso_;
+  base::RepeatingCallback<void(int)> elegir_;
   std::unique_ptr<ui::SimpleMenuModel::Delegate> delegado_;
   std::unique_ptr<ui::SimpleMenuModel> menu_;
   std::unique_ptr<views::MenuRunner> runner_;
@@ -115,6 +182,7 @@ class Contenido : public views::View {
  public:
   Contenido(const std::u16string& nombre,
             content::WebContents* web,
+            views::ResizeAreaDelegate* borde,
             base::RepeatingClosure en_pestana,
             base::RepeatingClosure cerrar) {
     SetLayoutManager(std::make_unique<views::FlexLayout>())
@@ -149,8 +217,13 @@ class Contenido : public views::View {
         views::kFlexBehaviorKey,
         views::FlexSpecification(views::MinimumFlexSizeRule::kScaleToZero,
                                  views::MaximumFlexSizeRule::kUnbounded));
-    web_view_->SetProperty(views::kMarginsKey, gfx::Insets::TLBR(0, 1, 1, 1));
+    web_view_->SetProperty(views::kMarginsKey, gfx::Insets::TLBR(0, 1, 1, kAgarre));
     web_view_->SetWebContents(web);
+
+    borde_ = AddChildView(std::make_unique<views::ResizeArea>(borde));
+    borde_->SetProperty(views::kViewIgnoredByLayoutKey, true);
+    borde_->SetTooltipText(
+        Texto("Arrastra para cambiar el ancho", "Drag to change the width"));
   }
 
   ~Contenido() override {
@@ -160,7 +233,17 @@ class Contenido : public views::View {
 
   void Enfocar() { web_view_->RequestFocus(); }
 
+  // views::View:
+  void OnBoundsChanged(const gfx::Rect& antes) override {
+    borde_->SetBounds(width() - kAgarre, 0, kAgarre, height());
+    // La web llega casi al borde: abajo sigue la curva del panel. No
+    // vale antes de estar en la ventana.
+    web_view_->holder()->SetNativeViewCornerRadii(
+        gfx::RoundedCornersF(0, 0, 11, 11));
+  }
+
  private:
+  raw_ptr<views::ResizeArea> borde_ = nullptr;
   raw_ptr<views::WebView> web_view_ = nullptr;
 };
 
@@ -179,19 +262,58 @@ PanelesWeb::PanelesWeb(BrowserWindowInterface* browser) : browser_(browser) {
   cambios_.Init(browser_->GetProfile()->GetPrefs());
   cambios_.Add(paneles::kPref, base::BindRepeating(&PanelesWeb::Rehacer,
                                                     base::Unretained(this)));
+  Todas().push_back(this);
   Rehacer();
+  paneles::RegistrarAbrir(&PanelesWeb::AbrirEn);
+  base::SequencedTaskRunner::GetCurrentDefault()->PostDelayedTask(
+      FROM_HERE,
+      base::BindOnce(&PanelesWeb::PrepararLasQueAvisan,
+                     weak_factory_.GetWeakPtr()),
+      kEspera);
 }
 
 PanelesWeb::~PanelesWeb() {
-  panel_.reset();
-  for (auto& [url, web] : webs_) {
-    web->SetDelegate(nullptr);
+  std::erase(Todas(), this);
+  Cerrar();
+  // Si queda otra ventana del perfil, sigue ella: así no se pierde la conexión.
+  const auto otra = std::ranges::find_if(Todas(), [&](PanelesWeb* p) {
+    return p->browser_->GetProfile() == browser_->GetProfile();
+  });
+  while (!webs_.empty()) {
+    const GURL url = webs_.begin()->first;
+    std::unique_ptr<content::WebContents> web = Soltar(url);
+    if (otra != Todas().end() && !(*otra)->webs_.contains(url)) {
+      (*otra)->Adoptar(url, std::move(web));
+    }
+  }
+}
+
+// static
+void PanelesWeb::AbrirEn(BrowserWindowInterface* browser, const GURL& url) {
+  for (PanelesWeb* p : Todas()) {
+    if (p->browser_ == browser) {
+      if (p->abierto_ != url) {
+        p->Abrir(url);
+      }
+      return;
+    }
   }
 }
 
 void PanelesWeb::PonerPlegado(bool plegado) {
+  if (plegado_ == plegado) {
+    return;
+  }
   plegado_ = plegado;
-  SetVisible(!plegado_ && !children().empty());
+  auto* fila = static_cast<views::BoxLayout*>(GetLayoutManager());
+  fila->SetOrientation(plegado ? views::BoxLayout::Orientation::kVertical
+                               : views::BoxLayout::Orientation::kHorizontal);
+  fila->set_inside_border_insets(plegado ? gfx::Insets()
+                                         : gfx::Insets::VH(0, 10));
+  fila->set_cross_axis_alignment(
+      plegado ? views::BoxLayout::CrossAxisAlignment::kCenter
+              : views::BoxLayout::CrossAxisAlignment::kStretch);
+  InvalidateLayout();
 }
 
 void PanelesWeb::Rehacer() {
@@ -202,21 +324,24 @@ void PanelesWeb::Rehacer() {
       browser_->GetProfile(), ServiceAccessType::EXPLICIT_ACCESS);
   for (const paneles::Panel& panel : lista) {
     auto* boton = AddChildView(std::make_unique<Boton>(
+        Nombre(panel),
         base::BindRepeating(&PanelesWeb::Alternar, base::Unretained(this),
                             panel.url),
         base::BindRepeating(
-            [](base::WeakPtr<PanelesWeb> yo, GURL url) {
-              if (yo) {
-                if (yo->abierto_ == url) {
-                  yo->Cerrar();
-                }
-                yo->webs_.erase(url);
+            [](base::WeakPtr<PanelesWeb> yo, GURL url, int opcion) {
+              if (!yo) {
+                return;
+              }
+              if (opcion == Boton::kRecargar) {
+                yo->Preparar(url)->GetController().Reload(
+                    content::ReloadType::NORMAL, /*check_for_repost=*/false);
+              } else if (opcion == Boton::kPermisos) {
+                chrome::ShowSiteSettings(yo->browser_, url);
+              } else {
                 paneles::Quitar(yo->browser_->GetProfile()->GetPrefs(), url);
               }
             },
             weak_factory_.GetWeakPtr(), panel.url)));
-    boton->SetTooltipText(Nombre(panel));
-    boton->GetViewAccessibility().SetName(Nombre(panel));
     boton->SetImageModel(views::Button::STATE_NORMAL,
                          ui::ImageModel::FromVectorIcon(
                              vector_icons::kGlobeIcon, ui::kColorIcon, kIcono));
@@ -229,11 +354,19 @@ void PanelesWeb::Rehacer() {
     }
   }
   // Se olvidan las webs de los paneles quitados.
-  std::erase_if(webs_, [&](const auto& par) {
+  auto quitado = [&](const GURL& url) {
     return std::ranges::none_of(
-        lista, [&](const paneles::Panel& p) { return p.url == par.first; });
-  });
-  SetVisible(!plegado_ && !lista.empty());
+        lista, [&](const paneles::Panel& p) { return p.url == url; });
+  };
+  if (quitado(abierto_)) {
+    Cerrar();
+  }
+  std::erase_if(webs_,
+                [&](const auto& par) { return quitado(par.first); });
+  for (const paneles::Panel& panel : lista) {
+    Pintar(panel.url);
+  }
+  SetVisible(!lista.empty());
   PreferredSizeChanged();
 }
 
@@ -264,15 +397,7 @@ void PanelesWeb::Alternar(const GURL& url) {
 
 void PanelesWeb::Abrir(const GURL& url) {
   Cerrar();
-  std::unique_ptr<content::WebContents>& web = webs_[url];
-  if (!web) {
-    web = content::WebContents::Create(
-        content::WebContents::CreateParams(browser_->GetProfile()));
-    web->SetDelegate(this);
-    web->GetController().LoadURL(url, content::Referrer(),
-                                 ui::PAGE_TRANSITION_AUTO_TOPLEVEL,
-                                 std::string());
-  }
+  content::WebContents* const web = Preparar(url);
   std::u16string nombre = base::UTF8ToUTF16(url.host());
   for (const paneles::Panel& panel :
        paneles::Lista(browser_->GetProfile()->GetPrefs())) {
@@ -293,7 +418,7 @@ void PanelesWeb::Abrir(const GURL& url) {
   params.opacity = views::Widget::InitParams::WindowOpacity::kTranslucent;
   panel_->Init(std::move(params));
   auto* contenido = panel_->SetContentsView(std::make_unique<Contenido>(
-      nombre, web.get(),
+      nombre, web, this,
       base::BindRepeating(&PanelesWeb::AbrirEnPestana, base::Unretained(this)),
       base::BindRepeating(&PanelesWeb::Cerrar, base::Unretained(this))));
   abierto_ = url;
@@ -312,14 +437,12 @@ void PanelesWeb::Cerrar() {
 // La web del panel pasa a ser una pestaña, y el panel vuelve a empezar.
 void PanelesWeb::AbrirEnPestana() {
   const GURL url = abierto_;
-  auto it = webs_.find(url);
-  if (it == webs_.end()) {
+  if (!webs_.contains(url)) {
     return;
   }
-  std::unique_ptr<content::WebContents> web = std::move(it->second);
-  webs_.erase(it);
   Cerrar();
-  web->SetDelegate(nullptr);
+  std::unique_ptr<content::WebContents> web = Soltar(url);
+  Pintar(url);
   NavigateParams params(browser_, std::move(web));
   params.disposition = WindowOpenDisposition::kNewForegroundTab;
   Navigate(&params);
@@ -332,8 +455,11 @@ void PanelesWeb::Colocar() {
   }
   views::View* web = ventana->multi_contents_view();
   const gfx::Rect zona = web->ConvertRectToWidget(web->GetLocalBounds());
+  const int ancho = std::max(
+      kAnchoMinimo,
+      paneles::Ancho(browser_->GetProfile()->GetPrefs(), abierto_));
   panel_->SetBounds(gfx::Rect(zona.x() + kMargen, zona.y() + kMargen,
-                              std::min(kAncho, zona.width() - 2 * kMargen),
+                              std::min(ancho, zona.width() - 2 * kMargen),
                               zona.height() - 2 * kMargen));
 }
 
@@ -344,6 +470,188 @@ void PanelesWeb::OnViewBoundsChanged(views::View* vista) {
 void PanelesWeb::OnViewIsDeleting(views::View* vista) {
   observacion_.Reset();
   panel_.reset();
+}
+
+void PanelesWeb::OnResize(int cuanto, bool terminado) {
+  if (!panel_) {
+    return;
+  }
+  if (!ancho_inicial_) {
+    ancho_inicial_ = panel_->GetRootView()->width();
+  }
+  BrowserView* ventana = BrowserView::GetBrowserViewForBrowser(browser_);
+  const int hueco = ventana->multi_contents_view()->width() - 2 * kMargen;
+  paneles::PonerAncho(
+      browser_->GetProfile()->GetPrefs(), abierto_,
+      std::max(kAnchoMinimo, std::min(*ancho_inicial_ + cuanto, hueco)));
+  if (terminado) {
+    ancho_inicial_.reset();
+  }
+  Colocar();
+}
+
+content::WebContents* PanelesWeb::Preparar(const GURL& url) {
+  if (const auto it = webs_.find(url); it != webs_.end()) {
+    return it->second.get();
+  }
+  for (PanelesWeb* otra : Todas()) {
+    if (otra != this && otra->browser_->GetProfile() == browser_->GetProfile() &&
+        otra->webs_.contains(url)) {
+      if (otra->abierto_ == url) {
+        otra->Cerrar();
+      }
+      std::unique_ptr<content::WebContents> suya = otra->Soltar(url);
+      otra->Pintar(url);
+      Adoptar(url, std::move(suya));
+      return webs_[url].get();
+    }
+  }
+  content::WebContents::CreateParams params(browser_->GetProfile());
+  // Hasta que se ve en el panel, no puede pedir permisos.
+  params.initially_hidden = true;
+  std::unique_ptr<content::WebContents> web =
+      content::WebContents::Create(params);
+  // Para que pueda pedir permisos (con el aviso normal de Chromium, bajo la
+  // barra de direcciones) y se sepa su icono. No es una pestaña, así que no
+  // lleva lo demás.
+  permissions::PermissionRequestManager::CreateForWebContents(web.get());
+  permissions::PermissionRecoverySuccessRateTracker::CreateForWebContents(
+      web.get());
+  content_settings::PageSpecificContentSettings::CreateForWebContents(
+      web.get(),
+      std::make_unique<PageSpecificContentSettingsDelegate>(web.get()));
+  favicon::CreateContentFaviconDriverForWebContents(web.get());
+  web->GetController().LoadURL(url, content::Referrer(),
+                               ui::PAGE_TRANSITION_AUTO_TOPLEVEL,
+                               std::string());
+  Adoptar(url, std::move(web));
+  return webs_[url].get();
+}
+
+void PanelesWeb::Adoptar(const GURL& url,
+                         std::unique_ptr<content::WebContents> web) {
+  web->SetDelegate(this);
+  webui::SetBrowserWindowInterface(web.get(), browser_);
+  webs_[url] = std::move(web);
+  Pintar(url);
+}
+
+std::unique_ptr<content::WebContents> PanelesWeb::Soltar(const GURL& url) {
+  auto nodo = webs_.extract(url);
+  std::unique_ptr<content::WebContents> web = std::move(nodo.mapped());
+  web->SetDelegate(nullptr);
+  webui::SetBrowserWindowInterface(web.get(), nullptr);
+  return web;
+}
+
+void PanelesWeb::PrepararLasQueAvisan() {
+  Profile* const perfil = browser_->GetProfile();
+  const HostContentSettingsMap* const permisos =
+      HostContentSettingsMapFactory::GetForProfile(perfil);
+  for (const paneles::Panel& panel : paneles::Lista(perfil->GetPrefs())) {
+    const bool en_otra = std::ranges::any_of(Todas(), [&](PanelesWeb* p) {
+      return p->browser_->GetProfile() == perfil &&
+             p->webs_.contains(panel.url);
+    });
+    if (!en_otra &&
+        permisos->GetContentSetting(panel.url, panel.url,
+                                    ContentSettingsType::NOTIFICATIONS) ==
+            CONTENT_SETTING_ALLOW) {
+      Preparar(panel.url);
+    }
+  }
+}
+
+void PanelesWeb::Pintar(const GURL& url) {
+  Profile* const perfil = browser_->GetProfile();
+  std::vector<PanelesWeb*> ventanas;
+  content::WebContents* web = nullptr;
+  for (PanelesWeb* p : Todas()) {
+    if (p->browser_->GetProfile() != perfil) {
+      continue;
+    }
+    ventanas.push_back(p);
+    if (const auto it = p->webs_.find(url); it != p->webs_.end()) {
+      web = it->second.get();
+    }
+  }
+  const auto* const icono =
+      web ? favicon::ContentFaviconDriver::FromWebContents(web) : nullptr;
+  const std::vector<paneles::Panel> lista = paneles::Lista(perfil->GetPrefs());
+  for (size_t i = 0; i < lista.size(); ++i) {
+    if (lista[i].url != url) {
+      continue;
+    }
+    for (PanelesWeb* p : ventanas) {
+      if (i >= p->children().size()) {
+        continue;
+      }
+      auto* const boton = static_cast<Boton*>(p->children()[i]);
+      boton->PonerAviso(web ? NoLeidos(web->GetTitle()) : std::u16string());
+      if (icono && icono->FaviconIsValid()) {
+        boton->SetImageModel(views::Button::STATE_NORMAL,
+                             ui::ImageModel::FromImage(icono->GetFavicon()));
+      }
+    }
+  }
+}
+
+void PanelesWeb::NavigationStateChanged(
+    content::WebContents* source,
+    content::InvalidateTypes changed_flags) {
+  if (!(changed_flags &
+        (content::INVALIDATE_TYPE_TITLE | content::INVALIDATE_TYPE_TAB))) {
+    return;
+  }
+  for (const auto& [url, web] : webs_) {
+    if (web.get() == source) {
+      Pintar(url);
+      return;
+    }
+  }
+}
+
+void PanelesWeb::ActivateContents(content::WebContents* contents) {
+  GURL suya;
+  for (const auto& [url, web] : webs_) {
+    if (web.get() == contents) {
+      suya = url;
+    }
+  }
+  if (suya.is_empty()) {
+    return;
+  }
+  if (views::Widget* ventana = GetWidget()) {
+    ventana->Show();
+    ventana->Activate();
+  }
+  if (abierto_ != suya) {
+    Abrir(suya);
+  }
+}
+
+void PanelesWeb::RunFileChooser(
+    content::RenderFrameHost* render_frame_host,
+    scoped_refptr<content::FileSelectListener> listener,
+    const blink::mojom::FileChooserParams& params) {
+  FileSelectHelper::RunFileChooser(render_frame_host, std::move(listener),
+                                   params);
+}
+
+void PanelesWeb::RequestMediaAccessPermission(
+    content::WebContents* web_contents,
+    const content::MediaStreamRequest& request,
+    content::MediaResponseCallback callback) {
+  MediaCaptureDevicesDispatcher::GetInstance()->ProcessMediaAccessRequest(
+      web_contents, request, std::move(callback), /*extension=*/nullptr);
+}
+
+bool PanelesWeb::CheckMediaAccessPermission(
+    content::RenderFrameHost* render_frame_host,
+    const url::Origin& security_origin,
+    blink::mojom::MediaStreamType type) {
+  return MediaCaptureDevicesDispatcher::GetInstance()
+      ->CheckMediaAccessPermission(render_frame_host, security_origin, type);
 }
 
 content::WebContents* PanelesWeb::OpenURLFromTab(

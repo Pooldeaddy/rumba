@@ -265,6 +265,7 @@ SelectorEspacios::SelectorEspacios(BrowserWindowInterface* browser)
   importar_arc::RegistrarArchivo(&importar_arc::ExportarEspacios,
                                  &importar_arc::ImportarEspacios);
   importar_arc::RegistrarMarcadores(&importar_arc::MarcadoresEnCarpetas);
+  importar_arc::RegistrarZen(&importar_arc::EspaciosDeZen);
   sincro::RegistrarLateral({.hacer = &sincro::lateral::Hacer,
                             .ventanas = &sincro::lateral::Ventanas,
                             .aplicar = &sincro::lateral::Aplicar,

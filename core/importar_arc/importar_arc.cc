@@ -48,6 +48,7 @@
 #include "content/public/browser/web_contents.h"
 #include "rumba/carpetas/carpetas.h"
 #include "rumba/importar_arc/lector_arc.h"
+#include "rumba/importar_arc/lector_zen.h"
 #include "ui/base/page_transition_types.h"
 #include "ui/gfx/color_utils.h"
 #include "ui/gfx/range/range.h"
@@ -674,6 +675,23 @@ void Aplicar(base::WeakPtr<BrowserWindowInterface> ventana, Lectura lectura) {
   GuardarHistorial(perfil, lectura.historial);
 }
 
+// La última ventana normal de ese perfil, que es la que se está usando.
+BrowserWindowInterface* VentanaDe(Profile* perfil) {
+  BrowserWindowInterface* ventana = nullptr;
+  ForEachCurrentBrowserWindowInterfaceOrderedByActivation(
+      [&](BrowserWindowInterface* una) {
+        if (una->GetProfile() == perfil &&
+            una->GetType() == BrowserWindowInterface::TYPE_NORMAL &&
+            una->GetTabStripModel() &&
+            una->GetTabStripModel()->SupportsTabGroups()) {
+          ventana = una;
+          return false;
+        }
+        return true;
+      });
+  return ventana;
+}
+
 }  // namespace
 
 void ImportarDatos(BrowserWindowInterface* ventana, arc::Datos datos) {
@@ -816,19 +834,7 @@ void MarcadoresEnCarpetas(Profile* perfil, int64_t id) {
   if (!raiz || !raiz->is_folder()) {
     return;
   }
-  // La última ventana normal de ese perfil, que es la que se está usando.
-  BrowserWindowInterface* ventana = nullptr;
-  ForEachCurrentBrowserWindowInterfaceOrderedByActivation(
-      [&](BrowserWindowInterface* una) {
-        if (una->GetProfile() == perfil &&
-            una->GetType() == BrowserWindowInterface::TYPE_NORMAL &&
-            una->GetTabStripModel() &&
-            una->GetTabStripModel()->SupportsTabGroups()) {
-          ventana = una;
-          return false;
-        }
-        return true;
-      });
+  BrowserWindowInterface* const ventana = VentanaDe(perfil);
   if (!ventana) {
     return;
   }
@@ -893,6 +899,24 @@ void MarcadoresEnCarpetas(Profile* perfil, int64_t id) {
   }
   RellenarEspacio rellenar(ventana, *grupo);
   carpetas::Anadir(modelo, *grupo, rellenar.Fijadas({todo}));
+}
+
+void EspaciosDeZen(Profile* perfil, const base::FilePath& carpeta) {
+  BrowserWindowInterface* const ventana = VentanaDe(perfil);
+  if (!ventana) {
+    return;
+  }
+  base::ThreadPool::PostTaskAndReplyWithResult(
+      FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
+      base::BindOnce(
+          [](const base::FilePath& carpeta_zen) {
+            // El historial y los marcadores los trae Chromium.
+            Lectura lectura;
+            lectura.datos = zen::Leer(carpeta_zen);
+            return lectura;
+          },
+          carpeta),
+      base::BindOnce(&Aplicar, ventana->GetWeakPtr()));
 }
 
 void Importar(BrowserWindowInterface* ventana) {

@@ -1,0 +1,18 @@
+EasyList and EasyPrivacy, by The EasyList authors (https://easylist.to/).
+
+Dual licensed under the GNU General Public License version 3 or later, or the
+Creative Commons Attribution-ShareAlike 3.0 Unported license or later
+(https://easylist.to/pages/licence.html). Rumba uses and distributes them under
+the Creative Commons license:
+
+https://creativecommons.org/licenses/by-sa/3.0/
+https://creativecommons.org/licenses/by-sa/3.0/legalcode
+
+Changes made by Rumba: the lists are combined with Rumba's own list and
+converted to other formats (rumba_escudos.dat and rumba_cosmetico.json); rules
+that these formats do not support are left out. Those two files are distributed
+under the same Creative Commons license. The source lists and the conversion
+tools are at https://github.com/Pooldeaddy/rumba, in core/escudos/listas and
+core/herramientas.
+
+The EasyList authors do not endorse Rumba.

@@ -18,7 +18,7 @@ Como en Arc, cada espacio tiene en el lateral, de arriba abajo:
 - **Color**: como en Arc, cada carpeta es de un color (por defecto, uno que le toca según la carpeta). Clic derecho → «Color» para elegir otro: azul, morado, rosa, rojo, naranja, amarillo, verde, turquesa o gris, o «El que le toca». Se guarda con la carpeta.
 - Las carpetas son algo más altas que una pestaña.
 - **Cambiar el nombre**: doble clic, F2 o clic derecho.
-- **Quitar una carpeta**: clic derecho → «Deshacer la carpeta» (las pestañas se quedan) o «Cerrar la carpeta y sus pestañas» (vuelven con Ctrl+Mayús+T). Si está vacía, «Eliminar la carpeta».
+- **Quitar una carpeta**: clic derecho → «Deshacer la carpeta» (las pestañas se quedan) o «Eliminar la carpeta y sus pestañas» (no van al archivo; vuelven con Ctrl+Mayús+T). Si está vacía, «Eliminar la carpeta».
 - **«Limpiar»**: a la derecha de la línea, si hay pestañas del día. Archiva las pestañas del día menos la que estás viendo.
 
 ### Cerrar una web fijada
@@ -33,7 +33,7 @@ Si has navegado a otra página dentro de una web fijada, su menú tiene «Volver
 
 - Las pestañas nuevas y los enlaces van siempre a las del día.
 - Una carpeta vacía se queda hasta que la elimines.
-- Con el lateral encogido a iconos, las pestañas se ven seguidas, sin carpetas.
+- Con el lateral encogido a iconos, las carpetas siguen ahí: se ve su icono, y su nombre al pasar el ratón. Un clic las abre y enseña los iconos de sus webs, sobre un fondo del color de la carpeta. Para cambiarles el nombre hay que desplegar el lateral.
 - Los **marcadores importados** de otro navegador (Chrome, Edge, Brave, Vivaldi, Opera, Firefox o un archivo de marcadores) llegan también aquí, como en Arc: una carpeta cerrada «Importado de …», con sus subcarpetas, en el espacio que estés usando. Ver [importar-navegadores.md](importar-navegadores.md).
 - Todo vuelve al abrir Rumba y al recuperar una ventana cerrada. Se trae de Arc (ver [importar-arc.md](importar-arc.md)) y va en el archivo de espacios (ver [exportar-importar.md](exportar-importar.md)).
 
@@ -55,7 +55,7 @@ Los espacios ya usan los grupos de pestañas de Chromium, y un grupo no puede ll
 - **El árbol** (`arbol.h`) no sabe nada de la interfaz y tiene sus pruebas. Dice el orden, y las pestañas de Chromium se ponen de acuerdo con él: primero las fijadas, en el orden del árbol; detrás, las del día.
 - **La sesión**: cada pestaña guarda si está fijada, con qué página y en qué carpetas (clave `rumba_carpeta` de los datos extra de la pestaña, en JSON). La primera pestaña de cada espacio lleva además la lista de todas sus carpetas (`rumba_arbol`): es lo que hace que vuelvan las vacías.
 - **Orden**: `Normalizar()` corrige lo que no pasa por nuestras funciones, como una pestaña que cambia de espacio.
-- **Dibujo**: `CarpetasEnGrupo` da a la vista del grupo (`TabGroupView`) la lista de filas, con el nombre del espacio, las carpetas y la línea. Cada nivel se mete 14 px hacia dentro, hasta seis niveles.
+- **Dibujo**: `CarpetasEnGrupo` da a la vista del grupo (`TabGroupView`) la lista de filas, con el nombre del espacio, las carpetas y la línea. Cada nivel se mete 14 px hacia dentro, hasta seis niveles. Con el lateral en iconos no hay sangría: detrás de cada carpeta abierta y lo suyo va un `FondoCarpeta`, que coloca `tab_group_view_vertical_layout.cc`.
 - **Arrastrar**: `ElegirDestino()` decide dónde cae, con un margen para que no parpadee. Chromium solo mueve la pestaña delante de la que se le dice.
 - **Entre favoritos y espacio**: Chromium no deja que una pestaña cruce mientras se arrastra. `TabDragHandler` mira por dónde va el ratón y el cambio se hace al soltar (`HacerFavoritas()` o `Llevar()`).
 - **Favoritos**: cada casilla lleva un fondo blanco translúcido y un borde (`ColorCasillaFavorito()`), para que se distinga sobre cualquier color de ventana. Al llevar una pestaña hacia ellos, `TabDragHandler` enciende `ZonaFavoritos`, que se pinta detrás, y el reparto abre sitio para una casilla más.

@@ -38,6 +38,7 @@ arch={os.path.relpath(os.path.join(d,x),P+'archivos').replace('\\','/') for d,_,
 def limpio(b): return '\n'.join(l for l in b.split('\n') if not l.startswith('index '))
 nuevo={n:[] for n in nuevos_parches}; tocados=set(); raros=[]
 for f in g('diff','--name-only').split():
+    if f=='chrome/VERSION': continue  # el número de cada publicación lo pone publicar.ps1
     if f.endswith(('.grd','.grdp','.xtb')) or f in doble: continue
     d=g('diff','--',f)
     if f in dueno:

@@ -47,38 +47,6 @@
   "pt": "Sua cor",
   "fr": "Votre couleur"
  },
- "Material de la ventana": {
-  "pt": "Material da janela",
-  "fr": "Matière de la fenêtre"
- },
- "El de macOS": {
-  "pt": "O do macOS",
-  "fr": "Celle de macOS"
- },
- "El de macOS, con más color": {
-  "pt": "O do macOS, com mais cor",
-  "fr": "Celle de macOS, plus colorée"
- },
- "Translúcido": {
-  "pt": "Translúcido",
-  "fr": "Translucide"
- },
- "Mica (el de Windows 11)": {
-  "pt": "Mica (o do Windows 11)",
-  "fr": "Mica (celle de Windows 11)"
- },
- "Mica con más color": {
-  "pt": "Mica com mais cor",
-  "fr": "Mica plus colorée"
- },
- "Acrílico (translúcido)": {
-  "pt": "Acrílico (translúcido)",
-  "fr": "Acrylique (translucide)"
- },
- "Sólido": {
-  "pt": "Sólido",
-  "fr": "Unie"
- },
  "Intensidad del color": {
   "pt": "Intensidade da cor",
   "fr": "Intensité de la couleur"
@@ -266,10 +234,6 @@
  "Webs sin escudos": {
   "pt": "Sites sem escudos",
   "fr": "Sites sans boucliers"
- },
- "Aspecto: paleta de color y material": {
-  "pt": "Aparência: paleta de cores e material",
-  "fr": "Apparence : palette de couleurs et matière"
  },
  "Historial": {
   "pt": "Histórico",
@@ -479,9 +443,9 @@
   "pt": "Desfazer a pasta (mantém as guias)",
   "fr": "Défaire le dossier (garde les onglets)"
  },
- "Cerrar la carpeta y sus pestañas": {
-  "pt": "Fechar a pasta e suas guias",
-  "fr": "Fermer le dossier et ses onglets"
+ "Eliminar la carpeta y sus pestañas": {
+  "pt": "Excluir a pasta e suas guias",
+  "fr": "Supprimer le dossier et ses onglets"
  },
  "Eliminar la carpeta": {
   "pt": "Excluir a pasta",
@@ -2154,5 +2118,57 @@
  "¿Qué recuerdas de esa página?": {
   "pt": "Do que você se lembra dessa página?",
   "fr": "De quoi vous souvenez-vous à propos de cette page ?"
+ },
+ "Botón de espacios y grupos guardados": {
+  "pt": "Botão de espaços e grupos salvos",
+  "fr": "Bouton des espaces et groupes enregistrés"
+ },
+ "Si lo quitas, los espacios siguen en el menú de Rumba": {
+  "pt": "Se você o remover, os espaços continuam no menu do Rumba",
+  "fr": "Si vous le retirez, les espaces restent dans le menu de Rumba"
+ },
+ "Botón de buscar pestañas": {
+  "pt": "Botão de pesquisar abas",
+  "fr": "Bouton de recherche d'onglets"
+ },
+ "Si lo quitas, se buscan con Ctrl+Mayús+A o desde el menú de Rumba": {
+  "pt": "Se você o remover, pesquise com Ctrl+Shift+A ou pelo menu do Rumba",
+  "fr": "Si vous le retirez, cherchez avec Ctrl+Maj+A ou depuis le menu de Rumba"
+ },
+ "Ocultar este botón": {
+  "pt": "Ocultar este botão",
+  "fr": "Masquer ce bouton"
+ },
+ "Personalizar en Aspecto…": {
+  "pt": "Personalizar em Aparência…",
+  "fr": "Personnaliser dans Apparence…"
+ },
+ "Personalizar la barra de herramientas…": {
+  "pt": "Personalizar a barra de ferramentas…",
+  "fr": "Personnaliser la barre d'outils…"
+ },
+ "Volver a cargar": {
+  "pt": "Recarregar",
+  "fr": "Recharger"
+ },
+ "Avisos, micrófono y otros permisos": {
+  "pt": "Notificações, microfone e outras permissões",
+  "fr": "Notifications, micro et autres autorisations"
+ },
+ "Arrastra para cambiar el ancho": {
+  "pt": "Arraste para mudar a largura",
+  "fr": "Faites glisser pour modifier la largeur"
+ },
+ "WhatsApp en un panel del lateral": {
+  "pt": "WhatsApp num painel lateral",
+  "fr": "WhatsApp dans un panneau latéral"
+ },
+ "Telegram en un panel del lateral": {
+  "pt": "Telegram num painel lateral",
+  "fr": "Telegram dans un panneau latéral"
+ },
+ "Aspecto: paleta de color": {
+  "pt": "Aparência: paleta de cores",
+  "fr": "Apparence : palette de couleurs"
  }
 }

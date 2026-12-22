@@ -19,6 +19,7 @@ base::RepeatingClosureList& Avisos() {
 AccionVentana g_exportar = nullptr;
 AccionVentana g_importar = nullptr;
 AccionMarcadores g_marcadores = nullptr;
+AccionZen g_zen = nullptr;
 
 }  // namespace
 
@@ -46,6 +47,16 @@ void RegistrarMarcadores(AccionMarcadores accion) {
 void MarcadoresACarpetas(Profile* perfil, int64_t carpeta) {
   if (g_marcadores) {
     g_marcadores(perfil, carpeta);
+  }
+}
+
+void RegistrarZen(AccionZen accion) {
+  g_zen = accion;
+}
+
+void ImportarZen(Profile* perfil, const base::FilePath& carpeta) {
+  if (g_zen) {
+    g_zen(perfil, carpeta);
   }
 }
 

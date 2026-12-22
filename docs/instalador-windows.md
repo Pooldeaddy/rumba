@@ -55,6 +55,14 @@ Lo que lo hace «Rumba» y no «Chromium» está en estos parches:
 
 Ojo con las terminales aisladas: algunas herramientas (como la app de escritorio de Claude) ejecutan comandos en un entorno que redirige `%LOCALAPPDATA%` y el registro del usuario a una copia privada. Un instalador lanzado desde ahí termina bien, pero Windows no ve los archivos: Rumba no aparece en el menú Inicio y al abrirlo da el error «la configuración en paralelo no es correcta». Instala siempre desde el Explorador o desde una terminal normal.
 
+## Compartirlo con probadores
+
+Solo con poca gente de confianza y por enlace privado, hasta tener la firma, el servidor de actualizaciones y aclarada la licencia de AAC. Se comparten `mini_installer.exe` y la nota `publicaciones/nota-probadores.html` en PDF. En cada versión nueva hay que cambiar el número en la nota y rehacer el PDF:
+
+```powershell
+& "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --headless --no-first-run --no-pdf-header-footer --user-data-dir="$env:TEMP\rumba-pdf" --print-to-pdf="E:\CLAUDE\RUMBA\publicaciones\descargas\Probar Rumba.pdf" "file:///E:/CLAUDE/RUMBA/publicaciones/nota-probadores.html"
+```
+
 ## 4. Qué falta para publicarlo
 
 - **Firma de código.** Sin un certificado de Codingvibe, Windows SmartScreen avisa de que el programa es de un editor desconocido. Para quitar ese aviso hace falta firmar `rumba.exe`, `setup.exe`, las DLL y `mini_installer.exe`.

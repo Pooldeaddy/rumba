@@ -1,7 +1,6 @@
 #include "rumba/barra_lateral/borde_web.h"
 
 #include <algorithm>
-#include <cmath>
 #include <memory>
 
 #include "base/numerics/safe_conversions.h"
@@ -10,9 +9,9 @@
 #include "ui/base/metadata/metadata_impl_macros.h"
 #include "ui/color/color_id.h"
 #include "ui/color/color_provider.h"
+#include "ui/compositor/layer.h"
 #include "ui/gfx/canvas.h"
 #include "ui/gfx/color_utils.h"
-#include "ui/gfx/geometry/rect_conversions.h"
 #include "ui/gfx/geometry/rect_f.h"
 #include "ui/gfx/scoped_canvas.h"
 #include "ui/views/accessibility/view_accessibility.h"
@@ -25,6 +24,10 @@ BordeWeb::BordeWeb() {
   SetCanProcessEventsWithinSubtree(false);
   SetProperty(views::kViewIgnoredByLayoutKey, true);
   GetViewAccessibility().SetIsIgnored(true);
+  // Con capa propia, su origen cae en un píxel entero. Pintada en la del fondo
+  // quedaba a medio píxel, y más gruesa por la izquierda que por abajo.
+  SetPaintToLayer();
+  layer()->SetFillsBoundsOpaquely(false);
 }
 
 BordeWeb::~BordeWeb() = default;
@@ -65,21 +68,23 @@ void BordeWeb::OnPaint(gfx::Canvas* lienzo) {
       color_utils::IsDark(GetColorProvider()->GetColor(ui::kColorFrameActive));
   cc::PaintFlags pincel;
   pincel.setAntiAlias(true);
-  pincel.setColor(SkColorSetA(SK_ColorBLACK, oscuro ? 0x80 : 0x38));
-  // La web cae en píxeles enteros aunque la escala sea del 125 % o el 150 %: la
-  // línea se mide desde ahí, para que salga igual de gruesa en los cuatro lados.
+  pincel.setColor(SkColorSetA(SK_ColorBLACK, oscuro ? 0x60 : 0x38));
+  // La web empieza en un píxel entero aunque la escala sea del 125 % o el 150 %,
+  // pero puede acabar a mitad de uno. La línea empieza en el siguiente, para que
+  // no la tape y salga igual de gruesa en los cuatro lados.
   gfx::ScopedCanvas guarda(lienzo);
   const float escala = lienzo->UndoDeviceScaleFactor();
   const gfx::Rect aqui = ConvertRectToWidget(GetLocalBounds());
   gfx::Rect web = aqui;
   web.Inset(kBordeWeb + 1);
-  gfx::Rect linea = gfx::ToNearestRect(gfx::RectF(
-      std::round(web.x() * escala), std::round(web.y() * escala),
-      std::round(web.right() * escala) - std::round(web.x() * escala),
-      std::round(web.bottom() * escala) - std::round(web.y() * escala)));
+  gfx::Rect linea(base::ClampRound(web.x() * escala),
+                  base::ClampRound(web.y() * escala),
+                  base::ClampCeil(web.width() * escala - 0.01f),
+                  base::ClampCeil(web.height() * escala - 0.01f));
   linea.Offset(-base::ClampRound(aqui.x() * escala),
                -base::ClampRound(aqui.y() * escala));
-  const int grueso = std::max(1, base::ClampRound(kBordeWeb * escala));
+  // Hacia abajo: un solo píxel hasta la escala del 200 %.
+  const int grueso = std::max(1, base::ClampFloor(kBordeWeb * escala));
   linea.Outset(grueso);
   lienzo->DrawRoundRect(gfx::RectF(linea), kRadioContenido * escala + grueso,
                         pincel);

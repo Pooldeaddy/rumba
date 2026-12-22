@@ -166,6 +166,18 @@ LineaEspacio::LineaEspacio(
 
 LineaEspacio::~LineaEspacio() = default;
 
+bool LineaEspacio::Estrecha() const {
+  return width() < 72;
+}
+
+void LineaEspacio::OnBoundsChanged(const gfx::Rect& antes) {
+  // En iconos es solo una raya.
+  SetTooltipText(limpiar_ && !Estrecha()
+                     ? idioma::Texto(u"Archivar las pestañas sin fijar",
+                                     u"Archive unpinned tabs")
+                     : std::u16string());
+}
+
 gfx::Rect LineaEspacio::SitioDelTexto() const {
   const int ancho = gfx::GetStringWidth(TextoLimpiar(), Letra());
   return gfx::Rect(width() - kMargen - ancho, 0, ancho, height());
@@ -182,7 +194,7 @@ gfx::Rect LineaEspacio::SitioOrdenar() const {
 }
 
 int LineaEspacio::Encima(const gfx::Point& punto) const {
-  if (!GetEnabled()) {
+  if (!GetEnabled() || Estrecha()) {
     return 0;
   }
   if (limpiar_ && GetMirroredRect(SitioDelTexto()).Contains(punto)) {
@@ -197,14 +209,14 @@ int LineaEspacio::Encima(const gfx::Point& punto) const {
 void LineaEspacio::OnPaint(gfx::Canvas* lienzo) {
   views::View::OnPaint(lienzo);
   int fin = width() - kMargen;
-  if (limpiar_ && GetEnabled()) {
+  if (limpiar_ && GetEnabled() && !Estrecha()) {
     fin = SitioDelTexto().x() - kMargen;
     lienzo->DrawStringRectWithFlags(
         TextoLimpiar(), Letra(), Color(this, encima_ == 1 ? 90 : 50),
         GetMirroredRect(SitioDelTexto()),
         gfx::Canvas::TEXT_ALIGN_CENTER | gfx::Canvas::NO_SUBPIXEL_RENDERING);
   }
-  if (ordenar_ && GetEnabled()) {
+  if (ordenar_ && GetEnabled() && !Estrecha()) {
     fin = SitioOrdenar().x() - kMargen;
     lienzo->DrawStringRectWithFlags(
         texto_orden_.Run(), Letra(), Color(this, encima_ == 2 ? 90 : 50),
