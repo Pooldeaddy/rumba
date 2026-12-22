@@ -1,10 +1,13 @@
 #include "rumba/asistente/ollama/disco.h"
 
+#include "base/command_line.h"
 #include "base/containers/span.h"
 #include "base/files/file_util.h"
 #include "base/files/scoped_temp_dir.h"
 #include "base/memory/scoped_refptr.h"
+#include "base/process/launch.h"
 #include "base/strings/string_number_conversions.h"
+#include "build/build_config.h"
 #include "crypto/hash.h"
 #include "testing/gtest/include/gtest/gtest.h"
 #include "third_party/zlib/google/zip.h"
@@ -13,6 +16,11 @@ namespace rumba::asistente {
 namespace {
 
 constexpr int64_t kGB = 1000 * 1000 * 1000;
+#if BUILDFLAG(IS_WIN)
+constexpr char kPrograma[] = "ollama.exe";
+#else
+constexpr char kPrograma[] = "ollama";
+#endif
 
 class OllamaDiscoTest : public testing::Test {
  protected:
@@ -29,7 +37,18 @@ class OllamaDiscoTest : public testing::Test {
     ASSERT_TRUE(
         base::WriteFile(origen.AppendASCII("lib").AppendASCII("a.dll"), "a"));
     ASSERT_TRUE(base::CreateDirectory(carpeta_));
+#if BUILDFLAG(IS_MAC)
+    base::CommandLine tar(base::FilePath("/usr/bin/tar"));
+    tar.AppendArg("-czf");
+    tar.AppendArgPath(RutaDescarga(carpeta_));
+    tar.AppendArg("-C");
+    tar.AppendArgPath(origen);
+    tar.AppendArg(".");
+    std::string salida;
+    ASSERT_TRUE(base::GetAppOutput(tar, &salida));
+#else
     ASSERT_TRUE(zip::Zip(origen, RutaDescarga(carpeta_), false));
+#endif
   }
 
   static std::string Huella(const std::string& datos) {
@@ -75,7 +94,7 @@ TEST_F(OllamaDiscoTest, BorraLoQueNoCoincide) {
 }
 
 TEST_F(OllamaDiscoTest, SacaElPrograma) {
-  Empaquetar("ollama.exe");
+  Empaquetar(kPrograma);
   // Una versión de antes, que se quita.
   const base::FilePath vieja =
       carpeta_.AppendASCII("programa").AppendASCII("0.0.1");
@@ -99,7 +118,7 @@ TEST_F(OllamaDiscoTest, NoVaLoQueNoEsOllama) {
 }
 
 TEST_F(OllamaDiscoTest, SePuedeParar) {
-  Empaquetar("ollama.exe");
+  Empaquetar(kPrograma);
   auto parada = base::MakeRefCounted<Parada>();
   parada->data.Set();
   EXPECT_FALSE(Extraer(carpeta_, parada));

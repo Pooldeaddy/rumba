@@ -23,9 +23,9 @@ La pantalla de elegir motor propone primero Ollama, marcado como recomendado por
 
 ### Ollama, con un botón
 
-En Windows, con Ollama elegido basta pulsar **«Preparar todo»**. Rumba descarga Ollama y un modelo, lo configura y deja el asistente listo. No pide permisos de administrador, no abre ventanas ni órdenes y se puede seguir navegando, o cerrar el panel, mientras tanto.
+En Windows y en Mac, con Ollama elegido basta pulsar **«Preparar todo»**. Rumba descarga Ollama y un modelo, lo configura y deja el asistente listo. No pide permisos de administrador, no abre ventanas ni órdenes y se puede seguir navegando, o cerrar el panel, mientras tanto.
 
-1. **Descarga** la versión sin instalador desde la página oficial de Ollama en GitHub (1,8 GB). Si se corta, sigue desde donde iba, también otro día.
+1. **Descarga** la versión sin instalador desde la página oficial de Ollama en GitHub (1,8 GB en Windows, 194 MB en Mac). Si se corta, sigue desde donde iba, también otro día.
 2. **Comprueba** que el archivo es exactamente el que Rumba espera (su huella SHA-256 va dentro de Rumba). Si no coincide, lo borra sin abrirlo.
 3. **Lo arranca oculto** y descarga el modelo desde la biblioteca de Ollama.
 4. **Lo elige** como motor.
@@ -45,7 +45,7 @@ El modelo propuesto depende del equipo. Se puede elegir otro de la lista. Manda 
 - **«Quitar Ollama y sus modelos»** borra todo lo que ha descargado Rumba, también una descarga a medias. El tuyo no lo toca.
 - Todo va en la carpeta `Ollama` de los datos de Rumba. Al desinstalar Rumba se borra si se marca «borrar también los datos de navegación». Ollama crea además una carpeta pequeña, `.ollama`, en la del usuario.
 
-En Mac, de momento, hay que instalar Ollama aparte.
+En Mac la memoria es la misma para la gráfica y para lo demás: se cuenta la mitad como gráfica, así que el modelo de 8B se propone desde 24 GB. El paquete es un `.tgz` que abre el `tar` del sistema, y a Ollama lo cierra un pequeño vigilante (`/bin/sh`) cuando Rumba se cierra, también de golpe. Falta probar allí la preparación completa, con la descarga real.
 
 **Para subir la versión de Ollama**: cambiar `core/asistente/ollama/version.h` (versión, bytes y huella, de la página de la versión). A quien ya lo tenía le sale «Actualizar Ollama».
 

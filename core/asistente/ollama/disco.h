@@ -22,6 +22,8 @@
 
 #if BUILDFLAG(IS_WIN)
 #include "base/win/scoped_handle.h"
+#elif BUILDFLAG(IS_MAC)
+#include "base/files/scoped_file.h"
 #endif
 
 namespace rumba::asistente {
@@ -111,6 +113,10 @@ struct Servidor {
   base::Process proceso;
 #if BUILDFLAG(IS_WIN)
   base::win::ScopedHandle grupo;
+#elif BUILDFLAG(IS_MAC)
+  // Mientras está abierta, el servidor sigue en marcha. El sistema la cierra
+  // también si Rumba se cierra de golpe.
+  base::ScopedFD vida;
 #endif
 };
 

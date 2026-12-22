@@ -31,6 +31,13 @@ inline constexpr Paquete kPaqueteArm64 = {
     463763163,
     "5365065ba4c90299453726ad209fbe018afca1f135e120ba0b2a3461e11797b7"};
 
+// Vale para Apple Silicon y para Intel.
+inline constexpr Paquete kPaqueteMac = {
+    "https://github.com/ollama/ollama/releases/download/v0.40.22/"
+    "ollama-darwin.tgz",
+    193525367,
+    "52d17a0e4611b998c30aab437361a93503e0a9d0c9dc89e8f7eec21794aaa042"};
+
 }  // namespace rumba::asistente
 
 #endif  // RUMBA_ASISTENTE_OLLAMA_VERSION_H_

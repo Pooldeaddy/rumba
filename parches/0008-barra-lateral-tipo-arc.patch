@@ -296,10 +296,10 @@ index 120fdf2b9c..41365280d5 100644
        actions::ActionItem::Builder(
            base::BindRepeating(
 diff --git a/chrome/browser/ui/browser_command_controller.cc b/chrome/browser/ui/browser_command_controller.cc
-index d9c2776a57..09e23f50dc 100644
+index d9c2776a57..fc1897097e 100644
 --- a/chrome/browser/ui/browser_command_controller.cc
 +++ b/chrome/browser/ui/browser_command_controller.cc
-@@ -694,6 +694,10 @@ void BrowserCommandController::InitCommandState() {
+@@ -694,6 +694,16 @@ void BrowserCommandController::InitCommandState() {
    command_updater_->UpdateCommandEnabled(IDC_ADD_NEW_TAB_TO_GROUP, true);
    command_updater_->UpdateCommandEnabled(IDC_CREATE_NEW_TAB_GROUP, true);
    command_updater_->UpdateCommandEnabled(IDC_FOCUS_NEXT_TAB_GROUP, true);
@@ -307,6 +307,12 @@ index d9c2776a57..09e23f50dc 100644
 +  command_updater_->UpdateCommandEnabled(IDC_RUMBA_MODO_OSCURO, true);
 +  command_updater_->UpdateCommandEnabled(IDC_RUMBA_MODO_OSCURO_TODAS, true);
 +  command_updater_->UpdateCommandEnabled(IDC_RUMBA_ESCUDOS, true);
++#if BUILDFLAG(IS_MAC)
++  // Los de la barra de menús.
++  command_updater_->UpdateCommandEnabled(IDC_RUMBA_BARRA_COMANDOS, true);
++  command_updater_->UpdateCommandEnabled(IDC_RUMBA_OCULTAR_BARRA, true);
++  command_updater_->UpdateCommandEnabled(IDC_RUMBA_MENU_BIBLIOTECA, true);
++#endif
    command_updater_->UpdateCommandEnabled(IDC_FOCUS_PREV_TAB_GROUP, true);
    command_updater_->UpdateCommandEnabled(IDC_CLOSE_TAB_GROUP, true);
    command_updater_->UpdateCommandEnabled(IDC_GROUP_UNGROUPED_TABS, true);

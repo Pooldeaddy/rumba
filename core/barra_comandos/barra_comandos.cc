@@ -89,6 +89,8 @@
 #include "chrome/install_static/install_util.h"
 #include "chrome/installer/util/install_util.h"
 #include "rumba/actualizador/registro.h"
+#elif BUILDFLAG(IS_MAC)
+#include "rumba/actualizador/canal_mac.h"
 #endif
 #include "third_party/metrics_proto/omnibox_event.pb.h"
 #include "ui/base/metadata/metadata_header_macros.h"
@@ -268,7 +270,7 @@ constexpr Accion kAcciones[] = {
      kExportarEspacios, &kFileSaveIcon},
     {u"Importar espacios de un archivo", u"Import spaces from a file",
      kImportarEspacios, &kIconoImportar},
-#if BUILDFLAG(IS_WIN)
+#if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
     {u"Recibir las versiones beta de Rumba", u"Get Rumba beta versions",
      kCanalBeta, &kSpeedIcon},
     {u"Volver a las versiones estables de Rumba",
@@ -1194,6 +1196,11 @@ void EjecutarAccion(BrowserWindowInterface* browser, int comando) {
     base::ThreadPool::PostTask(
         FROM_HERE, {base::MayBlock()},
         base::BindOnce(&CambiarCanal, comando == kCanalBeta));
+    chrome::ShowAboutChrome(browser);
+#elif BUILDFLAG(IS_MAC)
+  } else if (comando == kCanalBeta || comando == kCanalEstable) {
+    // El navegador le dice el canal al actualizador cada vez que se registra.
+    actualizador::PonerCanalBeta(comando == kCanalBeta);
     chrome::ShowAboutChrome(browser);
 #endif
   } else if (comando == kDividirConSiguiente || comando == kSepararVista ||

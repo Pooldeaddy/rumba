@@ -1,6 +1,6 @@
 # Seguir Rumba en un Mac
 
-Nota para quien siga el trabajo en el Mac, persona o Claude. Puesta al día el 2026-12-22: Windows está terminado y para Mac **no se ha compilado nada todavía**.
+Nota para quien siga el trabajo en el Mac, persona o Claude. Puesta al día el 2026-12-22: Windows está terminado y en Mac **la versión de desarrollo compila y funciona** (macOS 27.2, Xcode 27.3, M4 con 16 GB: unas 2 horas y cuarto la primera vez). Las 11 pruebas automáticas pasan.
 
 - Cómo se trabaja: [CLAUDE.md](../CLAUDE.md), que vale también para Mac. Aquí `core/` lo copia `scripts/mac/sincronizar-core.sh` (lo llaman los demás scripts).
 - Cómo se compila: [compilar-chromium-mac.md](compilar-chromium-mac.md).
@@ -27,14 +27,14 @@ Al corregir algo en `chromium/src`, márcalo con `// Rumba: ...` y expórtalo co
 
 En este orden:
 
-1. **Que compile.** Saldrán errores: `browser_native_widget_mac.mm`, `browser_frame_view_mac.mm` (parche 0021) y lo del parche 0013 se escribieron sin compilar.
-2. **Que se use bien como aplicación de Mac:**
+1. **Hecho: compila.** Hace falta el componente Metal de Xcode: `xcodebuild -downloadComponent MetalToolchain` (839 MB).
+2. **Que se use bien como aplicación de Mac.** Hechos los botones de la ventana, la barra de comandos y el lateral desde la barra de menús (menú Visualización). En Mac los atajos llegan a `BrowserNativeWidgetMac::ExecuteCommand`, no a `BrowserView::AcceleratorPressed`. Falta probar a mano, con el teclado:
    - los botones de la ventana (cerrar, minimizar, pantalla completa) a la izquierda, sin pisar el logo ni los botones de la barra superior, también con el lateral oculto, en iconos y flotante;
    - los atajos con ⌘: ⌘T abre la barra de comandos, ⌘⇧S oculta el lateral y ⌘, abre la configuración (esta última ya está en la barra de menús: que no se ejecute dos veces);
    - la barra de menús del sistema: textos con la marca y las acciones de Rumba;
    - clic derecho en el hueco vacío del lateral: en Windows va por el marco de la ventana, y en Mac necesita su propio enganche.
-3. **Listas de los escudos dentro de `Rumba.app`.** Un `bundle_data` a `Resources` del framework, y que `RutaLista` (`core/escudos/actualizar_listas.cc`) las busque ahí con `base::apple::FrameworkBundlePath()`. Sin eso se usa la lista corta de respaldo.
-4. **Textos que nombran teclas de Windows:** «Ctrl», «Alt» y «Mayús» en `core/espacios/selector_espacios.cc` y `core/paginas/biblioteca.{html,ts}`.
+3. **Hecho: listas de los escudos dentro de `Rumba.app`** (`en_el_paquete`, en `core/escudos/BUILD.gn`).
+4. **Hecho: teclas de Mac en los textos** (`teclas()`, en `core/paginas/comun.ts`).
 5. **`Assets.car`** (el icono) y el `.dmg` sin firmar. La firma y la notarización van al final y necesitan la cuenta de Apple.
 
 ## Lo de diciembre, por revisar en Mac
@@ -47,7 +47,7 @@ En este orden:
 | [Importar de otros navegadores](importar-navegadores.md) | Las rutas en `~/Library/Application Support`; Safari no está |
 | [Recordatorios](recordatorios.md) y [calendario](calendario.md) | Las notificaciones de macOS y su permiso |
 | [Leer en voz alta](voz.md) | Las voces del sistema |
-| [Asistente](asistente.md) | «Preparar todo» solo está en Windows: en Mac hay que instalar Ollama aparte |
+| [Asistente](asistente.md) | «Preparar todo», con la descarga real |
 | [Atajos propios](atajos.md) | Grabar una combinación con ⌘ y con ⌥ (⌥ cambia la letra que se escribe) |
 | [Vista dividida](vista-dividida.md) de 3 y 4 paneles, [paneles web](paneles.md), lateral flotante | El tamaño, las esquinas y las transparencias |
 | [Biblioteca](biblioteca.md) y dirección en el lateral ([aspecto.md](aspecto.md)) | Que se vean igual que en Windows |

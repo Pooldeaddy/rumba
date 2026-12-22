@@ -21,6 +21,7 @@
 #include "base/timer/timer.h"
 #include "base/values.h"
 #include "base/version_info/version_info.h"
+#include "build/build_config.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/common/chrome_paths.h"
 #include "crypto/sha2.h"
@@ -35,6 +36,10 @@
 #include "services/network/public/cpp/simple_url_loader.h"
 #include "services/network/public/mojom/fetch_api.mojom-shared.h"
 #include "url/gurl.h"
+
+#if BUILDFLAG(IS_MAC)
+#include "base/apple/bundle_locations.h"
+#endif
 
 namespace rumba::escudos {
 
@@ -301,11 +306,16 @@ base::FilePath RutaLista(std::string_view nombre) {
       return descargada;
     }
   }
+#if BUILDFLAG(IS_MAC)
+  // Dentro de Rumba.app, en los recursos del framework (escudos/BUILD.gn).
+  return base::apple::FrameworkBundlePath().Append("Resources").Append(nombre);
+#else
   base::FilePath modulo;
   if (!base::PathService::Get(base::DIR_MODULE, &modulo)) {
     return base::FilePath();
   }
   return modulo.AppendASCII(nombre);
+#endif
 }
 
 void ProgramarActualizacionListas() {

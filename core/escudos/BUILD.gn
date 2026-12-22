@@ -19,6 +19,24 @@ copy("cosmetico") {
   outputs = [ "$root_out_dir/rumba_cosmetico.json" ]
 }
 
+# En Mac van dentro de Rumba.app, en los recursos del framework (se engancha en
+# chrome/BUILD.gn). Las busca RutaLista, en actualizar_listas.cc.
+if (is_mac) {
+  bundle_data("en_el_paquete") {
+    sources = [
+      "$root_out_dir/rumba_cosmetico.json",
+      "$root_out_dir/rumba_escudos.dat",
+      "$root_out_dir/rumba_peligrosas.txt",
+    ]
+    outputs = [ "{{bundle_resources_dir}}/{{source_file_part}}" ]
+    public_deps = [
+      ":cosmetico",
+      ":lista",
+      ":peligrosas",
+    ]
+  }
+}
+
 # Webs sin escudos: quitarlos, ponerlos y guardarlo por web.
 source_set("excepciones") {
   sources = [

@@ -756,7 +756,7 @@ index 0a99f10090..fe878284fd 100644
  
  #include <algorithm>
  #include <vector>
-@@ -513,6 +515,13 @@ void BrowserFrameViewMac::OnPaint(gfx::Canvas* canvas) {
+@@ -513,6 +515,13 @@ FullscreenToolbarStyle GetUserPreferredToolbarStyle(bool always_show) {
      return;
    }
  
@@ -771,10 +771,18 @@ index 0a99f10090..fe878284fd 100644
      // In glass mode, painting to frame color happens in the opaque background
      // view instead.
 diff --git a/chrome/browser/ui/views/frame/browser_native_widget_mac.h b/chrome/browser/ui/views/frame/browser_native_widget_mac.h
-index 7c85a21674..33e609f6b0 100644
+index 7c85a21674..e931868bf4 100644
 --- a/chrome/browser/ui/views/frame/browser_native_widget_mac.h
 +++ b/chrome/browser/ui/views/frame/browser_native_widget_mac.h
-@@ -56,6 +56,7 @@ class BrowserNativeWidgetMac : public views::NativeWidgetMac,
+@@ -22,6 +22,7 @@
+ 
+ class BrowserWidget;
+ class BrowserView;
++@class NSVisualEffectView;  // Rumba
+ @class BrowserWindowTouchBarController;
+ @class BrowserWindowTouchBarViewsDelegate;
+ 
+@@ -56,6 +57,7 @@ class BrowserNativeWidgetMac : public views::NativeWidgetMac,
                                      float* titlebar_height) override;
    void OnFocusWindowToolbar() override;
    void OnWindowFullscreenTransitionStart() override;
@@ -782,7 +790,7 @@ index 7c85a21674..33e609f6b0 100644
    void OnWindowFullscreenTransitionComplete() override;
    void OnWindowWillStartLiveResize() override;
    void OnWindowDidEndLiveResize() override;
-@@ -120,6 +121,8 @@ class BrowserNativeWidgetMac : public views::NativeWidgetMac,
+@@ -120,6 +122,8 @@ class BrowserNativeWidgetMac : public views::NativeWidgetMac,
    void OnVerticalTabStripResizingChanged(bool is_resizing);
    void RemoveGlassBackground(
        const viz::FrameTimingDetails& frame_timing_details);
@@ -791,7 +799,7 @@ index 7c85a21674..33e609f6b0 100644
    // Called when the window's first frame is on screen. Posts
    // EndInputContextDeferral().
    void OnFirstFramePresented(
-@@ -129,6 +132,7 @@ class BrowserNativeWidgetMac : public views::NativeWidgetMac,
+@@ -129,6 +133,7 @@ class BrowserNativeWidgetMac : public views::NativeWidgetMac,
  
    raw_ptr<BrowserView> browser_view_;  // Weak. Our ClientView.
    BrowserWindowTouchBarViewsDelegate* __strong touch_bar_delegate_;
@@ -800,7 +808,7 @@ index 7c85a21674..33e609f6b0 100644
    NSView* __strong tint_view_;
    NSView* __strong opaque_background_view_;
 diff --git a/chrome/browser/ui/views/frame/browser_native_widget_mac.mm b/chrome/browser/ui/views/frame/browser_native_widget_mac.mm
-index bb9776e4a8..450f39d704 100644
+index bb9776e4a8..4b7ae55372 100644
 --- a/chrome/browser/ui/views/frame/browser_native_widget_mac.mm
 +++ b/chrome/browser/ui/views/frame/browser_native_widget_mac.mm
 @@ -22,6 +22,9 @@
@@ -813,16 +821,17 @@ index bb9776e4a8..450f39d704 100644
  #include "chrome/browser/ui/actions/chrome_action_id.h"
  #include "chrome/browser/ui/actions/chrome_action_properties.h"
  #include "chrome/browser/ui/browser_actions.h"
-@@ -62,6 +65,8 @@
+@@ -62,6 +65,9 @@
  #include "components/remote_cocoa/common/native_widget_ns_window.mojom.h"
  #include "components/remote_cocoa/common/native_widget_ns_window_host.mojom.h"
  #include "components/viz/common/frame_timing_details.h"
 +#include "rumba/aspecto/aspecto.h"  // Rumba
++#include "rumba/barra_comandos/acciones.h"  // Rumba
 +#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
  #include "components/web_distiller/content/browser/distillable_page_utils.h"
  #include "components/web_distiller/core/url_utils.h"
  #include "components/web_modal/web_contents_modal_dialog_host.h"
-@@ -166,6 +171,16 @@ API_AVAILABLE(macos(26.0))
+@@ -166,6 +172,16 @@ - (NSView*)hitTest:(NSPoint)point {
  }
  @end
  
@@ -839,7 +848,18 @@ index bb9776e4a8..450f39d704 100644
  @interface OpaqueFrameBackgroundView : NSView
  @end
  
-@@ -365,6 +380,80 @@ void BrowserNativeWidgetMac::OnWindowFullscreenTransitionComplete() {
+@@ -289,6 +305,10 @@ - (NSTouchBar*)makeTouchBar {
+     if (!browser_view_->ShouldDrawTabStrip()) {
+       *titlebar_height += kWebAppMenuMargin * 2;
+     }
++    // Rumba: los botones de la ventana, centrados en su barra superior.
++    if (rumba::BarraLateralActiva() && browser_view_->GetIsNormalType()) {
++      *titlebar_height = rumba::kAltoBarraSuperior;
++    }
+   } else {
+     *override_titlebar_height = false;
+     *titlebar_height = 0;
+@@ -365,6 +385,80 @@ - (NSTouchBar*)makeTouchBar {
    if (browser_view_) {
      browser_view_->FullscreenStateChanged();
    }
@@ -920,7 +940,34 @@ index bb9776e4a8..450f39d704 100644
  }
  
  void BrowserNativeWidgetMac::OnWindowWillStartLiveResize() {
-@@ -813,6 +902,7 @@ void BrowserNativeWidgetMac::OnWidgetInitDone() {
+@@ -680,6 +774,26 @@ - (NSTouchBar*)makeTouchBar {
+     menu_controller->Cancel(views::MenuController::ExitType::kAll);
+   }
+ 
++  // Rumba: en Mac los atajos y la barra de menús llegan aquí, no a
++  // BrowserView::AcceleratorPressed().
++  if (browser_view_) {
++    if ((command == IDC_NEW_TAB || command == IDC_RUMBA_BARRA_COMANDOS) &&
++        browser_view_->RumbaAbrirBarraComandos()) {
++      return true;
++    }
++    if (command == IDC_RUMBA_OCULTAR_BARRA) {
++      if (auto* lateral = tabs::VerticalTabStripStateController::From(
++              browser_view_->browser())) {
++        lateral->RumbaAlternarOculto();
++      }
++      return true;
++    }
++    if (command == IDC_RUMBA_MENU_BIBLIOTECA) {
++      rumba::EjecutarAccion(browser_view_->browser(), rumba::kBiblioteca);
++      return true;
++    }
++  }
++
+   BrowserWindowInterface* browser = browser_view_->browser();
+ 
+   if (command == IDC_TOGGLE_VERTICAL_TABS) {
+@@ -813,6 +927,7 @@ - (NSTouchBar*)makeTouchBar {
        GetWidget()->RegisterPaintAsActiveChangedCallback(
            base::BindRepeating(&BrowserNativeWidgetMac::UpdateBackgroundColor,
                                base::Unretained(this)));
@@ -928,7 +975,7 @@ index bb9776e4a8..450f39d704 100644
    // GlassFrameService is only available if glass frame is enabled.
    if (auto* const glass_frame_service = GlassFrameService::GetInstance()) {
      glass_eligibility_subscription_ =
-@@ -872,6 +962,7 @@ void BrowserNativeWidgetMac::EndInputContextDeferral() {
+@@ -872,6 +987,7 @@ - (NSTouchBar*)makeTouchBar {
  
  void BrowserNativeWidgetMac::OnWidgetThemeChanged(views::Widget* widget) {
    NativeWidgetMac::OnWidgetThemeChanged(widget);

@@ -32,4 +32,8 @@ test("rumba_actualizador_unittests") {
 
 source_set("registro") {
   sources = [ "registro.h" ]
+  if (is_mac) {
+    sources += [ "canal_mac.h" ]
+    frameworks = [ "CoreFoundation.framework" ]
+  }
 }

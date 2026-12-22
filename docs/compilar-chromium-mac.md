@@ -2,7 +2,7 @@
 
 Guía para preparar un Mac, compilar Rumba y crear su `.dmg`. Es la versión para Mac de [compilar-chromium-windows.md](compilar-chromium-windows.md) y de [instalador-windows.md](instalador-windows.md).
 
-Estado (2026-12-22): **preparado, sin probar en un Mac**. Los 26 parches encajan en un Chromium limpio de la versión fijada, pero nada se ha compilado para Mac. Los scripts y los cambios están hechos desde Windows; la primera compilación en un Mac dirá qué falta. Lo que hay que comprobar está en la sección 8.
+Estado (2026-12-22): **la versión de desarrollo compila y funciona**. La de distribución y el `.dmg`, por comprobar. Lo que hay que comprobar está en la sección 8.
 
 - **Fuente:** guía oficial de Chromium, [`docs/mac_build_instructions.md`](https://chromium.googlesource.com/chromium/src/+/main/docs/mac_build_instructions.md). Si algo no cuadra, manda la oficial.
 - Chromium para Mac **solo se compila en un Mac**: no se puede hacer desde Windows.
@@ -31,6 +31,8 @@ Con Intel también compila, pero mucho más despacio. La primera compilación de
 ```bash
 sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
 sudo xcodebuild -license accept
+sudo xcodebuild -runFirstLaunch
+xcodebuild -downloadComponent MetalToolchain   # 839 MB; sin él falla la compilación
 ```
 
 ## 3. Preparar el entorno
@@ -137,7 +139,7 @@ Hecho (parches y `parches/archivos`):
 
 Por comprobar en el primer Mac:
 
-- [ ] Que compila: es la primera vez que nuestros parches y `core/` se compilan para Mac.
+- [x] Que compila (`out/Default`).
 - [ ] `Assets.car` (sección 6).
 - [ ] La barra lateral, los espacios y la barra de comandos con la barra de menús y los atajos de Mac (⌘ en vez de Ctrl).
 - [ ] Lo añadido en diciembre: lista en [traspaso-mac.md](traspaso-mac.md).

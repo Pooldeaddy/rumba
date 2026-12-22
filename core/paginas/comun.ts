@@ -47,6 +47,23 @@ function traducirConHuecos(es: string): string|null {
 // tabla (core/idioma/traducciones.json); el inglés, para los demás y para lo
 // que no esté traducido.
 export function t(es: string, en: string): string {
+  return teclas(enSuIdioma(es, en));
+}
+
+// En Mac, los textos que nombran teclas de Windows llevan las suyas:
+// «Ctrl+T» es «⌘T» y «Ctrl o Alt», «⌘ o ⌥».
+export const esMac = navigator.platform.startsWith('Mac');
+
+function teclas(texto: string): string {
+  if (!esMac || !/\bCtrl\b/.test(texto)) {
+    return texto;
+  }
+  return texto.replace(/\bCtrl\b\+?/g, '⌘')
+      .replace(/\bAlt\b\+?/g, '⌥')
+      .replace(/(Mayús|Shift|Maj)\+/g, '⇧');
+}
+
+function enSuIdioma(es: string, en: string): string {
   if (idiomaPagina === 'es') {
     return es;
   }

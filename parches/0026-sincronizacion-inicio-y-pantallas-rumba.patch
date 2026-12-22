@@ -1,3 +1,28 @@
+diff --git a/chrome/browser/app_controller_mac.mm b/chrome/browser/app_controller_mac.mm
+index 448c4bbef8..bd3310b9f7 100644
+--- a/chrome/browser/app_controller_mac.mm
++++ b/chrome/browser/app_controller_mac.mm
+@@ -108,6 +108,7 @@
+ #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
+ #include "chrome/browser/ui/ui_features.h"
+ #include "chrome/browser/ui/views/color_provider_browser_helper.h"
++#include "chrome/browser/ui/views/frame/browser_view.h"  // Rumba
+ #include "chrome/browser/ui/waap/window_creation.h"
+ #include "chrome/browser/ui/webui/util/webui_util_desktop.h"
+ #include "chrome/browser/web_applications/web_app_helpers.h"
+@@ -1754,6 +1755,12 @@ - (void)executeCommand:(id)sender withProfile:(Profile*)profile {
+       // Create a new tab in an existing browser window (which we activate) if
+       // possible.
+       if (BrowserWindowInterface* browser = ActivateBrowser(profile)) {
++        // Rumba: la barra de comandos, como con la ventana delante.
++        if (BrowserView* vista =
++                BrowserView::GetBrowserViewForBrowser(browser);
++            vista && vista->RumbaAbrirBarraComandos()) {
++          break;
++        }
+         chrome::ExecuteCommand(browser, IDC_NEW_TAB);
+         break;
+       }
 diff --git a/chrome/browser/notifications/BUILD.gn b/chrome/browser/notifications/BUILD.gn
 index 7406a8e4bf..d07a139af8 100644
 --- a/chrome/browser/notifications/BUILD.gn
@@ -296,6 +321,123 @@ index 1168a108e2..7f0b32cf63 100644
      "//base",
      "//chrome/browser:browser_process",
      "//chrome/browser:global_features",
+diff --git a/chrome/browser/ui/cocoa/BUILD.gn b/chrome/browser/ui/cocoa/BUILD.gn
+index a39cadf8cf..a776b11a81 100644
+--- a/chrome/browser/ui/cocoa/BUILD.gn
++++ b/chrome/browser/ui/cocoa/BUILD.gn
+@@ -120,6 +120,7 @@ source_set("cocoa") {
+   deps = [
+     "//chrome/app:command_ids",
+     "//chrome/app/theme:chrome_unscaled_resources_grit",
++    "//rumba/idioma",  # Rumba
+     "//chrome/browser:app_controller_mac",
+     "//chrome/browser:browser_features",
+     "//chrome/browser:browser_process",
+diff --git a/chrome/browser/ui/cocoa/accelerators_cocoa.mm b/chrome/browser/ui/cocoa/accelerators_cocoa.mm
+index f097095ce6..2c9ebcdd40 100644
+--- a/chrome/browser/ui/cocoa/accelerators_cocoa.mm
++++ b/chrome/browser/ui/cocoa/accelerators_cocoa.mm
+@@ -114,6 +114,9 @@
+      ui::VKEY_I},
+ #endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
+     {IDC_TAB_SEARCH, ui::EF_COMMAND_DOWN | ui::EF_SHIFT_DOWN, ui::VKEY_A},
++    // Rumba: ocultar el lateral, como en Arc.
++    {IDC_RUMBA_OCULTAR_BARRA, ui::EF_COMMAND_DOWN | ui::EF_SHIFT_DOWN,
++     ui::VKEY_S},
+     {IDC_TOGGLE_VERTICAL_TABS_COLLAPSE, ui::EF_COMMAND_DOWN | ui::EF_SHIFT_DOWN,
+      ui::VKEY_L},
+     {IDC_NEW_SPLIT_TAB, ui::EF_COMMAND_DOWN | ui::EF_ALT_DOWN, ui::VKEY_N},
+diff --git a/chrome/browser/ui/cocoa/main_menu_builder.h b/chrome/browser/ui/cocoa/main_menu_builder.h
+index b33a613382..d6092c8376 100644
+--- a/chrome/browser/ui/cocoa/main_menu_builder.h
++++ b/chrome/browser/ui/cocoa/main_menu_builder.h
+@@ -90,6 +90,12 @@ class MenuItemBuilder {
+     return *this;
+   }
+ 
++  // Rumba: un título que no está en los recursos de Chromium.
++  MenuItemBuilder& rumba_titulo(const std::u16string& titulo) {
++    rumba_titulo_ = titulo;
++    return *this;
++  }
++
+   MenuItemBuilder& submenu(std::vector<MenuItemBuilder> items) {
+     submenu_ = std::move(items);
+     return *this;
+@@ -146,6 +152,7 @@ class MenuItemBuilder {
+ 
+   int string_id_ = 0;
+   std::u16string string_arg1_;
++  std::u16string rumba_titulo_;  // Rumba
+ 
+   int tag_ = 0;
+ 
+diff --git a/chrome/browser/ui/cocoa/main_menu_builder.mm b/chrome/browser/ui/cocoa/main_menu_builder.mm
+index 5e507eb268..057a076ee8 100644
+--- a/chrome/browser/ui/cocoa/main_menu_builder.mm
++++ b/chrome/browser/ui/cocoa/main_menu_builder.mm
+@@ -6,6 +6,7 @@
+ 
+ #include <AvailabilityVersions.h>
+ 
++#include "base/strings/sys_string_conversions.h"
+ #include "base/feature_list.h"
+ #include "base/i18n/rtl.h"
+ #include "base/mac/mac_util.h"
+@@ -28,6 +29,7 @@
+ #include "ui/base/l10n/l10n_util.h"
+ #import "ui/base/l10n/l10n_util_mac.h"
+ #include "ui/strings/grit/ui_strings.h"
++#include "rumba/idioma/idioma.h"  // Rumba
+ 
+ namespace chrome {
+ namespace {
+@@ -293,6 +295,24 @@
+       Item(IDS_VIEW_MENU_MAC)
+           .tag(IDC_VIEW_MENU)
+           .submenu({
++              // Rumba
++              Item()
++                  .rumba_titulo(rumba::idioma::Texto(u"Barra de comandos",
++                                                     u"Command bar"))
++                  .command_id(IDC_RUMBA_BARRA_COMANDOS)
++                  .remove_if(is_pwa),
++              Item()
++                  .rumba_titulo(rumba::idioma::Texto(
++                      u"Ocultar o mostrar la barra lateral",
++                      u"Hide or show the sidebar"))
++                  .command_id(IDC_RUMBA_OCULTAR_BARRA)
++                  .remove_if(is_pwa),
++              Item()
++                  .rumba_titulo(
++                      rumba::idioma::Texto(u"Biblioteca", u"Library"))
++                  .command_id(IDC_RUMBA_MENU_BIBLIOTECA)
++                  .remove_if(is_pwa),
++              Item().is_separator().remove_if(is_pwa),
+               Item(IDS_BOOKMARK_BAR_ALWAYS_SHOW_MAC)
+                   .command_id(IDC_SHOW_BOOKMARK_BAR)
+                   .remove_if(is_pwa),
+@@ -305,7 +325,8 @@
+                Item(IDS_AI_MODE_ENTRYPOINT_CONTEXT_MENU_SHOW)
+                    .string_format_1(
+                        l10n_util::GetStringUTF16(IDS_AI_MODE_ENTRYPOINT_LABEL))
+-                   .command_id(IDC_SHOW_AI_MODE_OMNIBOX_BUTTON),
++                   .command_id(IDC_SHOW_AI_MODE_OMNIBOX_BUTTON)
++                   .remove_if(true),  // Rumba: sin la IA de Google
+               Item(IDS_CONTEXT_MENU_SHOW_SEARCH_TOOLS)
+                   .command_id(IDC_SHOW_SEARCH_TOOLS),
+                Item(IDS_SWITCH_TO_VERTICAL_TAB_MAC)
+@@ -676,7 +697,9 @@
+   }
+ 
+   NSString* title;
+-  if (!string_arg1_.empty()) {
++  if (!rumba_titulo_.empty()) {  // Rumba
++    title = base::SysUTF16ToNSString(rumba_titulo_);
++  } else if (!string_arg1_.empty()) {
+     title = l10n_util::GetNSStringFWithFixup(string_id_, string_arg1_);
+   } else {
+     title = l10n_util::GetNSStringWithFixup(string_id_);
 diff --git a/chrome/browser/ui/startup/startup_browser_creator.cc b/chrome/browser/ui/startup/startup_browser_creator.cc
 index e9687f7f8b..c1fc10d6f6 100644
 --- a/chrome/browser/ui/startup/startup_browser_creator.cc
@@ -1554,6 +1696,43 @@ index 22aa8988a3..da7160fcb2 100644
    // Non-owning pointer to the associated profile.
    raw_ptr<Profile> profile_;
  
+diff --git a/chrome/browser/updater/BUILD.gn b/chrome/browser/updater/BUILD.gn
+index f7bcb1e6b7..516ec24ed6 100644
+--- a/chrome/browser/updater/BUILD.gn
++++ b/chrome/browser/updater/BUILD.gn
+@@ -73,6 +73,7 @@ source_set("updater") {
+         "//chrome/common:chrome_features",
+         "//chrome/updater:browser_sources",
+         "//components/activity_reporter:buildflags",
++        "//rumba/actualizador:registro",  # Rumba: canal de actualizaciones
+         "//ui/base",
+       ]
+       frameworks = [ "OpenDirectory.framework" ]
+diff --git a/chrome/browser/updater/browser_updater_client_mac.mm b/chrome/browser/updater/browser_updater_client_mac.mm
+index cc092f707b..ffbfd43607 100644
+--- a/chrome/browser/updater/browser_updater_client_mac.mm
++++ b/chrome/browser/updater/browser_updater_client_mac.mm
+@@ -12,9 +12,9 @@
+ #include "base/strings/string_util.h"
+ #include "chrome/browser/google/google_brand.h"
+ #include "chrome/browser/updater/browser_updater_client_util.h"
+-#include "chrome/common/channel_info.h"
+ #include "chrome/updater/registration_data.h"
+ #include "components/version_info/version_info.h"
++#include "rumba/actualizador/canal_mac.h"  // Rumba
+ 
+ namespace updater {
+ 
+@@ -34,7 +34,8 @@
+   req.version = version_info::GetVersionNumber();
+   req.version_path = bundle.AppendASCII("Contents").AppendASCII("Info.plist");
+   req.version_key = "KSVersion";
+-  req.ap = chrome::GetChannelName(chrome::WithExtendedStable(true));
++  // Rumba: el canal elegido en la barra de comandos.
++  req.ap = rumba::actualizador::CanalBeta() ? "beta" : "estable";
+   req.existence_checker_path = bundle;
+   return req;
+ }
 diff --git a/components/sessions/core/tab_restore_service_helper.cc b/components/sessions/core/tab_restore_service_helper.cc
 index fddf2d92e8..1b75add13d 100644
 --- a/components/sessions/core/tab_restore_service_helper.cc

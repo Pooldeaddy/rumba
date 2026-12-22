@@ -4,7 +4,7 @@
 
 import {browserProxyFactory} from './biblioteca.mojom-webui.js';
 import type {Ajustes, Archivada, Atajo, Colores, DiaEscudos, DispositivoSincro, Espacio, EventoCalendario, Nota, RecordatorioCal, Regla, Sincro} from './biblioteca.mojom-webui.js';
-import {$, confirmar, dominio, el, idiomaPagina, sinTildes, t, traducir} from './comun.js';
+import {$, confirmar, dominio, el, esMac, idiomaPagina, sinTildes, t, traducir} from './comun.js';
 
 const {handler: navegador, callbackRouter: avisos} =
     browserProxyFactory.getInstance();
@@ -1879,7 +1879,6 @@ function enlazarCalendario() {
 const CTRL = 1;
 const MAYUS = 2;
 const ALT = 4;
-const esMac = navigator.platform.startsWith('Mac');
 
 let atajos: Atajo[] = [];
 // La acción a la que se le está poniendo atajo, o null.

@@ -47,7 +47,11 @@ constexpr char kDireccionSuya[] = "127.0.0.1:11434";
 constexpr char kBaseSuya[] = "http://localhost:11434";
 
 // Lo que ocupa el programa fuera del archivo, por lo alto.
+#if BUILDFLAG(IS_MAC)
+constexpr int64_t kEspacioPrograma = 1'000'000'000;
+#else
 constexpr int64_t kEspacioPrograma = 5'000'000'000;
+#endif
 // Margen para no llenar el disco.
 constexpr int64_t kMargen = 1'000'000'000;
 
@@ -92,7 +96,11 @@ Paquete PaqueteDeEsteEquipo() {
     return kPaqueteArm64;
   }
 #endif
+#if BUILDFLAG(IS_MAC)
+  return kPaqueteMac;
+#else
   return kPaqueteX64;
+#endif
 }
 
 base::FilePath Carpeta() {
@@ -148,7 +156,7 @@ Ollama::~Ollama() = default;
 
 // static
 bool Ollama::Disponible() {
-  return BUILDFLAG(IS_WIN);
+  return BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC);
 }
 
 // static

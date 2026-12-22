@@ -26,6 +26,11 @@
 #include <wrl/client.h>
 
 #include "base/strings/utf_string_conversions.h"
+#elif BUILDFLAG(IS_MAC)
+#include <unistd.h>
+
+#include "base/posix/eintr_wrapper.h"
+#include "base/process/kill.h"
 #endif
 
 namespace rumba::asistente {
@@ -41,8 +46,14 @@ constexpr auto kModelos = std::to_array<Modelo>({
 
 // Se crea al acabar de sacar el programa: sin él, la carpeta está a medias.
 constexpr base::FilePath::CharType kMarca[] = FILE_PATH_LITERAL("completo");
+#if BUILDFLAG(IS_WIN)
 constexpr base::FilePath::CharType kPrograma[] =
     FILE_PATH_LITERAL("ollama.exe");
+constexpr char kExtension[] = ".zip";
+#else
+constexpr base::FilePath::CharType kPrograma[] = FILE_PATH_LITERAL("ollama");
+constexpr char kExtension[] = ".tgz";
+#endif
 
 base::FilePath CarpetaVersion(const base::FilePath& carpeta) {
   return carpeta.AppendASCII("programa").AppendASCII(kVersionOllama);
@@ -72,8 +83,46 @@ int64_t MemoriaGrafica() {
     }
     tarjeta.Reset();
   }
+#elif BUILDFLAG(IS_MAC) && defined(ARCH_CPU_ARM64)
+  // La memoria es la misma para todo. Se cuenta la mitad: el resto hace falta
+  // para el sistema y las pestañas.
+  mayor = base::SysInfo::AmountOfTotalPhysicalMemory().InBytes() / 2;
 #endif
   return mayor;
+}
+
+// Saca el paquete en `destino`. Se para si se pide.
+bool Desempaquetar(const base::FilePath& paquete,
+                   const base::FilePath& destino,
+                   scoped_refptr<Parada> parada) {
+#if BUILDFLAG(IS_MAC)
+  // El de Mac es un .tgz: lo abre el tar del sistema.
+  base::CommandLine orden(base::FilePath("/usr/bin/tar"));
+  orden.AppendArg("-xzf");
+  orden.AppendArgPath(paquete);
+  orden.AppendArg("-C");
+  orden.AppendArgPath(destino);
+  base::Process tar = base::LaunchProcess(orden, base::LaunchOptions());
+  if (!tar.IsValid()) {
+    return false;
+  }
+  int salida = -1;
+  while (!tar.WaitForExitWithTimeout(base::Milliseconds(200), &salida)) {
+    if (parada->data.IsSet()) {
+      tar.Terminate(1, /*wait=*/true);
+      return false;
+    }
+  }
+  return salida == 0;
+#else
+  return zip::Unzip(
+      paquete, destino,
+      {.filter = base::BindRepeating(
+           [](scoped_refptr<Parada> parada, const base::FilePath&) {
+             return !parada->data.IsSet();
+           },
+           parada)});
+#endif
 }
 
 // Borra con reintentos: el antivirus o un programa recién cerrado pueden tener
@@ -112,7 +161,7 @@ int ContextoPara(int64_t grafica) {
 base::FilePath RutaDescarga(const base::FilePath& carpeta) {
   // Con la versión: si cambia, lo que hubiera a medias no sirve.
   return carpeta.AppendASCII(std::string("descarga-") + kVersionOllama +
-                             ".zip");
+                             kExtension);
 }
 
 base::FilePath RutaModelos(const base::FilePath& carpeta) {
@@ -148,6 +197,15 @@ Equipo MirarEquipo(const base::FilePath& carpeta) {
                                     .Append(kPrograma);
     if (base::PathExists(suyo)) {
       equipo.suyo = suyo;
+    }
+  }
+#elif BUILDFLAG(IS_MAC)
+  for (const char* sitio :
+       {"/Applications/Ollama.app/Contents/Resources/ollama",
+        "/opt/homebrew/bin/ollama", "/usr/local/bin/ollama"}) {
+    if (base::PathExists(base::FilePath(sitio))) {
+      equipo.suyo = base::FilePath(sitio);
+      break;
     }
   }
 #endif
@@ -217,13 +275,7 @@ bool Extraer(const base::FilePath& carpeta, scoped_refptr<Parada> parada) {
   if (!BorrarCarpeta(version.DirName()) || !base::CreateDirectory(version)) {
     return false;
   }
-  const bool bien = zip::Unzip(
-      zip, version,
-      {.filter = base::BindRepeating(
-           [](scoped_refptr<Parada> parada, const base::FilePath&) {
-             return !parada->data.IsSet();
-           },
-           parada)});
+  const bool bien = Desempaquetar(zip, version, parada);
   if (!bien || parada->data.IsSet() ||
       !base::PathExists(version.Append(kPrograma)) ||
       !base::WriteFile(version.Append(kMarca), kVersionOllama)) {
@@ -236,8 +288,26 @@ bool Extraer(const base::FilePath& carpeta, scoped_refptr<Parada> parada) {
 
 Servidor::Servidor() = default;
 Servidor::Servidor(Servidor&&) = default;
+#if BUILDFLAG(IS_MAC)
+Servidor& Servidor::operator=(Servidor&& otro) {
+  if (this != &otro) {
+    Servidor viejo(std::move(*this));  // se cierra al salir
+    proceso = std::move(otro.proceso);
+    vida = std::move(otro.vida);
+  }
+  return *this;
+}
+Servidor::~Servidor() {
+  vida.reset();
+  if (proceso.IsValid()) {
+    // Ya se está cerrando; esto recoge el proceso y, si no acaba, lo fuerza.
+    base::EnsureProcessTerminated(std::move(proceso));
+  }
+}
+#else
 Servidor& Servidor::operator=(Servidor&&) = default;
 Servidor::~Servidor() = default;
+#endif
 
 bool Servidor::Vivo() const {
   return proceso.IsValid() &&
@@ -285,6 +355,41 @@ Servidor Lanzar(const base::FilePath& programa,
   }
   base::CommandLine orden(programa);
   orden.AppendArg("serve");
+  servidor.proceso = base::LaunchProcess(orden, opciones);
+#elif BUILDFLAG(IS_MAC)
+  int tubo[2];
+  if (HANDLE_EINTR(pipe(tubo)) != 0) {
+    return Servidor();
+  }
+  base::ScopedFD lectura(tubo[0]);
+  servidor.vida.reset(tubo[1]);
+  base::LaunchOptions opciones;
+  opciones.current_directory = programa.DirName();
+  opciones.fds_to_remap.emplace_back(lectura.get(), STDIN_FILENO);
+  // Lo mismo que en Windows; los motivos están arriba.
+  opciones.environment["OLLAMA_HOST"] = direccion;
+  opciones.environment["OLLAMA_CONTEXT_LENGTH"] =
+      base::NumberToString(contexto);
+  opciones.environment["OLLAMA_KEEP_ALIVE"] = "30m";
+  opciones.environment["OLLAMA_NUM_PARALLEL"] = "1";
+  opciones.environment["OLLAMA_MAX_LOADED_MODELS"] = "1";
+  opciones.environment["OLLAMA_FLASH_ATTENTION"] = "1";
+  opciones.environment["OLLAMA_KV_CACHE_TYPE"] = "q8_0";
+  opciones.environment["OLLAMA_NO_CLOUD"] = "1";
+  if (!modelos.empty()) {
+    base::CreateDirectory(modelos);
+    opciones.environment["OLLAMA_MODELS"] = modelos.value();
+  }
+  // En Mac no hay grupos que se cierren solos. Un vigilante espera a que se
+  // cierre la tubería (al soltar Servidor, o si Rumba desaparece) y entonces
+  // cierra Ollama, que toma el sitio de este mismo proceso.
+  base::CommandLine orden(base::FilePath("/bin/sh"));
+  orden.AppendArg("-c");
+  orden.AppendArg(
+      "exec 3<&0 </dev/null >/dev/null 2>&1; "
+      "( cat <&3; case \"$(ps -o comm= -p $$)\" in *ollama) kill $$;; esac ) & "
+      "exec 3<&-; exec \"$0\" serve");
+  orden.AppendArgPath(programa);
   servidor.proceso = base::LaunchProcess(orden, opciones);
 #endif
   return servidor;
