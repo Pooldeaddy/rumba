@@ -35,7 +35,7 @@ En este orden:
    - clic derecho en el hueco vacío del lateral: en Windows va por el marco de la ventana, y en Mac necesita su propio enganche.
 3. **Hecho: listas de los escudos dentro de `Rumba.app`** (`en_el_paquete`, en `core/escudos/BUILD.gn`).
 4. **Hecho: teclas de Mac en los textos** (`teclas()`, en `core/paginas/comun.ts`).
-5. **Hecho: `Assets.car`** (el icono) y el `.dmg` sin firmar. Falta instalarlo en `/Applications` y usarlo a diario. El actualizador da error 9 en «Información de Rumba»: sigue igual con la app firmada; por investigar. El `.dmg` firmado y notarizado está hecho (22 de diciembre de 2026). La firma y la notarización van al final y necesitan la cuenta de Apple.
+5. **Hecho: `Assets.car`** (el icono) y el `.dmg` sin firmar. Falta instalarlo en `/Applications` y usarlo a diario. El actualizador ya se instala y se registra solo (le faltaban las claves `KS…` de `Info.plist`; sin ellas daba el error 9). «Información de Rumba» da ahora `-1003`, que es que el servidor de actualizaciones aún no existe (`docs/actualizaciones.md`). Para quitarlo de un Mac de pruebas: `RumbaUpdater --uninstall`, con el de `~/Library/Application Support/Codingvibe/RumbaUpdater/<versión>/`. El `.dmg` firmado y notarizado está hecho (22 de diciembre de 2026). La firma y la notarización van al final y necesitan la cuenta de Apple.
 
 ## Lo de diciembre, por revisar en Mac
 
