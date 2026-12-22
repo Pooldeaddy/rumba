@@ -1,5 +1,5 @@
 diff --git a/chrome/browser/ui/webui/settings/import_data_handler.cc b/chrome/browser/ui/webui/settings/import_data_handler.cc
-index 9e8523ea45..d619cd3b7c 100644
+index 9e8523ea45..b86511a84d 100644
 --- a/chrome/browser/ui/webui/settings/import_data_handler.cc
 +++ b/chrome/browser/ui/webui/settings/import_data_handler.cc
 @@ -17,9 +17,14 @@
@@ -26,10 +26,15 @@ index 9e8523ea45..d619cd3b7c 100644
  
    // When the WebUI is unloading, we ignore all further updates from the host.
    // Because we're no longer listening to the `ImportEnded` callback, we must
-@@ -110,6 +117,18 @@ void ImportDataHandler::StartImport(
+@@ -110,6 +117,23 @@ void ImportDataHandler::StartImport(
    importer_host_ = new ExternalProcessImporterHost();
    importer_host_->set_observer(this);
    Profile* profile = Profile::FromWebUI(web_ui());
++  // Rumba: con los marcadores de Zen vienen sus espacios. Ver ImportEnded().
++  rumba_zen_ = source_profile.importer_name == u"Zen" &&
++                       (imported_items & user_data_importer::FAVORITES)
++                   ? source_profile.source_path
++                   : base::FilePath();
 +  // Rumba: lo que ya había, para saber qué carpeta trae la importación.
 +  rumba_marcadores_antes_.clear();
 +  if (bookmarks::BookmarkModel* marcadores =
@@ -45,7 +50,7 @@ index 9e8523ea45..d619cd3b7c 100644
    importer_host_->StartImportSettings(source_profile, profile, imported_items,
                                        new ProfileWriter(profile));
  
-@@ -127,13 +146,38 @@ void ImportDataHandler::HandleImportData(const base::ListValue& args) {
+@@ -127,13 +151,38 @@ void ImportDataHandler::HandleImportData(const base::ListValue& args) {
    const base::Value& types = list[1];
    CHECK(types.is_dict());
  
@@ -85,7 +90,7 @@ index 9e8523ea45..d619cd3b7c 100644
    uint16_t selected_items = user_data_importer::NONE;
    if (*type_dict.FindBool(prefs::kImportDialogAutofillFormData)) {
      selected_items |= user_data_importer::AUTOFILL_FORM_DATA;
-@@ -171,6 +215,19 @@ void ImportDataHandler::HandleInitializeImportDialog(
+@@ -171,6 +220,19 @@ void ImportDataHandler::HandleInitializeImportDialog(
    CHECK_EQ(1U, args.size());
    const std::string& callback_id = args[0].GetString();
  
@@ -105,7 +110,7 @@ index 9e8523ea45..d619cd3b7c 100644
    importer_list_ = std::make_unique<ImporterList>();
    importer_list_->DetectSourceProfiles(
        g_browser_process->GetApplicationLocale(),
-@@ -179,6 +236,15 @@ void ImportDataHandler::HandleInitializeImportDialog(
+@@ -179,6 +241,15 @@ void ImportDataHandler::HandleInitializeImportDialog(
                       base::Unretained(this), callback_id));
  }
  
@@ -121,7 +126,7 @@ index 9e8523ea45..d619cd3b7c 100644
  void ImportDataHandler::HandleImportFromBookmarksFile(
      const base::ListValue& args) {
    CHECK_CURRENTLY_ON(BrowserThread::UI, base::NotFatalUntil::M162);
-@@ -211,6 +277,21 @@ void ImportDataHandler::SendBrowserProfileData(const std::string& callback_id) {
+@@ -211,6 +282,21 @@ void ImportDataHandler::SendBrowserProfileData(const std::string& callback_id) {
    importer_list_loaded_ = true;
  
    base::ListValue browser_profiles;
@@ -143,7 +148,7 @@ index 9e8523ea45..d619cd3b7c 100644
    for (size_t i = 0; i < importer_list_->count(); ++i) {
      const user_data_importer::SourceProfile& source_profile =
          importer_list_->GetSourceProfileAt(i);
-@@ -218,7 +299,7 @@ void ImportDataHandler::SendBrowserProfileData(const std::string& callback_id) {
+@@ -218,7 +304,7 @@ void ImportDataHandler::SendBrowserProfileData(const std::string& callback_id) {
  
      base::DictValue browser_profile;
      browser_profile.Set("name", source_profile.importer_name);
@@ -152,7 +157,7 @@ index 9e8523ea45..d619cd3b7c 100644
      browser_profile.Set("profileName", source_profile.profile);
      browser_profile.Set("history",
                          (browser_services & user_data_importer::HISTORY) != 0);
-@@ -261,6 +342,29 @@ void ImportDataHandler::ImportEnded() {
+@@ -261,6 +347,32 @@ void ImportDataHandler::ImportEnded() {
    importer_host_->set_observer(nullptr);
    importer_host_ = nullptr;
  
@@ -177,22 +182,26 @@ index 9e8523ea45..d619cd3b7c 100644
 +        rumba::importar_arc::MarcadoresACarpetas(perfil, id);
 +      }
 +    }
++    if (!rumba_zen_.empty()) {
++      rumba::importar_arc::ImportarZen(perfil, rumba_zen_);
++    }
 +  }
 +
    FireWebUIListener("import-data-status-changed",
                      base::Value(import_did_succeed_ ? kImportStatusSucceeded
                                                      : kImportStatusFailed));
 diff --git a/chrome/browser/ui/webui/settings/import_data_handler.h b/chrome/browser/ui/webui/settings/import_data_handler.h
-index 89cd5efda8..0e0c92e992 100644
+index 89cd5efda8..ea91c08a33 100644
 --- a/chrome/browser/ui/webui/settings/import_data_handler.h
 +++ b/chrome/browser/ui/webui/settings/import_data_handler.h
-@@ -8,11 +8,15 @@
+@@ -8,11 +8,16 @@
  #include <stdint.h>
  
  #include <memory>
 +#include <set>  // Rumba
 +#include <vector>
  
++#include "base/files/file_path.h"  // Rumba
  #include "base/memory/raw_ptr.h"
 +#include "base/memory/weak_ptr.h"
  #include "chrome/browser/importer/importer_progress_observer.h"
@@ -202,7 +211,7 @@ index 89cd5efda8..0e0c92e992 100644
  #include "ui/shell_dialogs/select_file_dialog.h"
  
  class ExternalProcessImporterHost;
-@@ -55,6 +59,12 @@ class ImportDataHandler : public SettingsPageUIHandler,
+@@ -55,6 +60,12 @@ class ImportDataHandler : public SettingsPageUIHandler,
  
    void SendBrowserProfileData(const std::string& callback_id);
  
@@ -215,7 +224,7 @@ index 89cd5efda8..0e0c92e992 100644
    // importer::ImporterProgressObserver:
    void ImportStarted() override;
    void ImportItemStarted(user_data_importer::ImportItem item) override;
-@@ -75,6 +85,12 @@ class ImportDataHandler : public SettingsPageUIHandler,
+@@ -75,6 +86,14 @@ class ImportDataHandler : public SettingsPageUIHandler,
    bool importer_list_loaded_{false};
  
    scoped_refptr<ui::SelectFileDialog> select_file_dialog_;
@@ -224,6 +233,8 @@ index 89cd5efda8..0e0c92e992 100644
 +  // Rumba: las carpetas de marcadores que ya había al empezar a importar; las
 +  // nuevas pasan al lateral al terminar.
 +  std::set<int64_t> rumba_marcadores_antes_;  // Rumba
++  // Rumba: el perfil de Zen que se está importando, para traer sus espacios.
++  base::FilePath rumba_zen_;
 +  base::WeakPtrFactory<ImportDataHandler> rumba_weak_factory_{this};  // Rumba
  };
  

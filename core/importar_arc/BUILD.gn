@@ -2,11 +2,13 @@
 
 import("//testing/test.gni")
 
-# Lee los datos de Arc. Sin dependencias de la interfaz.
+# Lee los datos de Arc y de Zen. Sin dependencias de la interfaz.
 source_set("lector") {
   sources = [
     "lector_arc.cc",
     "lector_arc.h",
+    "lector_zen.cc",
+    "lector_zen.h",
   ]
   public_deps = [
     "//base",
@@ -28,7 +30,10 @@ source_set("aviso") {
 
 # autoninja -C out\Default rumba_importar_arc_unittests
 test("rumba_importar_arc_unittests") {
-  sources = [ "lector_arc_unittest.cc" ]
+  sources = [
+    "lector_arc_unittest.cc",
+    "lector_zen_unittest.cc",
+  ]
   deps = [
     ":lector",
     "//base/test:run_all_unittests",

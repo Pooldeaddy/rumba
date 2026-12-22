@@ -16,7 +16,7 @@ Para verla: cierra Rumba y ábrelo una vez con `rumba.exe --user-data-dir=%TEMP%
 
 4. La bienvenida sale en español; elige buscador (DuckDuckGo marcado) y ofrece «Usar Rumba» como predeterminado.
 5. Si Arc está instalado: «¿Vienes de Arc?» con el resumen. «Traer mis espacios» crea los espacios con sus pestañas, favoritos e historial.
-6. Ctrl+T → «importar»: aparecen Arc, Chrome, Edge, Brave, Vivaldi, Opera, Firefox y Zen (los que estén instalados). Importar uno trae sus marcadores e historial.
+6. Ctrl+T → «importar»: aparecen Arc, Chrome, Edge, Brave, Vivaldi, Opera, Firefox y Zen (los que estén instalados). Importar uno trae sus marcadores e historial. Con Zen (cerrado) vienen además sus espacios, esenciales, fijadas y carpetas.
 
 ## 3. Barra lateral, espacios y barra de comandos
 

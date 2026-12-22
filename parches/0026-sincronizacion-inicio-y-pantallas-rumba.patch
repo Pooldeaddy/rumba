@@ -1499,7 +1499,7 @@ index d29a81cd58..628f689dca 100644
    void ExecuteCommand(int command_id, int event_flags) override;
    void OnMenuWillShow(ui::SimpleMenuModel* source) override;
 diff --git a/chrome/browser/ui/views/importer/import_lock_dialog_view.cc b/chrome/browser/ui/views/importer/import_lock_dialog_view.cc
-index 660d9ec909..7d2a355888 100644
+index 660d9ec909..1717dd3278 100644
 --- a/chrome/browser/ui/views/importer/import_lock_dialog_view.cc
 +++ b/chrome/browser/ui/views/importer/import_lock_dialog_view.cc
 @@ -6,6 +6,7 @@
@@ -1548,7 +1548,7 @@ index 660d9ec909..7d2a355888 100644
      : callback_(std::move(callback)) {
    SetTitle(importer_lock_title_id);
  
-@@ -71,8 +76,12 @@ ImportLockDialogView::ImportLockDialogView(
+@@ -71,8 +76,15 @@ ImportLockDialogView::ImportLockDialogView(
        views::DISTANCE_MODAL_DIALOG_PREFERRED_WIDTH));
  
    SetLayoutManager(std::make_unique<views::FillLayout>());
@@ -1557,6 +1557,9 @@ index 660d9ec909..7d2a355888 100644
 +  // Rumba: se nombra el navegador que hay que cerrar.
 +  std::u16string texto = l10n_util::GetStringUTF16(importer_lock_text_id);
 +  if (!rumba_navegador.empty()) {
++    std::u16string titulo = l10n_util::GetStringUTF16(importer_lock_title_id);
++    base::ReplaceSubstringsAfterOffset(&titulo, 0, u"Firefox", rumba_navegador);
++    SetTitle(titulo);
 +    base::ReplaceSubstringsAfterOffset(&texto, 0, u"Firefox", rumba_navegador);
 +  }
 +  views::Label* description_label = new views::Label(texto);

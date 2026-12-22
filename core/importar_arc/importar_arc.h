@@ -37,6 +37,9 @@ void ImportarEspacios(BrowserWindowInterface* ventana);
 // Ver aviso.h: MarcadoresACarpetas.
 void MarcadoresEnCarpetas(Profile* perfil, int64_t carpeta);
 
+// Ver aviso.h: ImportarZen.
+void EspaciosDeZen(Profile* perfil, const base::FilePath& carpeta);
+
 }  // namespace rumba::importar_arc
 
 #endif  // RUMBA_IMPORTAR_ARC_IMPORTAR_ARC_H_
