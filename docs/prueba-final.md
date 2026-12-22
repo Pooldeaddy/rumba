@@ -141,6 +141,8 @@ Las de IA necesitan una IA en este equipo (Ollama, preparado desde el asistente)
 27c. **Mini reproductor**: con un vídeo o música sonando, cambia de pestaña: abajo en el lateral sale el reproductor con pausa y «volver a la pestaña».
 27d. **Ordenar con IA**: en el lateral, «Ordenar» reparte las pestañas del día en carpetas; «Deshacer» lo deja como estaba.
 27e. **Paneles web**: Ctrl+T → «Añadir esta web como panel del lateral». Su icono, abajo en el lateral, abre la web en un panel sobre la página; otro clic lo cierra.
+27e2. **WhatsApp y Telegram**: clic derecho en el lateral → «Paneles web» → «WhatsApp»: se añade y se abre. Entra con tu móvil y activa los avisos cuando los pida. Cierra el panel y que te escriban: sale el número en el icono y el aviso de Windows; al pulsarlo se abre el panel. Prueba una nota de voz y adjuntar una foto.
+27e3. Arrastra el borde derecho del panel: cambia el ancho y se recuerda. Con el lateral en iconos (Ctrl+Mayús+L), los paneles siguen al pie.
 27f. **Captura con notas**: Ctrl+T → «Captura con notas»: marcar con lápiz, recuadro, flecha y texto, recortar, copiar o guardar en notas.
 27g. **Modo concentración**: Ctrl+T → «Concentrarme 25 minutos»: una píldora con el tiempo; las webs que distraen enseñan «Estás concentrado».
 27h. **Asistente y PDF**: abre un PDF y pídele al asistente que lo resuma.

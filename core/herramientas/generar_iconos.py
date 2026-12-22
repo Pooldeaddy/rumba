@@ -64,6 +64,8 @@ VECTORIALES = [
     ('components/vector_icons/chromium/product.icon', 24, 2, False),
     ('components/vector_icons/chromium/product_refresh.icon', 24, 0, True),
     ('components/omnibox/browser/vector_icons/chrome_product.icon', 24, 2, False),
+    ('ui/message_center/vector_icons/chrome_product.icon', 24, 2, False),
+    ('ui/message_center/vector_icons/product_old.icon', 24, 2, False),
     ('components/omnibox/browser/vector_icons/product_chrome_refresh_old.icon', 15, 1.25, False),
     ('components/omnibox/browser/vector_icons/product_old.icon', 32, 2, False),
     ('chrome/app/vector_icons/chrome_product.icon', 16, 1.33, False),

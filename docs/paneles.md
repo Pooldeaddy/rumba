@@ -4,28 +4,34 @@ Webs que se abren encima de la página sin ser pestañas: WhatsApp, música, el 
 
 ## Cómo se usa
 
-- **Añadir**: en la web que quieras, clic derecho en el lateral → «Añadir esta web como panel», o en la barra de comandos (Ctrl+T) «Añadir esta web como panel del lateral». Hasta 8, uno por web.
-- Sus iconos salen al pie del lateral, entre el mini reproductor y los espacios. Un clic abre el panel encima de la página, pegado a la izquierda (420 píxeles de ancho); otro clic lo cierra.
+- **WhatsApp y Telegram**: clic derecho en el lateral → «Paneles web» → «WhatsApp» o «Telegram», o en la barra de comandos (Ctrl+T) «WhatsApp en un panel del lateral». Se añade y se abre; si ya estaba, se abre.
+- **Cualquier otra web**: ábrela y, en el mismo menú, «Añadir esta web como panel» (también en la barra de comandos). Hasta 8, uno por web.
+- Sus iconos salen al pie del lateral, entre el mini reproductor y los espacios. Con el lateral en iconos van en columna, al pie. Un clic abre el panel encima de la página, pegado a la izquierda; otro clic lo cierra. El ancho se cambia arrastrando el borde derecho, y se recuerda el de cada web. Empieza en 420 píxeles, y WhatsApp en 760, porque su web no se adapta a menos.
+- **No leídos**: el icono lleva el número que la web pone en su título («(3) WhatsApp»), como los favoritos. Sale en todas las ventanas del perfil.
+- **Avisos, micrófono y cámara**: la web los pide con el aviso normal, bajo la barra de direcciones, y solo con el panel abierto. Pulsar un aviso de Windows abre el panel. También se pueden adjuntar archivos.
 - En la cabecera del panel: el nombre, **abrir en una pestaña** (la web pasa a ser una pestaña tal cual, sin recargar) y **cerrar**.
-- La web sigue viva al cerrar el panel, mientras la ventana esté abierta: WhatsApp sigue conectado y la música sigue sonando.
+- La web sigue viva al cerrar el panel, mientras quede abierta una ventana de ese perfil: WhatsApp sigue conectado y la música sigue sonando. Si se abre en otra ventana, pasa a esa, porque WhatsApp solo funciona en un sitio a la vez.
+- Las webs con permiso para avisar se cargan solas a los 8 segundos de abrir Rumba, para que lleguen los avisos sin tener que abrir el panel. Las demás, al abrirlas.
 - Los enlaces que abren otra pestaña se abren en la ventana, en el espacio actual.
-- Clic derecho en un icono → «Quitar el panel».
-- Con el lateral en iconos u oculto, los paneles no se ven.
+- Clic derecho en un icono → «Volver a cargar», «Avisos, micrófono y otros permisos» (los de esa web, en Configuración) y «Quitar el panel».
+- Con el lateral oculto, los paneles no se ven.
 
-La lista está en la preferencia `rumba.paneles.webs` (dirección y nombre).
+La lista está en la preferencia `rumba.paneles.webs` (dirección y nombre), y los anchos, en `rumba.paneles.ancho`.
+
+**Por qué webs y no clientes propios**: WhatsApp no da acceso a las cuentas personales, y los clientes no oficiales pueden acabar en bloqueo del número. Telegram sí lo permite, pero sería un programa entero.
 
 ## Dónde está
 
 | Qué | Dónde |
 | --- | --- |
-| Lista de paneles | `core/paneles/paneles.cc` |
+| Lista de paneles, y WhatsApp y Telegram | `core/paneles/paneles.cc` |
 | Iconos, panel y sus webs | `core/paneles/paneles_web.cc`, compilado con `chrome/browser/ui/views/tabs/vertical/BUILD.gn` |
 | Sitio en el lateral | `vertical_tab_strip_bottom_container.cc` (parche 0008) |
 | Añadir | `core/carpetas/menu_lateral.cc` y `core/barra_comandos/barra_comandos.cc` (`kPanelWeb`) |
 
 ## Límites
 
-- Las webs de los paneles no piden permisos (notificaciones, micrófono): se deniegan. Para eso, ábrela en una pestaña.
+- La web de un panel no es una pestaña: no tiene las extensiones que actúan sobre la pestaña activa.
 - No se guardan entre sesiones: al abrir el navegador, cada panel carga su web de nuevo.
 
 ## Comprobado (2026-12-20, out/Default)

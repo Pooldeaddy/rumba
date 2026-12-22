@@ -2186,5 +2186,25 @@
  "Personalizar la barra de herramientas…": {
   "pt": "Personalizar a barra de ferramentas…",
   "fr": "Personnaliser la barre d'outils…"
+ },
+ "Volver a cargar": {
+  "pt": "Recarregar",
+  "fr": "Recharger"
+ },
+ "Avisos, micrófono y otros permisos": {
+  "pt": "Notificações, microfone e outras permissões",
+  "fr": "Notifications, micro et autres autorisations"
+ },
+ "Arrastra para cambiar el ancho": {
+  "pt": "Arraste para mudar a largura",
+  "fr": "Faites glisser pour modifier la largeur"
+ },
+ "WhatsApp en un panel del lateral": {
+  "pt": "WhatsApp num painel lateral",
+  "fr": "WhatsApp dans un panneau latéral"
+ },
+ "Telegram en un panel del lateral": {
+  "pt": "Telegram num painel lateral",
+  "fr": "Telegram dans un panneau latéral"
  }
 }

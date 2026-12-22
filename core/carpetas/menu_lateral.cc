@@ -29,7 +29,10 @@ enum Comando {
   kEditar,
   kLimpiar,
   kOrdenar,
+  kPaneles,
   kPanel,
+  kPanelWhatsApp,
+  kPanelTelegram,
   kNuevoEspacio,
 };
 
@@ -60,7 +63,13 @@ MenuLateral::MenuLateral(TabStripModel* modelo)
   if (!modelo->profile()->IsOffTheRecord()) {
     AddItemWithIcon(kLimpiar, idioma::Texto(u"Archivar las pestañas sin fijar", u"Archive unpinned tabs"), Icono(kContractIcon));
     AddItemWithIcon(kOrdenar, idioma::Texto(u"Ordenar las pestañas del día con IA", u"Tidy today's tabs with AI"), Icono(kIconoChispa));
-    AddItemWithIcon(kPanel, idioma::Texto(u"Añadir esta web como panel", u"Add this site as a panel"), Icono(kDockToLeftIcon));
+    // Las conocidas se añaden y se abren con un clic; si ya están, se abren.
+    paneles_ = std::make_unique<ui::SimpleMenuModel>(this);
+    paneles_->AddItemWithIcon(kPanel, idioma::Texto(u"Añadir esta web como panel", u"Add this site as a panel"), Icono(kDockToLeftIcon));
+    paneles_->AddSeparator(ui::NORMAL_SEPARATOR);
+    paneles_->AddItemWithIcon(kPanelWhatsApp, paneles::kWhatsApp.nombre, Icono(vector_icons::kSmsIcon));
+    paneles_->AddItemWithIcon(kPanelTelegram, paneles::kTelegram.nombre, Icono(vector_icons::kSmsIcon));
+    AddSubMenuWithIcon(kPaneles, idioma::Texto(u"Paneles web", u"Web panels"), paneles_.get(), Icono(kDockToLeftIcon));
   }
   AddSeparator(ui::NORMAL_SEPARATOR);
   AddItemWithIcon(kNuevoEspacio, idioma::Texto(u"Nuevo espacio", u"New space"), Icono(kGridViewIcon));
@@ -102,6 +111,14 @@ void MenuLateral::ExecuteCommand(int comando, int event_flags) {
                         web->GetLastCommittedURL(),
                         base::UTF16ToUTF8(web->GetTitle()));
       }
+      break;
+    case kPanelWhatsApp:
+      paneles::AbrirConocida(ventana_.get(), modelo->profile()->GetPrefs(),
+                             paneles::kWhatsApp);
+      break;
+    case kPanelTelegram:
+      paneles::AbrirConocida(ventana_.get(), modelo->profile()->GetPrefs(),
+                             paneles::kTelegram);
       break;
     case kNuevoEspacio:
       carpetas::Pedir(*espacio, carpetas::Peticion::kNuevoEspacio);

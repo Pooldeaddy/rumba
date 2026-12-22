@@ -30,6 +30,8 @@ class MenuLateral : public ui::SimpleMenuModel,
 
  private:
   const base::WeakPtr<BrowserWindowInterface> ventana_;
+  // «Paneles web».
+  std::unique_ptr<ui::SimpleMenuModel> paneles_;
 };
 
 }  // namespace rumba

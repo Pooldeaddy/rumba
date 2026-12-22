@@ -2258,7 +2258,7 @@ index f641b90561..7208b2575f 100644
      "//content/public/browser",
      "//skia",
 diff --git a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
-index 64150f80cf..6932b51c8d 100644
+index 64150f80cf..8ca91b0fb6 100644
 --- a/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
 +++ b/chrome/browser/ui/views/tabs/vertical/vertical_tab_strip_bottom_container.cc
 @@ -11,6 +11,12 @@
@@ -2317,7 +2317,7 @@ index 64150f80cf..6932b51c8d 100644
        continue;
      }
      gfx::Point point_in_child = point;
-@@ -86,20 +119,32 @@ void VerticalTabStripBottomContainer::OnNewTabButtonContextMenuClosed() {
+@@ -86,20 +119,33 @@ void VerticalTabStripBottomContainer::OnNewTabButtonContextMenuClosed() {
  }
  
  void VerticalTabStripBottomContainer::UpdateButtonStyles(bool collapsed) {
@@ -2330,7 +2330,8 @@ index 64150f80cf..6932b51c8d 100644
 +                         : views::LayoutOrientation::kHorizontal;
 +  if (selector_espacios_) {
 +    selector_espacios_->SetVisible(!collapsed);
-+    hueco_espacios_->SetVisible(!collapsed);
++    // Plegado, empuja al pie los paneles web.
++    hueco_espacios_->SetVisible(true);
 +    mini_reproductor_->PonerPlegado(collapsed);
 +    tarjetas_->PonerPlegado(collapsed);
 +    paneles_web_->PonerPlegado(collapsed);

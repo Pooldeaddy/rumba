@@ -247,6 +247,10 @@ constexpr Accion kAcciones[] = {
      &vector_icons::kDevicesIcon},
     {u"Añadir esta web como panel del lateral",
      u"Add this site as a sidebar panel", kPanelWeb, &kIconoFlotante},
+    {u"WhatsApp en un panel del lateral", u"WhatsApp in a sidebar panel",
+     kPanelWhatsApp, &kIconoFlotante},
+    {u"Telegram en un panel del lateral", u"Telegram in a sidebar panel",
+     kPanelTelegram, &kIconoFlotante},
     {u"Barra de direcciones en el lateral", u"Address bar in the sidebar",
      kDireccionAlLateral, &vector_icons::kSearchIcon},
     {u"Barra de direcciones arriba", u"Address bar at the top",
@@ -570,6 +574,8 @@ class BarraComandos : public views::View,
       case kResumir:
       case kCaptura:
       case kPanelWeb:
+      case kPanelWhatsApp:
+      case kPanelTelegram:
       case kCalendario:
       case kRecordarPestanaHora:
       case kRecordarPestanaManana:
@@ -1216,6 +1222,10 @@ void EjecutarAccion(BrowserWindowInterface* browser, int comando) {
     voz::LeerEnVozAlta(browser);
   } else if (comando == kDejarDeLeer) {
     voz::Parar();
+  } else if (comando == kPanelWhatsApp || comando == kPanelTelegram) {
+    paneles::AbrirConocida(browser, browser->GetProfile()->GetPrefs(),
+                           comando == kPanelWhatsApp ? paneles::kWhatsApp
+                                                     : paneles::kTelegram);
   } else if (comando == kPanelWeb) {
     if (content::WebContents* web =
             browser->GetTabStripModel()->GetActiveWebContents()) {
