@@ -2,6 +2,10 @@
 // medida. El material que da Windows (DWMWA_SYSTEMBACKDROP_TYPE) solo admite
 // esquinas de 8 px; este se pinta con Windows.UI.Composition, por debajo del
 // contenido, y se recorta con el radio que se le pida.
+//
+// Es la única transparencia de Rumba: la llevan los menús (//ui/views) y la
+// ventana (browser_desktop_window_tree_host_win.cc). Encima va siempre el mismo
+// velo: el color de los menús con opacidad kOpacidadCristal (barra_lateral.h).
 
 #ifndef RUMBA_CRISTAL_CRISTAL_H_
 #define RUMBA_CRISTAL_CRISTAL_H_
@@ -27,6 +31,9 @@ class Cristal {
   Cristal(const Cristal&) = delete;
   Cristal& operator=(const Cristal&) = delete;
   ~Cristal();
+
+  // Ocupa toda la ventana y crece con ella. Las esquinas las recorta Windows.
+  bool Llenar();
 
   // En píxeles de la ventana.
   void Colocar(const gfx::RectF& sitio, float radio);

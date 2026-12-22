@@ -89,10 +89,6 @@ Paleta LeerPaleta(const PrefService* prefs) {
 }  // namespace
 
 void RegistrarPreferenciasAspecto(PrefRegistrySimple* registry) {
-  registry->RegisterIntegerPref(kPrefMaterial,
-                                static_cast<int>(Material::kMica));
-  registry->RegisterIntegerPref(kPrefTransparenciaMica, 100);
-  registry->RegisterIntegerPref(kPrefTransparenciaAcrilico, 100);
   registry->RegisterStringPref(kPrefPaleta, std::string(kPaletaRumba));
   registry->RegisterStringPref(kPrefColor, kColorPorDefecto);
   registry->RegisterIntegerPref(kPrefIntensidad, 50);
@@ -106,25 +102,12 @@ void RegistrarPreferenciasAspecto(PrefRegistrySimple* registry) {
 }
 
 std::vector<std::string> PreferenciasAspecto() {
-  return {kPrefMaterial,   kPrefPaleta,    kPrefColor,
-          kPrefIntensidad, kPrefDegradado, kPrefColorEspacios,
-          kPrefTransparenciaMica, kPrefTransparenciaAcrilico};
+  return {kPrefPaleta, kPrefColor, kPrefIntensidad, kPrefDegradado,
+          kPrefColorEspacios};
 }
 
 Aspecto LeerAspecto(const PrefService* prefs) {
   Aspecto aspecto;
-  const int material = prefs->GetInteger(kPrefMaterial);
-  if (material == static_cast<int>(Material::kAcrilico) ||
-      material == static_cast<int>(Material::kSolido)) {
-    aspecto.material = static_cast<Material>(material);
-  }
-  if (aspecto.material != Material::kSolido) {
-    aspecto.transparencia =
-        std::clamp(prefs->GetInteger(aspecto.material == Material::kAcrilico
-                                         ? kPrefTransparenciaAcrilico
-                                         : kPrefTransparenciaMica),
-                   0, 100);
-  }
   aspecto.paleta = LeerPaleta(prefs);
   aspecto.intensidad = std::clamp(prefs->GetInteger(kPrefIntensidad), 0, 100);
   aspecto.degradado = prefs->GetBoolean(kPrefDegradado);

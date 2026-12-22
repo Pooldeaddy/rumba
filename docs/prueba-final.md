@@ -39,7 +39,7 @@ Para verla: cierra Rumba y ábrelo una vez con `rumba.exe --user-data-dir=%TEMP%
 10b5. Coge una pestaña, sácala del lateral y, sin soltar, vuelve a entrar y suéltala: se queda en el espacio y Rumba no se cierra. Repítelo soltándola fuera: se queda en su propia ventana.
 10c. Cierra Rumba y ábrelo: las webs fijadas y las carpetas siguen igual, también las vacías.
 10c2. Apaga Rumba a lo bruto (Administrador de tareas → finalizar tarea) y ábrelo: vuelve todo sin preguntar.
-10d. Configuración → Aspecto: cambia paleta, intensidad y material. La ventana cambia al momento, en claro y en oscuro.
+10d. Configuración → Aspecto: cambia paleta e intensidad. La ventana cambia al momento, en claro y en oscuro.
 
 10e. Clic derecho en el punto de un espacio: sale su menú, con el nombre, el color, «Sesión propia y enlaces…» y «Eliminar el espacio» (pregunta antes).
 
@@ -164,13 +164,13 @@ Las de IA necesitan una IA en este equipo (Ollama, preparado desde el asistente)
 27u. **Espacio con candado**: Ctrl+T → «Candado en este espacio»; luego «Bloquear ahora»: la web y las pestañas se tapan. «Desbloquear con Windows Hello» pide cara, huella o PIN y vuelve todo.
 27v. **Buscar en webs con Tab**: en la dirección escribe `rae`, Tab, `rumba`, Intro: abre la definición en la RAE. Prueba también `wikipedia`, `amazon`, `boe`, `idealista`, `youtube`, `github` y `reddit`.
 27w. **Nueva ventana**: el menú principal (logo de Rumba) tiene «Nueva ventana» y abre una ventana vacía.
-27x. **Lateral flotante**: oculta el lateral y lleva el ratón al borde: sale del mismo tamaño desde el principio, sin crecer, con todo el alto y las esquinas bien redondeadas. Con el material Mica o Acrílico (Configuración → Aspecto) se ve la web de detrás desenfocada a través del lateral, también al sacarlo con el botón o con Ctrl+Mayús+S.
+27x. **Lateral flotante**: oculta el lateral y lleva el ratón al borde: sale del mismo tamaño desde el principio, sin crecer, con todo el alto y las esquinas bien redondeadas. Se ve la web de detrás desenfocada, como en el menú del clic derecho, también al sacarlo con el botón o con Ctrl+Mayús+S.
 27y. **Barra superior por zonas**: arrastra un botón (por ejemplo, recargar) a la derecha de la barra de direcciones: mientras arrastras se ven las cinco zonas; al soltar queda pegado a la dirección. Llévalo también al borde derecho. Nunca quedan dos botones montados, y al soltarlo el botón no se queda resaltado.
 27z. **Sincronización**: con dos equipos unidos, una nota o un recordatorio nuevos en uno aparecen en el otro.
 28a. **Ocultar botones**: clic derecho en el botón de grupos o en el de buscar pestañas → «Ocultar este botón»: desaparece al momento. Vuelve en Configuración → Aspecto. Con el de buscar oculto, Ctrl+Mayús+A sigue funcionando.
 28b. **Personalizar la barra**: clic derecho en la barra superior → «Personalizar la barra de herramientas…»: al encender «Marcadores», «Imprimir» o «Inicio» salen al momento junto a las flechas, y al apagarlos se van.
 28c. **Menús de cristal**: clic derecho en la barra superior y en un hueco del lateral: los dos llevan iconos y dejan ver, desenfocado, lo de detrás. En el primero, prueba Mover y Tamaño con las flechas del teclado.
-28d. **Transparencia**: Configuración → Aspecto: cambia el nivel con Mica y con acrílico; cada uno recuerda el suyo.
+28d. **Cristal**: el lateral, la barra superior y los menús se ven igual: lo de detrás, desenfocado. Pruébalo con una web de colores detrás del lateral en iconos (al pasar el ratón) y oculto (al llevarlo al borde), y con otra ventana detrás de Rumba. En Configuración → Aspecto ya no se elige material ni transparencia.
 28e. **Carpetas con el lateral en iconos**: Ctrl+Mayús+L: las carpetas siguen ahí con su icono. Un clic las abre y salen los iconos de sus webs sobre un fondo de su color; otro las cierra. Arrastra una pestaña dentro y fuera de una carpeta, y una carpeta entera.
 28f. **Barra de direcciones**: en una web, el icono de la izquierda no lleva círculo; en Configuración sale «Rumba» y una raya, sin pastilla. Al pasar el ratón se marcan.
 

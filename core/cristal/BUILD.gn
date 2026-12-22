@@ -1,4 +1,4 @@
-# El cristal de los menús en Windows 11, con las esquinas que se quieran. Lo usa
+# El cristal de los menús y de la ventana en Windows 11, con las esquinas que se quieran. Lo usa
 # //ui/views (parche 0026), así que aquí no puede depender de nada de views.
 
 import("//build/config/features.gni")

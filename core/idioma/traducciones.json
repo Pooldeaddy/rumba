@@ -47,30 +47,6 @@
   "pt": "Sua cor",
   "fr": "Votre couleur"
  },
- "Material de la ventana": {
-  "pt": "Material da janela",
-  "fr": "Matière de la fenêtre"
- },
- "El de macOS": {
-  "pt": "O do macOS",
-  "fr": "Celle de macOS"
- },
- "Translúcido": {
-  "pt": "Translúcido",
-  "fr": "Translucide"
- },
- "Mica (el de Windows 11)": {
-  "pt": "Mica (o do Windows 11)",
-  "fr": "Mica (celle de Windows 11)"
- },
- "Acrílico (translúcido)": {
-  "pt": "Acrílico (translúcido)",
-  "fr": "Acrylique (translucide)"
- },
- "Sólido": {
-  "pt": "Sólido",
-  "fr": "Unie"
- },
  "Intensidad del color": {
   "pt": "Intensidade da cor",
   "fr": "Intensité de la couleur"
@@ -258,10 +234,6 @@
  "Webs sin escudos": {
   "pt": "Sites sem escudos",
   "fr": "Sites sans boucliers"
- },
- "Aspecto: paleta de color y material": {
-  "pt": "Aparência: paleta de cores e material",
-  "fr": "Apparence : palette de couleurs et matière"
  },
  "Historial": {
   "pt": "Histórico",
@@ -2171,18 +2143,6 @@
   "pt": "Personalizar em Aparência…",
   "fr": "Personnaliser dans Apparence…"
  },
- "Transparencia": {
-  "pt": "Transparência",
-  "fr": "Transparence"
- },
- "Nada": {
-  "pt": "Nenhuma",
-  "fr": "Aucune"
- },
- "Máxima": {
-  "pt": "Máxima",
-  "fr": "Maximale"
- },
  "Personalizar la barra de herramientas…": {
   "pt": "Personalizar a barra de ferramentas…",
   "fr": "Personnaliser la barre d'outils…"
@@ -2206,5 +2166,9 @@
  "Telegram en un panel del lateral": {
   "pt": "Telegram num painel lateral",
   "fr": "Telegram dans un panneau latéral"
+ },
+ "Aspecto: paleta de color": {
+  "pt": "Aparência: paleta de cores",
+  "fr": "Apparence : palette de couleurs"
  }
 }

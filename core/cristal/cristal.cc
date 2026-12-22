@@ -43,7 +43,7 @@ bool PrepararCola() {
   return lista;
 }
 
-// Uno para todos los menús; se crea con el primero y no se borra.
+// Uno para todo; se crea con el primero y no se borra.
 comp::ICompositor* Compositor() {
   static comp::ICompositor* const compositor = []() -> comp::ICompositor* {
     if (!PrepararCola()) {
@@ -139,6 +139,13 @@ Cristal::~Cristal() {
   if (destino_) {
     destino_->put_Root(nullptr);
   }
+}
+
+bool Cristal::Llenar() {
+  ComPtr<comp::IVisual2> visual2;
+  return SUCCEEDED(visual_.As(&visual2)) &&
+         SUCCEEDED(visual_->put_Clip(nullptr)) &&
+         SUCCEEDED(visual2->put_RelativeSizeAdjustment(Vector2{1.0f, 1.0f}));
 }
 
 void Cristal::Colocar(const gfx::RectF& sitio, float radio) {

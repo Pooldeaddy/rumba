@@ -46,9 +46,10 @@ inline constexpr int kSeparacionFlotante = 20;
 inline constexpr int kSeparacionFlotanteArriba = 12;
 inline constexpr int kRecorteFlotante = 12;
 inline constexpr int kRadioFlotante = 16;
-// Con el material de Windows o de Mac, flotando sigue siendo translúcido: lo
-// opaco que es el color de la ventana (0–255) y lo que desenfoca la web.
-inline constexpr int kOpacidadFlotante = 0xB0;
+// El cristal, igual que en los menús: lo opaco que es el velo (0–255) y, en el
+// lateral flotante, lo que desenfoca la web y lo que se ve su borde.
+inline constexpr int kOpacidadCristal = 0xB3;
+inline constexpr float kOpacidadBordeCristal = 0.12f;
 inline constexpr float kDesenfoqueFlotante = 30.0f;
 
 // Grosor de la línea que rodea la web (borde_web.h).

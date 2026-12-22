@@ -29,20 +29,6 @@ constexpr Texto kTextos[] = {
     {"rumbaPaletaArena", u"Arena", u"Sand"},
     {"rumbaPaletaGrafito", u"Grafito", u"Graphite"},
     {"rumbaPaletaPersonal", u"Tu color", u"Your color"},
-    {"rumbaMaterial", u"Material de la ventana", u"Window material"},
-#if BUILDFLAG(IS_MAC)
-    {"rumbaMaterialMica", u"El de macOS", u"macOS default"},
-    {"rumbaMaterialAcrilico", u"Translúcido", u"Translucent"},
-#else
-    {"rumbaMaterialMica", u"Mica (el de Windows 11)",
-     u"Mica (Windows 11 default)"},
-    {"rumbaMaterialAcrilico", u"Acrílico (translúcido)",
-     u"Acrylic (translucent)"},
-#endif
-    {"rumbaMaterialSolido", u"Sólido", u"Solid"},
-    {"rumbaTransparencia", u"Transparencia", u"Transparency"},
-    {"rumbaTransparenciaMin", u"Nada", u"None"},
-    {"rumbaTransparenciaMax", u"Máxima", u"Full"},
     {"rumbaIntensidad", u"Intensidad del color", u"Color intensity"},
     {"rumbaIntensidadMin", u"Neutro", u"Neutral"},
     {"rumbaIntensidadMax", u"Vivo", u"Vivid"},
