@@ -839,7 +839,7 @@ index 7c85a21674..b8de201bc4 100644
    NSView* __strong tint_view_;
    NSView* __strong opaque_background_view_;
 diff --git a/chrome/browser/ui/views/frame/browser_native_widget_mac.mm b/chrome/browser/ui/views/frame/browser_native_widget_mac.mm
-index bb9776e4a8..39e49f7450 100644
+index bb9776e4a8..8249d2a524 100644
 --- a/chrome/browser/ui/views/frame/browser_native_widget_mac.mm
 +++ b/chrome/browser/ui/views/frame/browser_native_widget_mac.mm
 @@ -22,6 +22,9 @@
@@ -942,8 +942,8 @@ index bb9776e4a8..39e49f7450 100644
 +        NSViewWidthSizable | NSViewHeightSizable;
 +    material_rumba_.blendingMode = NSVisualEffectBlendingModeBehindWindow;
 +    material_rumba_.state = NSVisualEffectStateActive;
-+    // El de los menús, como en Windows.
-+    material_rumba_.material = NSVisualEffectMaterialMenu;
++    // El de las barras laterales del sistema (Finder, Notas).
++    material_rumba_.material = NSVisualEffectMaterialSidebar;
 +    [contenido addSubview:material_rumba_
 +               positioned:NSWindowBelow
 +               relativeTo:nil];

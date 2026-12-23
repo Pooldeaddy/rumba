@@ -5,6 +5,7 @@
 
 #include "base/command_line.h"
 #include "base/numerics/safe_conversions.h"
+#include "build/build_config.h"
 #include "cc/paint/paint_flags.h"
 #include "cc/paint/paint_shader.h"
 #include "rumba/aspecto/aspecto.h"
@@ -53,6 +54,13 @@ void PintarDegradado(gfx::Canvas* lienzo,
   // tonos pastel. Con la ventana inactiva, la mitad.
   const bool oscuro = color_utils::IsDark(base);
   float tinte = (oscuro ? 0.36f : 0.60f) * aspecto.intensidad / 100.0f;
+#if BUILDFLAG(IS_MAC)
+  // Sobre el cristal nativo, el color lo pone lo que hay detrás: de serie, la
+  // paleta apenas lo tiñe, y al máximo se nota igual que siempre.
+  if (material) {
+    tinte *= aspecto.intensidad / 100.0f;
+  }
+#endif
   if (!activa) {
     tinte /= 2;
   }
