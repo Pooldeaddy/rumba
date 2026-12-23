@@ -1,0 +1,13 @@
+# Portada: a cada visitante, a su idioma según su navegador, sin cookies ni
+# scripts. Lo que no se reconoce va al español. Si el servidor no lee este
+# archivo, index.html lleva a /es/. Ver docs/web.md.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{HTTP:Accept-Language} ^(en|pt|fr|de)
+  RewriteRule ^(index\.html)?$ /%1/ [R=302,L]
+  RewriteRule ^(index\.html)?$ /es/ [R=302,L]
+</IfModule>
+<IfModule mod_headers.c>
+  Header always merge Vary "Accept-Language"
+  Header always set X-Content-Type-Options "nosniff"
+</IfModule>

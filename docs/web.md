@@ -2,7 +2,7 @@
 
 Web de presentación y descarga en **rumbabrowser.com**: HTML y CSS estáticos, sin scripts, sin cookies, sin fuentes ni nada de terceros (no carga nada de fuera, así que no hace falta aviso de cookies).
 
-En cinco idiomas: español, inglés, portugués, francés y alemán. Cada idioma tiene su dirección (`/es/`, `/en/`, `/pt/`, `/fr/`, `/de/`). La portada (`/`) lleva a cada visitante al suyo según el idioma de su navegador (lo hace Caddy, con la cabecera `Accept-Language`); lo que no se reconoce va al español. Arriba a la derecha hay un selector para cambiar de idioma.
+En cinco idiomas: español, inglés, portugués, francés y alemán. Cada idioma tiene su dirección (`/es/`, `/en/`, `/pt/`, `/fr/`, `/de/`). La portada (`/`) lleva a cada visitante al suyo según el idioma de su navegador (lo hace `web/.htaccess`, con la cabecera `Accept-Language`); lo que no se reconoce va al español. Arriba a la derecha hay un selector para cambiar de idioma.
 
 | Archivo | Qué es |
 | --- | --- |
@@ -10,7 +10,9 @@ En cinco idiomas: español, inglés, portugués, francés y alemán. Cada idioma
 | `web/fuente/textos.py` | Los textos de cada idioma, con las mismas claves |
 | `web/estilos.css` | Estilos, con modo claro y oscuro según el sistema |
 | `web/marca/` | Logos copiados de `core/marca/` |
+| `web/.htaccess` | El salto de la portada a cada idioma |
 | `web/construir.py` | Junta todo en `web/publicar/` (no va a git) |
+| `web/publicar.sh` | Construye y deja el resultado en la rama `web-publicada`, la que despliega Plesk |
 
 Para cambiar un texto: edítalo en `textos.py` **en los cinco idiomas** y ejecuta `python web/construir.py`. Si falta o sobra alguna clave en un idioma, avisa y no construye.
 
@@ -30,14 +32,28 @@ Para cambiar un texto: edítalo en `textos.py` **en los cinco idiomas** y ejecut
 | `actualizaciones.rumbabrowser.com` | Actualizaciones, `/descargas/` y `/listas/` (`core/actualizador/actualizador.gni`) |
 | `sincro.rumbabrowser.com` | El relevo de la sincronización (`docs/sincronizacion.md`) |
 
-En el proveedor del dominio, los cuatro nombres tienen que apuntar (registros A y AAAA) a la IP del VPS. Caddy pide los certificados HTTPS solo.
+En el proveedor del dominio, los nombres tienen que apuntar (registros A y, si el servidor tiene IPv6, AAAA) a la IP del servidor.
+
+Los bloques de la web en `servidor/actualizaciones/Caddyfile` son para un servidor sin Plesk. En uno con Plesk, los puertos 80 y 443 ya están ocupados: Caddy no cabe, y las actualizaciones y el relevo tendrán que ir detrás de su nginx (por hacer).
 
 ## Publicarla
 
-1. `python web/construir.py`
-2. Copia el resultado al servidor: `scp -r web/publicar/* usuario@servidor:/srv/rumba/web/`.
-3. Copia `servidor/actualizaciones/Caddyfile` a `/etc/caddy/Caddyfile` y recarga Caddy: `systemctl reload caddy`.
-4. Comprueba que `https://rumbabrowser.com/` te lleva a tu idioma y que `https://rumbabrowser.com/descargar/windows` descarga el instalador (hace falta una versión estable publicada).
+La web se despliega en Plesk con su extensión de Git, desde la rama **`web-publicada`** de GitHub. Esa rama solo lleva la web ya construida; no se edita a mano ni se une con `main`.
+
+Cada vez que cambie la web:
+
+1. `bash web/publicar.sh --subir`: construye, guarda en `web-publicada` y sube la rama. Sin `--subir` no sube nada.
+2. Plesk la despliega solo si tiene puesto el webhook; si no, en Plesk → Git → «Extraer actualizaciones» y «Desplegar».
+
+La primera vez, en Plesk:
+
+1. Dominio `rumbabrowser.com` → **Git** → repositorio remoto `https://github.com/Pooldeaddy/rumba.git` (es público, no pide clave).
+2. Rama `web-publicada`, despliegue automático, y como ruta la raíz del sitio (`/httpdocs`), que tiene que estar vacía: hay que quitar la página de ejemplo de Plesk.
+3. Certificado con Let's Encrypt, incluido `www`, y redirección de HTTP a HTTPS. En «Configuración de hosting», dominio preferido sin `www`.
+4. Opcional: copia la URL del webhook de Plesk en GitHub → Settings → Webhooks (contenido `application/json`, solo «push»).
+5. Comprueba que `https://rumbabrowser.com/` te lleva a tu idioma.
+
+El `.htaccess` lo lee Apache. Si el dominio va solo con nginx (modo proxy apagado), la portada lleva siempre a `/es/` por `index.html`.
 
 Para verla en local: `python -m http.server 8770` dentro de `web/publicar/` (o la configuración `web` de `.claude/launch.json`) y abrir `http://127.0.0.1:8770/es/` (en local no hay redirección por idioma ni descarga).
 
