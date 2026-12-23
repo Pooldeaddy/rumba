@@ -1627,10 +1627,10 @@ index 9a3cbaabc1..8843aef3da 100644
  
  void BrowserViewTabbedLayoutImpl::DoPostLayoutCleanup() {
 diff --git a/chrome/browser/ui/views/frame/themed_background.cc b/chrome/browser/ui/views/frame/themed_background.cc
-index 169aee34fb..8453edbb1b 100644
+index 169aee34fb..6584965c0c 100644
 --- a/chrome/browser/ui/views/frame/themed_background.cc
 +++ b/chrome/browser/ui/views/frame/themed_background.cc
-@@ -4,11 +4,17 @@
+@@ -4,11 +4,18 @@
  
  #include "chrome/browser/ui/views/frame/themed_background.h"
  
@@ -1639,6 +1639,7 @@ index 169aee34fb..8453edbb1b 100644
 +
  #include <optional>
  
++#include "build/build_config.h"  // Rumba
 +#include "chrome/browser/profiles/profile.h"
  #include "chrome/browser/themes/theme_properties.h"
  #include "chrome/browser/ui/color/chrome_color_id.h"
@@ -1648,7 +1649,7 @@ index 169aee34fb..8453edbb1b 100644
  #include "chrome/browser/ui/views/frame/top_container_view.h"
  #include "chrome/browser/ui/views/tabs/tab_strip.h"
  #include "chrome/grit/theme_resources.h"
-@@ -45,6 +51,19 @@ std::pair<int, ui::ColorId> GetThemeChoiceInfo(
+@@ -45,6 +52,19 @@ std::pair<int, ui::ColorId> GetThemeChoiceInfo(
    }
  }
  
@@ -1668,7 +1669,7 @@ index 169aee34fb..8453edbb1b 100644
  }  // namespace
  
  ThemedBackground::ThemedBackground(BrowserView* browser_view,
-@@ -109,12 +128,58 @@ void ThemedBackground::PaintBackground(gfx::Canvas* canvas,
+@@ -109,12 +129,65 @@ void ThemedBackground::PaintBackground(gfx::Canvas* canvas,
                                         ThemeChoice theme_choice) {
    bool painted =
        PaintThemeCustomImage(canvas, view, browser_view, theme_choice);
@@ -1710,7 +1711,14 @@ index 169aee34fb..8453edbb1b 100644
 +  }
 +  // El velo de los menús (menu_scroll_view_container.cc): sobre el cristal o,
 +  // en el lateral flotante, sobre la web desenfocada.
-+  if (material) {
++  // En macOS la ventana no lo lleva: el material del sistema ya trae su propio
++  // tinte y, con los dos, casi no se veía lo de detrás.
++#if BUILDFLAG(IS_MAC)
++  const bool velo = material && TapaLaWeb(view, browser_view);
++#else
++  const bool velo = material;
++#endif
++  if (velo) {
 +    canvas->DrawColor(
 +        SkColorSetA(view->GetColorProvider()->GetColor(ui::kColorMenuBackground),
 +                    rumba::kOpacidadCristal));
