@@ -29,10 +29,21 @@
 
 Mientras `sincro.rumbabrowser.com` no exista o el relevo no esté en marcha, el código se acepta pero no viaja nada: la pantalla dice «Sin conexión con el servidor».
 
-1. En el proveedor del dominio, un registro A de `sincro` que apunte a la IP del servidor.
-2. En el servidor, como administrador: `useradd --system --no-create-home rumba`, copia `servidor/sincro/relevo.py` a `/srv/rumba/` y `rumba-sincro.service` a `/etc/systemd/system/`; `systemctl enable --now rumba-sincro`.
-3. Sin Plesk: el `Caddyfile` de `servidor/actualizaciones/` ya lleva `sincro.rumbabrowser.com` (proxy a `127.0.0.1:8090`, sin registros).
-4. Con Plesk: crea el subdominio `sincro.rumbabrowser.com`, ponle el certificado de Let's Encrypt y, en «Configuración de Apache y nginx» → «Directivas adicionales de nginx», pega esto (sin probar todavía en un Plesk de verdad):
+En los dos casos, primero un registro A de `sincro` que apunte a la IP del servidor.
+
+### Con Plesk (así está montado desde el 2026-12-23)
+
+Todo queda en la carpeta del dominio y se maneja desde el panel. No hace falta `rumba-sincro.service`.
+
+1. En los archivos de `rumbabrowser.com`, una carpeta `relevo` al lado de `httpdocs` (no dentro: ni se publica ni la toca el despliegue de la web), con `relevo.py`. Tiene que ser del usuario del dominio, no de `root`.
+2. **Herramientas y configuración → Tareas programadas**: un comando de `root`, cada minuto (`* * * * *`), sin notificaciones. `USUARIO` es el usuario del sistema del dominio (`stat -c %U /var/www/vhosts/rumbabrowser.com/httpdocs`):
+
+   ```text
+   /usr/sbin/runuser -u USUARIO -- /usr/bin/flock -n -E 0 /var/www/vhosts/rumbabrowser.com/relevo/relevo.lock /usr/bin/python3 /var/www/vhosts/rumbabrowser.com/relevo/relevo.py
+   ```
+
+   `flock` no deja que haya dos a la vez, así que si se cae vuelve en un minuto. `runuser` lo ejecuta sin permisos de administrador. Una tarea del propio dominio no sirve: Plesk la encierra (`chrootsh`) donde no hay Python. No uses «Ejecutar ahora»: no termina nunca.
+3. El subdominio `sincro.rumbabrowser.com` con certificado de Let's Encrypt y, en «Configuración de Apache y nginx» → «Directivas adicionales de nginx»:
 
    ```nginx
    location /sala/ {
@@ -46,13 +57,22 @@ Mientras `sincro.rumbabrowser.com` no exista o el relevo no esté en marcha, el 
    }
    ```
 
-5. Comprueba desde otro equipo que responde `101` (se corta sola a los 5 segundos):
+Para actualizarlo: sube el `relevo.py` nuevo y `pkill -f relevo/relevo.py`; vuelve solo en un minuto.
 
-   ```bash
-   curl -sS -i -m 5 --http1.1 -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: AAAAAAAAAAAAAAAAAAAAAA==' "https://sincro.rumbabrowser.com/sala/$(printf '0%.0s' {1..64})"
-   ```
+### Sin Plesk
 
-6. Prueba local: `python servidor/sincro/prueba_relevo.py`.
+1. `useradd --system --user-group --no-create-home rumba`, copia `servidor/sincro/relevo.py` a `/srv/rumba/` y `rumba-sincro.service` a `/etc/systemd/system/`; `systemctl enable --now rumba-sincro`.
+2. El `Caddyfile` de `servidor/actualizaciones/` ya lleva `sincro.rumbabrowser.com` (proxy a `127.0.0.1:8090`, sin registros).
+
+### Comprobarlo
+
+Desde otro equipo tiene que responder `101` (se corta sola a los 5 segundos). Un `502` es que nginx está bien, pero el relevo no está en marcha:
+
+```bash
+curl -sS -i -m 5 --http1.1 -H 'Connection: Upgrade' -H 'Upgrade: websocket' -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: AAAAAAAAAAAAAAAAAAAAAA==' "https://sincro.rumbabrowser.com/sala/$(printf '0%.0s' {1..64})"
+```
+
+Prueba local: `python servidor/sincro/prueba_relevo.py`. Probado el 2026-12-23 con dos perfiles en un Mac por el servidor real: marcadores y paleta en los dos sentidos, y 100 segundos quietos sin cortes.
 
 El relevo echa a quien pasa 90 segundos sin dar señales; contestar a sus latidos (cada 30) cuenta como señal. Hasta el 2026-12-23 no contaba, y los dispositivos quietos se desconectaban y reconectaban sin parar.
 

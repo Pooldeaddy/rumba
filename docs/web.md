@@ -34,7 +34,7 @@ Para cambiar un texto: edítalo en `textos.py` **en los cinco idiomas** y ejecut
 
 En el proveedor del dominio, los nombres tienen que apuntar (registros A y, si el servidor tiene IPv6, AAAA) a la IP del servidor.
 
-Los bloques de la web en `servidor/actualizaciones/Caddyfile` son para un servidor sin Plesk. En uno con Plesk, los puertos 80 y 443 ya están ocupados: Caddy no cabe, y las actualizaciones y el relevo tendrán que ir detrás de su nginx (por hacer).
+Los bloques de la web en `servidor/actualizaciones/Caddyfile` son para un servidor sin Plesk. En uno con Plesk, los puertos 80 y 443 ya están ocupados: Caddy no cabe. El relevo ya va detrás de su nginx (`docs/sincronizacion.md`); las actualizaciones, por hacer.
 
 ## Publicarla
 
