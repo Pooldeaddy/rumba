@@ -17,7 +17,19 @@ source "$(dirname "$0")/comun.sh"
 
 # El instalador terminado se copia al escritorio (o a RUMBA_DESTINO).
 destino="${RUMBA_DESTINO:-$HOME/Desktop}"
-entregar() { cp -f "$1" "$destino/" && bien "Instalador en $destino/$(basename "$1")"; }
+# Con el nuevo ya copiado, se borran del escritorio los .dmg anteriores de Rumba.
+# En RUMBA_DESTINO no se borra nada.
+entregar() {
+  local nuevo viejo
+  nuevo="$(basename "$1")"
+  cp -f "$1" "$destino/" && cmp -s "$1" "$destino/$nuevo" || { error "No se ha podido copiar $nuevo a $destino"; return 1; }
+  bien "Instalador en $destino/$nuevo"
+  [[ -z "${RUMBA_DESTINO:-}" && "$nuevo" == *.dmg ]] || return 0
+  for viejo in "$destino"/Rumba-[0-9]*.dmg; do
+    [[ -f "$viejo" && "$(basename "$viejo")" != "$nuevo" ]] || continue
+    rm -f -- "$viejo" && gris "Borrado el anterior: $(basename "$viejo")"
+  done
+}
 
 out="$SRC/out/Release"
 app="$out/Rumba.app"
@@ -76,7 +88,7 @@ PY
     done
   fi
   bien "Hecho. El .dmg está en $out/firmado"
-  for dmg in "$out/firmado"/*.dmg; do entregar "$dmg"; done
+  entregar "$out/firmado/Rumba-$version.dmg"  # solo el de esta versión: ahí puede haber de otras
 else
   aviso 'Sin RUMBA_IDENTIDAD: .dmg sin firmar, solo para probar en tus propios Mac.'
   tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT

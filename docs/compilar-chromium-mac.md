@@ -123,7 +123,7 @@ scripts/mac/empaquetar.sh
 
 El nombre exacto lo da `security find-identity -v -p codesigning`. Tarda unos 5 minutos.
 
-Primero firma el actualizador (`sign_updater.py`), que va dentro de la app, y luego usa el firmado de Chromium (`sign_chrome.py`): firma cada parte del `.app` con sus permisos, crea el `.dmg`, lo envía a Apple y le grapa el resultado. El `.dmg` queda en `out/Release/firmado/`, y `empaquetar.sh` deja una copia en el escritorio (o en `RUMBA_DESTINO`), también del que va sin firmar.
+Primero firma el actualizador (`sign_updater.py`), que va dentro de la app, y luego usa el firmado de Chromium (`sign_chrome.py`): firma cada parte del `.app` con sus permisos, crea el `.dmg`, lo envía a Apple y le grapa el resultado. El `.dmg` queda en `out/Release/firmado/`, y `empaquetar.sh` deja una copia en el escritorio (o en `RUMBA_DESTINO`), también del que va sin firmar. Con la copia nueva hecha, borra del escritorio los `.dmg` de Rumba anteriores (en `RUMBA_DESTINO` no borra nada).
 
 ## 8. Qué está hecho y qué hay que comprobar
 
