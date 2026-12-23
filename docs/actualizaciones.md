@@ -118,6 +118,10 @@ Todo queda en la carpeta del dominio, como el relevo:
    ```nginx
    location = /service/update2/json {
        proxy_pass http://127.0.0.1:8091;
+       # La firma va en las cabeceras y ocupa casi 10 KB: sin esto, nginx da 502.
+       proxy_buffer_size 32k;
+       proxy_buffers 4 32k;
+       proxy_busy_buffers_size 64k;
        access_log off;
        error_log /dev/null crit;
    }
