@@ -71,6 +71,9 @@ inline constexpr int kAltoDireccionEnLateral =
 // colocación de la ventana.
 extern const ui::ClassProperty<int>* const kBajadaBotones;
 extern const ui::ClassProperty<int>* const kHuecoVentana;
+// Si el usuario quiere esa segunda fila (kPrefIconosBajoSemaforo). Lo pone
+// BarraSuperior y lo lee la colocación de la ventana.
+extern const ui::ClassProperty<bool>* const kQuiereSegundaFila;
 
 // Con la segunda fila, la barra (`vista`, y la vista que la contiene) es más
 // alta, pero esa fila solo llega hasta `ancho_fila`: lo de su derecha es la

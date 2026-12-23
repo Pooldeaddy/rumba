@@ -71,6 +71,7 @@ DEFINE_UI_CLASS_PROPERTY_KEY(int, kInicioWeb, 0)
 DEFINE_UI_CLASS_PROPERTY_KEY(int, kFinWeb, 0)
 DEFINE_UI_CLASS_PROPERTY_KEY(int, kBajadaBotones, 0)
 DEFINE_UI_CLASS_PROPERTY_KEY(int, kHuecoVentana, 0)
+DEFINE_UI_CLASS_PROPERTY_KEY(bool, kQuiereSegundaFila, true)
 DEFINE_UI_CLASS_PROPERTY_KEY(int, kAnchoSegundaFila, 0)
 DEFINE_UI_CLASS_PROPERTY_KEY(bool, kCabeDireccionEnLateral, false)
 DEFINE_UI_CLASS_PROPERTY_KEY(bool, kDireccionEnLateral, false)
@@ -411,6 +412,15 @@ BarraSuperior::BarraSuperior(views::View* barra,
         base::Unretained(barra));
     aviso_aspecto_.Add(kPrefDireccionEnLaWeb, recolocar);
     aviso_aspecto_.Add(kPrefSombraIconos, recolocar);
+    const base::RepeatingClosure segunda_fila = base::BindRepeating(
+        [](views::View* barra, PrefService* preferencias) {
+          barra->SetProperty(kQuiereSegundaFila,
+                             preferencias->GetBoolean(kPrefIconosBajoSemaforo));
+          barra->InvalidateLayout();
+        },
+        base::Unretained(barra), base::Unretained(preferencias));
+    aviso_aspecto_.Add(kPrefIconosBajoSemaforo, segunda_fila);
+    segunda_fila.Run();
   }
   for (views::View* vista : encima_de_la_web) {
     if (vista) {

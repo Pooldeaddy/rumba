@@ -1056,7 +1056,7 @@ index 12c6d09eab..5e90d2d616 100644
      views::ElementTrackerViews::GetInstance()->NotifyCustomEvent(
          browsing_data_important_sites_util::
 diff --git a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
-index 9a3cbaabc1..b565d15533 100644
+index 9a3cbaabc1..1a6a8bb227 100644
 --- a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
 +++ b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
 @@ -49,6 +49,7 @@
@@ -1442,8 +1442,8 @@ index 9a3cbaabc1..b565d15533 100644
 +    const int zona = lateral;
 +    // Desplegado y quieto, los botones van debajo de los de la ventana. En
 +    // iconos u oculto no caben ahí: siguen a su lado. Entre medias, según lo
-+    // desplegado que esté.
-+    if (hueco > 0) {
++    // desplegado que esté. El usuario puede preferirlos siempre a su lado.
++    if (hueco > 0 && views().toolbar->GetProperty(rumba::kQuiereSegundaFila)) {
 +      double bajados = 1.0;
 +      if (layout_data_->rumba_oculta ||
 +          GetVerticalTabStripCollapsedState() !=

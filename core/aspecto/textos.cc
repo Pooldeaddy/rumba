@@ -63,6 +63,12 @@ constexpr Texto kTextos[] = {
     {"rumbaSombraIconosDetalle",
      u"Los botones de arriba se ven en relieve, y más al pasar el ratón",
      u"Top buttons look raised, more so on hover"},
+    {"rumbaIconosBajoSemaforo", u"Iconos debajo del semáforo",
+     u"Icons below the window buttons"},
+    {"rumbaIconosBajoSemaforoDetalle",
+     u"Con el lateral desplegado. Si lo quitas, van a su lado y caben menos",
+     u"With the sidebar expanded. If you turn it off, they go next to them and "
+     u"fewer fit"},
     {"rumbaBotonGrupos", u"Botón de espacios y grupos guardados",
      u"Spaces and saved groups button"},
     {"rumbaBotonGruposDetalle",

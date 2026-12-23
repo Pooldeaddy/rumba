@@ -2178,5 +2178,13 @@
  "Arrástralos para ordenarlos o llevarlos a la barra.": {
   "pt": "Arrasta-os para os ordenar ou levar para a barra.",
   "fr": "Fais-les glisser pour les ordonner ou les mettre dans la barre."
+ },
+ "Iconos debajo del semáforo": {
+  "pt": "Ícones por baixo dos botões da janela",
+  "fr": "Icônes sous les boutons de la fenêtre"
+ },
+ "Con el lateral desplegado. Si lo quitas, van a su lado y caben menos": {
+  "pt": "Com a barra lateral expandida. Se a desativares, ficam ao lado e cabem menos",
+  "fr": "Avec la barre latérale dépliée. Si tu la désactives, elles passent à côté et il en tient moins"
  }
 }

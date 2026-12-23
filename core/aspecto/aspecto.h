@@ -44,6 +44,10 @@ inline constexpr char kPrefDireccionEnLateral[] =
 // Los botones de la barra superior con un fondo redondo y una sombra suave,
 // como si tuvieran el ratón encima; con el ratón, más marcado.
 inline constexpr char kPrefSombraIconos[] = "rumba.aspecto.sombra_iconos";
+// En Mac, con el lateral desplegado: los botones de encima del lateral debajo de
+// los de la ventana (el semáforo), en vez de a su lado.
+inline constexpr char kPrefIconosBajoSemaforo[] =
+    "rumba.aspecto.iconos_bajo_semaforo";
 // Si se enseñan en la barra superior los botones de los espacios y grupos
 // guardados y de buscar pestañas.
 inline constexpr char kPrefBotonGrupos[] = "rumba.aspecto.boton_grupos";

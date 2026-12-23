@@ -97,6 +97,7 @@ void RegistrarPreferenciasAspecto(PrefRegistrySimple* registry) {
   registry->RegisterBooleanPref(kPrefDireccionEnLaWeb, true);
   registry->RegisterBooleanPref(kPrefDireccionEnLateral, false);
   registry->RegisterBooleanPref(kPrefSombraIconos, false);
+  registry->RegisterBooleanPref(kPrefIconosBajoSemaforo, true);
   registry->RegisterBooleanPref(kPrefBotonGrupos, true);
   registry->RegisterBooleanPref(kPrefBotonBuscar, true);
 }

@@ -73,6 +73,8 @@ class BarraSuperiorTest : public views::ViewsTestBase,
     }
     preferencias_.registry()->RegisterBooleanPref(kPrefDireccionEnLaWeb, true);
     preferencias_.registry()->RegisterBooleanPref(kPrefSombraIconos, false);
+    preferencias_.registry()->RegisterBooleanPref(kPrefIconosBajoSemaforo,
+                                                  true);
 
     ventana_ = CreateTestWidget(views::Widget::InitParams::CLIENT_OWNS_WIDGET);
     ventana_->SetBounds(gfx::Rect(100, 100, kAncho, 500));
@@ -364,6 +366,12 @@ TEST_P(BarraSuperiorTest, QuitarUnBotonConElPanelAbierto) {
   // Su fila ya no lleva a ninguna parte, ni pulsada ni arrastrada.
   Arrastrar(panel, Centro(Filas(panel)[1]), EnBarra(60, CentroFila()));
   EXPECT_EQ("12345", SeVen());
+}
+
+TEST_P(BarraSuperiorTest, LaSegundaFilaEsOpcional) {
+  EXPECT_TRUE(vista_->GetProperty(kQuiereSegundaFila));
+  preferencias_.SetBoolean(kPrefIconosBajoSemaforo, false);
+  EXPECT_FALSE(vista_->GetProperty(kQuiereSegundaFila));
 }
 
 INSTANTIATE_TEST_SUITE_P(Filas,
