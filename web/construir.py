@@ -18,9 +18,9 @@ sys.path.insert(0, os.path.join(AQUI, 'fuente'))
 from textos import IDIOMAS, NOMBRES, TEXTOS  # noqa: E402
 
 DOMINIO = 'https://rumbabrowser.com'
-# El instalador de la última versión publicada en GitHub. Cuando esté el servidor,
-# '/descargar/windows' (docs/web.md).
-DESCARGA = 'https://github.com/Pooldeaddy/rumba/releases/latest/download/Rumba-Instalador.exe'
+# El servidor de actualizaciones lleva al instalador de la última Estable
+# (docs/actualizaciones.md): al publicar una versión no hay que tocar la web.
+DESCARGA = 'https://actualizaciones.rumbabrowser.com/descargar/windows'
 SALIDA = os.path.join(AQUI, 'publicar')
 
 

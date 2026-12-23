@@ -1,6 +1,6 @@
 # Actualizaciones de Rumba
 
-Estado: **hecho, falta montar el servidor** (el subdominio aún no existe en el DNS). Están el actualizador, el servidor, los guiones para publicar desde Windows y desde Mac, y las firmas, que están probadas. Falta probar el ciclo completo con el servidor en marcha.
+Estado: **servidor en marcha en Plesk** desde el 23 de diciembre de 2026. Están el actualizador, el servidor, los guiones para publicar desde Windows y desde Mac, y las firmas, que están probadas. Falta ver actualizarse una Rumba instalada.
 
 ## Por qué hace falta
 
@@ -33,7 +33,9 @@ Rumba ──registra versión y canal──▶ Actualizador de Rumba (chrome/upd
 2. Al arrancar, y después cada pocas horas, Rumba se registra en el actualizador. Si el actualizador no está, Rumba lo instala para el usuario sin preguntar ni mostrar ventanas, como mucho una vez por sesión.
 3. Al desinstalar Rumba se borra esa clave. El actualizador ve que ya no le quedan programas y se desinstala solo.
 
-En las instalaciones para todo el equipo (`--system-level`), el actualizador lo instala el administrador con `UpdaterSetup.exe --install --system`. Rumba no puede hacerlo sin permisos.
+En las instalaciones para todo el equipo (`--system-level`), el actualizador lo instala el administrador con `UpdaterSetup.exe --install --system` (está en la carpeta de la versión, en `C:\Program Files\Rumba\Application`). Rumba no puede hacerlo sin permisos. Estas instalaciones solo reciben la Estable: la barra de comandos no les ofrece la Beta.
+
+Los actualizadores instalados por versiones anteriores al 17 de diciembre de 2026 preguntan a una dirección provisional que no existe y no se arreglan solos: hay que ejecutar un `UpdaterSetup.exe --install` nuevo.
 
 ### «Acerca de Rumba»
 
@@ -225,7 +227,6 @@ Los cambios en archivos de Chromium que no indican parche están en [0017](../pa
 
 ## Pendiente
 
-- [ ] **Montar el servidor** en Plesk (pasos arriba).
 - [ ] **Probar el ciclo completo**: instalar una versión, publicar otra mayor y ver que Rumba se actualiza solo y desde «Acerca de». El 16 de diciembre de 2026 se comprobó en local todo menos la instalación: `publicar.ps1` con la revisión 1, los dos paquetes firmados con la clave de Rumba y el servidor ofreciendo la `160.0.8195.1901` a quien tiene la `160.0.8195.19`, con la respuesta firmada.
 - [ ] **Firma de código en Windows.** Sin ella el actualizador funciona, pero SmartScreen avisa al instalar. Con ella, además, la web puede ofrecer un instalador pequeño que descarga la última versión: `UpdaterSetup.exe` etiquetado con `tag.exe`, porque la etiqueta va dentro de la firma.
 - [ ] **La web**: con la primera Estable publicada, los botones de descarga pueden ir a `https://actualizaciones.rumbabrowser.com/descargar/windows` y `/descargar/mac` ([web.md](web.md)).
