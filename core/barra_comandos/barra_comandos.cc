@@ -400,6 +400,11 @@ class Fila : public views::LabelButton {
       }
       return true;
     }
+    // En Mac, Intro no pulsa el botón que tiene el foco: solo el espacio.
+    if (tecla.key_code() == ui::VKEY_RETURN) {
+      NotifyClick(tecla);
+      return true;
+    }
     return views::LabelButton::OnKeyPressed(tecla);
   }
 };

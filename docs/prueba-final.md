@@ -27,6 +27,7 @@ Para verla: cierra Rumba y ábrelo una vez con `rumba.exe --user-data-dir=%TEMP%
 7d. Abre una web lenta: un trazo corto va y viene por debajo de la dirección hasta que termina de cargar.
 8. Crear un espacio con «+», cambiarle nombre y color (clic derecho en su punto), cambiar entre espacios: cada uno enseña solo sus pestañas.
 9. Ctrl+T, o el «+» ancho del lateral, abre la barra de comandos: escribe una web, una búsqueda, el nombre de una pestaña abierta («Ir a la pestaña») y acciones («oscuro», «dividida», «exportar»…).
+9a. En la barra de comandos, escribe algo, baja con la flecha a otra sugerencia y pulsa Intro: abre esa.
 10. `rumba://history`, `rumba://downloads` y `rumba://extensions` se abren y la barra de direcciones los enseña como `rumba://`. Al escribir `rumba://set` sale `rumba://settings` entre las sugerencias.
 
 10a. Clic derecho en un sitio vacío del lateral → «Nueva carpeta»: aparece con el nombre listo para escribir. Clic derecho en ella → «Nueva carpeta dentro». Un clic la cierra y la abre.
