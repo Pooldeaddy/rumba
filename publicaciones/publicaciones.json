@@ -1,0 +1,63 @@
+{
+  "apps": {
+    "{7f77bd1d-90b5-4d44-a3b8-c3b989d72d3c}": {
+      "nombre": "Rumba",
+      "canales": {
+        "beta": {
+          "mac-arm64": {
+            "archivo": "rumba-160.0.8195.1911-mac-arm64.crx",
+            "sha256": "0b7dc0d52052eee5fc919e26fe4430c5ba9fe6860d72f27a34c5e1948f33baa2",
+            "tamano": 133900322,
+            "version": "160.0.8195.1911",
+            "ejecutar": "Rumba.dmg",
+            "argumentos": "",
+            "publicada": "2026-12-23",
+            "instalador": "Rumba-160.0.8195.1911.dmg"
+          }
+        },
+        "estable": {
+          "win-x64": {
+            "archivo": "rumba-160.0.8195.1911-win-x64.crx",
+            "sha256": "81c61a6180389d9d5c24416b5aefe28e52bce84a1a6f2931d49a352530c4eed1",
+            "tamano": 215947655,
+            "version": "160.0.8195.1911",
+            "ejecutar": "mini_installer.exe",
+            "argumentos": "--do-not-launch-chrome",
+            "argumentos_sistema": "--do-not-launch-chrome --system-level",
+            "publicada": "2026-12-23",
+            "instalador": "Rumba-160.0.8195.1911-instalador.exe"
+          }
+        }
+      }
+    },
+    "{b724f876-1b2b-412d-ab8e-b251329a3b1e}": {
+      "nombre": "Actualizador de Rumba",
+      "canales": {
+        "beta": {
+          "mac-arm64": {
+            "archivo": "actualizador-160.0.8195.1911-mac-arm64.crx",
+            "sha256": "e4c35debe5428e45472ec4af62cd2b6647d3aa07b2e4d139977fe8effb234fc3",
+            "tamano": 4737891,
+            "version": "160.0.8195.1911",
+            "ejecutar": "RumbaUpdater.app",
+            "argumentos": "--update",
+            "argumentos_sistema": "--update --system",
+            "publicada": "2026-12-23"
+          }
+        },
+        "estable": {
+          "win-x64": {
+            "archivo": "actualizador-160.0.8195.1911-win-x64.crx",
+            "sha256": "dfe0e6ebf7f118f6bb165fb2cbc6d98091beeda1f121b9f0d9f506059477c723",
+            "tamano": 6072270,
+            "version": "160.0.8195.1911",
+            "ejecutar": "UpdaterSetup.exe",
+            "argumentos": "--update",
+            "argumentos_sistema": "--update --system",
+            "publicada": "2026-12-23"
+          }
+        }
+      }
+    }
+  }
+}

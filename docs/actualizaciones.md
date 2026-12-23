@@ -89,7 +89,7 @@ Solo hace falta Python 3.8 o posterior. La firma ML-DSA-44 va en `mldsa.py`: el 
 Todo queda en la carpeta del dominio, como el relevo:
 
 ```text
-/var/www/vhosts/rumbabrowser.com/actualizaciones/
+/var/www/vhosts/rumbabrowser.com/actualizaciones.rumbabrowser.com/actualizaciones/
   servidor.py  mldsa.py      de servidor/actualizaciones/
   claves/cup-1.pem           la clave CUP; no se publica
   datos/publicaciones.json   lo pone el guion de publicar
@@ -98,20 +98,20 @@ Todo queda en la carpeta del dominio, como el relevo:
 ```
 
 1. **DNS**: un registro A de `actualizaciones` que apunte a la IP del servidor.
-2. **Subdominio** `actualizaciones.rumbabrowser.com` en Plesk, con raíz del documento `actualizaciones/publico`, y certificado de Let's Encrypt.
+2. **Subdominio** `actualizaciones.rumbabrowser.com` en Plesk, con raíz del documento `actualizaciones.rumbabrowser.com/actualizaciones/publico`, y certificado de Let's Encrypt.
 3. En el administrador de archivos, dentro de `actualizaciones` (al lado de `publico`): sube `servidor.py` y `mldsa.py`, y crea las carpetas `claves` y `datos`; dentro de `publico`, `descargas` y `listas`.
 4. Sube `claves\cup-rumba-mldsa44.pem` (está en el equipo de Windows) a `actualizaciones/claves` y llámala `cup-1.pem`. Permisos: solo lectura y escritura para el propietario (600).
 5. Comprueba, por SSH. `USUARIO` es el usuario del sistema del dominio (`stat -c %U /var/www/vhosts/rumbabrowser.com/httpdocs`):
 
    ```bash
-   runuser -u USUARIO -- python3 /var/www/vhosts/rumbabrowser.com/actualizaciones/servidor.py --comprobar
+   runuser -u USUARIO -- python3 /var/www/vhosts/rumbabrowser.com/actualizaciones.rumbabrowser.com/actualizaciones/servidor.py --comprobar
    ```
 
    Tiene que decir `BIEN cup-1.pem: firma; pública 2fdab6d5f4f2317f`. Si el número es otro, la clave no es la que lleva Rumba.
 6. **Herramientas y configuración → Tareas programadas**: un comando de `root`, cada minuto (`* * * * *`), sin notificaciones. Es lo mismo que en el relevo ([sincronizacion.md](sincronizacion.md)); no uses «Ejecutar ahora»:
 
    ```text
-   /usr/sbin/runuser -u USUARIO -- /usr/bin/flock -n -E 0 /var/www/vhosts/rumbabrowser.com/actualizaciones/servidor.lock /usr/bin/python3 /var/www/vhosts/rumbabrowser.com/actualizaciones/servidor.py
+   /usr/sbin/runuser -u USUARIO -- /usr/bin/flock -n -E 0 /var/www/vhosts/rumbabrowser.com/actualizaciones.rumbabrowser.com/actualizaciones/servidor.lock /usr/bin/python3 /var/www/vhosts/rumbabrowser.com/actualizaciones.rumbabrowser.com/actualizaciones/servidor.py
    ```
 7. En el subdominio, «Configuración de Apache y nginx» → «Directivas adicionales de nginx»:
 

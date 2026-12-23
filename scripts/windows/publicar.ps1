@@ -40,7 +40,7 @@ param(
     [Parameter(Mandatory = $true)][ValidateSet('Beta', 'Estable')][string]$Canal,
     [Parameter(Mandatory = $true)][ValidateRange(0, 99)][int]$Revision,
     [string]$Servidor = '',
-    [string]$CarpetaRemota = '/var/www/vhosts/rumbabrowser.com/actualizaciones',
+    [string]$CarpetaRemota = '/var/www/vhosts/rumbabrowser.com/actualizaciones.rumbabrowser.com/actualizaciones',
     [switch]$SinCompilar,
     [string]$Ruta = ''
 )

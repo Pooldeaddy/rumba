@@ -169,7 +169,7 @@ def main():
     opciones.add_argument("--servidor", help="destino SSH: usuario@servidor")
     opciones.add_argument(
         "--carpeta-remota",
-        default="/var/www/vhosts/rumbabrowser.com/actualizaciones")
+        default="/var/www/vhosts/rumbabrowser.com/actualizaciones.rumbabrowser.com/actualizaciones")
     opciones.add_argument("--sin-compilar", action="store_true",
                           help="usa el .dmg firmado que ya hay en out/Release")
     o = opciones.parse_args()

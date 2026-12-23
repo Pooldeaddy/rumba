@@ -19,7 +19,7 @@
 #>
 param(
     [string]$Servidor = '',
-    [string]$CarpetaRemota = '/var/www/vhosts/rumbabrowser.com/actualizaciones',
+    [string]$CarpetaRemota = '/var/www/vhosts/rumbabrowser.com/actualizaciones.rumbabrowser.com/actualizaciones',
     [switch]$SinActualizar
 )
 $ErrorActionPreference = 'Stop'
