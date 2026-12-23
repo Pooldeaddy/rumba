@@ -403,6 +403,7 @@ const TabCollectionNode* CarpetasEnGrupo::AlArrastrar(
   if (!arrastrando_) {
     arrastrando_ = true;
     // De dónde sale.
+    origenes_ = carpetas::OrigenesDe(espacio_, movidas);
     const std::optional<std::string> padre = carpetas::PadreDe(
         carpetas::ArbolDe(espacio_), {.pestana = movidas.front().raw_value()});
     destino_ = carpetas::Destino{.fijada = padre.has_value(),
@@ -440,6 +441,7 @@ void CarpetasEnGrupo::AbrirPlegada() {
 void CarpetasEnGrupo::AlTerminarArrastre() {
   arrastrando_ = false;
   destino_.reset();
+  origenes_.clear();
   abrir_.Stop();
   por_abrir_.clear();
   carpetas::PonerArrastre(false);
@@ -503,11 +505,12 @@ base::OnceClosure CarpetasEnGrupo::AlSoltarCruzando(
     std::vector<tabs::TabHandle> pestanas) {
   return base::BindOnce(
       &CarpetasEnGrupo::Cruzar, weak_factory_.GetWeakPtr(),
-      std::move(pestanas),
+      std::move(pestanas), origenes_,
       favoritas ? std::make_optional(DestinoEn(punto)) : std::nullopt);
 }
 
 void CarpetasEnGrupo::Cruzar(std::vector<tabs::TabHandle> pestanas,
+                             std::vector<carpetas::Origen> origenes,
                              std::optional<carpetas::Destino> destino) {
   if (!modelo_) {
     return;
@@ -515,7 +518,7 @@ void CarpetasEnGrupo::Cruzar(std::vector<tabs::TabHandle> pestanas,
   if (destino) {
     carpetas::Llevar(modelo_, pestanas, espacio_, *destino);
   } else {
-    carpetas::HacerFavoritas(modelo_, pestanas);
+    carpetas::HacerFavoritas(modelo_, pestanas, origenes);
   }
 }
 

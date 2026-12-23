@@ -117,6 +117,12 @@ struct Destino {
   bool operator==(const Destino&) const = default;
 };
 
+// Dónde está una web fijada, para poder volver a ponerla ahí. Lo que queda
+// detrás no es ninguna de `sin`, que se van con ella. Vacío si no está fijada.
+std::optional<Destino> SitioDe(const Arbol& arbol,
+                               const Clave& clave,
+                               const std::vector<Clave>& sin);
+
 // Dónde cae lo que se arrastra, con su borde de arriba en `arriba`. Entre el
 // final de una carpeta y lo siguiente caben varios sitios: cuanto más abajo,
 // más afuera. `ahora` es donde ya está, que tira un poco para no parpadear.

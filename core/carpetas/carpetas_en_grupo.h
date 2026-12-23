@@ -22,6 +22,7 @@
 #include "components/tabs/public/tab_interface.h"
 #include "rumba/carpetas/arbol.h"
 #include "rumba/carpetas/cabecera_carpeta.h"
+#include "rumba/carpetas/carpetas.h"
 #include "ui/gfx/animation/animation_delegate.h"
 #include "ui/gfx/animation/slide_animation.h"
 #include "ui/gfx/geometry/point.h"
@@ -152,6 +153,7 @@ class CarpetasEnGrupo : public TabStripModelObserver,
   // Dónde caería un favorito soltado en ese punto.
   carpetas::Destino DestinoEn(const gfx::Point& punto) const;
   void Cruzar(std::vector<tabs::TabHandle> pestanas,
+              std::vector<carpetas::Origen> origenes,
               std::optional<carpetas::Destino> destino);
 
   // Las filas que se ven, sin lo que se arrastra y como si no estuviera.
@@ -177,6 +179,8 @@ class CarpetasEnGrupo : public TabStripModelObserver,
   // Mientras se arrastran pestañas sobre este espacio.
   bool arrastrando_ = false;
   std::optional<carpetas::Destino> destino_;
+  // Dónde estaba fijado lo que se arrastra.
+  std::vector<carpetas::Origen> origenes_;
 
   std::string por_abrir_;
   base::OneShotTimer abrir_;

@@ -64,9 +64,23 @@ void Llevar(TabStripModel* modelo,
             const std::vector<tabs::TabHandle>& pestanas,
             const tab_groups::TabGroupId& espacio,
             const Destino& destino);
-// Las hace favoritas. El espacio no se queda sin pestañas: desaparecería.
-void HacerFavoritas(TabStripModel* modelo,
-                    const std::vector<tabs::TabHandle>& pestanas);
+// Dónde estaba fijada una pestaña del espacio antes de arrastrarla.
+struct Origen {
+  tabs::TabHandle pestana;
+  Destino sitio;
+};
+// Solo las que están fijadas.
+std::vector<Origen> OrigenesDe(const tab_groups::TabGroupId& espacio,
+                               const std::vector<tabs::TabHandle>& pestanas);
+
+// Las hace favoritas. Las que estaban fijadas o en una carpeta siguen también
+// ahí: en su sitio queda otra igual, sin cargar. El espacio no se queda sin
+// pestañas: desaparecería. Al arrastrarlas ya se han movido: `origenes` dice
+// dónde estaban.
+void HacerFavoritas(
+    TabStripModel* modelo,
+    const std::vector<tabs::TabHandle>& pestanas,
+    const std::optional<std::vector<Origen>>& origenes = std::nullopt);
 
 // Mientras se arrastran: las pone en su sitio del árbol, sin mover la tira.
 // Devuelve la pestaña que les queda detrás, si hay.

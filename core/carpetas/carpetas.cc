@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <memory>
 #include <optional>
 #include <set>
 #include <utility>
@@ -22,9 +23,11 @@
 #include "components/sessions/content/session_tab_helper.h"
 #include "components/split_tabs/split_tab_id.h"
 #include "components/tabs/public/tab_group.h"
+#include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/web_contents.h"
 #include "ui/gfx/range/range.h"
 #include "url/gurl.h"
+#include "rumba/carpetas/cerrar_fijada.h"
 #include "rumba/idioma/idioma.h"
 
 namespace rumba::carpetas {
@@ -107,6 +110,13 @@ Pagina PaginaDe(content::WebContents* contenido) {
     return Pagina();
   }
   return {url, contenido->GetTitle()};
+}
+
+// La página de una web fijada: la que recuerda o, si aún no tiene, la que se
+// ve.
+Pagina PaginaParaCopia(content::WebContents* contenido) {
+  Pagina pagina = PaginaFijada(contenido);
+  return pagina.url.is_valid() ? pagina : PaginaDe(contenido);
 }
 
 // Cambia la marca de una pestaña y la guarda, si hace falta.
@@ -385,6 +395,47 @@ void GuardarCarpetas(TabStripModel* modelo,
   }
 }
 
+bool EsFavorita(const TabStripModel* modelo, const GURL& url) {
+  for (int i = 0; i < modelo->IndexOfFirstNonPinnedTab(); ++i) {
+    if (PaginaParaCopia(modelo->GetWebContentsAt(i)).url == url) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// Deja en `sitio` otra igual que cada pestaña de la unidad, sin cargar. Van
+// detrás de ella en la tira, que no cambia de número.
+void DejarCopia(TabStripModel* modelo,
+                const tab_groups::TabGroupId& espacio,
+                const Unidad& unidad,
+                const Destino& sitio) {
+  int indice = unidad.primera + unidad.cuantas;
+  for (int i = 0; i < unidad.cuantas; ++i) {
+    content::WebContents* const contenido =
+        modelo->GetWebContentsAt(unidad.primera + i);
+    const Pagina pagina = PaginaParaCopia(contenido);
+    if (!pagina.url.is_valid()) {
+      continue;
+    }
+    std::unique_ptr<content::WebContents> nuevo =
+        CrearApagada(modelo, contenido, pagina);
+    content::WebContents* const copia = nuevo.get();
+    PonerFijada(copia, true);
+    Asignar(copia, sitio.padre);
+    PonerPaginaFijada(copia, pagina);
+    indice = modelo->InsertWebContentsAt(indice, std::move(nuevo),
+                                         AddTabTypes::ADD_NONE, espacio);
+    // El título, ya en su sitio: así se entera el lateral.
+    copia->UpdateTitleForEntry(copia->GetController().GetLastCommittedEntry(),
+                               pagina.titulo);
+    GuardarMarca(copia);
+    Poner(ArbolDe(espacio), Nodo(Clave{.pestana = NumeroDe(modelo, indice)}),
+          sitio.padre, sitio.antes_de);
+    ++indice;
+  }
+}
+
 std::u16string NombreNuevo() {
   return idioma::Texto(u"Carpeta nueva", u"New folder");
 }
@@ -647,21 +698,62 @@ void Llevar(TabStripModel* modelo,
   Aplicar(modelo, espacio);
 }
 
+std::vector<Origen> OrigenesDe(const tab_groups::TabGroupId& espacio,
+                               const std::vector<tabs::TabHandle>& pestanas) {
+  std::vector<Clave> claves;
+  for (const tabs::TabHandle& pestana : pestanas) {
+    claves.push_back({.pestana = pestana.raw_value()});
+  }
+  std::vector<Origen> origenes;
+  for (size_t i = 0; i < pestanas.size(); ++i) {
+    if (const std::optional<Destino> sitio =
+            SitioDe(ArbolDe(espacio), claves[i], claves)) {
+      origenes.push_back({pestanas[i], *sitio});
+    }
+  }
+  return origenes;
+}
+
 void HacerFavoritas(TabStripModel* modelo,
-                    const std::vector<tabs::TabHandle>& pestanas) {
-  for (const tabs::TabHandle& pestana : Primeras(modelo, pestanas)) {
+                    const std::vector<tabs::TabHandle>& pestanas,
+                    const std::optional<std::vector<Origen>>& origenes) {
+  const std::vector<tabs::TabHandle> primeras = Primeras(modelo, pestanas);
+  for (const tabs::TabHandle& pestana : primeras) {
     const int indice = modelo->GetIndexOfTab(pestana);
     if (modelo->IsTabPinned(indice)) {
       continue;
     }
     const std::optional<tab_groups::TabGroupId> espacio =
         modelo->GetTabGroupForTab(indice);
+    bool con_copia = false;
+    if (espacio) {
+      const std::vector<Origen> donde =
+          origenes ? *origenes : OrigenesDe(*espacio, primeras);
+      const auto origen =
+          std::ranges::find(donde, pestana, &Origen::pestana);
+      if (origen != donde.end()) {
+        const Unidad unidad = UnidadEn(modelo, indice);
+        if (unidad.cuantas == 1 &&
+            EsFavorita(modelo, PaginaParaCopia(modelo->GetWebContentsAt(indice))
+                                   .url)) {
+          // Ya hay una: esta se queda donde estaba.
+          Llevar(modelo, {pestana}, *espacio, origen->sitio);
+          continue;
+        }
+        DejarCopia(modelo, *espacio, unidad, origen->sitio);
+        Quitar(ArbolDe(*espacio), ClaveDe(modelo, unidad));
+        con_copia = true;
+      }
+    }
     if (espacio && static_cast<int>(RangoDe(modelo, *espacio).length()) ==
                        UnidadEn(modelo, indice).cuantas) {
       modelo->delegate()->AddTabAt(GURL(), -1, /*foreground=*/false, espacio);
     }
     modelo->RumbaSetTabsPinned(
         PestanasEn(modelo, UnidadEn(modelo, indice)), true);
+    if (con_copia) {
+      Aplicar(modelo, *espacio);
+    }
   }
 }
 
@@ -914,13 +1006,6 @@ bool TomarPeticionDeNombre(const std::string& id) {
 
 namespace rumba::carpetas {
 namespace {
-
-// La página de una web fijada: la que recuerda o, si aún no tiene, la que se
-// ve.
-Pagina PaginaParaCopia(content::WebContents* contenido) {
-  Pagina pagina = PaginaFijada(contenido);
-  return pagina.url.is_valid() ? pagina : PaginaDe(contenido);
-}
 
 void RetratarEn(const TabStripModel* modelo,
                 const Arbol& arbol,

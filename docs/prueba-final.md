@@ -33,6 +33,7 @@ Para verla: cierra Rumba y ábrelo una vez con `rumba.exe --user-data-dir=%TEMP%
 10b. Arrastra pestañas dentro y fuera de las carpetas, y unas carpetas dentro de otras. Para un momento sobre una carpeta cerrada: se abre.
 10b2. Clic derecho en una pestaña → «Fijar en el espacio»: sube por encima de la línea. Navega a otra página dentro de ella y ciérrala con la ×: sigue ahí, apagada, y al pulsarla vuelve a la página con la que la fijaste.
 10b3. Arrastra una web por encima del nombre del espacio: pasa a favoritos. Arrastra un favorito hacia abajo, hasta una carpeta: entra en ella.
+10b3a. Añade a favoritos una web que esté dentro de una carpeta, con el menú y arrastrándola: sale arriba y sigue en su carpeta, en el mismo sitio. Al reiniciar Rumba siguen las dos.
 10b3b. Al llevar una pestaña hacia los favoritos, toda la zona se ilumina, con un «+» donde va a caer. Si vuelves al espacio sin soltar, se apaga. El nombre del espacio no cambia. Los cuadros de los favoritos se distinguen del fondo con cualquier paleta, en claro y en oscuro.
 10b3c. Los favoritos llenan siempre el ancho: con 1, 2, 3 y 4 no queda hueco, y con 5 se reparten en 3 y 2. Al anclar o quitar uno, los demás se recolocan con un rebote suave.
 10b4. Arrastra la única pestaña de un espacio a favoritos, y otra hasta el borde de arriba de la ventana: las dos pasan a favoritos y el espacio sigue ahí con una pestaña nueva.

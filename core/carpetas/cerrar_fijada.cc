@@ -112,7 +112,26 @@ bool CerrarFijada(TabStripModel* modelo, tabs::TabHandle pestana) {
     IrAOtra(modelo, indice);
   }
 
-  // Otra en su sitio, sin cargar y solo con su página.
+  // Otra en su sitio.
+  std::unique_ptr<content::WebContents> nuevo =
+      CrearApagada(modelo, contenido, pagina);
+  Copiar(contenido, nuevo.get());
+  contenido->AboutToBeDiscarded(nuevo.get());
+
+  content::WebContents* const puesta = nuevo.get();
+  std::unique_ptr<content::WebContents> vieja =
+      modelo->DiscardWebContents(contenido, std::move(nuevo));
+  vieja.reset();
+  // El título, ya en su sitio: así se entera el lateral.
+  puesta->UpdateTitleForEntry(puesta->GetController().GetLastCommittedEntry(),
+                              pagina.titulo);
+  return true;
+}
+
+std::unique_ptr<content::WebContents> CrearApagada(
+    TabStripModel* modelo,
+    content::WebContents* contenido,
+    const Pagina& pagina) {
   content::WebContents::CreateParams crear(modelo->profile());
   crear.initially_hidden = true;
   crear.desired_renderer_state =
@@ -121,9 +140,7 @@ bool CerrarFijada(TabStripModel* modelo, tabs::TabHandle pestana) {
   crear.last_active_time_ticks = contenido->GetLastActiveTimeTicks();
   std::unique_ptr<content::WebContents> nuevo =
       content::WebContents::Create(crear);
-  Copiar(contenido, nuevo.get());
   sesiones::Asignar(nuevo.get(), sesiones::IdDe(contenido));
-  contenido->AboutToBeDiscarded(nuevo.get());
 
   sessions::SerializedNavigationEntry entrada;
   entrada.set_index(0);
@@ -142,15 +159,7 @@ bool CerrarFijada(TabStripModel* modelo, tabs::TabHandle pestana) {
   }
   nuevo->GetController().Restore(0, content::RestoreType::kRestored,
                                  &entradas);
-
-  content::WebContents* const puesta = nuevo.get();
-  std::unique_ptr<content::WebContents> vieja =
-      modelo->DiscardWebContents(contenido, std::move(nuevo));
-  vieja.reset();
-  // El título, ya en su sitio: así se entera el lateral.
-  puesta->UpdateTitleForEntry(puesta->GetController().GetLastCommittedEntry(),
-                              pagina.titulo);
-  return true;
+  return nuevo;
 }
 
 bool EstaEnOtraPagina(const TabStripModel* modelo, tabs::TabHandle pestana) {

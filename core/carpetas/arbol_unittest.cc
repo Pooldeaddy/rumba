@@ -171,6 +171,26 @@ TEST(RumbaArbol, SoltarEnUnaVaciaDeDentro) {
             (std::vector<std::string>{"antes", "b", "a", "fuera", "día"}));
 }
 
+// a(1 2 3) 4: dónde se queda la copia de una que se hace favorita.
+TEST(RumbaArbol, SitioDeUnaFijada) {
+  Arbol arbol;
+  Poner(arbol, Nodo(Clave{.carpeta = "a"}), "", std::nullopt);
+  for (int pestana : {1, 2, 3}) {
+    Poner(arbol, Nodo(Clave{.pestana = pestana}), "a", std::nullopt);
+  }
+  Poner(arbol, Nodo(Clave{.pestana = 4}), "", std::nullopt);
+
+  EXPECT_EQ(SitioDe(arbol, {.pestana = 1}, {}),
+            (Destino{true, "a", Clave{.pestana = 2}}));
+  EXPECT_EQ(SitioDe(arbol, {.pestana = 1}, {{.pestana = 1}, {.pestana = 2}}),
+            (Destino{true, "a", Clave{.pestana = 3}}));
+  EXPECT_EQ(SitioDe(arbol, {.pestana = 3}, {}),
+            (Destino{true, "a", std::nullopt}));
+  EXPECT_EQ(SitioDe(arbol, {.pestana = 4}, {}),
+            (Destino{true, "", std::nullopt}));
+  EXPECT_EQ(SitioDe(arbol, {.pestana = 9}, {}), std::nullopt);
+}
+
 TEST(RumbaArbol, SinNadaFijado) {
   const std::vector<Fila> filas = {Linea(0), Dia(1, 14)};
   EXPECT_EQ(ElegirDestino(filas, -3, std::nullopt),

@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <iterator>
+#include <optional>
 #include <set>
 #include <utility>
 
@@ -251,6 +252,28 @@ std::vector<Plano> Aplanar(const Arbol& arbol) {
   std::vector<Plano> lista;
   Recorrer(arbol, std::string(), 0, lista);
   return lista;
+}
+
+std::optional<Destino> SitioDe(const Arbol& arbol,
+                               const Clave& clave,
+                               const std::vector<Clave>& sin) {
+  const std::optional<std::string> padre = PadreDe(arbol, clave);
+  if (!padre) {
+    return std::nullopt;
+  }
+  Destino sitio{.fijada = true, .padre = *padre};
+  const Nodo* const carpeta =
+      padre->empty() ? nullptr : Encontrar(arbol, {.carpeta = *padre});
+  const Arbol& hermanos = carpeta ? carpeta->hijos : arbol;
+  auto it = std::ranges::find(hermanos, clave, &Nodo::clave);
+  while (it != hermanos.end() &&
+         (it->clave == clave || std::ranges::contains(sin, it->clave))) {
+    ++it;
+  }
+  if (it != hermanos.end()) {
+    sitio.antes_de = it->clave;
+  }
+  return sitio;
 }
 
 Destino ElegirDestino(const std::vector<Fila>& filas,
