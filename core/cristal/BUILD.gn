@@ -12,5 +12,6 @@ source_set("cristal") {
       "cristal.cc",
       "cristal.h",
     ]
+    libs = [ "dwmapi.lib" ]
   }
 }

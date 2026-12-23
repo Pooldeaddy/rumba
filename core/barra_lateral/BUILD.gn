@@ -31,12 +31,14 @@ source_set("barra_lateral") {
     "//cc/paint",
     "//components/prefs",
     "//rumba/aspecto",
+    "//rumba/cristal",
     "//rumba/idioma",
     "//rumba/preferencias",
     "//ui/base/mojom",
     "//ui/color",
     "//ui/compositor",
     "//ui/gfx",
+    "//ui/native_theme",
   ]
 }
 
@@ -58,6 +60,7 @@ test("rumba_barra_superior_unittests") {
     "//components/prefs",
     "//components/prefs:test_support",
     "//mojo/core/embedder",
+    "//rumba/cristal",
     "//skia",
     "//testing/gtest",
     "//ui/base",
@@ -67,6 +70,7 @@ test("rumba_barra_superior_unittests") {
     "//ui/events",
     "//ui/gfx",
     "//ui/gfx/geometry",
+    "//ui/native_theme",
     "//ui/resources:ui_test_pak",
     "//ui/views",
     "//ui/views:test_support",

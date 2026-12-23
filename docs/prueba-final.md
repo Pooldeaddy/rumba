@@ -7,7 +7,7 @@ Antes de empezar: cierra Rumba si está abierto y ejecuta `mini_installer.exe` (
 ## 1. Instalación y arranque
 
 1. El instalador enseña una ventana con el progreso («Instalando Rumba») mientras trabaja (entre 15 segundos y un minuto). Termina sin pedir permisos de administrador y entonces se abre Rumba, también al instalar encima de otra versión.
-2. `rumba://settings/help` dice «Rumba 160.0.8195.1910 (Build oficial)»; las dos últimas cifras son la revisión de Rumba. Debajo, el actualizador dirá que no puede comprobar versiones: es lo esperado hasta tener el servidor (punto 11).
+2. `rumba://settings/help` dice «Rumba 160.0.8195.1911 (Build oficial)»; las dos últimas cifras son la revisión de Rumba. Debajo, el actualizador dirá que no puede comprobar versiones: es lo esperado hasta tener el servidor (punto 11).
 3. En el Administrador de tareas aparece «Actualizador de Rumba» como proceso de vez en cuando, y en «Aplicaciones instaladas» de Windows está «Rumba», de Codingvibe.
 
 ## 2. Bienvenida e importar (con un perfil nuevo)
