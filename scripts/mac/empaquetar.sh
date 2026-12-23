@@ -75,6 +75,8 @@ if [[ -n "${RUMBA_IDENTIDAD:-}" ]]; then
         return False
 PY
   "$python" "$tmp/entrada/Rumba Packaging/sign_chrome.py" --input "$tmp/entrada" --output "$out/firmado" --identity "$RUMBA_IDENTIDAD" "${notarizar[@]}"
+  # Para publicar una versión nueva del actualizador (publicar.py).
+  cp -f "$tmp"/actualizador/*.zip "$out/firmado/actualizador.zip"
   if [[ -n "${RUMBA_NOTARIO:-}" ]]; then
     titulo 'Comprobando la notarización'
     for dmg in "$out/firmado"/*.dmg; do

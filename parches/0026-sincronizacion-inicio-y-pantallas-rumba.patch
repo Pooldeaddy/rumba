@@ -2374,6 +2374,24 @@ index 64b6a040ba..ef718e4603 100644
  
  // Detects version of Firefox and installation path for the given Firefox
  // profile.
+diff --git a/chrome/installer/mac/signing/pipeline.py b/chrome/installer/mac/signing/pipeline.py
+index f110da1041..82c19d9eb2 100644
+--- a/chrome/installer/mac/signing/pipeline.py
++++ b/chrome/installer/mac/signing/pipeline.py
+@@ -639,6 +639,13 @@ def _package_dmg(paths, dist, config):
+             '--copy', '{}/{}:/.DS_Store'.format(packaging_dir, dsstore_file),
+         ]
+         # yapf: enable
++    else:
++        # Rumba: lo que ejecuta el actualizador para instalar la versión nueva
++        # (chrome/updater/mac/.install.sh).
++        pkg_dmg += [
++            '--copy',
++            '{}/updater/.install:/.install'.format(packaging_dir),
++        ]
+     commands.run_command(pkg_dmg)
+ 
+     return dmg_path
 diff --git a/components/resources/BUILD.gn b/components/resources/BUILD.gn
 index b07e47bb81..a9881ae067 100644
 --- a/components/resources/BUILD.gn
