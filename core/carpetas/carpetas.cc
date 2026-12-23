@@ -429,7 +429,12 @@ void DejarCopia(TabStripModel* modelo,
     // El título, ya en su sitio: así se entera el lateral.
     copia->UpdateTitleForEntry(copia->GetController().GetLastCommittedEntry(),
                                pagina.titulo);
-    GuardarMarca(copia);
+    // La sesión solo se entera de las páginas que se cargan, y esta no lo ha
+    // hecho: sin la suya, al volver a abrir Rumba se perdería.
+    if (SessionService* const sesion =
+            SessionServiceFactory::GetForProfileIfExisting(modelo->profile())) {
+      sesion->TabRestored(copia, /*pinned=*/false);
+    }
     Poner(ArbolDe(espacio), Nodo(Clave{.pestana = NumeroDe(modelo, indice)}),
           sitio.padre, sitio.antes_de);
     ++indice;
