@@ -33,13 +33,42 @@ PUBLICACIONES = os.path.join(RAIZ, "publicaciones")
 DESCARGAS = os.path.join(PUBLICACIONES, "descargas")
 DATOS = os.path.join(PUBLICACIONES, "publicaciones.json")
 SERVIDOR = os.path.join(RAIZ, "claves", "servidor.txt")
-CARPETA = "/var/www/vhosts/rumbabrowser.com/actualizaciones"
+# Dentro de ella se busca la del servidor de actualizaciones: la que tiene
+# servidor.py, datos/ y publico/descargas/. Su sitio depende de cómo se creó el
+# subdominio en Plesk.
+CARPETA = "/var/www/vhosts/rumbabrowser.com"
 PLATAFORMAS = {"win32": "win-x64", "darwin": "mac-arm64"}
 
 # Lo que se ejecuta en el servidor, con BASE ya definida. Lee un tar por la
 # entrada: primero datos.json y luego los paquetes. Python 3.8.
 REMOTO = r'''
 import hashlib, json, os, sys, tarfile
+
+def es_la_carpeta(c):
+    return (os.path.isfile(os.path.join(c, "servidor.py"))
+            and os.path.isdir(os.path.join(c, "datos"))
+            and os.path.isdir(os.path.join(c, "publico", "descargas")))
+
+def buscar(base):
+    vistas = []
+    for c, dentro, _ in os.walk(base):
+        if es_la_carpeta(c):
+            vistas.append(c)
+            dentro[:] = []
+        elif c[len(base):].count(os.sep) >= 3:
+            dentro[:] = []
+        else:
+            dentro[:] = [d for d in dentro if not d.startswith(".")]
+    return vistas
+
+vistas = buscar(BASE.rstrip("/"))
+if len(vistas) != 1:
+    sys.exit("Dentro de " + BASE + " tiene que haber una sola carpeta con servidor.py,"
+             " datos/ y publico/descargas/. Encontradas: " + (", ".join(vistas) or "ninguna")
+             + ". Indica cual con --carpeta-remota.")
+BASE = vistas[0]
+sys.stderr.write("\n  Carpeta del servidor: " + BASE + "\n")
+sys.stderr.flush()
 PUB = os.path.join(BASE, "publico", "descargas")
 DAT = os.path.join(BASE, "datos", "publicaciones.json")
 
@@ -59,9 +88,6 @@ def propio(ruta, modo):
         d = os.stat(os.path.dirname(ruta))
         os.chown(ruta, d.st_uid, d.st_gid)
 
-for c in (PUB, os.path.dirname(DAT)):
-    if not os.path.isdir(c):
-        sys.exit("En el servidor falta la carpeta " + c)
 tar = tarfile.open(fileobj=sys.stdin.buffer, mode="r|")
 nuevo = None
 for m in tar:
@@ -215,11 +241,15 @@ def enviar(orden, nuevo):
                 tar.add(os.path.join(DESCARGAS, nombre), arcname=nombre)
         proceso.stdin.close()
     except OSError:
-        pass  # Se ha cortado: lo cuenta el código de salida.
+        # Se ha cortado: lo cuenta el código de salida.
+        try:
+            proceso.stdin.close()
+        except OSError:
+            pass
     print("\n  Comprobando en el servidor…", flush=True)
     salida = proceso.stdout.read()
     if proceso.wait():
-        fallo("No se ha publicado. El motivo está justo encima; lo que ya "
+        fallo("No se ha publicado. El motivo está más arriba; lo que ya "
               "estaba publicado sigue igual.")
     return salida
 
