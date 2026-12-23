@@ -62,10 +62,27 @@ button {
   border-radius: 10px;
   cursor: pointer;
   padding: 6px 14px;
+  transition: background-color 120ms, filter 120ms, scale 120ms;
 }
 
 button:hover {
   background: var(--hover);
+}
+
+/* Al pulsarlo se hunde un poco: que se note que ha hecho caso. */
+button:active:not(:disabled) {
+  filter: brightness(0.88);
+  scale: 0.96;
+}
+
+/* Un momento después de hacer lo suyo («Copiado»). */
+button.hecho,
+button.hecho:hover {
+  background: color-mix(in oklab, var(--violeta) 30%, transparent);
+}
+
+button.hecho::before {
+  content: '✓ ' / '';
 }
 
 button:disabled {

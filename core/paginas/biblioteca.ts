@@ -879,6 +879,8 @@ async function unirse() {
   }
 }
 
+let volverACopiar = 0;
+
 function enlazarSincro() {
   avisos.cambioSincro.addListener(cargarSincro);
   $('crear-cadena').onclick = () => navegador.crearCadena();
@@ -901,10 +903,25 @@ function enlazarSincro() {
     $('ver-codigo').textContent =
         oculto ? t('Ver el código', 'Show the code') : t('Ocultar', 'Hide');
   };
-  $('copiar-codigo').onclick = () => {
-    if (sincro) {
-      navigator.clipboard.writeText(sincro.codigo);
+  $('copiar-codigo').onclick = async () => {
+    if (!sincro) {
+      return;
     }
+    const boton = $('copiar-codigo');
+    let copiado = true;
+    try {
+      await navigator.clipboard.writeText(sincro.codigo);
+    } catch {
+      copiado = false;
+    }
+    boton.textContent = copiado ? t('Copiado', 'Copied') :
+                                  t('No se ha podido copiar.', "Couldn't copy.");
+    boton.classList.toggle('hecho', copiado);
+    clearTimeout(volverACopiar);
+    volverACopiar = setTimeout(() => {
+      boton.textContent = t('Copiar', 'Copy');
+      boton.classList.remove('hecho');
+    }, 2000);
   };
   $('salir-cadena').onclick = async () => {
     if (await confirmar(
