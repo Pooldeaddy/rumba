@@ -27,7 +27,7 @@
   Destino SSH, por ejemplo rumba@actualizaciones.ejemplo.com. Sin él no se sube nada.
 
 .PARAMETER CarpetaRemota
-  Carpeta del servidor con datos\ y descargas\. Por defecto /srv/rumba.
+  Carpeta del servidor con datos/ y publico/descargas/ (docs/actualizaciones.md, «Montar el servidor»).
 
 .PARAMETER SinCompilar
   Usa lo que ya hay en out\Release (para repetir una subida).
@@ -40,7 +40,7 @@ param(
     [Parameter(Mandatory = $true)][ValidateSet('Beta', 'Estable')][string]$Canal,
     [Parameter(Mandatory = $true)][ValidateRange(0, 99)][int]$Revision,
     [string]$Servidor = '',
-    [string]$CarpetaRemota = '/srv/rumba',
+    [string]$CarpetaRemota = '/var/www/vhosts/rumbabrowser.com/actualizaciones',
     [switch]$SinCompilar,
     [string]$Ruta = ''
 )
@@ -201,7 +201,7 @@ if (-not $Servidor) {
 }
 Paso "[5/5] Subir a $Servidor"
 foreach ($f in @($crxRumba.archivo, $crxActualizador.archivo, (Split-Path $instalador -Leaf))) {
-    & scp (Join-Path $descargas $f) "${Servidor}:$CarpetaRemota/descargas/$f"
+    & scp (Join-Path $descargas $f) "${Servidor}:$CarpetaRemota/publico/descargas/$f"
     if ($LASTEXITCODE -ne 0) { Fallo "No se pudo subir $f." }
 }
 # publicaciones.json se cambia de golpe (mv) para que el servidor nunca lea uno a medias.

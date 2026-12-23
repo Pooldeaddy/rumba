@@ -1,6 +1,6 @@
 # Actualizaciones de Rumba
 
-Estado en Windows: **hecho, falta montar el servidor**. Ya están el actualizador, el servidor, el script de publicación y las firmas de las respuestas, que están probadas. Falta probar el ciclo completo con el servidor en el VPS, y para eso hace falta el dominio. En Mac falta todo lo propio de Mac ([compilar-chromium-mac.md](compilar-chromium-mac.md)).
+Estado: **hecho, falta montar el servidor** (el subdominio aún no existe en el DNS). Están el actualizador, el servidor, los guiones para publicar desde Windows y desde Mac, y las firmas, que están probadas. Falta probar el ciclo completo con el servidor en marcha.
 
 ## Por qué hace falta
 
@@ -18,7 +18,8 @@ Rumba ──registra versión y canal──▶ Actualizador de Rumba (chrome/upd
                     https://actualizaciones.rumbabrowser.com/descargas/rumba-….crx (paquete firmado con la clave de Rumba)
                                           │  comprueba la huella y la firma, y ejecuta
                                           ▼
-                    mini_installer.exe --do-not-launch-chrome
+                    Windows: mini_installer.exe --do-not-launch-chrome
+                    Mac: .install, dentro del .dmg (chrome/updater/mac/.install.sh)
 ```
 
 - **El actualizador** es el de Chromium (`chrome/updater`), el mismo que usa Chrome en Windows y Mac. Se llama «Actualizador de Rumba», es de Codingvibe y tiene identificadores propios, así que no choca con Chrome ni con Chromium instalados en el mismo equipo.
@@ -68,7 +69,8 @@ Se crearon el 14 de diciembre de 2026 con OpenSSL 3.5:
 | CUP versión 1 | Firmar las respuestas del servidor | `claves\cup-rumba-mldsa44.pem` (ML-DSA-44) | `core/actualizador/clave_cup.h` |
 
 - **La carpeta `claves\` no se sube a git** (está en `.gitignore`). Guarda una copia cifrada fuera de este equipo, por ejemplo en un gestor de contraseñas. Si se pierde la clave CRX, las versiones ya instaladas no aceptarán paquetes nuevos y habría que reinstalar Rumba a mano en todos los equipos.
-- En el servidor solo va la clave CUP, como `/srv/rumba/claves/cup-1.pem`. La clave CRX no sale del equipo que publica.
+- En el servidor solo va la clave CUP, como `claves/cup-1.pem`. La clave CRX no sube nunca: solo está en los equipos que publican.
+- **Para publicar desde el Mac** hace falta `claves/crx-rumba.pkcs8.der` también en el Mac, en la carpeta `claves/` del proyecto. Pásala tú, con un USB o el gestor de contraseñas; nunca por el repositorio, el correo ni el servidor.
 - **Cambiar la clave CUP**:
   1. Crea una clave nueva (versión 2).
   2. Ponla en `clave_cup.h` con `kVersionClaveCup = 2`.
@@ -78,36 +80,87 @@ Se crearon el 14 de diciembre de 2026 con OpenSSL 3.5:
 
 ## Montar el servidor
 
-Hace falta un VPS pequeño en Europa con Ubuntu 26.04 o Debian 13, que traen Python 3 y OpenSSL 3.5, y un dominio que apunte a él.
+Solo hace falta Python 3.8 o posterior. La firma ML-DSA-44 va en `mldsa.py`: el `openssl` de Ubuntu 24.04 no sabe hacerla (hace falta el 3.5).
 
-1. Instala Caddy, que pone el HTTPS solo: `apt install caddy`.
-2. Crea el usuario y las carpetas:
+### Con Plesk
+
+Todo queda en la carpeta del dominio, como el relevo:
+
+```text
+/var/www/vhosts/rumbabrowser.com/actualizaciones/
+  servidor.py  mldsa.py      de servidor/actualizaciones/
+  claves/cup-1.pem           la clave CUP; no se publica
+  datos/publicaciones.json   lo pone el guion de publicar
+  publico/                   lo único que se ve desde fuera
+    descargas/  listas/
+```
+
+1. **DNS**: un registro A de `actualizaciones` que apunte a la IP del servidor.
+2. **Subdominio** `actualizaciones.rumbabrowser.com` en Plesk, con raíz del documento `actualizaciones/publico`, y certificado de Let's Encrypt.
+3. En el administrador de archivos, dentro de `actualizaciones` (al lado de `publico`): sube `servidor.py` y `mldsa.py`, y crea las carpetas `claves` y `datos`; dentro de `publico`, `descargas` y `listas`.
+4. Sube `claves\cup-rumba-mldsa44.pem` (está en el equipo de Windows) a `actualizaciones/claves` y llámala `cup-1.pem`. Permisos: solo lectura y escritura para el propietario (600).
+5. Comprueba, por SSH. `USUARIO` es el usuario del sistema del dominio (`stat -c %U /var/www/vhosts/rumbabrowser.com/httpdocs`):
+
+   ```bash
+   runuser -u USUARIO -- python3 /var/www/vhosts/rumbabrowser.com/actualizaciones/servidor.py --comprobar
    ```
-   useradd --system rumba
-   mkdir -p /srv/rumba/datos /srv/rumba/claves /srv/rumba/descargas
+
+   Tiene que decir `BIEN cup-1.pem: firma; pública 2fdab6d5f4f2317f`. Si el número es otro, la clave no es la que lleva Rumba.
+6. **Herramientas y configuración → Tareas programadas**: un comando de `root`, cada minuto (`* * * * *`), sin notificaciones. Es lo mismo que en el relevo ([sincronizacion.md](sincronizacion.md)); no uses «Ejecutar ahora»:
+
+   ```text
+   /usr/sbin/runuser -u USUARIO -- /usr/bin/flock -n -E 0 /var/www/vhosts/rumbabrowser.com/actualizaciones/servidor.lock /usr/bin/python3 /var/www/vhosts/rumbabrowser.com/actualizaciones/servidor.py
    ```
-3. Copia `servidor/actualizaciones/servidor.py` a `/srv/rumba/` y la clave CUP como `/srv/rumba/claves/cup-1.pem`. Después:
+7. En el subdominio, «Configuración de Apache y nginx» → «Directivas adicionales de nginx»:
+
+   ```nginx
+   location = /service/update2/json {
+       proxy_pass http://127.0.0.1:8091;
+       access_log off;
+       error_log /dev/null crit;
+   }
+   location = /salud {
+       proxy_pass http://127.0.0.1:8091;
+       access_log off;
+   }
+   location ^~ /descargar/ {
+       proxy_pass http://127.0.0.1:8091;
+       access_log off;
+   }
+   location ^~ /descargas/ {
+       try_files $uri =404;
+       add_header Cache-Control "public, max-age=31536000, immutable";
+       access_log off;
+   }
+   location ^~ /listas/ {
+       try_files $uri =404;
+       add_header Cache-Control "no-cache";
+       access_log off;
+   }
    ```
-   chown -R rumba:rumba /srv/rumba
-   chmod 600 /srv/rumba/claves/cup-1.pem
-   ```
-4. Copia `servidor/actualizaciones/rumba-actualizaciones.service` a `/etc/systemd/system/` y actívalo:
-   ```
-   systemctl enable --now rumba-actualizaciones
-   ```
-5. Copia `servidor/actualizaciones/Caddyfile` a `/etc/caddy/Caddyfile` y ejecuta `systemctl reload caddy`. Ya lleva los dominios de Rumba (`actualizaciones.rumbabrowser.com` y la web, ver docs/web.md).
-6. Comprueba que responde: `https://actualizaciones.rumbabrowser.com/salud` tiene que devolver `{"ok":true}`.
-7. La dirección `https://actualizaciones.rumbabrowser.com` ya está en `core/actualizador/actualizador.gni`: va dentro de Rumba y del actualizador. Si cambia, se cambia ahí y se vuelve a compilar.
+8. Desde otro equipo, `https://actualizaciones.rumbabrowser.com/salud` tiene que devolver `{"ok":true}`. Un `502` es que nginx está bien y el servidor no está en marcha.
+
+Para actualizarlo: sube los `.py` nuevos y `pkill -f actualizaciones/servidor.py`; vuelve solo en un minuto. Publicar una versión no pide reiniciar nada.
+
+### Sin Plesk
+
+1. `useradd --system rumba`, la misma carpeta en `/srv/rumba` y `chown -R rumba:rumba /srv/rumba`.
+2. `rumba-actualizaciones.service` a `/etc/systemd/system/` y `systemctl enable --now rumba-actualizaciones`.
+3. Caddy (pone el HTTPS solo) con `servidor/actualizaciones/Caddyfile`.
+
+La dirección `https://actualizaciones.rumbabrowser.com` está en `core/actualizador/actualizador.gni` y va dentro de Rumba y del actualizador. Si cambia, se cambia ahí y se vuelve a compilar.
 
 El mismo servidor sirve las listas de los escudos en `/listas/` (las sube `scripts/windows/publicar-listas.ps1`; ver docs/escudos.md, «Listas al día»).
 
-El servidor no guarda nada de las peticiones: no tiene registros, y Caddy tampoco (`log { output discard }`). Solo lee `publicaciones.json` y responde.
+El servidor no guarda nada de las peticiones: no tiene registros, y el proxy tampoco (`access_log off`). Solo lee `publicaciones.json` y responde.
 
 ### Probar el servidor en local
 
-```powershell
-python servidor\actualizaciones\servidor.py --datos <carpeta con publicaciones.json> --claves <carpeta con cup-1.pem> --descargas https://ejemplo.invalid/descargas --puerto 8765
+```bash
+python3 servidor/actualizaciones/prueba_servidor.py
 ```
+
+Arranca el servidor con una clave inventada y le pregunta como el actualizador. Comprueba la firma con los vectores del NIST (los trae Chromium) y con la que hizo OpenSSL 3.5 con la clave de Rumba.
 
 La prueba `core/actualizador/cup_unittest.cc` (`rumba_actualizador_unittests`) usa el código de Chromium para comprobar:
 
@@ -117,6 +170,20 @@ La prueba `core/actualizador/cup_unittest.cc` (`rumba_actualizador_unittests`) u
 La respuesta de la prueba está en `core/actualizador/prueba_cup.h`. Si cambia la clave CUP, hay que generarla de nuevo con el servidor en local.
 
 ## Publicar una versión
+
+`--servidor` / `-Servidor` es `usuario@servidor`, con acceso por SSH. Sin él, todo queda en `publicaciones/` y se puede subir desde Plesk: primero lo de `descargas/` a `actualizaciones/publico/descargas`, y al final `publicaciones.json` a `actualizaciones/datos`.
+
+`publicaciones.json` lleva las versiones de los dos sistemas: haz `git pull` antes de publicar y súbelo después, o el otro equipo borraría lo tuyo.
+
+### Desde Mac
+
+```bash
+RUMBA_IDENTIDAD="Developer ID Application: …" RUMBA_NOTARIO=rumba-notario python3 scripts/mac/publicar.py --canal beta --revision 1
+```
+
+Pone el número de versión, compila, firma y notariza (`empaquetar.sh`), hace los paquetes de Rumba (el `.dmg`) y del actualizador, y los apunta. Para pasar una Beta a Estable: la misma revisión con `--canal estable --sin-compilar`.
+
+### Desde Windows
 
 ```powershell
 .\scripts\windows\publicar.ps1 -Canal Beta -Revision 1 -Servidor rumba@actualizaciones.rumbabrowser.com
@@ -149,7 +216,8 @@ Para pasar una Beta a Estable, publica la misma revisión con `-Canal Estable -S
 | Canal desde la barra de comandos | `core/barra_comandos/barra_comandos.cc` |
 | Versión de Chromium para las webs | `components/embedder_support/user_agent_utils.cc` |
 | Servidor | `servidor/actualizaciones/` |
-| Publicar | `scripts/windows/publicar.ps1` |
+| Publicar | `scripts/windows/publicar.ps1` y `scripts/mac/publicar.py` |
+| Instalar en Mac: `.install` dentro del `.dmg` | `chrome/updater/mac/.install.sh` y `chrome/installer/mac/signing/pipeline.py` |
 
 Los cambios en archivos de Chromium que no indican parche están en [0017](../parches/0017-actualizador.patch).
 
@@ -157,14 +225,9 @@ Los cambios en archivos de Chromium que no indican parche están en [0017](../pa
 
 ## Pendiente
 
-- [ ] **Dominio** del servidor de actualizaciones y de las descargas, y montar el servidor (pasos arriba).
+- [ ] **Montar el servidor** en Plesk (pasos arriba).
 - [ ] **Probar el ciclo completo**: instalar una versión, publicar otra mayor y ver que Rumba se actualiza solo y desde «Acerca de». El 16 de diciembre de 2026 se comprobó en local todo menos la instalación: `publicar.ps1` con la revisión 1, los dos paquetes firmados con la clave de Rumba y el servidor ofreciendo la `160.0.8195.1901` a quien tiene la `160.0.8195.19`, con la respuesta firmada.
 - [ ] **Firma de código en Windows.** Sin ella el actualizador funciona, pero SmartScreen avisa al instalar. Con ella, además, la web puede ofrecer un instalador pequeño que descarga la última versión: `UpdaterSetup.exe` etiquetado con `tag.exe`, porque la etiqueta va dentro de la firma.
-- [ ] **Mac**: usa el mismo actualizador. Falta:
-  - compilarlo en el Mac, firmarlo y notarizarlo;
-  - el registro de Rumba (Keystone);
-  - el canal desde la barra de comandos.
-
-  Ver [compilar-chromium-mac.md](compilar-chromium-mac.md).
+- [ ] **La web**: con la primera Estable publicada, los botones de descarga pueden ir a `https://actualizaciones.rumbabrowser.com/descargar/windows` y `/descargar/mac` ([web.md](web.md)).
 - [ ] **Listas de los escudos** por el actualizador de componentes, con este mismo servidor, para actualizarlas sin publicar una versión de Rumba.
 - [ ] **Máquinas de compilación**, para no tardar horas en cada arreglo de seguridad de Chromium.

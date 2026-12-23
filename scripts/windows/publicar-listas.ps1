@@ -8,7 +8,7 @@
      las de webs peligrosas), salvo con -SinActualizar.
   2. Las copia a publicaciones\listas\ con el nombre que usa Rumba (rumba_escudos.dat,
      rumba_cosmetico.json, rumba_peligrosas.txt) y escribe indice.json con la huella SHA-256 de cada una.
-  3. Si se indica -Servidor, las sube por SSH a <CarpetaRemota>/listas (Caddy las sirve en /listas/).
+  3. Si se indica -Servidor, las sube por SSH a <CarpetaRemota>/publico/listas (se sirven en /listas/).
      Primero las listas y al final el índice, para que nadie vea un índice de listas que aún no están.
 
   Rumba mira el índice a los 2 minutos de arrancar y cada 6 horas, y baja solo las que han cambiado.
@@ -19,7 +19,7 @@
 #>
 param(
     [string]$Servidor = '',
-    [string]$CarpetaRemota = '/srv/rumba',
+    [string]$CarpetaRemota = '/var/www/vhosts/rumbabrowser.com/actualizaciones',
     [switch]$SinActualizar
 )
 $ErrorActionPreference = 'Stop'
@@ -60,15 +60,15 @@ if (-not $Servidor) {
     Write-Host 'Sin -Servidor: no se sube nada.'
     return
 }
-& ssh $Servidor "mkdir -p '$CarpetaRemota/listas'"
+& ssh $Servidor "mkdir -p '$CarpetaRemota/publico/listas'"
 if ($LASTEXITCODE -ne 0) { throw 'ssh falló' }
 foreach ($nombre in $listas.Keys) {
-    & scp (Join-Path $destino $nombre) "${Servidor}:$CarpetaRemota/listas/$nombre.nuevo"
+    & scp (Join-Path $destino $nombre) "${Servidor}:$CarpetaRemota/publico/listas/$nombre.nuevo"
     if ($LASTEXITCODE -ne 0) { throw "scp de $nombre falló" }
 }
-& scp (Join-Path $destino 'indice.json') "${Servidor}:$CarpetaRemota/listas/indice.json.nuevo"
+& scp (Join-Path $destino 'indice.json') "${Servidor}:$CarpetaRemota/publico/listas/indice.json.nuevo"
 if ($LASTEXITCODE -ne 0) { throw 'scp del índice falló' }
-$mover = (@($listas.Keys) + 'indice.json' | ForEach-Object { "mv '$CarpetaRemota/listas/$_.nuevo' '$CarpetaRemota/listas/$_'" }) -join ' && '
+$mover = (@($listas.Keys) + 'indice.json' | ForEach-Object { "mv '$CarpetaRemota/publico/listas/$_.nuevo' '$CarpetaRemota/publico/listas/$_'" }) -join ' && '
 & ssh $Servidor $mover
 if ($LASTEXITCODE -ne 0) { throw 'No se han podido poner las listas en su sitio' }
 Write-Host "Listas publicadas en $Servidor." -ForegroundColor Green

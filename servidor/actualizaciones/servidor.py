@@ -5,16 +5,16 @@ Responde a las comprobaciones del actualizador de Rumba (chrome/updater) y
 firma las respuestas con CUP (ML-DSA-44), con la clave cuya pública lleva
 Rumba en core/actualizador/clave_cup.h.
 
-Solo usa la biblioteca estándar de Python 3.10+ y el programa `openssl` 3.5 o
-posterior (para firmar con ML-DSA-44). Va detrás de un proxy con HTTPS (Caddy
-o nginx), que también sirve los paquetes de /descargas.
+Solo usa la biblioteca estándar de Python 3.8+ (la firma ML-DSA-44 está en
+mldsa.py, al lado). Va detrás de un proxy con HTTPS (nginx o Caddy), que
+también sirve los paquetes de /descargas.
 
 Privacidad: no guarda ni registra nada de las peticiones (ni IP, ni
 identificadores). Solo lee publicaciones.json y responde.
 
 Uso:
-  python3 servidor.py --datos /srv/rumba/datos --claves /srv/rumba/claves \
-      --descargas https://actualizaciones.ejemplo.com/descargas --puerto 8080
+  python3 servidor.py               # con datos/ y claves/ al lado, puerto 8091
+  python3 servidor.py --comprobar   # mira que todo esté en su sitio y sale
 
 Ver docs/actualizaciones.md.
 """
@@ -22,23 +22,26 @@ Ver docs/actualizaciones.md.
 from __future__ import annotations
 
 import argparse
+import glob
 import hashlib
 import json
 import os
 import re
-import subprocess
-import tempfile
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
+import mldsa
+
 PROTOCOLO = "4.0"
 PREFIJO_JSON = ")]}'\n"
 TAMANO_MAXIMO_PETICION = 512 * 1024
-CUP_CLAVE = re.compile(r"^ML-DSA-44-(\d+):[A-Za-z0-9_\-]{1,64}$")
+CUP_CLAVE = re.compile(r"^ML-DSA-44-(\d{1,4}):[A-Za-z0-9_\-]{1,64}$")
 # Rumba (browser_appid en chrome/updater/branding.gni), para /descargar.
 APP_RUMBA = "{7f77bd1d-90b5-4d44-a3b8-c3b989d72d3c}"
+# Qué paquete lleva cada botón de la web.
+DESCARGAR = {"/descargar/windows": "win-x64", "/descargar/mac": "mac-arm64"}
 INSTALADOR = re.compile(r"^[A-Za-z0-9._-]{1,128}$")
 
 
@@ -85,9 +88,12 @@ class Publicaciones:
             except OSError:
                 return self._datos
             if fecha != self._fecha:
-                with open(self._ruta, encoding="utf-8") as f:
-                    self._datos = json.load(f)
-                self._fecha = fecha
+                try:
+                    with open(self._ruta, encoding="utf-8") as f:
+                        self._datos = json.load(f)
+                    self._fecha = fecha
+                except (OSError, ValueError):
+                    pass  # A medio subir: vale el anterior y se reintenta.
             return self._datos
 
 
@@ -202,7 +208,27 @@ def responder(cuerpo: bytes, datos: dict, descargas: str) -> bytes:
     return (PREFIJO_JSON + json.dumps(respuesta, separators=(",", ":"))).encode()
 
 
-def firmar_cup(clave_privada: str, cuerpo_peticion: bytes,
+class Claves:
+    """Las claves CUP, cup-<versión>.pem. Se leen una vez y se guardan listas."""
+
+    def __init__(self, carpeta: str):
+        self._carpeta = carpeta
+        self._claves: dict = {}
+        self._cerrojo = threading.Lock()
+
+    def clave(self, version_clave: str):
+        ruta = os.path.join(self._carpeta, f"cup-{int(version_clave)}.pem")
+        with self._cerrojo:
+            if ruta not in self._claves:
+                try:
+                    with open(ruta, encoding="ascii") as f:
+                        self._claves[ruta] = mldsa.Clave.de_pem(f.read())
+                except FileNotFoundError:
+                    return None
+            return self._claves[ruta]
+
+
+def firmar_cup(clave: mldsa.Clave, cuerpo_peticion: bytes,
                cuerpo_respuesta: bytes, cup2key: str) -> str:
     """Prueba CUP: firma ML-DSA-44 de
     SHA-256(SHA-256(petición) | SHA-256(respuesta) | cup2key), en hexadecimal,
@@ -212,19 +238,11 @@ def firmar_cup(clave_privada: str, cuerpo_peticion: bytes,
     interior = hashlib.sha256(
         hash_peticion + hashlib.sha256(cuerpo_respuesta).digest() +
         cup2key.encode()).digest()
-    with tempfile.TemporaryDirectory() as carpeta:
-        mensaje = os.path.join(carpeta, "m")
-        firma = os.path.join(carpeta, "f")
-        with open(mensaje, "wb") as f:
-            f.write(interior)
-        subprocess.run(["openssl", "pkeyutl", "-sign", "-rawin", "-inkey",
-                        clave_privada, "-in", mensaje, "-out", firma],
-                       check=True, capture_output=True)
-        with open(firma, "rb") as f:
-            return f"{f.read().hex()}:{hash_peticion.hex()}"
+    return f"{clave.firmar(interior).hex()}:{hash_peticion.hex()}"
 
 
 class Manejador(BaseHTTPRequestHandler):
+    timeout = 30  # Una conexión a medias no se queda ocupando un hilo.
     server_version = "Rumba"
     sys_version = ""
 
@@ -245,14 +263,14 @@ class Manejador(BaseHTTPRequestHandler):
         ruta = urlsplit(self.path).path
         if ruta == "/salud":
             self._enviar(200, b'{"ok":true}')
-        elif ruta == "/descargar/windows":
-            # Para el botón de la web: el instalador de la última estable.
+        elif ruta in DESCARGAR:
+            # Para los botones de la web: el instalador de la última estable.
             configuracion = self.server.configuracion
             app = next((v for k, v in configuracion["publicaciones"].datos()
                         .get("apps", {}).items()
                         if k.lower() == APP_RUMBA), {})
             paquete = (app.get("canales", {}).get("estable", {})
-                       .get("win-x64", {}))
+                       .get(DESCARGAR[ruta], {}))
             instalador = paquete.get("instalador", "")
             if not INSTALADOR.match(instalador):
                 self._enviar(404)
@@ -289,9 +307,8 @@ class Manejador(BaseHTTPRequestHandler):
             if not coincidencia:
                 self._enviar(400)
                 return
-            clave = os.path.join(configuracion["claves"],
-                                 f"cup-{coincidencia.group(1)}.pem")
-            if not os.path.isfile(clave):
+            clave = configuracion["claves"].clave(coincidencia.group(1))
+            if clave is None:
                 self._enviar(400)
                 return
             prueba = firmar_cup(clave, cuerpo, respuesta, cup2key)
@@ -300,24 +317,72 @@ class Manejador(BaseHTTPRequestHandler):
         self._enviar(200, respuesta, cabeceras)
 
 
+def comprobar(opciones) -> bool:
+    """Lo que hace falta para arrancar, dicho en claro."""
+    bien = True
+    claves = sorted(glob.glob(os.path.join(opciones.claves, "cup-*.pem")))
+    if not claves:
+        print(f"FALTA la clave: {os.path.join(opciones.claves, 'cup-1.pem')}")
+        bien = False
+    for ruta in claves:
+        nombre = os.path.basename(ruta)
+        try:
+            with open(ruta, encoding="ascii") as f:
+                clave = mldsa.Clave.de_pem(f.read())
+        except (OSError, ValueError, IndexError) as error:
+            print(f"MAL {nombre}: {error}")
+            bien = False
+            continue
+        firma = clave.firmar(b"prueba")
+        bien_firmada = mldsa.verificar(clave.publica, b"prueba", firma)
+        huella = hashlib.sha256(clave.publica).hexdigest()[:16]
+        print(f"{'BIEN' if bien_firmada else 'MAL'} {nombre}: "
+              f"firma; pública {huella}")
+        bien = bien and bien_firmada
+        if os.name == "posix" and os.stat(ruta).st_mode & 0o077:
+            print(f"OJO {nombre}: la puede leer más gente (chmod 600)")
+    ruta = os.path.join(opciones.datos, "publicaciones.json")
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            apps = json.load(f)["apps"]
+        for app in apps.values():
+            for canal, paquetes in app.get("canales", {}).items():
+                for plataforma, paquete in paquetes.items():
+                    print(f"BIEN {app.get('nombre', '?')} {paquete['version']}"
+                          f" en {canal}, {plataforma}")
+    except FileNotFoundError:
+        print("Aún no hay publicaciones.json: dirá que no hay novedades")
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f"MAL publicaciones.json: {error!r}")
+        bien = False
+    return bien
+
+
 def main():
+    aqui = os.path.dirname(os.path.abspath(__file__))
     argumentos = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    argumentos.add_argument("--datos", required=True,
+    argumentos.add_argument("--datos", default=os.path.join(aqui, "datos"),
                             help="carpeta con publicaciones.json")
-    argumentos.add_argument("--claves", required=True,
+    argumentos.add_argument("--claves", default=os.path.join(aqui, "claves"),
                             help="carpeta con cup-<versión>.pem")
-    argumentos.add_argument("--descargas", required=True,
-                            help="URL pública de la carpeta de paquetes")
+    argumentos.add_argument(
+        "--descargas",
+        default="https://actualizaciones.rumbabrowser.com/descargas",
+        help="URL pública de la carpeta de paquetes")
     argumentos.add_argument("--direccion", default="127.0.0.1")
-    argumentos.add_argument("--puerto", type=int, default=8080)
+    argumentos.add_argument("--puerto", type=int, default=8091)
+    argumentos.add_argument("--comprobar", action="store_true",
+                            help="mira que todo esté en su sitio y sale")
     opciones = argumentos.parse_args()
+    if opciones.comprobar:
+        raise SystemExit(0 if comprobar(opciones) else 1)
 
     servidor = ThreadingHTTPServer((opciones.direccion, opciones.puerto),
                                    Manejador)
     servidor.configuracion = {
         "publicaciones": Publicaciones(
             os.path.join(opciones.datos, "publicaciones.json")),
-        "claves": opciones.claves,
+        "claves": Claves(opciones.claves),
         "descargas": opciones.descargas.rstrip("/"),
     }
     print(f"Servidor de actualizaciones en "

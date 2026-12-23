@@ -10,11 +10,7 @@ After=network.target
 [Service]
 User=rumba
 Group=rumba
-ExecStart=/usr/bin/python3 /srv/rumba/servidor.py \
-    --datos /srv/rumba/datos \
-    --claves /srv/rumba/claves \
-    --descargas https://actualizaciones.rumbabrowser.com/descargas \
-    --direccion 127.0.0.1 --puerto 8080
+ExecStart=/usr/bin/python3 /srv/rumba/servidor.py
 Restart=on-failure
 
 # Sin acceso a nada más que a sus carpetas.

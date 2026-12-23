@@ -8,7 +8,7 @@ actualizaciones.rumbabrowser.com {
 	}
 
 	handle /descargas/* {
-		root * /srv/rumba
+		root * /srv/rumba/publico
 		file_server
 		header Cache-Control "public, max-age=31536000, immutable"
 	}
@@ -16,21 +16,21 @@ actualizaciones.rumbabrowser.com {
 	# Listas de los escudos (scripts/windows/publicar-listas.ps1). Cambian a menudo:
 	# sin caché larga.
 	handle /listas/* {
-		root * /srv/rumba
+		root * /srv/rumba/publico
 		file_server
 		header Cache-Control "no-cache"
 	}
 
 	handle /service/update2/json {
-		reverse_proxy 127.0.0.1:8080
+		reverse_proxy 127.0.0.1:8091
 	}
 
 	handle /descargar/* {
-		reverse_proxy 127.0.0.1:8080
+		reverse_proxy 127.0.0.1:8091
 	}
 
 	handle /salud {
-		reverse_proxy 127.0.0.1:8080
+		reverse_proxy 127.0.0.1:8091
 	}
 
 	handle {
@@ -47,7 +47,7 @@ rumbabrowser.com {
 	}
 
 	handle /descargar/* {
-		reverse_proxy 127.0.0.1:8080
+		reverse_proxy 127.0.0.1:8091
 	}
 
 	# La portada lleva a cada uno a su idioma según su navegador, sin cookies
