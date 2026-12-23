@@ -648,8 +648,8 @@ function textoEstado(s: Sincro): string {
           t(`Sincronizada con ${s.otros} dispositivos`,
             `Synced with ${s.otros} devices`);
     case 4:
-      return t('Sin conexión. Se vuelve a intentar sola.',
-               'Offline. It will try again by itself.');
+      return t('Sin conexión con el servidor: tus dispositivos no se están sincronizando. Se vuelve a intentar sola.',
+               "Can't reach the server: your devices aren't syncing. It will try again by itself.");
     default:
       return '';
   }

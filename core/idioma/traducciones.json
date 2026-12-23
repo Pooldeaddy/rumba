@@ -1187,9 +1187,9 @@
   "pt": "Sincronizada com ${s.otros} dispositivos",
   "fr": "Synchronisée avec ${s.otros} appareils"
  },
- "Sin conexión. Se vuelve a intentar sola.": {
-  "pt": "Sem conexão. Tenta de novo sozinha.",
-  "fr": "Hors ligne. Nouvel essai automatique."
+ "Sin conexión con el servidor: tus dispositivos no se están sincronizando. Se vuelve a intentar sola.": {
+  "pt": "Sem ligação ao servidor: os teus dispositivos não estão a sincronizar. Tenta de novo sozinha.",
+  "fr": "Serveur injoignable : tes appareils ne se synchronisent pas. Nouvel essai automatique."
  },
  "Instalar": {
   "pt": "Instalar",

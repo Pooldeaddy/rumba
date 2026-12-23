@@ -92,6 +92,22 @@ async def principal():
     escritor.close()
     a.cerrar()
     c.cerrar()
+
+    # Quieto pero vivo (contesta a los latidos) sigue conectado; el que no
+    # contesta, fuera.
+    relevo.SIN_NOTICIAS, relevo.LATIDO = 0.6, 0.2
+    vivo = await Cliente().abrir(puerto, sala)
+    mudo = await Cliente().abrir(puerto, otra)
+    fin = asyncio.get_running_loop().time() + 2
+    latidos = 0
+    while asyncio.get_running_loop().time() < fin:
+        op, _ = await vivo.recibir()
+        if op == 0x9:
+            latidos += 1
+            vivo.escritor.write(bytes([0x8A, 0x80]) + os.urandom(4))
+    assert latidos >= 5, latidos
+    await asyncio.wait_for(mudo.lector.read(-1), 1)   # cerrado por el relevo
+    vivo.cerrar()
     servidor.close()
     print('Relevo: todo bien')
 

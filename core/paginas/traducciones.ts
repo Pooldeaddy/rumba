@@ -436,7 +436,7 @@ export const TRADUCCIONES: Record<string, [string, string]> = {
   "Si lo quitas, se buscan con Ctrl+Mayús+A o desde el menú de Rumba": ["Se você o remover, pesquise com Ctrl+Shift+A ou pelo menu do Rumba", "Si vous le retirez, cherchez avec Ctrl+Maj+A ou depuis le menu de Rumba"],
   "Si lo quitas, se centra en toda la ventana": ["Desative para centralizá-la na janela inteira", "Désactivez pour la centrer sur toute la fenêtre"],
   "Sin atajo": ["Sem atalho", "Aucun"],
-  "Sin conexión. Se vuelve a intentar sola.": ["Sem conexão. Tenta de novo sozinha.", "Hors ligne. Nouvel essai automatique."],
+  "Sin conexión con el servidor: tus dispositivos no se están sincronizando. Se vuelve a intentar sola.": ["Sem ligação ao servidor: os teus dispositivos não estão a sincronizar. Tenta de novo sozinha.", "Serveur injoignable : tes appareils ne se synchronisent pas. Nouvel essai automatique."],
   "Sin título": ["Sem título", "Sans titre"],
   "Sincronización": ["Sincronização", "Synchronisation"],
   "Sincronizada con ${s.otros} dispositivos": ["Sincronizada com ${s.otros} dispositivos", "Synchronisée avec ${s.otros} appareils"],

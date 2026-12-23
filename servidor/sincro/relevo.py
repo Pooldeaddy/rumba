@@ -17,8 +17,8 @@ Protocolo (ver docs/sincronizacion.md):
   - Mensajes de texto del relevo: {"dispositivos": n} cada vez que cambia
     cuántos hay conectados, para que se pongan al día al coincidir.
 
-Solo usa la biblioteca estándar de Python 3.10+. Va detrás de Caddy, que pone
-el HTTPS.
+Solo usa la biblioteca estándar de Python 3.10+. Va detrás de Caddy o de nginx
+(Plesk), que ponen el HTTPS.
 
 Uso:
   python3 relevo.py --direccion 127.0.0.1 --puerto 8090
@@ -104,7 +104,9 @@ class Conexion:
         partes: list[bytes] = []
         tipo = None
         while True:
-            fin, opcode, datos = await self.leer_trama()
+            # El plazo va por trama: la respuesta a un latido también es dar
+            # señales de vida, aunque no traiga ningún mensaje.
+            fin, opcode, datos = await asyncio.wait_for(self.leer_trama(), SIN_NOTICIAS)
             if opcode == OP_PING:
                 await self.enviar(OP_PONG, datos[:125])
                 continue
@@ -167,7 +169,7 @@ class Relevo:
             latido = asyncio.create_task(self.latir(conexion))
 
             while True:
-                tipo, datos = await asyncio.wait_for(conexion.leer_mensaje(), SIN_NOTICIAS)
+                tipo, datos = await conexion.leer_mensaje()
                 if tipo != OP_BINARIO or not conexion.gastar_ficha():
                     continue
                 otros = [m for m in self.salas.get(sala, ()) if m is not conexion]
