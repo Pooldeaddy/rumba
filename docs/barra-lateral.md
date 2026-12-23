@@ -8,7 +8,8 @@ Se construye sobre la barra lateral de pestañas nativa de Chromium 160. Es nati
 
 - **Pestañas en el lateral de serie.** Preferencia `vertical_tabs.enabled` en `core/preferencias/`. Se puede volver a las pestañas de arriba en Configuración > Aspecto > Posición de las pestañas.
 - **Barra superior fina (34 px).** Va de lado a lado de la ventana, a la altura de los botones de minimizar, maximizar y cerrar, que quedan centrados en ella.
-  - A la izquierda del todo, el menú principal. Detrás, sobre el lateral, los botones (recargar, página principal, vista dividida, extensiones…). Caben tantos como permita el ancho del lateral desplegado; los que no caben van al menú «»».
+  - A la izquierda del todo, el menú principal. Detrás, sobre el lateral, los botones (recargar, página principal, vista dividida, extensiones…). Caben tantos como permita el ancho del lateral desplegado; los que no caben van al panel de «»».
+  - **El panel de «»»**: un clic en una fila es un clic en su botón. Las filas se arrastran: dentro del panel se ordenan (una línea marca el sitio) y fuera se llevan a cualquier zona de la barra. Sobre el lateral ya no cabe ninguno más, así que al meter uno, el último que se veía pasa a «»»; en las otras zonas hay sitio. El panel sigue abierto para sacar varios, y se cierra si ya caben todos. Al revés, soltar un botón de la barra sobre «»» lo guarda dentro. Las extensiones, y los botones fijados, se mueven todos juntos.
   - **En Mac, con el lateral desplegado, esos botones van en una segunda fila**, debajo del semáforo, y las pestañas empiezan bajo ella. Las flechas, la dirección y la web no se mueven. En iconos u oculto no caben ahí y siguen al lado del semáforo; al plegar y desplegar se deslizan de un sitio al otro. La barra es entonces más alta, con forma de L: a la derecha de la segunda fila ni pinta ni recibe el ratón (`rumba::DarForma()` y `kBajadaBotones` en `barra_superior.{h,cc}`).
   - Encima de la esquina de la web hay otra zona de botones, con las flechas de atrás y adelante de serie.
   - Tres zonas más: pegada a la izquierda de la barra de direcciones, pegada a su derecha y al borde derecho de la ventana. En total cinco, cada una con su fila de huecos: dentro de una zona los botones van seguidos a la misma distancia, nunca uno encima de otro. Mientras se arrastra un botón se ven las zonas como recuadros suaves, y la de debajo del ratón se marca más. Si los de la derecha no dejan sitio para la dirección (160 px como mínimo), los últimos van al menú «»».
@@ -41,7 +42,7 @@ Para ver la ventana de Chromium tal cual, arranca con `--rumba-barra-clasica`.
 | Qué | Dónde |
 | --- | --- |
 | Medidas y degradado | `core/barra_lateral/barra_lateral.cc` |
-| Barra superior: zonas y orden de los botones, arrastrar, menú «»» y dirección centrada | `core/barra_lateral/barra_superior.cc` |
+| Barra superior: zonas y orden de los botones, arrastrar, panel de «»» y dirección centrada | `core/barra_lateral/barra_superior.cc`, con pruebas en `barra_superior_unittest.cc` (`rumba_barra_superior_unittests`) |
 | Línea alrededor de la web | `core/barra_lateral/borde_web.cc` |
 | Trazo de carga de la dirección | `core/barra_lateral/indicador_carga.cc` |
 | Menú principal | `AppMenuModel::RumbaBuild()` en `chrome/browser/ui/toolbar/app_menu_model.cc` (parche 0025) y acciones en `core/barra_comandos/acciones.h` |

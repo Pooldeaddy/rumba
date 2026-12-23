@@ -1,3 +1,5 @@
+import("//testing/test.gni")
+
 # Barra lateral tipo Arc. Se engancha con el parche 0008.
 source_set("barra_lateral") {
   sources = [
@@ -29,10 +31,45 @@ source_set("barra_lateral") {
     "//cc/paint",
     "//components/prefs",
     "//rumba/aspecto",
+    "//rumba/idioma",
     "//rumba/preferencias",
     "//ui/base/mojom",
     "//ui/color",
     "//ui/compositor",
     "//ui/gfx",
   ]
+}
+
+# La barra superior suelta, sin el resto de Rumba: los textos los pone la
+# prueba, y de las preferencias solo hacen falta los nombres.
+test("rumba_barra_superior_unittests") {
+  sources = [
+    "//ui/views/run_all_unittests_main.cc",
+    "barra_superior.cc",
+    "barra_superior.h",
+    "barra_superior_unittest.cc",
+    "indicador_carga.cc",
+    "indicador_carga.h",
+  ]
+  deps = [
+    "//base",
+    "//base/test:test_support",
+    "//cc/paint",
+    "//components/prefs",
+    "//components/prefs:test_support",
+    "//mojo/core/embedder",
+    "//skia",
+    "//testing/gtest",
+    "//ui/base",
+    "//ui/base/mojom",
+    "//ui/color",
+    "//ui/compositor",
+    "//ui/events",
+    "//ui/gfx",
+    "//ui/gfx/geometry",
+    "//ui/resources:ui_test_pak",
+    "//ui/views",
+    "//ui/views:test_support",
+  ]
+  data_deps = [ "//ui/resources:ui_test_pak_data" ]
 }

@@ -175,6 +175,7 @@ Las de IA necesitan una IA en este equipo (Ollama, preparado desde el asistente)
 28f. **Barra de direcciones**: en una web, el icono de la izquierda no lleva círculo; en Configuración sale «Rumba» y una raya, sin pastilla. Al pasar el ratón se marcan.
 28g. **Segunda fila en Mac**: con el lateral desplegado, los iconos van debajo del semáforo. Arrastra uno de esa fila a la zona de las flechas y de vuelta; arrastra la ventana desde un hueco de la fila; entra y sal de pantalla completa: todo vuelve a su sitio.
 28h. **Dirección en el lateral** (Windows y Mac): queda separada de lo de arriba. En la sincronización, «Copiar» dice «Copiado» un momento.
+28i. **Panel de «»»** (Windows y Mac): arrastrar una fila arriba y abajo la cambia de sitio; arrastrarla a la barra (sobre el lateral, junto a la dirección, a la derecha) la saca, y el panel sigue abierto. Un botón de la barra soltado sobre «»» se guarda dentro. Un clic en una fila abre lo suyo.
 
 ## 10. Desinstalar (opcional, al final)
 

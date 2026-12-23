@@ -9,7 +9,7 @@ Rumba bloquea anuncios y rastreadores en todas las webs, sin extensiones, con Ea
   - relleno y de color coral: activos;
   - en contorno y tachado: quitados en esta web;
   - solo en contorno: no actúan en esta página (páginas internas de Rumba, archivos locales…).
-- **Contador**: con los escudos activos, el escudo lleva abajo a la derecha cuántas peticiones y marcos ha bloqueado en la página que se ve (hasta «99+»). El número exacto sale al pasar el ratón. Vuelve a cero al cambiar de página. Si el botón no cabe y va al menú «»», el contador no se ve.
+- **Contador**: con los escudos activos, el escudo lleva abajo a la derecha cuántas peticiones y marcos ha bloqueado en la página que se ve (hasta «99+»). El número exacto sale al pasar el ratón. Vuelve a cero al cambiar de página. Si el botón no cabe y va al panel de «»», el contador no se ve.
 - **Huecos**: lo que deja un anuncio bloqueado (el recuadro vacío) se oculta con las reglas de ocultar elementos de EasyList. Con los escudos quitados en una web, tampoco se ocultan.
 - **Clic derecho en el escudo**: dice cómo está la web actual y permite quitar los escudos en ella, quitarlos solo hasta cerrar Rumba, volver a ponerlos o abrir la lista de «Webs sin escudos».
 - **Excepciones**: la lista «Webs sin escudos» está en Configuración → Privacidad y seguridad → Escudos (`rumba://settings/content/ads`), en el clic derecho del escudo y en Ctrl+T → «Webs sin escudos». Ahí se añaden, cambian y borran webs a mano. Una excepción vale para la web y sus subdominios.

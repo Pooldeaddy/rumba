@@ -7,17 +7,19 @@
 #include <vector>
 
 #include "base/strings/string_number_conversions.h"
+#include "base/task/single_thread_task_runner.h"
 #include "base/values.h"
 #include "components/prefs/pref_service.h"
 #include "rumba/aspecto/aspecto.h"
 #include "rumba/barra_lateral/indicador_carga.h"
+#include "rumba/idioma/idioma.h"
 #include "rumba/preferencias/preferencias.h"
 #include "cc/paint/paint_flags.h"
 #include "ui/base/class_property.h"
 #include "ui/base/metadata/metadata_header_macros.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
 #include "ui/base/models/image_model.h"
-#include "ui/base/mojom/menu_source_type.mojom.h"
+#include "ui/base/mojom/dialog_button.mojom.h"
 #include "ui/compositor/layer.h"
 #include "ui/compositor/layer_animation_element.h"
 #include "ui/compositor/layer_animation_sequence.h"
@@ -43,13 +45,18 @@
 #include "third_party/skia/include/core/SkPath.h"
 #include "third_party/skia/include/core/SkPathBuilder.h"
 #include "ui/views/background.h"
+#include "ui/views/border.h"
 #include "ui/views/view_class_properties.h"
 #include "ui/views/controls/button/button.h"
 #include "ui/views/controls/button/button_controller.h"
 #include "ui/views/controls/button/image_button.h"
 #include "ui/views/controls/button/label_button.h"
-#include "ui/views/controls/menu/menu_runner.h"
-#include "ui/views/controls/menu/menu_types.h"
+#include "ui/views/bubble/bubble_border.h"
+#include "ui/views/bubble/bubble_dialog_delegate_view.h"
+#include "ui/views/controls/label.h"
+#include "ui/views/layout/box_layout.h"
+#include "ui/views/style/typography.h"
+#include "ui/views/widget/widget.h"
 #include "ui/views/layout/layout_manager_base.h"
 #include "ui/views/view.h"
 #include "ui/views/view_targeter.h"
@@ -178,6 +185,8 @@ class ConFormaDeL : public views::ViewTargeterDelegate {
 
 constexpr int kMargen = 6;       // a los lados de la zona de botones
 constexpr int kEntreBotones = 2;
+// Al sacar un botón del panel de «»»: a esta distancia de la barra ya cuenta.
+constexpr int kCercaDeLaBarra = 24;
 // Lo que siempre se guarda para la barra de direcciones, y hasta dónde encoge
 // para seguir centrada; más estrecha que eso, se aparta del centro.
 constexpr int kAnchoMinimoDirecciones = 160;
@@ -256,6 +265,126 @@ class BarraSuperior::Guia : public views::View {
 BEGIN_METADATA(BarraSuperior, Guia)
 END_METADATA
 
+// Un botón del panel de «»»: el icono y el nombre.
+class FilaDelPanel : public views::LabelButton {
+  METADATA_HEADER(FilaDelPanel, views::LabelButton)
+
+ public:
+  FilaDelPanel(PressedCallback pulsar,
+               const std::u16string& nombre,
+               const ui::ImageModel& icono,
+               views::View* unidad)
+      : LabelButton(std::move(pulsar), nombre) {
+    unidad_.SetView(unidad);
+    SetImageModel(views::Button::STATE_NORMAL, icono);
+    SetImageLabelSpacing(12);
+    SetBorder(views::CreateEmptyBorder(gfx::Insets::VH(6, 10)));
+    SetMinSize(gfx::Size(220, 34));
+  }
+
+  // El botón de la barra, o el grupo que lo lleva. Nulo si ya no existe.
+  views::View* unidad() const {
+    return const_cast<views::View*>(unidad_.view());
+  }
+
+  // LabelButton:
+  void StateChanged(ButtonState antes) override {
+    LabelButton::StateChanged(antes);
+    const bool marcado =
+        GetState() == STATE_HOVERED || GetState() == STATE_PRESSED;
+    SetBackground(marcado ? views::CreateRoundedRectBackground(
+                                ui::kColorMenuItemBackgroundHighlighted, 8)
+                          : nullptr);
+  }
+
+ private:
+  views::ViewTracker unidad_;
+};
+
+BEGIN_METADATA(FilaDelPanel)
+END_METADATA
+
+// El contenido del panel de «»».
+class BarraSuperior::Panel : public views::View {
+  METADATA_HEADER(Panel, views::View)
+
+ public:
+  explicit Panel(base::OnceClosure al_cerrar)
+      : al_cerrar_(std::move(al_cerrar)) {
+    SetLayoutManager(std::make_unique<views::BoxLayout>(
+        views::BoxLayout::Orientation::kVertical, gfx::Insets(), kEntreFilas));
+  }
+  ~Panel() override { std::move(al_cerrar_).Run(); }
+
+  void Vaciar() {
+    hueco_.reset();
+    filas_.clear();
+    RemoveAllChildViews();
+  }
+
+  void Anadir(std::unique_ptr<FilaDelPanel> fila) {
+    filas_.push_back(AddChildView(std::move(fila)));
+  }
+
+  void Explicar(const std::u16string& texto) {
+    auto* nota = AddChildView(std::make_unique<views::Label>(
+        texto, views::style::CONTEXT_LABEL, views::style::STYLE_SECONDARY));
+    nota->SetMultiLine(true);
+    nota->SetMaximumWidth(220);
+    nota->SetHorizontalAlignment(gfx::ALIGN_LEFT);
+    nota->SetBorder(views::CreateEmptyBorder(gfx::Insets::TLBR(6, 10, 4, 10)));
+  }
+
+  const std::vector<raw_ptr<FilaDelPanel>>& filas() const { return filas_; }
+
+  FilaDelPanel* FilaDe(views::View* vista) const {
+    for (FilaDelPanel* fila : filas_) {
+      if (fila->Contains(vista)) {
+        return fila;
+      }
+    }
+    return nullptr;
+  }
+
+  // El hueco entre filas más cercano a `y`: 0, encima de la primera.
+  size_t HuecoEn(int y) const {
+    return std::ranges::count_if(filas_, [y](const FilaDelPanel* fila) {
+      return fila->bounds().CenterPoint().y() < y;
+    });
+  }
+
+  // Dónde quedaría el que se arrastra.
+  void Marcar(std::optional<size_t> hueco) {
+    if (hueco_ != hueco) {
+      hueco_ = hueco;
+      SchedulePaint();
+    }
+  }
+
+  // views::View:
+  void OnPaint(gfx::Canvas* lienzo) override {
+    if (!hueco_ || filas_.empty() || !GetColorProvider()) {
+      return;
+    }
+    const int y = *hueco_ == 0 ? 0 : filas_[*hueco_ - 1]->bounds().bottom();
+    cc::PaintFlags pincel;
+    pincel.setAntiAlias(true);
+    pincel.setColor(GetColorProvider()->GetColor(ui::kColorSysPrimary));
+    lienzo->DrawRoundRect(gfx::RectF(6, y + (y ? 1 : 0), width() - 12, 2), 1,
+                          pincel);
+  }
+
+ private:
+  static constexpr int kEntreFilas = 4;
+
+  std::vector<raw_ptr<FilaDelPanel>> filas_;
+  std::optional<size_t> hueco_;
+  base::OnceClosure al_cerrar_;
+};
+
+BEGIN_METADATA(BarraSuperior, Panel)
+END_METADATA
+
 BarraSuperior::BarraSuperior(views::View* barra,
                              views::View* direcciones,
                              views::View* menu,
@@ -300,6 +429,7 @@ BarraSuperior::BarraSuperior(views::View* barra,
 }
 
 BarraSuperior::~BarraSuperior() {
+  CerrarPanel();
   // La guía apunta aquí: se va antes.
   if (guia_) {
     std::erase_if(fuera_, [this](const raw_ptr<views::View>& v) {
@@ -316,6 +446,7 @@ void BarraSuperior::SetActiva(bool activa) {
   activa_ = activa;
   if (!activa_) {
     TerminarArrastre(/*guardar=*/false);
+    CerrarPanel();
     if (desborde_) {
       desborde_->SetVisible(false);
     }
@@ -600,7 +731,7 @@ void BarraSuperior::Colocar() {
   const int inicio_derecha = fin - ancho_de(zonas[kDerecha]);
   fila(zonas[kDerecha], inicio_derecha, fin + kEntreBotones);
 
-  // Los que no caben: en el menú «»». Se quedan visibles pero sin tamaño,
+  // Los que no caben: en el panel de «»». Se quedan visibles pero sin tamaño,
   // debajo de «»», para que lo que abran (menús, burbujas) salga ahí.
   if (!desbordados_.empty() && desborde_) {
     poner(desborde_, x_desborde, tamano(desborde_), bajada);
@@ -677,8 +808,12 @@ void BarraSuperior::Colocar() {
     limites_[kDerecha] = {medio_derecha, fin};
   }
 
-  // El que se arrastra sigue al ratón, sin deslizarse.
-  if (arrastrando_ && pulsado_ && std::ranges::contains(puestos, pulsado_)) {
+  // El que se arrastra sigue al ratón, sin deslizarse. También sobre «»», que
+  // es donde se quedaría.
+  if (arrastrando_ && pulsado_ && !fuera_de_la_barra_ &&
+      (std::ranges::contains(puestos, pulsado_) ||
+       std::ranges::contains(desbordados_, pulsado_))) {
+    Opacidad(pulsado_, 1.0f);
     const gfx::Size tam = tamano(pulsado_);
     pulsado_->SetBoundsRect(barra_->GetMirroredRect(gfx::Rect(
         std::clamp(x_raton_ - desplazamiento_, kMargen,
@@ -710,18 +845,80 @@ void BarraSuperior::Colocar() {
   }
 }
 
+BarraSuperior::Panel* BarraSuperior::panel() const {
+  return static_cast<Panel*>(const_cast<views::View*>(panel_.view()));
+}
+
+void BarraSuperior::CerrarPanel() {
+  Panel* const abierto = panel();
+  if (!abierto) {
+    return;
+  }
+  panel_.SetView(nullptr);
+  abierto->RemovePreTargetHandler(this);
+  if (abierto->GetWidget()) {
+    abierto->GetWidget()->Close();
+  }
+}
+
 void BarraSuperior::MostrarDesborde() {
+  // Un clic en «»» con el panel abierto lo cierra, porque la ventana del panel
+  // pierde el foco.
+  if (panel() || base::TimeTicks::Now() - panel_cerrado_ <
+                     base::Milliseconds(300)) {
+    CerrarPanel();
+    return;
+  }
   if (desbordados_.empty() || !desborde_ || !barra_->GetWidget()) {
     return;
   }
-  objetivos_.clear();
-  modelo_menu_ = std::make_unique<ui::SimpleMenuModel>(this);
+  auto delegado = std::make_unique<views::BubbleDialogDelegate>(
+      desborde_.get(), views::BubbleBorder::TOP_LEFT,
+      views::BubbleBorder::DIALOG_SHADOW, /*autosize=*/true);
+  delegado->SetButtons(static_cast<int>(ui::mojom::DialogButton::kNone));
+  delegado->SetShowCloseButton(false);
+  delegado->set_margins(gfx::Insets(6));
+  delegado->SetEnableArrowKeyTraversal(true);
+  delegado->SetAccessibleTitle(
+      idioma::Texto(u"Más botones", u"More buttons"));
+  Panel* const nuevo =
+      delegado->SetContentsView(std::make_unique<Panel>(base::BindOnce(
+          [](base::WeakPtr<BarraSuperior> barra) {
+            if (barra) {
+              barra->panel_cerrado_ = base::TimeTicks::Now();
+              // Cerrado a medio arrastre (Esc): se queda como estaba.
+              if (barra->desde_panel_ && barra->arrastrando_) {
+                barra->TerminarArrastre(/*guardar=*/false);
+              }
+            }
+          },
+          weak_factory_.GetWeakPtr())));
+  panel_.SetView(nuevo);
+  nuevo->AddPreTargetHandler(this);
+  RellenarPanel();
+  if (nuevo->filas().empty()) {
+    panel_.SetView(nullptr);
+    return;
+  }
+  views::BubbleDialogDelegate::CreateBubbleDeprecated(
+      std::move(delegado), views::Widget::InitParams::NATIVE_WIDGET_OWNS_WIDGET)
+      ->Show();
+}
 
-  auto anadir = [this](views::Button* boton, bool se_ve) {
+void BarraSuperior::RellenarPanel() {
+  Panel* const abierto = panel();
+  if (!abierto) {
+    return;
+  }
+  abierto->Vaciar();
+  objetivos_.clear();
+
+  auto anadir = [this, abierto](views::View* unidad, views::Button* boton,
+                                bool se_ve) {
     if (!boton || !se_ve || !boton->GetEnabled()) {
       return;
     }
-    std::u16string nombre = boton->GetViewAccessibility().GetCachedName();
+    std::u16string nombre(boton->GetViewAccessibility().GetCachedName());
     if (nombre.empty()) {
       nombre = boton->GetTooltipText();
     }
@@ -736,41 +933,54 @@ void BarraSuperior::MostrarDesborde() {
       icono = ui::ImageModel::FromImageSkia(
           imagen->GetImage(views::Button::STATE_NORMAL));
     }
-    modelo_menu_->AddItemWithIcon(static_cast<int>(objetivos_.size()), nombre,
-                                  icono);
-    objetivos_.push_back(boton);
+    const int id = static_cast<int>(objetivos_.size());
+    objetivos_.push_back(std::make_unique<views::ViewTracker>(boton));
+    // Primero se cierra el panel: lo que abra el botón (un menú, una burbuja)
+    // tiene que quedarse con el foco.
+    abierto->Anadir(std::make_unique<FilaDelPanel>(
+        base::BindRepeating(
+            [](base::WeakPtr<BarraSuperior> barra, int id) {
+              if (!barra) {
+                return;
+              }
+              barra->CerrarPanel();
+              base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
+                  FROM_HERE,
+                  base::BindOnce(&BarraSuperior::Accionar, barra, id));
+            },
+            weak_factory_.GetWeakPtr(), id),
+        nombre, icono, unidad));
   };
 
   for (views::View* vista : desbordados_) {
     if (auto* boton = views::AsViewClass<views::Button>(vista)) {
-      anadir(boton, boton->GetVisible());
+      anadir(vista, boton, boton->GetVisible());
       continue;
     }
     // Un grupo de botones (extensiones, acciones fijadas): cada uno. Sin sitio,
     // el grupo los tiene ocultos: vale con que el usuario los haya puesto.
     for (views::View* hijo : vista->children()) {
-      anadir(views::AsViewClass<views::Button>(hijo),
+      anadir(vista, views::AsViewClass<views::Button>(hijo),
              puesto_en_grupo_ ? puesto_en_grupo_.Run(vista, hijo)
                               : hijo->GetVisible());
     }
   }
-  if (objetivos_.empty()) {
+  if (abierto->filas().empty()) {
+    if (abierto->GetWidget()) {
+      CerrarPanel();
+    }
     return;
   }
-
-  menu_runner_ = std::make_unique<views::MenuRunner>(
-      modelo_menu_.get(), views::MenuRunner::HAS_MNEMONICS);
-  menu_runner_->RunMenuAt(barra_->GetWidget(), nullptr,
-                          desborde_->GetBoundsInScreen(),
-                          views::MenuAnchorPosition::kTopLeft,
-                          ui::mojom::MenuSourceType::kMouse);
+  abierto->Explicar(
+      idioma::Texto(u"Arrástralos para ordenarlos o llevarlos a la barra.",
+                    u"Drag them to reorder them or move them to the bar."));
 }
 
-void BarraSuperior::ExecuteCommand(int id, int event_flags) {
+void BarraSuperior::Accionar(int id) {
   if (id < 0 || static_cast<size_t>(id) >= objetivos_.size()) {
     return;
   }
-  views::Button* boton = objetivos_[id];
+  auto* boton = views::AsViewClass<views::Button>(objetivos_[id]->view());
   if (!boton || !barra_->Contains(boton)) {
     return;
   }
@@ -782,6 +992,47 @@ void BarraSuperior::ExecuteCommand(int id, int event_flags) {
   views::Button::DefaultButtonControllerDelegate(boton).NotifyClick(clic);
 }
 
+std::optional<BarraSuperior::Zonas> BarraSuperior::OrdenEnPanel(
+    size_t hueco) const {
+  const Panel* const abierto = panel();
+  if (!abierto || !pulsado_) {
+    return std::nullopt;
+  }
+  // Delante del primero que haya desde el hueco; si no hay, detrás del último
+  // de antes.
+  views::View* junto = nullptr;
+  bool delante = false;
+  const auto& filas = abierto->filas();
+  for (size_t i = 0; i < filas.size(); ++i) {
+    views::View* const unidad = filas[i]->unidad();
+    if (!unidad || unidad == pulsado_) {
+      continue;
+    }
+    junto = unidad;
+    if (i >= hueco) {
+      delante = true;
+      break;
+    }
+  }
+  if (!junto) {
+    return std::nullopt;
+  }
+  Zonas zonas = Repartir();
+  for (auto& zona : zonas) {
+    std::erase_if(zona, [this](const raw_ptr<views::View>& vista) {
+      return vista.get() == pulsado_.get();
+    });
+  }
+  for (auto& zona : zonas) {
+    const auto sitio = std::ranges::find(zona, junto);
+    if (sitio != zona.end()) {
+      zona.insert(delante ? sitio : sitio + 1, pulsado_);
+      return zonas;
+    }
+  }
+  return std::nullopt;
+}
+
 void BarraSuperior::OnMouseEvent(ui::MouseEvent* evento) {
   if (!activa_) {
     return;
@@ -790,13 +1041,33 @@ void BarraSuperior::OnMouseEvent(ui::MouseEvent* evento) {
   if (!destino) {
     return;
   }
+  // El panel de «»» es otra ventana: se pasa por la pantalla.
+  Panel* const abierto = panel();
+  const bool en_panel = abierto && abierto->Contains(destino);
   gfx::Point punto = evento->location();
-  views::View::ConvertPointToTarget(destino, barra_, &punto);
+  gfx::Point en_pantalla = punto;
+  views::View::ConvertPointToScreen(destino, &en_pantalla);
+  if (en_panel) {
+    punto = en_pantalla;
+    views::View::ConvertPointFromScreen(barra_, &punto);
+  } else {
+    views::View::ConvertPointToTarget(destino, barra_, &punto);
+  }
 
   switch (evento->type()) {
     case ui::EventType::kMousePressed:
       pulsado_ = nullptr;
       movido_ = false;
+      desde_panel_ = en_panel;
+      fuera_de_la_barra_ = false;
+      if (en_panel) {
+        const FilaDelPanel* const fila = abierto->FilaDe(destino);
+        if (fila && evento->IsOnlyLeftMouseButton()) {
+          pulsado_ = fila->unidad();
+          punto_pulsado_ = punto;
+        }
+        return;
+      }
       if (evento->IsOnlyLeftMouseButton()) {
         views::View* unidad = UnidadDe(destino);
         if (unidad && !std::ranges::contains(desbordados_, unidad)) {
@@ -826,25 +1097,76 @@ void BarraSuperior::OnMouseEvent(ui::MouseEvent* evento) {
           return;
         }
         arrastrando_ = true;
-        desplazamiento_ = punto_pulsado_.x() - pulsado_->x();
-        Levantar(pulsado_, true);
+        if (desde_panel_) {
+          // En la barra no tiene tamaño: se coge por el centro.
+          desplazamiento_ = pulsado_->GetPreferredSize().width() / 2;
+          ui::Layer* const capa = Capa(pulsado_);
+          if (capa->parent()) {
+            capa->parent()->StackAtTop(capa);
+          }
+        } else {
+          desplazamiento_ = punto_pulsado_.x() - pulsado_->x();
+          Levantar(pulsado_, true);
+        }
         // El botón no debe quedarse pulsado ni hacer clic al soltar.
         Apagar(pulsado_);
       }
       x_raton_ = punto.x();
+      if (desde_panel_) {
+        // Sobre el panel, se ordena en él. Lejos de los dos, nada.
+        const bool sobre_panel =
+            abierto && abierto->GetWidget() &&
+            abierto->GetWidget()->GetWindowBoundsInScreen().Contains(
+                en_pantalla);
+        fuera_de_la_barra_ =
+            sobre_panel || punto.y() < -kCercaDeLaBarra ||
+            punto.y() > barra_->height() + kCercaDeLaBarra;
+        if (abierto) {
+          gfx::Point dentro = en_pantalla;
+          views::View::ConvertPointFromScreen(abierto, &dentro);
+          abierto->Marcar(sobre_panel ? std::optional<size_t>(
+                                            abierto->HuecoEn(dentro.y()))
+                                      : std::nullopt);
+          if (sobre_panel) {
+            orden_provisional_.reset();
+            orden_en_panel_ = OrdenEnPanel(abierto->HuecoEn(dentro.y()));
+          } else {
+            orden_en_panel_.reset();
+          }
+        }
+        if (fuera_de_la_barra_) {
+          orden_provisional_.reset();
+          zona_destino_.reset();
+          barra_->InvalidateLayout();
+          evento->StopPropagation();
+          return;
+        }
+      }
       // Nuevo orden: en la zona del ratón, delante del primero cuyo centro
       // quede a su derecha.
       Zonas orden;
       const Zona bajo_raton = ZonaEn(x_raton_);
       zona_destino_ = bajo_raton;
       const Zonas actual = Repartir();
-      auto copiar = [this](const std::vector<raw_ptr<views::View>>& de,
-                           std::vector<raw_ptr<views::View>>& a, bool poner) {
+      // Sobre «»» (o más allá), se queda dentro: el último. Antes de «»», entre
+      // los que se ven, aunque el último de ellos pase a no caber.
+      const bool en_desborde =
+          desborde_ && desborde_->GetVisible() && bajo_raton == kLateral &&
+          x_raton_ >= desborde_->GetMirroredBounds().x();
+      const bool no_se_veia = std::ranges::contains(desbordados_, pulsado_);
+      auto copiar = [&](const std::vector<raw_ptr<views::View>>& de,
+                        std::vector<raw_ptr<views::View>>& a, bool poner) {
         for (views::View* vista : de) {
           if (vista == pulsado_) {
             continue;
           }
-          if (poner && !std::ranges::contains(desbordados_, vista) &&
+          const bool no_cabe = std::ranges::contains(desbordados_, vista);
+          if (poner && no_cabe && !en_desborde) {
+            a.insert(no_se_veia && !a.empty() ? a.end() - 1 : a.end(),
+                     pulsado_);
+            poner = false;
+          }
+          if (poner && !no_cabe &&
               x_raton_ < vista->GetMirroredBounds().CenterPoint().x()) {
             a.push_back(pulsado_);
             poner = false;
@@ -869,6 +1191,9 @@ void BarraSuperior::OnMouseEvent(ui::MouseEvent* evento) {
         // El botón no recibe la suelta (no debe actuar): que no se quede
         // dibujado como pulsado ni resaltado.
         Apagar(pulsado_);
+        if (orden_en_panel_) {
+          orden_provisional_ = std::move(orden_en_panel_);
+        }
         TerminarArrastre(/*guardar=*/true);
         evento->StopPropagation();
       }
@@ -891,12 +1216,28 @@ void BarraSuperior::TerminarArrastre(bool guardar) {
     GuardarOrden(*orden_provisional_);
   }
   // Vuelve a su sitio deslizándose, con un pequeño rebote.
-  soltado_ = pulsado_;
+  soltado_ = fuera_de_la_barra_ ? nullptr : pulsado_.get();
   arrastrando_ = false;
+  fuera_de_la_barra_ = false;
+  orden_en_panel_.reset();
   zona_destino_.reset();
   orden_provisional_.reset();
   pulsado_ = nullptr;
   barra_->InvalidateLayout();
+  // El panel sigue abierto, por si se quiere sacar otro. Se rehace después: la
+  // fila arrastrada todavía está atendiendo al ratón.
+  if (desde_panel_ && panel()) {
+    desde_panel_ = false;
+    base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
+        FROM_HERE, base::BindOnce(
+                       [](base::WeakPtr<BarraSuperior> barra) {
+                         if (barra && barra->panel()) {
+                           barra->barra_->DeprecatedLayoutImmediately();
+                           barra->RellenarPanel();
+                         }
+                       },
+                       weak_factory_.GetWeakPtr()));
+  }
 }
 
 void BarraSuperior::Poner(views::View* vista, const gfx::Rect& rect) {

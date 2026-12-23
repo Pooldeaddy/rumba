@@ -2170,5 +2170,13 @@
  "Aspecto: paleta de color": {
   "pt": "Aparência: paleta de cores",
   "fr": "Apparence : palette de couleurs"
+ },
+ "Más botones": {
+  "pt": "Mais botões",
+  "fr": "Plus de boutons"
+ },
+ "Arrástralos para ordenarlos o llevarlos a la barra.": {
+  "pt": "Arrasta-os para os ordenar ou levar para a barra.",
+  "fr": "Fais-les glisser pour les ordonner ou les mettre dans la barre."
  }
 }

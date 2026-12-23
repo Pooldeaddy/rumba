@@ -10,13 +10,15 @@
 #include <vector>
 
 #include "base/functional/callback.h"
+#include "base/memory/weak_ptr.h"
+#include "base/time/time.h"
 #include "components/prefs/pref_change_registrar.h"
 #include "base/memory/raw_ptr.h"
 #include "rumba/barra_lateral/barra_lateral.h"
 #include "ui/base/class_property.h"
 #include "ui/events/event_handler.h"
 #include "ui/gfx/geometry/point.h"
-#include "ui/menus/simple_menu_model.h"
+#include "ui/views/view_tracker.h"
 
 class PrefService;
 
@@ -24,7 +26,6 @@ namespace views {
 class Background;
 class Button;
 class LayoutManagerBase;
-class MenuRunner;
 class View;
 }  // namespace views
 
@@ -35,7 +36,8 @@ class View;
 // y a la derecha de la barra de direcciones, y al borde derecho. En cada zona
 // van seguidos y a la misma distancia, nunca encima unos de otros. El usuario
 // los ordena y los pasa de una zona a otra arrastrándolos; mientras arrastra
-// se ven las zonas. Los que no caben van a un menú «»». La barra de
+// se ven las zonas. Los que no caben van al panel de «»», y de ahí se sacan
+// igual, arrastrándolos. La barra de
 // direcciones va centrada respecto a la web. A la derecha, los botones de la
 // ventana (los pone el marco). Ver docs/barra-lateral.md.
 namespace rumba {
@@ -75,8 +77,7 @@ extern const ui::ClassProperty<int>* const kHuecoVentana;
 // web, y ahí ni pinta ni recibe el ratón.
 void DarForma(views::View* vista, int bajada, int ancho_fila);
 
-class BarraSuperior : public ui::EventHandler,
-                      public ui::SimpleMenuModel::Delegate {
+class BarraSuperior : public ui::EventHandler {
  public:
   // `barra`: la barra de herramientas. `direcciones`: la barra de
   // direcciones, centrada. `menu`: el menú principal, siempre a la izquierda
@@ -105,7 +106,8 @@ class BarraSuperior : public ui::EventHandler,
   // Si la barra está en modo Rumba (si no, no se reordena nada).
   void SetActiva(bool activa);
 
-  // Menú con los botones que no caben.
+  // Panel con los botones que no caben. Se pueden pulsar, ordenar y arrastrar
+  // hasta la barra.
   void MostrarDesborde();
 
   // Lo que hay que hacer con un botón al empezar a arrastrarlo: cancelar el
@@ -118,7 +120,7 @@ class BarraSuperior : public ui::EventHandler,
   }
 
   // Dice si el usuario tiene puesto un botón (segundo) de un grupo (primero),
-  // aunque ahora esté oculto por falta de sitio. Para el menú «»».
+  // aunque ahora esté oculto por falta de sitio. Para el panel de «»».
   void SetPuestoEnGrupo(
       base::RepeatingCallback<bool(views::View*, views::View*)> puesto) {
     puesto_en_grupo_ = std::move(puesto);
@@ -126,9 +128,6 @@ class BarraSuperior : public ui::EventHandler,
 
   // ui::EventHandler: arrastrar un botón para cambiarlo de sitio.
   void OnMouseEvent(ui::MouseEvent* evento) override;
-
-  // ui::SimpleMenuModel::Delegate:
-  void ExecuteCommand(int id, int event_flags) override;
 
  private:
   // Las zonas, de izquierda a derecha.
@@ -140,6 +139,16 @@ class BarraSuperior : public ui::EventHandler,
   // enseñarlas. Quietas durante el arrastre.
   using Limites = std::array<std::pair<int, int>, kZonas>;
   class Guia;
+  class Panel;
+
+  Panel* panel() const;
+  // Pone en el panel los que ahora no caben; si caben todos, lo cierra.
+  void RellenarPanel();
+  void CerrarPanel();
+  // Como un clic en el botón `id` de los del panel.
+  void Accionar(int id);
+  // El orden si el que se arrastra se suelta en el hueco `hueco` del panel.
+  std::optional<Zonas> OrdenEnPanel(size_t hueco) const;
 
   // La zona que toca en `x`, según los límites.
   Zona ZonaEn(int x) const;
@@ -178,11 +187,14 @@ class BarraSuperior : public ui::EventHandler,
   std::map<const views::View*, const views::Background*> fondos_;
   bool activa_ = false;
 
-  // Los que no caben, y lo que se puede pulsar de ellos en el menú.
+  // Los que no caben, y lo que se puede pulsar de ellos en el panel.
   std::vector<raw_ptr<views::View>> desbordados_;
-  std::vector<raw_ptr<views::Button>> objetivos_;
-  std::unique_ptr<ui::SimpleMenuModel> modelo_menu_;
-  std::unique_ptr<views::MenuRunner> menu_runner_;
+  // Con el panel abierto se puede quitar una extensión, y su botón con ella.
+  std::vector<std::unique_ptr<views::ViewTracker>> objetivos_;
+  // El contenido del panel, mientras está abierto, y cuándo se cerró: el clic en
+  // «»» que lo cierra no debe volver a abrirlo.
+  views::ViewTracker panel_;
+  base::TimeTicks panel_cerrado_;
 
   // Arrastre: el botón que se mueve, dónde se pulsó y el orden provisional.
   raw_ptr<views::View> pulsado_;
@@ -205,6 +217,13 @@ class BarraSuperior : public ui::EventHandler,
   raw_ptr<Guia> guia_ = nullptr;
   std::optional<Zona> zona_destino_;
   std::optional<Zonas> orden_provisional_;
+  // El que se arrastra sale del panel, y ahora mismo no está sobre la barra.
+  bool desde_panel_ = false;
+  bool fuera_de_la_barra_ = false;
+  // Cómo quedaría si se suelta en el panel.
+  std::optional<Zonas> orden_en_panel_;
+
+  base::WeakPtrFactory<BarraSuperior> weak_factory_{this};
 };
 
 }  // namespace rumba
