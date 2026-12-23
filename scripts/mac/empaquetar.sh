@@ -15,6 +15,10 @@
 set -euo pipefail
 source "$(dirname "$0")/comun.sh"
 
+# El instalador terminado se copia al escritorio (o a RUMBA_DESTINO).
+destino="${RUMBA_DESTINO:-$HOME/Desktop}"
+entregar() { cp -f "$1" "$destino/" && bien "Instalador en $destino/$(basename "$1")"; }
+
 out="$SRC/out/Release"
 app="$out/Rumba.app"
 [[ -d "$app" ]] || { error "No está $app. Compila antes con: scripts/mac/compilar-chromium.sh --distribucion"; exit 1; }
@@ -72,7 +76,7 @@ PY
     done
   fi
   bien "Hecho. El .dmg está en $out/firmado"
-  ls -1 "$out/firmado"/*.dmg 2>/dev/null || true
+  for dmg in "$out/firmado"/*.dmg; do entregar "$dmg"; done
 else
   aviso 'Sin RUMBA_IDENTIDAD: .dmg sin firmar, solo para probar en tus propios Mac.'
   tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
@@ -82,5 +86,6 @@ else
   dmg="$out/Rumba-$version-$cpu-sin-firmar.dmg"
   hdiutil create -volname Rumba -srcfolder "$tmp/Rumba" -ov -format ULFO "$dmg" >/dev/null
   bien "Hecho: $dmg"
+  entregar "$dmg"
   gris 'Para abrirlo en otro Mac: clic derecho en Rumba › Abrir, o xattr -dr com.apple.quarantine /Applications/Rumba.app'
 fi
