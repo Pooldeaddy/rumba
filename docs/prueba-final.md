@@ -173,6 +173,8 @@ Las de IA necesitan una IA en este equipo (Ollama, preparado desde el asistente)
 28d. **Cristal**: el lateral, la barra superior y los menús se ven igual: lo de detrás, desenfocado. Pruébalo con una web de colores detrás del lateral en iconos (al pasar el ratón) y oculto (al llevarlo al borde), y con otra ventana detrás de Rumba. En Configuración → Aspecto ya no se elige material ni transparencia.
 28e. **Carpetas con el lateral en iconos**: Ctrl+Mayús+L: las carpetas siguen ahí con su icono. Un clic las abre y salen los iconos de sus webs sobre un fondo de su color; otro las cierra. Arrastra una pestaña dentro y fuera de una carpeta, y una carpeta entera.
 28f. **Barra de direcciones**: en una web, el icono de la izquierda no lleva círculo; en Configuración sale «Rumba» y una raya, sin pastilla. Al pasar el ratón se marcan.
+28g. **Segunda fila en Mac**: con el lateral desplegado, los iconos van debajo del semáforo. Arrastra uno de esa fila a la zona de las flechas y de vuelta; arrastra la ventana desde un hueco de la fila; entra y sal de pantalla completa: todo vuelve a su sitio.
+28h. **Dirección en el lateral** (Windows y Mac): queda separada de lo de arriba. En la sincronización, «Copiar» dice «Copiado» un momento.
 
 ## 10. Desinstalar (opcional, al final)
 

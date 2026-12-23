@@ -55,9 +55,25 @@ extern const ui::ClassProperty<bool>* const kDireccionEnLateral;
 
 // Con la barra de direcciones en el lateral: su sitio en él, de ancho `ancho`
 // con `margen` a los lados, y todo el alto que ocupa antes de los favoritos.
+// Encima lleva aire, para que no quede pegada a la barra superior.
 gfx::Rect SitioDireccionEnLateral(int ancho, int margen);
+inline constexpr int kAireSobreDireccion = 12;
 inline constexpr int kAltoDireccionEnLateral =
-    4 + kAltoControlesBarraSuperior + 8;
+    kAireSobreDireccion + kAltoControlesBarraSuperior + 8;
+
+// En Mac, con el lateral desplegado, los botones de encima del lateral van en
+// una segunda fila, debajo de los botones de la ventana. kBajadaBotones: lo que
+// baja esa fila (de 0, en la misma fila que lo demás, a kAltoBarraSuperior;
+// a medias mientras el lateral se pliega o se despliega). kHuecoVentana: lo que
+// ocupan los botones de la ventana al principio de la barra. Los pone la
+// colocación de la ventana.
+extern const ui::ClassProperty<int>* const kBajadaBotones;
+extern const ui::ClassProperty<int>* const kHuecoVentana;
+
+// Con la segunda fila, la barra (`vista`, y la vista que la contiene) es más
+// alta, pero esa fila solo llega hasta `ancho_fila`: lo de su derecha es la
+// web, y ahí ni pinta ni recibe el ratón.
+void DarForma(views::View* vista, int bajada, int ancho_fila);
 
 class BarraSuperior : public ui::EventHandler,
                       public ui::SimpleMenuModel::Delegate {

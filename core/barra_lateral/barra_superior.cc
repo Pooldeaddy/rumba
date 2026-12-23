@@ -38,7 +38,10 @@
 #include "ui/gfx/canvas.h"
 #include "ui/gfx/color_utils.h"
 #include "ui/gfx/shadow_value.h"
+#include "ui/gfx/geometry/skia_conversions.h"
 #include "ui/gfx/skia_paint_util.h"
+#include "third_party/skia/include/core/SkPath.h"
+#include "third_party/skia/include/core/SkPathBuilder.h"
 #include "ui/views/background.h"
 #include "ui/views/view_class_properties.h"
 #include "ui/views/controls/button/button.h"
@@ -49,6 +52,8 @@
 #include "ui/views/controls/menu/menu_types.h"
 #include "ui/views/layout/layout_manager_base.h"
 #include "ui/views/view.h"
+#include "ui/views/view_targeter.h"
+#include "ui/views/view_targeter_delegate.h"
 #include "ui/views/view_utils.h"
 #include "ui/views/widget/widget.h"
 
@@ -57,11 +62,14 @@ namespace rumba {
 DEFINE_UI_CLASS_PROPERTY_KEY(int, kAnchoZonaBotones, 0)
 DEFINE_UI_CLASS_PROPERTY_KEY(int, kInicioWeb, 0)
 DEFINE_UI_CLASS_PROPERTY_KEY(int, kFinWeb, 0)
+DEFINE_UI_CLASS_PROPERTY_KEY(int, kBajadaBotones, 0)
+DEFINE_UI_CLASS_PROPERTY_KEY(int, kHuecoVentana, 0)
+DEFINE_UI_CLASS_PROPERTY_KEY(int, kAnchoSegundaFila, 0)
 DEFINE_UI_CLASS_PROPERTY_KEY(bool, kCabeDireccionEnLateral, false)
 DEFINE_UI_CLASS_PROPERTY_KEY(bool, kDireccionEnLateral, false)
 
 gfx::Rect SitioDireccionEnLateral(int ancho, int margen) {
-  return gfx::Rect(margen, 4, std::max(0, ancho - 2 * margen),
+  return gfx::Rect(margen, kAireSobreDireccion, std::max(0, ancho - 2 * margen),
                    kAltoControlesBarraSuperior);
 }
 
@@ -153,6 +161,21 @@ gfx::Transform Transformacion(const views::View* vista, float dx, float escala) 
   return t;
 }
 
+// Deja pasar el ratón a la web a la derecha de la segunda fila.
+class ConFormaDeL : public views::ViewTargeterDelegate {
+ public:
+  bool DoesIntersectRect(const views::View* vista,
+                         const gfx::Rect& rect) const override {
+    if (vista->GetProperty(kBajadaBotones) > 0 &&
+        rect.y() >= kAltoBarraSuperior &&
+        vista->GetMirroredRect(rect).x() >=
+            vista->GetProperty(kAnchoSegundaFila)) {
+      return false;
+    }
+    return ViewTargeterDelegate::DoesIntersectRect(vista, rect);
+  }
+};
+
 constexpr int kMargen = 6;       // a los lados de la zona de botones
 constexpr int kEntreBotones = 2;
 // Lo que siempre se guarda para la barra de direcciones, y hasta dónde encoge
@@ -161,6 +184,28 @@ constexpr int kAnchoMinimoDirecciones = 160;
 constexpr int kAnchoCentradaDirecciones = 320;
 
 }  // namespace
+
+void DarForma(views::View* vista, int bajada, int ancho_fila) {
+  if (bajada > 0 && !vista->targeter()) {
+    vista->SetEventTargeter(
+        std::make_unique<views::ViewTargeter>(std::make_unique<ConFormaDeL>()));
+  }
+  vista->SetProperty(kBajadaBotones, bajada);
+  vista->SetProperty(kAnchoSegundaFila, ancho_fila);
+  SkPath forma;
+  if (bajada > 0) {
+    const gfx::Rect fila = vista->GetMirroredRect(gfx::Rect(
+        0, kAltoBarraSuperior, std::min(ancho_fila, vista->width()), bajada));
+    SkPathBuilder trazo;
+    trazo.addRect(SkRect::MakeWH(vista->width(), kAltoBarraSuperior));
+    trazo.addRect(gfx::RectToSkRect(fila));
+    forma = trazo.detach();
+  }
+  if (vista->clip_path() != forma) {
+    vista->SetClipPath(forma);
+    vista->SchedulePaint();
+  }
+}
 
 // Las zonas de la barra, pintadas mientras se arrastra un botón: dónde se
 // puede dejar. La de debajo del ratón, más marcada.
@@ -186,7 +231,12 @@ class BarraSuperior::Guia : public views::View {
       }
       const bool destino = barra_->zona_destino_ == z;
       gfx::RectF caja(GetMirroredRect(
-          gfx::Rect(inicio + 1, 3, fin - inicio - 2, height() - 6)));
+          gfx::Rect(inicio + 1,
+                    3 + (z == kLateral
+                             ? barra_->barra_->GetProperty(kBajadaBotones)
+                             : 0),
+                    fin - inicio - 2,
+                    std::min(height(), kAltoBarraSuperior) - 6)));
       cc::PaintFlags pincel;
       pincel.setAntiAlias(true);
       pincel.setColor(SkColorSetA(tinta, destino ? 0x24 : 0x0C));
@@ -412,7 +462,12 @@ BarraSuperior::Zona BarraSuperior::ZonaEn(int x) const {
 
 void BarraSuperior::Colocar() {
   const int ancho = barra_->width();
-  const int alto = barra_->height();
+  const int alto = std::min(barra_->height(), kAltoBarraSuperior);
+  // En Mac, los de encima del lateral bajan a una segunda fila, que empieza al
+  // borde de la ventana. A medias, van de un sitio al otro.
+  const int bajada = barra_->GetProperty(kBajadaBotones);
+  const int hueco = barra_->GetProperty(kHuecoVentana);
+  const double bajados = static_cast<double>(bajada) / kAltoBarraSuperior;
   const int zona = std::clamp(barra_->GetProperty(kAnchoZonaBotones), 0, ancho);
 
   auto tamano = [alto](views::View* vista) {
@@ -420,7 +475,8 @@ void BarraSuperior::Colocar() {
     tam.set_height(std::min(tam.height(), alto));
     return tam;
   };
-  auto poner = [this, alto](views::View* vista, int x, const gfx::Size& tam) {
+  auto poner = [this, alto](views::View* vista, int x, const gfx::Size& tam,
+                            int y = 0) {
     // Los que el reparto de Chromium ocultó por falta de sitio vuelven a
     // verse; como aquí no se hace ese reparto, no se repite.
     if (!vista->GetVisible()) {
@@ -429,7 +485,8 @@ void BarraSuperior::Colocar() {
     Opacidad(vista, 1.0f);
     Sombrear(vista);
     Poner(vista, barra_->GetMirroredRect(gfx::Rect(
-                     x, (alto - tam.height()) / 2, tam.width(), tam.height())));
+                     x, y + (alto - tam.height()) / 2, tam.width(),
+                     tam.height())));
   };
 
   // Si la barra de direcciones está en el lateral, aquí no ocupa nada: los
@@ -444,7 +501,7 @@ void BarraSuperior::Colocar() {
   // Coloca en fila desde `x` los que caben antes de `fin`, y apunta el resto.
   // Devuelve dónde acaba la fila.
   auto fila = [&](const std::vector<raw_ptr<views::View>>& vistas, int x,
-                  int fin) {
+                  int fin, int y = 0) {
     bool caben = true;
     for (views::View* vista : vistas) {
       const gfx::Size tam = tamano(vista);
@@ -453,7 +510,7 @@ void BarraSuperior::Colocar() {
         desbordados_.push_back(vista);
         continue;
       }
-      poner(vista, x, tam);
+      poner(vista, x, tam, y);
       puestos.push_back(vista);
       x += tam.width() + kEntreBotones;
     }
@@ -472,13 +529,18 @@ void BarraSuperior::Colocar() {
   };
 
   // El menú principal, a la izquierda del todo.
-  int x = kMargen;
+  int x = kMargen + gfx::Tween::IntValueBetween(bajados, hueco, 0);
   if (menu_) {
     const gfx::Size tam = tamano(menu_);
-    poner(menu_, x, tam);
+    poner(menu_, x, tam, bajada);
     x += tam.width() + kEntreBotones;
   }
   const int inicio_lateral = x;
+  // Dónde sigue la primera fila detrás de los del lateral, que acaban en
+  // `fin_fila`: si han bajado, tras los botones de la ventana.
+  const auto sigue = [&](int fin_fila) {
+    return gfx::Tween::IntValueBetween(bajados, fin_fila, hueco + kMargen);
+  };
 
   // Los de la derecha (junto a la dirección y al borde): si con ellos no queda
   // sitio para la barra de direcciones, los últimos van a «»».
@@ -487,8 +549,8 @@ void BarraSuperior::Colocar() {
   const int fin_lateral = std::clamp(zona - kMargen, x, tope);
   const int inicio_web = barra_->GetProperty(kInicioWeb);
   const int x_web =
-      std::max(inicio_web, std::min(x + con_hueco(zonas[kLateral]),
-                                    fin_lateral));
+      std::max(inicio_web, sigue(std::min(x + con_hueco(zonas[kLateral]),
+                                          fin_lateral)));
   const int fin_izquierda_previsto =
       std::min(x_web + con_hueco(zonas[kWeb]), tope);
   std::vector<views::View*> sobran;
@@ -520,13 +582,13 @@ void BarraSuperior::Colocar() {
       x_web + con_hueco(zonas[kWeb]) > tope + kEntreBotones;
   const int sitio_desborde =
       con_desborde && desborde_ ? tamano(desborde_).width() + kEntreBotones : 0;
-  x = fila(zonas[kLateral], x, fin_lateral - sitio_desborde);
+  x = fila(zonas[kLateral], x, fin_lateral - sitio_desborde, bajada);
   const int x_desborde = x;
   x += sitio_desborde;
 
   // Al empezar la web; con el lateral plegado u oculto, a continuación de los
   // otros.
-  x = std::max(x, inicio_web);
+  x = std::max(sigue(x), inicio_web);
   if (!arrastrando_) {
     frontera_ = x;
   }
@@ -541,7 +603,7 @@ void BarraSuperior::Colocar() {
   // Los que no caben: en el menú «»». Se quedan visibles pero sin tamaño,
   // debajo de «»», para que lo que abran (menús, burbujas) salga ahí.
   if (!desbordados_.empty() && desborde_) {
-    poner(desborde_, x_desborde, tamano(desborde_));
+    poner(desborde_, x_desborde, tamano(desborde_), bajada);
     const gfx::Rect ancla = desborde_->bounds();
     for (views::View* vista : desbordados_) {
       if (!vista->GetVisible()) {
@@ -621,7 +683,8 @@ void BarraSuperior::Colocar() {
     pulsado_->SetBoundsRect(barra_->GetMirroredRect(gfx::Rect(
         std::clamp(x_raton_ - desplazamiento_, kMargen,
                    std::max(kMargen, fin - tam.width())),
-        (alto - tam.height()) / 2, tam.width(), tam.height())));
+        (zona_destino_ == kLateral ? bajada : 0) + (alto - tam.height()) / 2,
+        tam.width(), tam.height())));
   }
   soltado_ = nullptr;
 
