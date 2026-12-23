@@ -173,9 +173,16 @@ La respuesta de la prueba está en `core/actualizador/prueba_cup.h`. Si cambia l
 
 ## Publicar una versión
 
-`--servidor` / `-Servidor` es `usuario@servidor`, con acceso por SSH. Sin él, todo queda en `publicaciones/` y se puede subir desde Plesk: primero lo de `descargas/` a `actualizaciones/publico/descargas`, y al final `publicaciones.json` a `actualizaciones/datos`.
+Son dos pasos, iguales en los dos equipos:
 
-`publicaciones.json` lleva las versiones de los dos sistemas: haz `git pull` antes de publicar y súbelo después, o el otro equipo borraría lo tuyo.
+1. **Prepararla**, con el guion de cada sistema (abajo) y sin indicar servidor. Los paquetes quedan en `publicaciones/descargas/` y sus datos en `publicaciones/publicaciones.json`.
+2. **Subirla**: `python scripts/subir.py` (en Mac, `python3`). Con `--ver` dice qué subiría sin conectarse.
+
+`subir.py` va por una sola conexión SSH y la contraseña la pide `ssh` en la terminal: no se guarda. El usuario y el servidor se preguntan la primera vez y quedan en `claves/servidor.txt`, que no va a git. Sirve el usuario del sistema del dominio (con acceso SSH en `/bin/bash`) o `root`; con `root`, los archivos quedan a nombre del dueño de la carpeta.
+
+En el servidor guarda los paquetes, comprueba su huella y solo al final los anuncia. Une los datos con los que ya hay, así que cada equipo publica lo suyo sin borrar lo del otro, y deja el anterior en `publicaciones.json.anterior`. No acepta una versión menor que la publicada ni cambiar un archivo ya publicado por otro con el mismo nombre. Después, haz commit de `publicaciones.json`: queda igual que el del servidor.
+
+`--servidor` / `-Servidor` en los guiones de preparar sube con `scp`, pide la contraseña varias veces y pone el `publicaciones.json` de este equipo encima del que haya: mejor `subir.py`.
 
 ### Desde Mac
 
