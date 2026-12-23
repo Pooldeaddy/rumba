@@ -99,6 +99,7 @@ Todo queda en la carpeta del dominio, como el relevo:
 
 1. **DNS**: un registro A de `actualizaciones` que apunte a la IP del servidor.
 2. **Subdominio** `actualizaciones.rumbabrowser.com` en Plesk, con raíz del documento `actualizaciones.rumbabrowser.com/actualizaciones/publico`, y certificado de Let's Encrypt.
+   La raíz tiene que ser `publico`, no la carpeta de arriba: si no, la clave se puede descargar. Antes de subirla, comprueba desde fuera que `/actualizaciones/servidor.py` y `/servidor.py` dan 404.
 3. En el administrador de archivos, dentro de `actualizaciones` (al lado de `publico`): sube `servidor.py` y `mldsa.py`, y crea las carpetas `claves` y `datos`; dentro de `publico`, `descargas` y `listas`.
 4. Sube `claves\cup-rumba-mldsa44.pem` (está en el equipo de Windows) a `actualizaciones/claves` y llámala `cup-1.pem`. Permisos: solo lectura y escritura para el propietario (600).
 5. Comprueba, por SSH. `USUARIO` es el usuario del sistema del dominio (`stat -c %U /var/www/vhosts/rumbabrowser.com/httpdocs`):
