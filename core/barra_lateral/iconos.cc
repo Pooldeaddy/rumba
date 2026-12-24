@@ -204,6 +204,12 @@ constexpr gfx::PathElement kCerrar[] = {
     MOVE_TO, 14.5f, 5.5f,
     LINE_TO, 5.5f, 14.5f};
 
+constexpr gfx::PathElement kMinimizar[] = {
+    CANVAS_DIMENSIONS, 20,
+    STROKE, 1.6f,
+    MOVE_TO, 5, 14,
+    LINE_TO, 15, 14};
+
 // Tres libros: dos de pie y uno apoyado.
 constexpr gfx::PathElement kBiblioteca[] = {
     CANVAS_DIMENSIONS, 20,
@@ -224,6 +230,7 @@ constexpr gfx::VectorIconRep kAnteriorRep[] = {{kAnterior}};
 constexpr gfx::VectorIconRep kSiguienteRep[] = {{kSiguiente}};
 constexpr gfx::VectorIconRep kFlotanteRep[] = {{kFlotante}};
 constexpr gfx::VectorIconRep kCerrarRep[] = {{kCerrar}};
+constexpr gfx::VectorIconRep kMinimizarRep[] = {{kMinimizar}};
 
 }  // namespace
 
@@ -237,6 +244,7 @@ constexpr gfx::VectorIcon kIconoAnterior(kAnteriorRep, 1, "rumba::kIconoAnterior
 constexpr gfx::VectorIcon kIconoSiguiente(kSiguienteRep, 1, "rumba::kIconoSiguiente");
 constexpr gfx::VectorIcon kIconoFlotante(kFlotanteRep, 1, "rumba::kIconoFlotante");
 constexpr gfx::VectorIcon kIconoCerrar(kCerrarRep, 1, "rumba::kIconoCerrar");
+constexpr gfx::VectorIcon kIconoMinimizar(kMinimizarRep, 1, "rumba::kIconoMinimizar");
 constexpr gfx::VectorIcon kIconoPunto(kPuntoRep, 1, "rumba::kIconoPunto");
 constexpr gfx::VectorIcon kIconoCorazon(kCorazonRep, 1, "rumba::kIconoCorazon");
 constexpr gfx::VectorIcon kIconoDiana(kDianaRep, 1, "rumba::kIconoDiana");

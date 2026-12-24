@@ -23,6 +23,7 @@
 #include "ui/base/metadata/metadata_impl_macros.h"
 #include "ui/base/models/image_model.h"
 #include "ui/base/mojom/dialog_button.mojom.h"
+#include "ui/base/mojom/menu_source_type.mojom.h"
 #include "ui/compositor/compositor.h"
 #include "ui/compositor/layer.h"
 #include "ui/compositor/layer_animation_element.h"
@@ -32,6 +33,7 @@
 #include "ui/gfx/animation/animation.h"
 #include "ui/gfx/animation/tween.h"
 #include "ui/gfx/geometry/transform.h"
+#include "ui/gfx/image/image_skia_operations.h"
 #include "ui/events/base_event_utils.h"
 #include "ui/events/event.h"
 #include "ui/gfx/geometry/rect.h"
@@ -51,6 +53,7 @@
 #include "third_party/skia/include/core/SkPathBuilder.h"
 #include "ui/views/background.h"
 #include "ui/views/border.h"
+#include "ui/views/context_menu_controller.h"
 #include "ui/views/view_class_properties.h"
 #include "ui/views/controls/button/button.h"
 #include "ui/views/controls/button/button_controller.h"
@@ -76,6 +79,8 @@
 #include "ui/views/win/hwnd_util.h"
 #endif
 
+DEFINE_UI_CLASS_PROPERTY_TYPE(std::string*)
+
 namespace rumba {
 
 DEFINE_UI_CLASS_PROPERTY_KEY(int, kAnchoZonaBotones, 0)
@@ -87,6 +92,8 @@ DEFINE_UI_CLASS_PROPERTY_KEY(bool, kQuiereSegundaFila, true)
 DEFINE_UI_CLASS_PROPERTY_KEY(int, kAnchoSegundaFila, 0)
 DEFINE_UI_CLASS_PROPERTY_KEY(bool, kCabeDireccionEnLateral, false)
 DEFINE_UI_CLASS_PROPERTY_KEY(bool, kDireccionEnLateral, false)
+DEFINE_OWNED_UI_CLASS_PROPERTY_KEY(std::string, kClaveBoton)
+DEFINE_OWNED_UI_CLASS_PROPERTY_KEY(std::string, kClaveVecino)
 
 gfx::Rect SitioDireccionEnLateral(int ancho, int margen) {
   return gfx::Rect(margen, kAireSobreDireccion, std::max(0, ancho - 2 * margen),
@@ -205,6 +212,12 @@ constexpr int kCercaDeLaBarra = 24;
 constexpr int kAnchoMinimoDirecciones = 160;
 constexpr int kAnchoCentradaDirecciones = 320;
 
+// El orden guardado de cada zona, como en BarraSuperior::Zona.
+constexpr std::array<const char*, 5> kListas = {
+    kOrdenBotonesBarraSuperior, kOrdenBotonesEncimaDeLaWeb,
+    kOrdenBotonesAntesDireccion, kOrdenBotonesTrasDireccion,
+    kOrdenBotonesDerecha};
+
 }  // namespace
 
 void DarForma(views::View* vista, int bajada, int ancho_fila) {
@@ -279,16 +292,21 @@ BEGIN_METADATA(BarraSuperior, Guia)
 END_METADATA
 
 // Un botón del panel de «»»: el icono y el nombre.
-class FilaDelPanel : public views::LabelButton {
+class FilaDelPanel : public views::LabelButton,
+                     public views::ContextMenuController {
   METADATA_HEADER(FilaDelPanel, views::LabelButton)
 
  public:
   FilaDelPanel(PressedCallback pulsar,
                const std::u16string& nombre,
                const ui::ImageModel& icono,
-               views::View* unidad)
-      : LabelButton(std::move(pulsar), nombre) {
+               views::View* unidad,
+               base::RepeatingCallback<void(gfx::Point)> menu)
+      : LabelButton(std::move(pulsar), nombre), menu_(std::move(menu)) {
     unidad_.SetView(unidad);
+    if (menu_) {
+      set_context_menu_controller(this);
+    }
     SetImageModel(views::Button::STATE_NORMAL, icono);
     SetImageLabelSpacing(12);
     SetBorder(views::CreateEmptyBorder(gfx::Insets::VH(6, 10)));
@@ -312,8 +330,17 @@ class FilaDelPanel : public views::LabelButton {
                           : nullptr);
   }
 
+  // views::ContextMenuController:
+  void ShowContextMenuForViewImpl(views::View* origen,
+                                  const gfx::Point& punto,
+                                  ui::mojom::MenuSourceType tipo) override {
+    menu_.Run(punto);
+  }
+
  private:
   views::ViewTracker unidad_;
+  // El menú del botón, en ese punto de la pantalla. Nulo si no tiene.
+  base::RepeatingCallback<void(gfx::Point)> menu_;
 };
 
 BEGIN_METADATA(FilaDelPanel)
@@ -321,6 +348,8 @@ END_METADATA
 
 // Como los menús (MenuConfig, en menu_config_win.cc).
 constexpr int kRadioPanel = 14;
+// El icono de cada fila del panel.
+constexpr int kIconoFila = 20;
 
 // El contenido del panel de «»».
 class BarraSuperior::Panel : public views::View, public views::WidgetObserver {
@@ -510,9 +539,11 @@ BarraSuperior::BarraSuperior(views::View* barra,
   guia_ = barra_->AddChildViewAt(std::make_unique<Guia>(this), 0);
   guia_->SetProperty(views::kViewIgnoredByLayoutKey, true);
   fuera_.push_back(guia_);
+  hijos_.Observe(barra_);
 }
 
 BarraSuperior::~BarraSuperior() {
+  hijos_.Reset();
   CerrarPanel();
   // La guía apunta aquí: se va antes.
   if (guia_) {
@@ -521,6 +552,27 @@ BarraSuperior::~BarraSuperior() {
     });
     barra_->RemoveChildViewT(guia_.ExtractAsDangling());
   }
+}
+
+void BarraSuperior::OnChildViewRemoved(views::View* barra, views::View* hijo) {
+  if (pulsado_ == hijo) {
+    TerminarArrastre(/*guardar=*/false);
+  }
+  if (soltado_ == hijo) {
+    soltado_ = nullptr;
+  }
+  const auto es_ese = [hijo](const raw_ptr<views::View>& vista) {
+    return vista.get() == hijo;
+  };
+  std::erase_if(desbordados_, es_ese);
+  for (auto* orden : {&orden_provisional_, &orden_en_panel_}) {
+    if (*orden) {
+      for (auto& zona : **orden) {
+        std::erase_if(zona, es_ese);
+      }
+    }
+  }
+  fondos_.erase(hijo);
 }
 
 void BarraSuperior::SetActiva(bool activa) {
@@ -537,7 +589,11 @@ void BarraSuperior::SetActiva(bool activa) {
   }
 }
 
+// static
 std::string BarraSuperior::Clave(const views::View* vista) {
+  if (const std::string* const clave = vista->GetProperty(kClaveBoton)) {
+    return *clave;
+  }
   std::string clase(vista->GetClassName());
   // Los botones de los escudos, los grupos y buscar pestañas eran un
   // ToolbarButton cualquiera: se guardan con ese nombre para no perder el orden guardado antes.
@@ -569,14 +625,22 @@ std::vector<views::View*> BarraSuperior::Unidades() const {
   if (preferencias_) {
     const base::ListValue& orden =
         preferencias_->GetList(kOrdenBotonesBarraSuperior);
-    auto posicion = [&orden](const views::View* vista) {
-      const std::string clave = Clave(vista);
+    auto buscar = [&orden](const std::string& clave) {
       for (size_t i = 0; i < orden.size(); ++i) {
         if (orden[i].is_string() && orden[i].GetString() == clave) {
           return i;
         }
       }
       return std::numeric_limits<size_t>::max();
+    };
+    // Los que aún no tienen sitio, con su vecino. Van delante porque también lo
+    // están entre los hijos de la barra.
+    auto posicion = [&buscar](const views::View* vista) {
+      const size_t suya = buscar(Clave(vista));
+      const std::string* const vecino = vista->GetProperty(kClaveVecino);
+      return suya == std::numeric_limits<size_t>::max() && vecino
+                 ? buscar(*vecino)
+                 : suya;
     };
     std::ranges::stable_sort(unidades, {}, posicion);
   }
@@ -620,9 +684,23 @@ BarraSuperior::Zonas BarraSuperior::Repartir() const {
     return zonas;
   }
 
+  // Los que el usuario ya ha puesto en algún sitio.
+  const auto con_sitio = [this](const views::View* vista) {
+    const std::string clave = Clave(vista);
+    return std::ranges::any_of(kListas, [&](const char* nombre) {
+      return preferencias_->GetList(nombre).contains(clave);
+    });
+  };
   // Los de una zona, en el orden de su lista guardada.
   const auto desde_lista = [&](const char* nombre, Zona z) {
     for (const base::Value& clave : preferencias_->GetList(nombre)) {
+      for (views::View* vista : unidades) {
+        const std::string* const vecino = vista->GetProperty(kClaveVecino);
+        if (vecino && clave.is_string() && clave.GetString() == *vecino &&
+            !puesta(vista) && !con_sitio(vista)) {
+          zonas[z].push_back(vista);
+        }
+      }
       for (views::View* vista : unidades) {
         if (clave.is_string() && clave.GetString() == Clave(vista) &&
             !puesta(vista)) {
@@ -913,9 +991,9 @@ void BarraSuperior::Colocar() {
     guia_->SchedulePaint();
   }
 
-  // El resto (separadores...), sin tamaño. Los botones que el usuario ha
-  // ocultado, debajo del menú: la búsqueda de pestañas cuelga del suyo y se
-  // puede abrir con el teclado.
+  // El resto (separadores...), sin tamaño y debajo del menú: ahí sale lo que
+  // cuelga de los botones que el usuario ha ocultado (la búsqueda de pestañas,
+  // que se puede abrir con el teclado, o los avisos de las extensiones).
   const gfx::Point ancla_ocultos =
       menu_ ? menu_->bounds().bottom_left() : gfx::Point();
   for (views::View* hijo : barra_->children()) {
@@ -923,8 +1001,7 @@ void BarraSuperior::Colocar() {
         hijo != carga_ && hijo != guia_ &&
         !std::ranges::contains(puestos, hijo) &&
         !std::ranges::contains(desbordados_, hijo)) {
-      hijo->SetBoundsRect(gfx::Rect(
-          hijo->GetVisible() ? gfx::Point() : ancla_ocultos, gfx::Size()));
+      hijo->SetBoundsRect(gfx::Rect(ancla_ocultos, gfx::Size()));
     }
   }
 }
@@ -970,6 +1047,10 @@ void BarraSuperior::MostrarDesborde() {
           [](base::WeakPtr<BarraSuperior> barra) {
             if (barra) {
               barra->panel_cerrado_ = base::TimeTicks::Now();
+              if (barra->tras_cerrar_panel_) {
+                base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
+                    FROM_HERE, std::move(barra->tras_cerrar_panel_));
+              }
               // Cerrado a medio arrastre (Esc): se queda como estaba.
               if (barra->desde_panel_ && barra->arrastrando_) {
                 barra->TerminarArrastre(/*guardar=*/false);
@@ -1022,10 +1103,36 @@ void BarraSuperior::RellenarPanel() {
       icono = ui::ImageModel::FromImageSkia(
           imagen->GetImage(views::Button::STATE_NORMAL));
     }
+    // El de una extensión lleva aire alrededor para sus avisos: solo el centro,
+    // para que quede en línea con los demás.
+    if (icono.IsImage()) {
+      const gfx::ImageSkia imagen = icono.GetImage().AsImageSkia();
+      if (imagen.width() > kIconoFila) {
+        gfx::Rect centro(imagen.size());
+        centro.ClampToCenteredSize(gfx::Size(kIconoFila, kIconoFila));
+        icono = ui::ImageModel::FromImageSkia(
+            gfx::ImageSkiaOperations::ExtractSubset(imagen, centro));
+      }
+    }
     const int id = static_cast<int>(objetivos_.size());
     objetivos_.push_back(std::make_unique<views::ViewTracker>(boton));
     // Primero se cierra el panel: lo que abra el botón (un menú, una burbuja)
     // tiene que quedarse con el foco.
+    base::RepeatingCallback<void(gfx::Point)> menu;
+    if (boton->context_menu_controller()) {
+      menu = base::BindRepeating(
+          [](base::WeakPtr<BarraSuperior> barra, int id, gfx::Point punto) {
+            if (!barra) {
+              return;
+            }
+            // Con el panel ya destruido: un menú se cierra si cambia la ventana
+            // activa.
+            barra->tras_cerrar_panel_ =
+                base::BindOnce(&BarraSuperior::AbrirMenu, barra, id, punto);
+            barra->CerrarPanel();
+          },
+          weak_factory_.GetWeakPtr(), id);
+    }
     abierto->Anadir(std::make_unique<FilaDelPanel>(
         base::BindRepeating(
             [](base::WeakPtr<BarraSuperior> barra, int id) {
@@ -1038,7 +1145,7 @@ void BarraSuperior::RellenarPanel() {
                   base::BindOnce(&BarraSuperior::Accionar, barra, id));
             },
             weak_factory_.GetWeakPtr(), id),
-        nombre, icono, unidad));
+        nombre, icono, unidad, std::move(menu)));
   };
 
   for (views::View* vista : desbordados_) {
@@ -1079,6 +1186,16 @@ void BarraSuperior::Accionar(int id) {
                       ui::EventTimeForNow(), ui::EF_LEFT_MOUSE_BUTTON,
                       ui::EF_LEFT_MOUSE_BUTTON);
   views::Button::DefaultButtonControllerDelegate(boton).NotifyClick(clic);
+}
+
+void BarraSuperior::AbrirMenu(int id, gfx::Point punto) {
+  if (id < 0 || static_cast<size_t>(id) >= objetivos_.size()) {
+    return;
+  }
+  views::View* const boton = objetivos_[id]->view();
+  if (boton && barra_->Contains(boton)) {
+    boton->ShowContextMenu(punto, ui::mojom::MenuSourceType::kMouse);
+  }
 }
 
 std::optional<BarraSuperior::Zonas> BarraSuperior::OrdenEnPanel(
@@ -1420,10 +1537,6 @@ void BarraSuperior::GuardarOrden(const Zonas& zonas) {
   if (!preferencias_) {
     return;
   }
-  static constexpr std::array<const char*, kZonas> kListas = {
-      kOrdenBotonesBarraSuperior, kOrdenBotonesEncimaDeLaWeb,
-      kOrdenBotonesAntesDireccion, kOrdenBotonesTrasDireccion,
-      kOrdenBotonesDerecha};
   std::array<base::ListValue, kZonas> listas;
   std::vector<std::string> puestas;
   for (int z = 0; z < kZonas; ++z) {

@@ -41,6 +41,8 @@ extern const gfx::VectorIcon kIconoAnterior;
 extern const gfx::VectorIcon kIconoSiguiente;
 extern const gfx::VectorIcon kIconoFlotante;
 extern const gfx::VectorIcon kIconoCerrar;
+// Una raya al pie: minimizar un panel web.
+extern const gfx::VectorIcon kIconoMinimizar;
 extern const gfx::VectorIcon kIconoDiana;
 
 // Color del escudo activo: el coral de Rumba.

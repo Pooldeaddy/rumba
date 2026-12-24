@@ -128,6 +128,18 @@ class BarraSuperiorTest : public views::ViewsTestBase,
     return boton;
   }
 
+  // Como las que pone ExtensionsToolbarDesktop: justo antes de su vecino.
+  views::LabelButton* Extension(int id, views::View* vecino) {
+    views::LabelButton* const boton = Boton(id);
+    boton->SetProperty(kClaveBoton, std::make_unique<std::string>(
+                                        "Extension:" + base::NumberToString(id)));
+    boton->SetProperty(kClaveVecino, std::make_unique<std::string>(
+                                         BarraSuperior::Clave(vecino)));
+    vista_->ReorderChildView(boton, vista_->GetIndexOf(vecino).value());
+    botones_.push_back(boton);
+    return boton;
+  }
+
   // Los que se ven en la barra, de izquierda a derecha.
   std::string SeVen() {
     vista_->DeprecatedLayoutImmediately();
@@ -366,6 +378,65 @@ TEST_P(BarraSuperiorTest, QuitarUnBotonConElPanelAbierto) {
   // Su fila ya no lleva a ninguna parte, ni pulsada ni arrastrada.
   Arrastrar(panel, Centro(Filas(panel)[1]), EnBarra(60, CentroFila()));
   EXPECT_EQ("12345", SeVen());
+}
+
+// Una extensión sin sitio propio va delante de su vecino, y no de los demás.
+TEST_P(BarraSuperiorTest, UnaExtensionNuevaVaConSuVecino) {
+  base::ListValue web;
+  web.Append(BarraSuperior::Clave(botones_[1]));
+  web.Append(BarraSuperior::Clave(botones_[0]));
+  preferencias_.SetList(kOrdenBotonesEncimaDeLaWeb, std::move(web));
+  Extension(7, /*vecino=*/botones_[0]);
+  EXPECT_EQ("3456271", SeVen());
+  // También en el lateral.
+  base::ListValue lateral;
+  lateral.Append(BarraSuperior::Clave(botones_[5]));
+  lateral.Append(BarraSuperior::Clave(botones_[4]));
+  preferencias_.SetList(kOrdenBotonesBarraSuperior, std::move(lateral));
+  Extension(8, /*vecino=*/botones_[5]);
+  EXPECT_EQ("865", SeVen().substr(0, 3));
+}
+
+// Con el vecino oculto (el botón de las extensiones), siguen en su sitio.
+TEST_P(BarraSuperiorTest, LaExtensionSigueSinSuVecino) {
+  base::ListValue web;
+  web.Append(BarraSuperior::Clave(botones_[1]));
+  web.Append(BarraSuperior::Clave(botones_[0]));
+  preferencias_.SetList(kOrdenBotonesEncimaDeLaWeb, std::move(web));
+  Extension(7, /*vecino=*/botones_[0]);
+  botones_[0]->SetVisible(false);
+  EXPECT_EQ("345627", SeVen());
+}
+
+// Se arrastra sola: su vecino y las otras se quedan.
+TEST_P(BarraSuperiorTest, UnaExtensionSeMueveSola) {
+  base::ListValue web;
+  web.Append(BarraSuperior::Clave(botones_[0]));
+  preferencias_.SetList(kOrdenBotonesEncimaDeLaWeb, std::move(web));
+  Extension(7, /*vecino=*/botones_[0]);
+  views::View* const otra = Extension(8, /*vecino=*/botones_[0]);
+  EXPECT_EQ("23456781", SeVen());
+  Arrastrar(ventana_.get(), Centro(otra),
+            EnBarra(botones_[1]->x() + 4, CentroFila()));
+  // Con uno más delante, los dos últimos ya no caben.
+  EXPECT_EQ("823471", SeVen());
+  EXPECT_EQ("71", Guardado(kOrdenBotonesEncimaDeLaWeb));
+  EXPECT_EQ("Extension:8",
+            preferencias_.GetList(kOrdenBotonesBarraSuperior)[0].GetString());
+}
+
+// Quitar una extensión mientras se arrastra su botón.
+TEST_P(BarraSuperiorTest, QuitarLaQueSeArrastra) {
+  views::LabelButton* const primero = botones_[0];
+  Raton(ventana_.get(), ui::EventType::kMousePressed, Centro(primero));
+  Raton(ventana_.get(), ui::EventType::kMouseDragged,
+        EnBarra(120, CentroFila()));
+  Raton(ventana_.get(), ui::EventType::kMouseDragged,
+        EnBarra(300, kAltoBarraSuperior / 2));
+  botones_.erase(botones_.begin());
+  vista_->RemoveChildViewT(primero);
+  EXPECT_EQ("23456", SeVen());
+  EXPECT_EQ("", Guardado(kOrdenBotonesBarraSuperior));
 }
 
 TEST_P(BarraSuperiorTest, LaSegundaFilaEsOpcional) {

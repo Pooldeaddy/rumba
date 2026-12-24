@@ -14,10 +14,12 @@
 #include "base/time/time.h"
 #include "components/prefs/pref_change_registrar.h"
 #include "base/memory/raw_ptr.h"
+#include "base/scoped_observation.h"
 #include "rumba/barra_lateral/barra_lateral.h"
 #include "ui/base/class_property.h"
 #include "ui/events/event_handler.h"
 #include "ui/gfx/geometry/point.h"
+#include "ui/views/view_observer.h"
 #include "ui/views/view_tracker.h"
 
 class PrefService;
@@ -28,6 +30,8 @@ class Button;
 class LayoutManagerBase;
 class View;
 }  // namespace views
+
+DECLARE_UI_CLASS_PROPERTY_TYPE(std::string*)
 
 // Barra superior de Rumba: una fila fina arriba de la ventana, a todo lo
 // ancho. Los botones van en cinco zonas, cada una con su fila de huecos:
@@ -55,6 +59,13 @@ extern const ui::ClassProperty<bool>* const kCabeDireccionEnLateral;
 // En la barra de direcciones y en su indicador de carga: están en el lateral.
 extern const ui::ClassProperty<bool>* const kDireccionEnLateral;
 
+// En un botón de la barra que no se distingue de otros por su clase ni por su
+// número (los de las extensiones): el nombre con el que se guarda su sitio.
+extern const ui::ClassProperty<std::string*>* const kClaveBoton;
+// Y el nombre de otro: mientras el usuario no lo haya puesto en ningún sitio, va
+// justo delante de ese, se vea o no.
+extern const ui::ClassProperty<std::string*>* const kClaveVecino;
+
 // Con la barra de direcciones en el lateral: su sitio en él, de ancho `ancho`
 // con `margen` a los lados, y todo el alto que ocupa antes de los favoritos.
 // Encima lleva aire, para que no quede pegada a la barra superior.
@@ -80,7 +91,7 @@ extern const ui::ClassProperty<bool>* const kQuiereSegundaFila;
 // web, y ahí ni pinta ni recibe el ratón.
 void DarForma(views::View* vista, int bajada, int ancho_fila);
 
-class BarraSuperior : public ui::EventHandler {
+class BarraSuperior : public ui::EventHandler, public views::ViewObserver {
  public:
   // `barra`: la barra de herramientas. `direcciones`: la barra de
   // direcciones, centrada. `menu`: el menú principal, siempre a la izquierda
@@ -129,8 +140,15 @@ class BarraSuperior : public ui::EventHandler {
     puesto_en_grupo_ = std::move(puesto);
   }
 
+  // El nombre con el que se guarda el sitio de un botón.
+  static std::string Clave(const views::View* vista);
+
   // ui::EventHandler: arrastrar un botón para cambiarlo de sitio.
   void OnMouseEvent(ui::MouseEvent* evento) override;
+
+  // views::ViewObserver: el de una extensión se va con ella, aunque se esté
+  // arrastrando o esté en el panel.
+  void OnChildViewRemoved(views::View* barra, views::View* hijo) override;
 
  private:
   // Las zonas, de izquierda a derecha.
@@ -150,6 +168,8 @@ class BarraSuperior : public ui::EventHandler {
   void CerrarPanel();
   // Como un clic en el botón `id` de los del panel.
   void Accionar(int id);
+  // El menú del clic derecho de ese botón, en un punto de la pantalla.
+  void AbrirMenu(int id, gfx::Point punto);
   // El orden si el que se arrastra se suelta en el hueco `hueco` del panel.
   std::optional<Zonas> OrdenEnPanel(size_t hueco) const;
 
@@ -162,7 +182,6 @@ class BarraSuperior : public ui::EventHandler {
   Zonas Repartir() const;
   // Hijo directo de la barra que contiene `vista`, si es un botón.
   views::View* UnidadDe(views::View* vista) const;
-  static std::string Clave(const views::View* vista);
   void GuardarOrden(const Zonas& zonas);
   void TerminarArrastre(bool guardar);
   // Lo coloca en `rect`. Si se está arrastrando o se acaba de soltar, los
@@ -198,6 +217,8 @@ class BarraSuperior : public ui::EventHandler {
   // «»» que lo cierra no debe volver a abrirlo.
   views::ViewTracker panel_;
   base::TimeTicks panel_cerrado_;
+  // Lo que espera a que el panel desaparezca.
+  base::OnceClosure tras_cerrar_panel_;
 
   // Arrastre: el botón que se mueve, dónde se pulsó y el orden provisional.
   raw_ptr<views::View> pulsado_;
@@ -225,6 +246,8 @@ class BarraSuperior : public ui::EventHandler {
   bool fuera_de_la_barra_ = false;
   // Cómo quedaría si se suelta en el panel.
   std::optional<Zonas> orden_en_panel_;
+
+  base::ScopedObservation<views::View, views::ViewObserver> hijos_{this};
 
   base::WeakPtrFactory<BarraSuperior> weak_factory_{this};
 };
