@@ -205,8 +205,10 @@ En el servidor guarda los paquetes, comprueba su huella y solo al final los anun
 ### Desde Mac
 
 ```bash
-RUMBA_IDENTIDAD="Developer ID Application: …" RUMBA_NOTARIO=rumba-notario python3 scripts/mac/publicar.py --canal beta --revision 1
+python3 scripts/mac/publicar.py --canal beta --revision 1
 ```
+
+Tras un `git pull` que cambie `parches/`, ejecuta antes `scripts/mac/aplicar-parches.sh`: este guion solo copia `core/`. La firma la busca en el llavero, y para notarizar usa las credenciales `rumba-notario`.
 
 Pone el número de versión, compila, firma y notariza (`empaquetar.sh`), hace los paquetes de Rumba (el `.dmg`) y del actualizador, y los apunta. Para pasar una Beta a Estable: la misma revisión con `--canal estable --sin-compilar`.
 

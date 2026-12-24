@@ -7,7 +7,9 @@ Es la pareja de scripts/windows/publicar.ps1 (docs/actualizaciones.md):
      parche de Chromium x 100 + revisión de Rumba.
   2. Compila la versión de distribución.
   3. La firma y la notariza (scripts/mac/empaquetar.sh), que deja el .dmg en
-     el escritorio. Usa RUMBA_IDENTIDAD y RUMBA_NOTARIO.
+     el escritorio. Usa la firma «Developer ID Application» del llavero y
+     las credenciales «rumba-notario»; se cambian con RUMBA_IDENTIDAD y
+     RUMBA_NOTARIO.
   4. Hace los paquetes CRX3 de Rumba y de su actualizador, firmados con la
      clave de Rumba (claves/crx-rumba.pkcs8.der), y los apunta en
      publicaciones/publicaciones.json.
@@ -148,6 +150,24 @@ def poner_version(revision):
     return f"{p['MAJOR']}.{p['MINOR']}.{p['BUILD']}.{parche}"
 
 
+def identidad():
+    """La firma «Developer ID Application» del llavero, o RUMBA_IDENTIDAD."""
+    salida = subprocess.run(
+        ["security", "find-identity", "-v", "-p", "codesigning"],
+        check=True, capture_output=True, text=True).stdout
+    hay = sorted(set(re.findall(r'"(Developer ID Application: [^"]+)"', salida)))
+    pedida = os.environ.get("RUMBA_IDENTIDAD")
+    if pedida:
+        if pedida not in hay:
+            fallo(f"En el llavero no está la firma «{pedida}». "
+                  "Quita RUMBA_IDENTIDAD para usar la que haya.")
+        return pedida
+    if len(hay) != 1:
+        fallo(f"Hay {len(hay)} firmas «Developer ID Application» en el llavero: "
+              "indica una con RUMBA_IDENTIDAD (docs/compilar-chromium-mac.md).")
+    return hay[0]
+
+
 def leer_datos():
     if not os.path.isfile(DATOS):
         return {"apps": {}}
@@ -183,10 +203,16 @@ def main():
         esperada = re.search(r'rumba_crx_pkhash = "([^"]+)"', f.read()).group(1)
     if huella_publica(clave) != esperada:
         fallo("Esa clave no es la de Rumba: los equipos rechazarían el paquete.")
-    if not o.sin_compilar and not (os.environ.get("RUMBA_IDENTIDAD")
-                                   and os.environ.get("RUMBA_NOTARIO")):
-        fallo("Faltan RUMBA_IDENTIDAD y RUMBA_NOTARIO "
-              "(docs/compilar-chromium-mac.md).")
+    if not o.sin_compilar:
+        # Antes de compilar: si falta algo, que se sepa ya.
+        os.environ["RUMBA_IDENTIDAD"] = identidad()
+        os.environ.setdefault("RUMBA_NOTARIO", "rumba-notario")
+        if subprocess.run(["xcrun", "notarytool", "history", "--keychain-profile",
+                           os.environ["RUMBA_NOTARIO"]],
+                          capture_output=True).returncode:
+            fallo("El notario de Apple no responde con las credenciales "
+                  f"«{os.environ['RUMBA_NOTARIO']}» "
+                  "(docs/compilar-chromium-mac.md).")
 
     paso("[1/5] Versión")
     version = poner_version(o.revision)
