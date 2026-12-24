@@ -26,7 +26,7 @@ index 448c4bbef8..bd3310b9f7 100644
  #include "chrome/browser/ui/waap/window_creation.h"
  #include "chrome/browser/ui/webui/util/webui_util_desktop.h"
  #include "chrome/browser/web_applications/web_app_helpers.h"
-@@ -1754,6 +1755,12 @@ - (void)executeCommand:(id)sender withProfile:(Profile*)profile {
+@@ -1754,6 +1755,12 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
        // Create a new tab in an existing browser window (which we activate) if
        // possible.
        if (BrowserWindowInterface* browser = ActivateBrowser(profile)) {
@@ -39,6 +39,46 @@ index 448c4bbef8..bd3310b9f7 100644
          chrome::ExecuteCommand(browser, IDC_NEW_TAB);
          break;
        }
+diff --git a/chrome/browser/first_run/upgrade_util_win.cc b/chrome/browser/first_run/upgrade_util_win.cc
+index e0d18eff7e..b1e3e19ad2 100644
+--- a/chrome/browser/first_run/upgrade_util_win.cc
++++ b/chrome/browser/first_run/upgrade_util_win.cc
+@@ -59,7 +59,7 @@
+ #include "third_party/abseil-cpp/absl/cleanup/cleanup.h"
+ #include "ui/base/ui_base_switches.h"
+ 
+-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
++#if BUILDFLAG(GOOGLE_CHROME_BRANDING) || BUILDFLAG(IS_WIN)  // Rumba
+ #include "chrome/updater/app/server/win/updater_legacy_idl.h"
+ #endif
+ 
+@@ -72,7 +72,7 @@ bool GetNewerChromeFile(base::FilePath* path) {
+   return true;
+ }
+ 
+-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
++#if BUILDFLAG(GOOGLE_CHROME_BRANDING) || BUILDFLAG(IS_WIN)  // Rumba
+ // Holds the result of the IPC to CoCreate `GoogleUpdate3Web`.
+ struct CreateGoogleUpdate3WebResult
+     : public base::RefCountedThreadSafe<CreateGoogleUpdate3WebResult> {
+@@ -199,7 +199,7 @@ Microsoft::WRL::ComPtr<IUnknown> CreateGoogleUpdate3Web() {
+ #endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
+ 
+ bool InvokeGoogleUpdateForRename() {
+-#if BUILDFLAG(GOOGLE_CHROME_BRANDING)
++#if BUILDFLAG(GOOGLE_CHROME_BRANDING) || BUILDFLAG(IS_WIN)  // Rumba
+   // This has been identified as very slow on some startups. Detailed trace
+   // events below try to shine a light on each steps. crbug.com/40792898
+   TRACE_EVENT0("startup", "upgrade_util::InvokeGoogleUpdateForRename");
+@@ -483,6 +483,8 @@ bool SwapNewChromeExeIfPresent() {
+   // any race condition.
+   CHECK(ChromeProcessSingleton::IsSingletonInstance());
+ 
++  // Rumba: aquí es el actualizador de Rumba, que tiene la misma interfaz con sus
++  // propios identificadores. La orden la apunta install_worker.cc.
+   // If this is a system-level install, ask Google Update to launch an elevated
+   // process to rename Chrome executables.
+   if (install_static::IsSystemInstall())
 diff --git a/chrome/browser/importer/BUILD.gn b/chrome/browser/importer/BUILD.gn
 index 441d4cfe92..d84c31f460 100644
 --- a/chrome/browser/importer/BUILD.gn
@@ -550,7 +590,7 @@ diff --git a/chrome/browser/ui/cocoa/accelerators_cocoa.mm b/chrome/browser/ui/c
 index f097095ce6..2c9ebcdd40 100644
 --- a/chrome/browser/ui/cocoa/accelerators_cocoa.mm
 +++ b/chrome/browser/ui/cocoa/accelerators_cocoa.mm
-@@ -114,6 +114,9 @@
+@@ -114,6 +114,9 @@ const struct AcceleratorMapping {
       ui::VKEY_I},
  #endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
      {IDC_TAB_SEARCH, ui::EF_COMMAND_DOWN | ui::EF_SHIFT_DOWN, ui::VKEY_A},
@@ -605,7 +645,7 @@ index 5e507eb268..057a076ee8 100644
  
  namespace chrome {
  namespace {
-@@ -293,6 +295,24 @@
+@@ -293,6 +295,24 @@ NSMenuItem* BuildViewMenu(NSApplication* nsapp,
        Item(IDS_VIEW_MENU_MAC)
            .tag(IDC_VIEW_MENU)
            .submenu({
@@ -630,7 +670,7 @@ index 5e507eb268..057a076ee8 100644
                Item(IDS_BOOKMARK_BAR_ALWAYS_SHOW_MAC)
                    .command_id(IDC_SHOW_BOOKMARK_BAR)
                    .remove_if(is_pwa),
-@@ -305,7 +325,8 @@
+@@ -305,7 +325,8 @@ NSMenuItem* BuildViewMenu(NSApplication* nsapp,
                 Item(IDS_AI_MODE_ENTRYPOINT_CONTEXT_MENU_SHOW)
                     .string_format_1(
                         l10n_util::GetStringUTF16(IDS_AI_MODE_ENTRYPOINT_LABEL))
@@ -640,7 +680,7 @@ index 5e507eb268..057a076ee8 100644
                Item(IDS_CONTEXT_MENU_SHOW_SEARCH_TOOLS)
                    .command_id(IDC_SHOW_SEARCH_TOOLS),
                 Item(IDS_SWITCH_TO_VERTICAL_TAB_MAC)
-@@ -676,7 +697,9 @@
+@@ -676,7 +697,9 @@ NSMenuItem* MenuItemBuilder::Build() const {
    }
  
    NSString* title;
@@ -2277,7 +2317,7 @@ index cc092f707b..ffbfd43607 100644
  
  namespace updater {
  
-@@ -34,7 +34,8 @@
+@@ -34,7 +34,8 @@ RegistrationRequest BrowserUpdaterClient::GetRegistrationRequest() {
    req.version = version_info::GetVersionNumber();
    req.version_path = bundle.AppendASCII("Contents").AppendASCII("Info.plist");
    req.version_key = "KSVersion";

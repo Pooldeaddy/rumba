@@ -7,7 +7,7 @@ Antes de empezar: cierra Rumba si está abierto y ejecuta `mini_installer.exe` (
 ## 1. Instalación y arranque
 
 1. El instalador enseña una ventana con el progreso («Instalando Rumba») mientras trabaja (entre 15 segundos y un minuto). Termina sin pedir permisos de administrador y entonces se abre Rumba, también al instalar encima de otra versión.
-2. `rumba://settings/help` dice «Rumba 160.0.8195.1911 (Build oficial)»; las dos últimas cifras son la revisión de Rumba. Debajo, el actualizador dirá que no puede comprobar versiones: es lo esperado hasta tener el servidor (punto 11).
+2. `rumba://settings/help` dice «Rumba 160.0.8195.1912 (Build oficial)»; las dos últimas cifras son la revisión de Rumba. Debajo, que está actualizado.
 3. En el Administrador de tareas aparece «Actualizador de Rumba» como proceso de vez en cuando, y en «Aplicaciones instaladas» de Windows está «Rumba», de Codingvibe.
 
 ## 2. Bienvenida e importar (con un perfil nuevo)
@@ -92,9 +92,10 @@ S8. «Ver el código» enseña también un QR. En «Tus dispositivos» salen los
 S9. «Cambiar el nombre» en uno: el otro lo ve con el nombre nuevo.
 S10. «Quitar» el otro desde uno: desaparece de la lista y el quitado vuelve a «Empezar / Unirme» él solo. Si se une otra vez con el código, entra sin problema.
 
-## 4. Actualizaciones (sin servidor todavía)
+## 4. Actualizaciones
 
-11. Ctrl+T → «Recibir las versiones beta de Rumba»: abre «Información de Rumba». «Volver a las versiones estables» también. (La comprobación de verdad necesita el dominio del servidor.)
+11. Ctrl+T → «Recibir las versiones beta de Rumba»: abre «Información de Rumba». «Volver a las versiones estables» también.
+11z. Con una versión más nueva publicada y Rumba abierta, en una instalación normal y en una para todo el equipo: «Información de Rumba» la descarga y pide reiniciar. Al reiniciar, dice la nueva, y en la carpeta `Application` ya no queda `new_rumba.exe`. Lo mismo si se actualizó sola antes de abrir esa página: pide reiniciar, no dice que está al día. (Para todo el equipo, a partir de la 1912: de la 1911 a la 1912 hay un paso a mano, en `actualizaciones.md`.)
 
 ## 5. Vista dividida, vista previa y modo oscuro
 

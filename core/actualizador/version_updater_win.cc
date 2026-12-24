@@ -14,10 +14,12 @@
 #include "base/strings/utf_string_conversions.h"
 #include "chrome/browser/ui/webui/help/version_updater.h"
 #include "chrome/browser/updater/updater.h"
+#include "chrome/browser/upgrade_detector/get_installed_version.h"
 #include "chrome/browser/upgrade_detector/upgrade_detector.h"
 #include "chrome/grit/generated_resources.h"
 #include "chrome/updater/constants.h"
 #include "chrome/updater/update_service.h"
+#include "components/version_info/version_info.h"
 #include "ui/base/l10n/l10n_util.h"
 
 namespace {
@@ -29,6 +31,17 @@ int Progreso(int64_t descargado, int64_t total) {
     return -1;
   }
   return 100 * std::clamp(static_cast<double>(descargado) / total, 0.0, 1.0);
+}
+
+void SinNovedades(VersionUpdater::StatusCallback callback,
+                  InstalledAndCriticalVersion instalada) {
+  const bool falta_reiniciar =
+      UpgradeDetector::GetInstance()->is_upgrade_available() ||
+      (instalada.installed_version.IsValid() &&
+       instalada.installed_version > version_info::GetVersion());
+  callback.Run(falta_reiniciar ? VersionUpdater::Status::NEARLY_UPDATED
+                               : VersionUpdater::Status::UPDATED,
+               0, false, false, std::string(), 0, std::u16string());
 }
 
 void Informar(VersionUpdater::StatusCallback callback, const Estado& estado) {
@@ -53,10 +66,11 @@ void Informar(VersionUpdater::StatusCallback callback, const Estado& estado) {
       status = VersionUpdater::Status::NEARLY_UPDATED;
       break;
     case Estado::State::kNoUpdate:
-      status = UpgradeDetector::GetInstance()->is_upgrade_available()
-                   ? VersionUpdater::Status::NEARLY_UPDATED
-                   : VersionUpdater::Status::UPDATED;
-      break;
+      // El actualizador compara con la versión instalada, que puede ser más
+      // nueva que la que está abierta si se actualizó en segundo plano. El
+      // UpgradeDetector tarda en enterarse: se mira ahora.
+      GetInstalledVersion(base::BindOnce(&SinNovedades, std::move(callback)));
+      return;
     case Estado::State::kUpdateError:
       switch (estado.error_code) {
         case updater::GOOPDATE_E_APP_UPDATE_DISABLED_BY_POLICY:

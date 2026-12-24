@@ -1,17 +1,28 @@
 diff --git a/chrome/installer/setup/setup_main.cc b/chrome/installer/setup/setup_main.cc
-index eff88d9a60..1a46745ae6 100644
+index eff88d9a60..513549bc51 100644
 --- a/chrome/installer/setup/setup_main.cc
 +++ b/chrome/installer/setup/setup_main.cc
-@@ -85,6 +85,8 @@
+@@ -85,6 +85,9 @@
  #include "chrome/installer/setup/scoped_thread_pool.h"
  #include "chrome/installer/setup/setup_constants.h"
  #include "chrome/installer/setup/setup_install_details.h"
 +#include "chrome/installer/setup/setup_resource.h"  // Rumba
++#include "rumba/actualizador/orden_cambio.h"  // Rumba
 +#include "rumba/instalador/progreso.h"  // Rumba
  #include "chrome/installer/setup/setup_singleton.h"
  #include "chrome/installer/setup/setup_util.h"
  #include "chrome/installer/setup/uninstall.h"
-@@ -1442,6 +1444,19 @@ InstallStatus InstallProductsHelper(InstallationState& original_state,
+@@ -608,6 +611,9 @@ installer::InstallStatus RenameChromeExecutables(
+   if (!installer_state->system_install()) {
+     install_list->AddDeleteRegValueWorkItem(
+         reg_root, clients_key, KEY_WOW64_32KEY, installer::kCmdRenameChromeExe);
++  } else {
++    // Rumba: la orden que ha ejecutado su actualizador.
++    rumba::actualizador::QuitarOrdenCambio(reg_root, install_list.get());
+   }
+ 
+   // If a channel was specified by policy, update the "channel" registry value
+@@ -1442,6 +1448,19 @@ InstallStatus InstallProductsHelper(InstallationState& original_state,
          DCHECK_NE(chrome_exe.value(), std::wstring());
          RemoveChromeLegacyRegistryKeys(chrome_exe);
        }
@@ -31,7 +42,7 @@ index eff88d9a60..1a46745ae6 100644
      }
    }
  
-@@ -1706,6 +1721,17 @@ int SetupMain() {
+@@ -1706,6 +1725,17 @@ int SetupMain() {
      }
    }
  
@@ -49,7 +60,7 @@ index eff88d9a60..1a46745ae6 100644
    std::unique_ptr<installer::SetupSingleton> setup_singleton(
        installer::SetupSingleton::Acquire(cmd_line, prefs, &original_state,
                                           &installer_state));
-@@ -1713,6 +1739,8 @@ int SetupMain() {
+@@ -1713,6 +1743,8 @@ int SetupMain() {
      installer_state.WriteInstallerResult(
          installer::SETUP_SINGLETON_ACQUISITION_FAILED,
          IDS_INSTALL_SINGLETON_ACQUISITION_FAILED_BASE, nullptr);
@@ -58,7 +69,7 @@ index eff88d9a60..1a46745ae6 100644
      return installer::SETUP_SINGLETON_ACQUISITION_FAILED;
    }
  
-@@ -1726,6 +1754,18 @@ int SetupMain() {
+@@ -1726,6 +1758,18 @@ int SetupMain() {
      install_status = InstallProducts(original_state, setup_exe, cmd_line, prefs,
                                       &installer_state);
      DoLegacyCleanups(installer_state, install_status);

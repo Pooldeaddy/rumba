@@ -22,7 +22,7 @@ index bc2754dc1f..2928047415 100644
    # Detect updates and notify the user for Google Chrome across all platforms.
    # Chromium does not use an auto-updater.
 diff --git a/chrome/browser/ui/webui/help/BUILD.gn b/chrome/browser/ui/webui/help/BUILD.gn
-index 5cc560e0f3..1d6ec9a154 100644
+index 5cc560e0f3..b8ba6e4e41 100644
 --- a/chrome/browser/ui/webui/help/BUILD.gn
 +++ b/chrome/browser/ui/webui/help/BUILD.gn
 @@ -2,6 +2,7 @@
@@ -33,7 +33,7 @@ index 5cc560e0f3..1d6ec9a154 100644
  import("//chrome/common/features.gni")
  
  source_set("help") {
-@@ -54,7 +55,16 @@ source_set("help") {
+@@ -54,7 +55,17 @@ source_set("help") {
    }
  
    if (is_win) {
@@ -45,6 +45,7 @@ index 5cc560e0f3..1d6ec9a154 100644
 +        "//chrome/app:generated_resources_grit",
 +        "//chrome/browser/updater",
 +        "//chrome/updater:browser_sources",
++        "//components/version_info",
 +        "//ui/base",
 +      ]
 +    } else if (is_chrome_branded) {
@@ -160,40 +161,43 @@ index 4976802d9e..139ac85262 100644
  
  }  // namespace updater
 diff --git a/chrome/installer/setup/BUILD.gn b/chrome/installer/setup/BUILD.gn
-index e7e695f652..c0f01823f9 100644
+index e7e695f652..adccd1c7fb 100644
 --- a/chrome/installer/setup/BUILD.gn
 +++ b/chrome/installer/setup/BUILD.gn
-@@ -26,6 +26,8 @@ if (is_win) {
+@@ -26,6 +26,9 @@ if (is_win) {
      configs += [ "//build/config/win:windowed" ]
  
      deps = [
++      "//rumba/actualizador:orden_cambio",  # Rumba
 +      "//rumba/actualizador:registro",  # Rumba
 +      "//rumba/instalador:progreso",  # Rumba
        ":lib",
        ":setup_exe_version",
        "//base",
-@@ -107,6 +109,8 @@ if (is_win) {
+@@ -107,6 +110,9 @@ if (is_win) {
      ]
  
      public_deps = [
++      "//rumba/actualizador:orden_cambio",  # Rumba
 +      "//rumba/actualizador:registro",  # Rumba
 +      "//rumba/instalador:progreso",  # Rumba
        "//base",
        "//chrome/installer/util:with_rc_strings",
      ]
 diff --git a/chrome/installer/setup/install_worker.cc b/chrome/installer/setup/install_worker.cc
-index a8e1e6e394..34494dc224 100644
+index a8e1e6e394..2f410264c5 100644
 --- a/chrome/installer/setup/install_worker.cc
 +++ b/chrome/installer/setup/install_worker.cc
-@@ -54,6 +54,7 @@
+@@ -54,6 +54,8 @@
  #include "chrome/installer/setup/setup_util.h"
  #include "chrome/installer/setup/update_active_setup_version_work_item.h"
  #include "chrome/installer/setup/wof_compression.h"
++#include "rumba/actualizador/orden_cambio.h"  // Rumba
 +#include "rumba/actualizador/registro.h"  // Rumba
  #include "chrome/installer/util/app_command.h"
  #include "chrome/installer/util/callback_work_item.h"
  #include "chrome/installer/util/conditional_work_item.h"
-@@ -175,6 +176,19 @@ void AddVersionKeyWorkItems(const InstallParams& install_params,
+@@ -175,6 +177,19 @@ void AddVersionKeyWorkItems(const InstallParams& install_params,
        root, clients_key, KEY_WOW64_32KEY, google_update::kRegVersionField,
        ASCIIToWide(install_params.new_version->GetString()),
        true);  // overwrite version
@@ -213,6 +217,30 @@ index a8e1e6e394..34494dc224 100644
  }
  
  // A callback invoked by |work_item| that adds firewall rules for Chrome. Rules
+@@ -921,6 +936,12 @@ bool AppendPostInstallTasks(const InstallParams& install_params,
+       in_use_update_work_items->AddSetRegValueWorkItem(
+           root, clients_key, KEY_WOW64_32KEY, installer::kCmdRenameChromeExe,
+           product_rename_cmd.GetCommandLineString(), true);
++    } else {
++      // Rumba: para todo el equipo, la ejecuta con permisos el actualizador de
++      // Rumba, que la busca en su propia clave (upgrade_util_win.cc).
++      rumba::actualizador::PonerOrdenCambio(
++          root, product_rename_cmd.GetCommandLineString(),
++          in_use_update_work_items.get());
+     }
+ 
+     // Delay deploying the new chrome_proxy while chrome is running. Allow items
+@@ -959,6 +980,10 @@ bool AppendPostInstallTasks(const InstallParams& install_params,
+     if (!installer_state.system_install()) {
+       regular_update_work_items->AddDeleteRegValueWorkItem(
+           root, clients_key, KEY_WOW64_32KEY, installer::kCmdRenameChromeExe);
++    } else {
++      // Rumba
++      rumba::actualizador::QuitarOrdenCambio(root,
++                                             regular_update_work_items.get());
+     }
+ 
+     // Only move chrome_proxy.exe directly when chrome.exe isn't in use to avoid
 diff --git a/chrome/installer/setup/uninstall.cc b/chrome/installer/setup/uninstall.cc
 index 823e20d1eb..3dcc1574b3 100644
 --- a/chrome/installer/setup/uninstall.cc

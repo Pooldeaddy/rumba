@@ -1,6 +1,6 @@
 # Actualizaciones de Rumba
 
-Estado: **servidor en marcha en Plesk** desde el 23 de diciembre de 2026. Están el actualizador, el servidor, los guiones para publicar desde Windows y desde Mac, y las firmas, que están probadas. Falta ver actualizarse una Rumba instalada.
+Estado: **servidor en marcha en Plesk** desde el 23 de diciembre de 2026. Están el actualizador, el servidor, los guiones para publicar desde Windows y desde Mac, y las firmas, que están probadas. El 23 de diciembre de 2026 una 1910 para todo el equipo descargó e instaló sola la 1911. Falta verlo en una instalación normal.
 
 ## Por qué hace falta
 
@@ -37,9 +37,22 @@ En las instalaciones para todo el equipo (`--system-level`), el actualizador lo 
 
 Los actualizadores instalados por versiones anteriores al 17 de diciembre de 2026 preguntan a una dirección provisional que no existe y no se arreglan solos: hay que ejecutar un `UpdaterSetup.exe --install` nuevo.
 
+### Si Rumba está abierta al actualizarse
+
+El instalador no puede cambiar `rumba.exe` mientras se usa: deja la versión nueva al lado, como `new_rumba.exe`, y apunta una orden para cambiarla. Rumba la ejecuta al cerrarse o al abrirse.
+
+- **Instalación normal**: la ejecuta ella misma.
+- **Para todo el equipo**: hacen falta permisos, así que se la pide al actualizador, que la busca en `HKLM\…\Codingvibe\Update\Clients\{id de Rumba}\Commands\cmd` (`core/actualizador/orden_cambio.h`) y solo acepta programas de «Archivos de programa». No pregunta nada.
+
+Hasta la 1911, en las instalaciones para todo el equipo la orden no llegaba y Rumba se quedaba en la versión vieja. Como quien pide el cambio es la versión que está abierta, **al pasar de la 1911 (o anterior) a otra hay que hacerlo a mano una vez**, con Rumba cerrada:
+
+```powershell
+Start-Process "C:\Program Files\Rumba\Application\<versión nueva>\Installer\setup.exe" -ArgumentList "--rename-chrome-exe --system-level" -Verb RunAs
+```
+
 ### «Acerca de Rumba»
 
-`rumba://settings/help` busca versiones nuevas a través del actualizador. Muestra el progreso y, cuando hay una versión nueva instalada, el botón para reiniciar. Si el actualizador no está o no responde, muestra el error.
+`rumba://settings/help` busca versiones nuevas a través del actualizador. Muestra el progreso y, cuando hay una versión nueva instalada, el botón para reiniciar. Si el actualizador no está o no responde, muestra el error. Si ya se instaló una más nueva en segundo plano, pide reiniciar en vez de decir que está al día.
 
 ## Canales
 
@@ -224,6 +237,7 @@ Para pasar una Beta a Estable, publica la misma revisión con `-Canal Estable -S
 | Identificador de Rumba (`app_guid`) | `chrome/install_static/chromium_install_modes.h` (parche 0002) |
 | Activar el actualizador en las versiones de distribución | `chrome/browser/buildflags.gni` (`enable_updater`) |
 | «Acerca de» con el actualizador | `core/actualizador/version_updater_win.cc` |
+| Cambiar de versión con permisos | `core/actualizador/orden_cambio.cc`, `chrome/browser/first_run/upgrade_util_win.cc`, `install_worker.cc` y `setup_main.cc` |
 | Registrar Rumba en el actualizador e instalarlo si falta | `chrome/browser/updater/scheduler_win.cc` |
 | Clave del actualizador al instalar y al desinstalar | `chrome/installer/setup/install_worker.cc`, `uninstall.cc` y `core/actualizador/registro.h` |
 | `UpdaterSetup.exe` dentro del instalador | `chrome/installer/mini_installer/BUILD.gn` y `chrome.release` (parche 0012) |

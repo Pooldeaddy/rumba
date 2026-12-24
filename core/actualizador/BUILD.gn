@@ -28,6 +28,34 @@ test("rumba_actualizador_unittests") {
     "//components/client_update_protocol",
     "//testing/gtest",
   ]
+  if (is_win) {
+    sources += [ "orden_cambio_unittest.cc" ]
+    deps += [
+      ":orden_cambio",
+      "//base/test:test_support",
+      "//chrome/install_static:install_static_util",
+      "//chrome/install_static/test:test_support",
+      "//chrome/installer/util:with_no_strings",
+      "//chrome/updater:base",
+      "//chrome/updater:constants_prod",
+      "//chrome/updater:external_constants",
+    ]
+  }
+}
+
+if (is_win) {
+  source_set("orden_cambio") {
+    sources = [
+      "orden_cambio.cc",
+      "orden_cambio.h",
+    ]
+    deps = [
+      ":registro",
+      "//base",
+      "//chrome/install_static:install_static_util",
+      "//chrome/installer/util:with_no_strings",
+    ]
+  }
 }
 
 source_set("registro") {
