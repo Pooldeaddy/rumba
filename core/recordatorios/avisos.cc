@@ -32,6 +32,7 @@
 #include "content/public/browser/web_contents.h"
 #include "rumba/biblioteca/abrir.h"
 #include "rumba/espacios/modelo_espacios.h"
+#include "rumba/carpetas/datos_carpeta.h"
 #include "rumba/idioma/idioma.h"
 #include "rumba/recordatorios/menu.h"
 #include "rumba/recordatorios/recordatorios.h"
@@ -392,7 +393,7 @@ void PosponerPestanas(TabStripModel* modelo,
       espacio = base::UTF16ToUTF8(espacios::NombreDe(modelo, *grupo));
     }
     Recordatorio r;
-    r.texto = base::UTF16ToUTF8(web->GetTitle());
+    r.texto = base::UTF16ToUTF8(carpetas::TituloDe(web));
     r.url = url.spec();
     r.espacio = espacio;
     r.cuando = cuando;

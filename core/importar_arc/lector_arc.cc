@@ -194,6 +194,7 @@ class Interprete {
       e.url = std::move(gurl);
       if (titulo && !titulo->empty()) {
         e.titulo = *titulo;
+        e.nombre = *titulo;
       } else if (const std::string* guardado =
                      pestana->FindString("savedTitle")) {
         e.titulo = *guardado;
@@ -660,6 +661,9 @@ base::ListValue ElementosAJson(const std::vector<Elemento>& elementos) {
     switch (e.tipo) {
       case Elemento::Tipo::kPestana:
         dict.Set("url", e.url.spec());
+        if (!e.nombre.empty()) {
+          dict.Set("nombre", e.nombre);
+        }
         break;
       case Elemento::Tipo::kCarpeta:
         dict.Set("carpeta", ElementosAJson(e.hijos));
@@ -690,6 +694,9 @@ std::vector<Elemento> ElementosDeJson(const base::ListValue* lista,
     Elemento e;
     if (const std::string* titulo = dict->FindString("titulo")) {
       e.titulo = *titulo;
+    }
+    if (const std::string* nombre = dict->FindString("nombre")) {
+      e.nombre = *nombre;
     }
     if (const std::string* url = dict->FindString("url")) {
       GURL gurl(*url);

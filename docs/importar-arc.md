@@ -50,6 +50,7 @@ Lo escribe Swift, así que los diccionarios son **listas que alternan clave y va
 | Favoritos (arriba, en cuadrícula) | Favoritos de Rumba, en el mismo orden. También se ven en cuadrícula. |
 | Espacio | Espacio de Rumba (grupo de pestañas), con su nombre y su emoji delante («😁 Espacio 3»). Al color de Arc (`midTone`) se le asigna el más parecido de los 9 colores de grupo de Chromium; sin tema propio, el siguiente libre. |
 | Pestañas fijadas del espacio | Webs fijadas del espacio, en el mismo orden (ver [carpetas.md](carpetas.md)). |
+| Pestañas con el nombre cambiado | Lo conservan ([carpetas.md](carpetas.md)). |
 | Carpetas | Iguales, con su nombre, cerradas, unas dentro de otras y también las vacías. Si se importa otra vez, las que ya están con el mismo nombre en el mismo sitio se completan. |
 | Vista dividida | Vista dividida de Rumba con hasta cuatro pestañas ([vista-dividida.md](vista-dividida.md)); si Arc tenía más, las demás quedan detrás, sueltas. |
 | Pestañas de «hoy» | Pestañas del día, debajo de la línea. |

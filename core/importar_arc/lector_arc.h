@@ -37,6 +37,9 @@ struct Elemento {
 
   Tipo tipo = Tipo::kPestana;
   std::string titulo;
+  // En las pestañas, el que se le puso a mano, si tiene. Entonces `titulo` es
+  // el mismo.
+  std::string nombre;
   // Solo en las pestañas.
   GURL url;
   // En carpetas y vistas divididas, en orden.

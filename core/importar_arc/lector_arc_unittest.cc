@@ -107,6 +107,9 @@ TEST(LectorArcTest, LeeEspaciosFavoritosYCarpetas) {
   EXPECT_EQ(datos->favoritos[0].titulo, "Correo");
   EXPECT_EQ(datos->favoritos[0].url, GURL("https://correo.example/"));
   EXPECT_EQ(datos->favoritos[1].titulo, "Agenda");
+  // Solo es propio el que se puso a mano, no el de la web.
+  EXPECT_EQ(datos->favoritos[0].nombre, "");
+  EXPECT_EQ(datos->favoritos[1].nombre, "Agenda");
   EXPECT_TRUE(datos->otros_perfiles);
 
   // Los favoritos de otro perfil van aparte, por la carpeta del perfil.
@@ -188,6 +191,8 @@ TEST(LectorArcTest, ArchivoDeRumbaIdaYVuelta) {
   EXPECT_EQ(leido->ContarFavoritos(), arc->ContarFavoritos());
   EXPECT_EQ(leido->ContarPestanas(), arc->ContarPestanas());
   ASSERT_EQ(leido->espacios.size(), arc->espacios.size());
+  EXPECT_EQ(leido->favoritos[0].nombre, "");
+  EXPECT_EQ(leido->favoritos[1].nombre, "Agenda");
   EXPECT_EQ(leido->espacios[1].titulo, "Trabajo");
   EXPECT_EQ(leido->espacios[1].emoji, "😁");
   EXPECT_EQ(leido->espacios[1].color, arc->espacios[1].color);

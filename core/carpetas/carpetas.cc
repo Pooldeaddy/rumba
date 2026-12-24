@@ -10,6 +10,7 @@
 #include "base/memory/raw_ptr.h"
 #include "base/no_destructor.h"
 #include "base/strings/string_util.h"
+#include "base/strings/utf_string_conversions.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/sessions/session_service.h"
@@ -23,6 +24,7 @@
 #include "components/sessions/content/session_tab_helper.h"
 #include "components/split_tabs/split_tab_id.h"
 #include "components/tabs/public/tab_group.h"
+#include "content/public/browser/invalidate_type.h"
 #include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/web_contents.h"
 #include "ui/gfx/range/range.h"
@@ -100,6 +102,17 @@ void GuardarEnSesion(content::WebContents* contenido,
 
 void GuardarMarca(content::WebContents* contenido) {
   GuardarEnSesion(contenido, kClaveSesion, ParaSesion(contenido));
+}
+
+// Lo pone tal cual, lo guarda y avisa al lateral y al título de la ventana.
+void PonerNombre(content::WebContents* contenido,
+                 const std::u16string& nombre) {
+  if (NombrePropio(contenido) == nombre) {
+    return;
+  }
+  PonerNombrePropio(contenido, nombre);
+  GuardarEnSesion(contenido, kClaveNombre, base::UTF16ToUTF8(nombre));
+  contenido->NotifyNavigationStateChanged(content::INVALIDATE_TYPE_TITLE);
 }
 
 // La página que se queda fijada: la que se está viendo. Las del navegador (una
@@ -424,6 +437,7 @@ void DejarCopia(TabStripModel* modelo,
     PonerFijada(copia, true);
     Asignar(copia, sitio.padre);
     PonerPaginaFijada(copia, pagina);
+    PonerNombrePropio(copia, NombrePropio(contenido));
     indice = modelo->InsertWebContentsAt(indice, std::move(nuevo),
                                          AddTabTypes::ADD_NONE, espacio);
     // El título, ya en su sitio: así se entera el lateral.
@@ -989,6 +1003,21 @@ void GuardarPagina(content::WebContents* contenido, const Pagina& pagina) {
   GuardarMarca(contenido);
 }
 
+void RenombrarPestana(content::WebContents* contenido, std::u16string nombre) {
+  constexpr size_t kLargoNombre = 100;
+  nombre = std::u16string(
+      base::TrimWhitespace(base::CollapseWhitespace(nombre, true),
+                           base::TRIM_ALL));
+  if (nombre.size() > kLargoNombre) {
+    nombre.resize(kLargoNombre);
+  }
+  // Abrir la casilla y darle a Intro no deja fijo el título de ahora.
+  if (nombre == contenido->GetTitle()) {
+    nombre.clear();
+  }
+  PonerNombre(contenido, nombre);
+}
+
 void PonerArrastre(bool en_curso) {
   arrastre_en_curso = en_curso;
 }
@@ -1005,12 +1034,47 @@ bool TomarPeticionDeNombre(const std::string& id) {
   return true;
 }
 
+namespace {
+base::RepeatingCallbackList<void(tabs::TabHandle)>& PeticionesDeNombre() {
+  static base::NoDestructor<
+      base::RepeatingCallbackList<void(tabs::TabHandle)>>
+      peticiones;
+  return *peticiones;
+}
+}  // namespace
+
+void PedirNombreDe(tabs::TabHandle pestana) {
+  PeticionesDeNombre().Notify(pestana);
+}
+
+base::CallbackListSubscription AlPedirNombreDe(
+    base::RepeatingCallback<void(tabs::TabHandle)> aviso) {
+  return PeticionesDeNombre().Add(std::move(aviso));
+}
+
 }  // namespace rumba::carpetas
 
 // --- Sincronización ---
 
 namespace rumba::carpetas {
 namespace {
+
+Pagina PaginaParaSincro(content::WebContents* contenido) {
+  Pagina pagina = PaginaParaCopia(contenido);
+  pagina.nombre = NombrePropio(contenido);
+  return pagina;
+}
+
+// Una pestaña que ya estaba toma el nombre que tiene en el otro dispositivo.
+void IgualarNombre(TabStripModel* modelo,
+                   const std::optional<tabs::TabHandle>& pestana,
+                   const Pagina& pagina) {
+  const int indice =
+      pestana ? modelo->GetIndexOfTab(*pestana) : TabStripModel::kNoTab;
+  if (indice != TabStripModel::kNoTab) {
+    PonerNombre(modelo->GetWebContentsAt(indice), pagina.nombre);
+  }
+}
 
 void RetratarEn(const TabStripModel* modelo,
                 const Arbol& arbol,
@@ -1035,7 +1099,7 @@ void RetratarEn(const TabStripModel* modelo,
     const Unidad unidad = UnidadEn(modelo, indice);
     for (int i = 0; i < unidad.cuantas; ++i) {
       Copia web;
-      web.pagina = PaginaParaCopia(modelo->GetWebContentsAt(unidad.primera + i));
+      web.pagina = PaginaParaSincro(modelo->GetWebContentsAt(unidad.primera + i));
       if (web.pagina.url.is_valid()) {
         copia.push_back(std::move(web));
       }
@@ -1100,7 +1164,8 @@ Copia::~Copia() = default;
 bool Copia::operator==(const Copia& otra) const {
   return carpeta == otra.carpeta && nombre == otra.nombre &&
          color == otra.color && pagina.url == otra.pagina.url &&
-         pagina.titulo == otra.pagina.titulo && hijos == otra.hijos;
+         pagina.titulo == otra.pagina.titulo &&
+         pagina.nombre == otra.pagina.nombre && hijos == otra.hijos;
 }
 
 std::vector<Copia> Retratar(const TabStripModel* modelo,
@@ -1115,7 +1180,7 @@ std::vector<Copia> Retratar(const TabStripModel* modelo,
 std::vector<Pagina> RetratarFavoritos(const TabStripModel* modelo) {
   std::vector<Pagina> paginas;
   for (int i = 0; i < modelo->IndexOfFirstNonPinnedTab(); ++i) {
-    Pagina pagina = PaginaParaCopia(modelo->GetWebContentsAt(i));
+    Pagina pagina = PaginaParaSincro(modelo->GetWebContentsAt(i));
     if (pagina.url.is_valid()) {
       paginas.push_back(std::move(pagina));
     }
@@ -1164,6 +1229,7 @@ void Igualar(TabStripModel* modelo,
   // cerrar nada, para que el espacio no se quede sin pestañas).
   for (WebDeCopia& web : webs) {
     web.pestana = Tomar(libres, web.copia->pagina.url);
+    IgualarNombre(modelo, web.pestana, web.copia->pagina);
   }
   for (WebDeCopia& web : webs) {
     if (!web.pestana) {
@@ -1224,6 +1290,7 @@ void IgualarFavoritos(TabStripModel* modelo,
   std::vector<std::optional<tabs::TabHandle>> pestanas;
   for (const Pagina& pagina : paginas) {
     pestanas.push_back(Tomar(libres, pagina.url));
+    IgualarNombre(modelo, pestanas.back(), pagina);
   }
   for (size_t i = 0; i < paginas.size(); ++i) {
     if (!pestanas[i]) {

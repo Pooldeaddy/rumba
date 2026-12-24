@@ -165,7 +165,8 @@ std::optional<Elemento> Pagina(const base::DictValue& pestana, bool fijada) {
     return std::nullopt;
   }
   // El nombre que se le puso a mano, si tiene.
-  e.titulo = Texto(pestana, "zenStaticLabel");
+  e.nombre = Texto(pestana, "zenStaticLabel");
+  e.titulo = e.nombre;
   if (e.titulo.empty()) {
     e.titulo = Texto(*entrada, "title");
   }

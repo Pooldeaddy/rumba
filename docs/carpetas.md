@@ -23,6 +23,16 @@ Como en Arc, cada espacio tiene en el lateral, de arriba abajo:
 - **Quitar una carpeta**: clic derecho → «Deshacer la carpeta» (las pestañas se quedan) o «Eliminar la carpeta y sus pestañas» (no van al archivo; vuelven con Ctrl+Mayús+T). Si está vacía, «Eliminar la carpeta».
 - **«Limpiar»**: a la derecha de la línea, si hay pestañas del día. Archiva las pestañas del día menos la que estás viendo.
 
+### Cambiar el nombre de una pestaña
+
+Vale para cualquiera: del día, fijada, en una carpeta o favorita.
+
+- **Doble clic** en ella, o clic derecho → «Cambiar el nombre», y se escribe en su sitio. También F2 si el teclado está en el lateral (dentro de una web, F2 es de la web). Intro o pulsar fuera lo guarda; Esc lo deja como estaba.
+- En los favoritos no cabe la casilla: con clic derecho sale un cuadro al lado. Ahí el doble clic no hace nada, que se pulsan dos veces sin querer. Con el lateral en iconos, se escribe en la fila al desplegarse con el ratón encima.
+- El nombre se queda aunque la web cambie de título o se navegue a otra página, y vuelve al abrir Rumba. Se usa también en el título de la ventana, en el archivo, en los recordatorios y al buscar entre las pestañas abiertas. El número de mensajes sin leer se sigue viendo.
+- Para quitarlo: «Volver al nombre de la web», en su menú, o dejar la casilla vacía.
+- Viaja con la sincronización y en el archivo de espacios, y viene de Arc y de Zen.
+
 ### Cerrar una web fijada
 
 La ×, Ctrl+W o la rueda del ratón en una web fijada o en un favorito **no la quitan**: vuelve a la página con la que se fijó y se apaga, sin gastar memoria, hasta que la pulses. Si ya estaba apagada, entonces sí se quita. «Cerrar y quitar», en su menú, la quita siempre.
@@ -56,6 +66,7 @@ Los espacios ya usan los grupos de pestañas de Chromium, y un grupo no puede ll
 
 - **El árbol** (`arbol.h`) no sabe nada de la interfaz y tiene sus pruebas. Dice el orden, y las pestañas de Chromium se ponen de acuerdo con él: primero las fijadas, en el orden del árbol; detrás, las del día.
 - **La sesión**: cada pestaña guarda si está fijada, con qué página y en qué carpetas (clave `rumba_carpeta` de los datos extra de la pestaña, en JSON). La primera pestaña de cada espacio lleva además la lista de todas sus carpetas (`rumba_arbol`): es lo que hace que vuelvan las vacías.
+- **El nombre propio de una pestaña** va aparte (clave `rumba_nombre`), porque también lo pueden tener las del día. `TabUIHelper::GetTitle()` lo da en vez del título de la web, y de ahí lo toma toda la interfaz. El menú avisa con `PedirNombreDe()` y la fila de esa pestaña (`TabView`) abre la casilla.
 - **Orden**: `Normalizar()` corrige lo que no pasa por nuestras funciones, como una pestaña que cambia de espacio.
 - **Dibujo**: `CarpetasEnGrupo` da a la vista del grupo (`TabGroupView`) la lista de filas, con el nombre del espacio, las carpetas y la línea. Cada nivel se mete 14 px hacia dentro, hasta seis niveles. Con el lateral en iconos no hay sangría: detrás de cada carpeta abierta y lo suyo va un `FondoCarpeta`, que coloca `tab_group_view_vertical_layout.cc`.
 - **Arrastrar**: `ElegirDestino()` decide dónde cae, con un margen para que no parpadee. Chromium solo mueve la pestaña delante de la que se le dice.
@@ -73,6 +84,7 @@ Los espacios ya usan los grupos de pestañas de Chromium, y un grupo no puede ll
 | Cerrar una web fijada y volver a su página | `core/carpetas/cerrar_fijada.cc` |
 | Submenú de la pestaña; menú del lateral | `core/carpetas/menu_carpetas.cc`; `menu_lateral.cc` |
 | Cabecera de carpeta; nombre del espacio y línea | `core/carpetas/cabecera_carpeta.cc`; `cabecera_espacio.cc` |
+| Casilla y cuadro para el nombre de una pestaña | `core/carpetas/casilla_nombre.cc` |
 | Filas de un espacio y arrastre | `core/carpetas/carpetas_en_grupo.cc` |
 | Fondo de los favoritos y zona que se ilumina | `core/carpetas/zona_favoritos.cc` |
 | Enganches: reparto, arrastre, cierre, menús y sesión | parches 0022 y 0025 |

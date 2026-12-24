@@ -43,6 +43,7 @@ struct Carpeta {
 // Claves de los datos de una pestaña en la sesión.
 inline constexpr char kClaveSesion[] = "rumba_carpeta";
 inline constexpr char kClaveArbol[] = "rumba_arbol";
+inline constexpr char kClaveNombre[] = "rumba_nombre";
 
 // Identificador de la carpeta de una pestaña, o vacío si no está en ninguna.
 std::string IdDe(const content::WebContents* contenido);
@@ -60,9 +61,19 @@ void PonerFijada(content::WebContents* contenido, bool fijada);
 struct Pagina {
   GURL url;
   std::u16string titulo;
+  // Solo en las copias para sincronizar: ver NombrePropio().
+  std::u16string nombre;
 };
 Pagina PaginaFijada(const content::WebContents* contenido);
 void PonerPaginaFijada(content::WebContents* contenido, const Pagina& pagina);
+
+// El nombre que se le ha puesto a la pestaña, esté fijada o no. Vacío: el que
+// le pone la web. Para cambiarlo, RenombrarPestana() (carpetas.h).
+std::u16string NombrePropio(const content::WebContents* contenido);
+void PonerNombrePropio(content::WebContents* contenido,
+                       const std::u16string& nombre);
+// El nombre propio o, si no tiene, el de la web.
+std::u16string TituloDe(content::WebContents* contenido);
 
 // Toda la marca, a la pestaña que sustituye a otra.
 void Copiar(const content::WebContents* de, content::WebContents* a);

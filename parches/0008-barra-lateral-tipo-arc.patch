@@ -148,10 +148,18 @@ index 3e90c02af7..5810dfb418 100644
    // No need to actually reverse-rewrite the URL, but return true to update the
    // displayed URL when rewriting chrome://settings/certificates to
 diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
-index 3dacee3a72..f1a1956204 100644
+index 3dacee3a72..5f9dcefca1 100644
 --- a/chrome/browser/ui/BUILD.gn
 +++ b/chrome/browser/ui/BUILD.gn
-@@ -476,6 +476,8 @@ if (!is_android) {
+@@ -233,6 +233,7 @@ if (!is_android) {
+       "//chrome/browser/ui/tabs:tab_strip",
+       "//chrome/browser/ui/web_applications",
+       "//chrome/common:constants",
++      "//rumba/carpetas:datos",  # Rumba
+       "//components/favicon/core",
+       "//components/favicon_base",
+       "//components/security_interstitials/content:security_interstitial_page",
+@@ -476,6 +477,8 @@ if (!is_android) {
      sources = [ "browser_tabrestore.cc" ]
      public_deps = [ ":browser_tabrestore" ]
      deps = [
@@ -160,7 +168,7 @@ index 3dacee3a72..f1a1956204 100644
        ":browser_window_header",
        ":tab_ui_helper",
        "//base",
-@@ -536,6 +538,8 @@ if (!is_android) {
+@@ -536,6 +539,8 @@ if (!is_android) {
      sources = [ "browser_live_tab_context.cc" ]
      public_deps = [ ":browser_live_tab_context" ]
      deps = [
@@ -169,7 +177,7 @@ index 3dacee3a72..f1a1956204 100644
        ":browser_commands",
        ":browser_init_state",
        ":browser_tab_strip",
-@@ -776,6 +780,8 @@ if (!is_android) {
+@@ -776,6 +781,8 @@ if (!is_android) {
      sources = [ "browser_commands.cc" ]
      public_deps = [ ":browser_commands" ]
      deps = [
@@ -178,7 +186,7 @@ index 3dacee3a72..f1a1956204 100644
        ":accelerator_utils_headers",
        ":browser_command_controller",
        ":browser_element_identifiers",
-@@ -1457,6 +1463,7 @@ source_set("layout_constants") {
+@@ -1457,6 +1464,7 @@ source_set("layout_constants") {
      "//base",
      "//chrome/common:chrome_features",
      "//components/omnibox/common",
@@ -1812,10 +1820,10 @@ index 713e4da14a..ae57113823 100644
      browser_view_->browser_widget()->SetUserColorOverride(color);
    }
 diff --git a/chrome/browser/ui/views/tabs/common/BUILD.gn b/chrome/browser/ui/views/tabs/common/BUILD.gn
-index 6a7c53b785..2f783b7758 100644
+index 6a7c53b785..898fd4df7c 100644
 --- a/chrome/browser/ui/views/tabs/common/BUILD.gn
 +++ b/chrome/browser/ui/views/tabs/common/BUILD.gn
-@@ -49,6 +49,15 @@ source_set("common") {
+@@ -49,6 +49,17 @@ source_set("common") {
  
  source_set("impl") {
    sources = [
@@ -1825,13 +1833,15 @@ index 6a7c53b785..2f783b7758 100644
 +    "//rumba/carpetas/cabecera_espacio.cc",
 +    "//rumba/carpetas/cabecera_espacio.h",
 +    "//rumba/carpetas/carpetas_en_grupo.cc",
++    "//rumba/carpetas/casilla_nombre.cc",
++    "//rumba/carpetas/casilla_nombre.h",
 +    "//rumba/carpetas/carpetas_en_grupo.h",
 +    "//rumba/carpetas/zona_favoritos.cc",
 +    "//rumba/carpetas/zona_favoritos.h",
      "child_view_targeter_delegate.cc",
      "child_view_targeter_delegate.h",
      "dragged_tabs_container.cc",
-@@ -102,8 +111,16 @@ source_set("impl") {
+@@ -102,8 +113,16 @@ source_set("impl") {
    ]
  
    deps = [

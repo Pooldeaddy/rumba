@@ -22,6 +22,7 @@
 #include "components/tabs/public/tab_collection.h"
 #include "components/tabs/public/tab_group.h"
 #include "components/tabs/public/tab_interface.h"
+#include "content/public/browser/invalidate_type.h"
 #include "content/public/browser/web_contents.h"
 #include "rumba/carpetas/cabecera_espacio.h"
 #include "rumba/carpetas/carpetas.h"
@@ -532,6 +533,15 @@ void CarpetasEnGrupo::OnTabStripModelChanged(
     const auto* reemplazo = cambio.GetReplace();
     if (!carpetas::EsFijada(reemplazo->new_contents)) {
       carpetas::Copiar(reemplazo->old_contents, reemplazo->new_contents);
+      if (!carpetas::NombrePropio(reemplazo->new_contents).empty()) {
+        // Ya se había pintado con el de la web. Fuera del aviso del modelo.
+        base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
+            FROM_HERE,
+            base::BindOnce(
+                &content::WebContents::NotifyNavigationStateChanged,
+                reemplazo->new_contents->GetWeakPtr(),
+                content::INVALIDATE_TYPE_TITLE));
+      }
     }
   }
   // También al cambiar de pestaña: en una carpeta plegada solo se ve la

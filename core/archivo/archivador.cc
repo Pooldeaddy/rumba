@@ -21,7 +21,8 @@ void Archivar(TabStripModel* modelo, int indice, bool recuperable) {
   content::WebContents* const contenido = modelo->GetWebContentsAt(indice);
   const std::optional<tab_groups::TabGroupId> espacio =
       modelo->GetTabGroupForTab(indice);
-  Anadir(modelo->profile(), contenido->GetTitle(), contenido->GetVisibleURL(),
+  Anadir(modelo->profile(), carpetas::TituloDe(contenido),
+         contenido->GetVisibleURL(),
          espacio ? espacios::NombreDe(modelo, *espacio) : std::u16string());
   modelo->CloseWebContentsAt(
       indice, recuperable ? TabCloseTypes::CLOSE_USER_GESTURE |

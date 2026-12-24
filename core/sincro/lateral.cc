@@ -81,16 +81,22 @@ std::string NuevoId() {
 // --- De la copia al texto y al revés ---
 
 base::DictValue PaginaAValor(const Pagina& pagina) {
-  return base::DictValue()
-      .Set("u", pagina.url.spec())
-      .Set("t", base::UTF16ToUTF8(pagina.titulo));
+  base::DictValue valor = base::DictValue()
+                              .Set("u", pagina.url.spec())
+                              .Set("t", base::UTF16ToUTF8(pagina.titulo));
+  if (!pagina.nombre.empty()) {
+    valor.Set("n", base::UTF16ToUTF8(pagina.nombre));
+  }
+  return valor;
 }
 
 Pagina PaginaDeValor(const base::DictValue& valor) {
   const std::string* url = valor.FindString("u");
   const std::string* titulo = valor.FindString("t");
+  const std::string* nombre = valor.FindString("n");
   return {url ? GURL(*url) : GURL(),
-          titulo ? base::UTF8ToUTF16(*titulo) : std::u16string()};
+          titulo ? base::UTF8ToUTF16(*titulo) : std::u16string(),
+          nombre ? base::UTF8ToUTF16(*nombre) : std::u16string()};
 }
 
 base::ListValue CopiaAValor(const std::vector<Copia>& copia) {
@@ -167,6 +173,9 @@ std::optional<tabs::TabHandle> AbrirPestana(
         base::DictValue()
             .Set("url", pagina.url.spec())
             .Set("titulo", base::UTF16ToUTF8(pagina.titulo))));
+  }
+  if (!pagina.nombre.empty()) {
+    datos[carpetas::kClaveNombre] = base::UTF16ToUTF8(pagina.nombre);
   }
   TabStripModel* const modelo = ventana->GetTabStripModel();
   int indice = modelo->count();

@@ -39,6 +39,39 @@ index 448c4bbef8..bd3310b9f7 100644
          chrome::ExecuteCommand(browser, IDC_NEW_TAB);
          break;
        }
+diff --git a/chrome/browser/autocomplete/BUILD.gn b/chrome/browser/autocomplete/BUILD.gn
+index bb6d9db614..d8ba008348 100644
+--- a/chrome/browser/autocomplete/BUILD.gn
++++ b/chrome/browser/autocomplete/BUILD.gn
+@@ -127,6 +127,7 @@ source_set("impl") {
+   } else {
+     sources += [ "tab_matcher_desktop.cc" ]
+     deps += [
++      "//rumba/carpetas:datos",  # Rumba
+       "//chrome/browser/sharing_hub",
+       "//chrome/browser/ui:browser_command_controller",
+       "//chrome/browser/ui:browser_commands",
+diff --git a/chrome/browser/autocomplete/tab_matcher_desktop.cc b/chrome/browser/autocomplete/tab_matcher_desktop.cc
+index 90e72cf2b7..afb29af32b 100644
+--- a/chrome/browser/autocomplete/tab_matcher_desktop.cc
++++ b/chrome/browser/autocomplete/tab_matcher_desktop.cc
+@@ -12,6 +12,7 @@
+ #include "components/omnibox/common/omnibox_features.h"
+ #include "content/public/browser/navigation_controller.h"
+ #include "content/public/browser/web_contents_user_data.h"
++#include "rumba/carpetas/datos_carpeta.h"  // Rumba
+ 
+ namespace {
+ class AutocompleteClientWebContentsUserData
+@@ -88,7 +89,7 @@ std::vector<TabMatcher::TabWrapper> TabMatcherDesktop::GetOpenTabs(
+     bool exclude_active_tab) const {
+   std::vector<TabMatcher::TabWrapper> open_tabs;
+   for (auto* web_contents : GetOpenWebContents(exclude_active_tab)) {
+-    open_tabs.emplace_back(web_contents->GetTitle(),
++    open_tabs.emplace_back(rumba::carpetas::TituloDe(web_contents),  // Rumba
+                            web_contents->GetLastCommittedURL(),
+                            web_contents->GetLastActiveTime());
+   }
 diff --git a/chrome/browser/first_run/upgrade_util_win.cc b/chrome/browser/first_run/upgrade_util_win.cc
 index e0d18eff7e..b1e3e19ad2 100644
 --- a/chrome/browser/first_run/upgrade_util_win.cc
@@ -726,6 +759,32 @@ index e9687f7f8b..c1fc10d6f6 100644
    if ((pref.ShouldRestoreLastSession() && !pref.ShouldOpenUrls()) &&
        (profile->IsGuestSession() || profile->IsOffTheRecord())) {
      // We don't store session information when incognito. If the user has
+diff --git a/chrome/browser/ui/tab_ui_helper.cc b/chrome/browser/ui/tab_ui_helper.cc
+index c3554a48d6..213bb84f11 100644
+--- a/chrome/browser/ui/tab_ui_helper.cc
++++ b/chrome/browser/ui/tab_ui_helper.cc
+@@ -4,6 +4,8 @@
+ 
+ #include "chrome/browser/ui/tab_ui_helper.h"
+ 
++#include "rumba/carpetas/datos_carpeta.h"  // Rumba
++
+ #include <optional>
+ #include <utility>
+ 
+@@ -147,6 +149,12 @@ base::CallbackListSubscription TabUIHelper::AddTabUIChangeCallback(
+ }
+ 
+ std::u16string TabUIHelper::GetTitle() const {
++  // Rumba: el nombre que se le ha puesto a mano manda sobre el de la web.
++  if (std::u16string propio = rumba::carpetas::NombrePropio(web_contents());
++      !propio.empty()) {
++    return propio;
++  }
++
+   if (pending_navigation_state_.has_value()) {
+     return pending_navigation_state_->title;
+   }
 diff --git a/chrome/browser/ui/tabs/split_tab_menu_model.cc b/chrome/browser/ui/tabs/split_tab_menu_model.cc
 index dec4bf8a82..a690e40378 100644
 --- a/chrome/browser/ui/tabs/split_tab_menu_model.cc
@@ -829,6 +888,40 @@ index 6382385b3f..1a0b57f583 100644
  
    const int last_active_index =
        GetIndexOfLastActiveTab(tab_strip_model, split_id);
+diff --git a/chrome/browser/ui/tabs/tab_data.cc b/chrome/browser/ui/tabs/tab_data.cc
+index a7264840a5..75f398c06d 100644
+--- a/chrome/browser/ui/tabs/tab_data.cc
++++ b/chrome/browser/ui/tabs/tab_data.cc
+@@ -34,6 +34,7 @@ TabData TabData::FromTabInterface(tabs::TabInterface* tab_interface) {
+ 
+   TabData tab_data;
+   tab_data.title = tab_ui_helper->GetTitle();
++  tab_data.rumba_titulo_web = tab_interface->GetContents()->GetTitle();
+   tab_data.should_render_loading_title =
+       tab_ui_helper->ShouldRenderLoadingTitle();
+   tab_data.should_themify_favicon = tab_ui_helper->ShouldThemifyFavicon();
+@@ -83,6 +84,7 @@ TabData& TabData::operator=(TabData&& other) = default;
+ 
+ bool TabData::operator==(const TabData& other) const {
+   return title == other.title &&
++         rumba_titulo_web == other.rumba_titulo_web &&  // Rumba
+          should_render_loading_title == other.should_render_loading_title &&
+          should_themify_favicon == other.should_themify_favicon &&
+          should_display_favicon == other.should_display_favicon &&
+diff --git a/chrome/browser/ui/tabs/tab_data.h b/chrome/browser/ui/tabs/tab_data.h
+index 13cf9c48d2..8cf32d3f1a 100644
+--- a/chrome/browser/ui/tabs/tab_data.h
++++ b/chrome/browser/ui/tabs/tab_data.h
+@@ -46,6 +46,9 @@ struct TabData {
+ 
+   // TabUIHelper properties:
+   std::u16string title;
++  // Rumba: el de la web, aunque `title` sea el nombre puesto a mano. Lleva los
++  // mensajes sin leer.
++  std::u16string rumba_titulo_web;
+   bool should_render_loading_title = false;
+   bool should_themify_favicon = false;
+   bool should_display_favicon = true;
 diff --git a/chrome/browser/ui/tabs/tab_style.cc b/chrome/browser/ui/tabs/tab_style.cc
 index 52d26ae7db..6f33ef0d0c 100644
 --- a/chrome/browser/ui/tabs/tab_style.cc
@@ -1979,19 +2072,84 @@ index 0b17f381d6..8d0bf830fa 100644
    raw_ptr<views::View> contents_host_ = nullptr;
    raw_ptr<views::View> contents_;
 diff --git a/chrome/browser/ui/views/tabs/common/tab_view.h b/chrome/browser/ui/views/tabs/common/tab_view.h
-index 1e607a6ca1..8d87f87a0e 100644
+index 1e607a6ca1..ea1bb03a12 100644
 --- a/chrome/browser/ui/views/tabs/common/tab_view.h
 +++ b/chrome/browser/ui/views/tabs/common/tab_view.h
-@@ -231,6 +231,9 @@ class TabView : public views::View,
+@@ -49,6 +49,10 @@ namespace glic {
+ class TabUnderlineView;
+ }  // namespace glic
+ 
++namespace rumba {
++class CasillaNombre;
++}  // namespace rumba
++
+ // The view class for the tab. It is responsible for painting the
+ // tab background and displaying the favicon, title, alert indicators and close
+ // button. It handles data changed event and view hierarchy changes to updates
+@@ -231,6 +235,15 @@ class TabView : public views::View,
  
    const raw_ptr<TabTitle> title_;
    const raw_ptr<TabIcon> icon_;
 +  // Rumba: los no leídos que dice el título, para los favoritos
 +  // (rumba/barra_lateral/no_leidos.h).
 +  std::u16string rumba_no_leidos_;
++  // Rumba: cambiar el nombre en la propia fila (rumba/carpetas/casilla_nombre.h).
++  void RumbaEditarNombre();
++  void RumbaTerminarNombre(std::optional<std::u16string> nombre);
++  raw_ptr<rumba::CasillaNombre> rumba_casilla_ = nullptr;
++  bool rumba_doble_clic_ = false;
++  base::CallbackListSubscription rumba_pedir_nombre_;
    const raw_ptr<AlertIndicatorButton> alert_indicator_;
    const raw_ptr<TabCloseButton> close_button_;
    raw_ptr<glic::TabUnderlineView> glic_tab_underline_view_ = nullptr;
+diff --git a/chrome/browser/ui/views/tabs/common/tab_view_vertical_layout.cc b/chrome/browser/ui/views/tabs/common/tab_view_vertical_layout.cc
+index c7ce1bb79b..0a145d8f51 100644
+--- a/chrome/browser/ui/views/tabs/common/tab_view_vertical_layout.cc
++++ b/chrome/browser/ui/views/tabs/common/tab_view_vertical_layout.cc
+@@ -4,6 +4,8 @@
+ 
+ #include "chrome/browser/ui/views/tabs/common/tab_view_vertical_layout.h"
+ 
++#include <algorithm>
++
+ #include "chrome/browser/glic/browser_ui/tab_underline_view.h"
+ #include "chrome/browser/ui/layout_constants.h"
+ #include "chrome/browser/ui/tabs/vertical_tab_strip_state.h"
+@@ -14,6 +16,7 @@
+ #include "chrome/browser/ui/views/tabs/tab/tab_icon.h"
+ #include "chrome/browser/ui/views/tabs/tab/tab_title.h"
+ #include "chrome/browser/ui/views/tabs/tab_style_views.h"
++#include "rumba/carpetas/casilla_nombre.h"  // Rumba
+ #include "ui/views/view_utils.h"
+ 
+ namespace {
+@@ -108,6 +111,15 @@ views::ProposedLayout TabViewVerticalLayout::CalculateProposedLayout(
+     }
+   }
+ 
++  // Rumba: la casilla para el nombre, en el sitio del título y los botones.
++  if (TabView().rumba_casilla_) {
++    const int alto = std::clamp(height - 4, 0, 24);
++    layouts.child_layouts.emplace_back(
++        TabView().rumba_casilla_.get(), true,
++        gfx::Rect(bounds_remaining.x() - 4, (height - alto) / 2,
++                  std::max(0, bounds_remaining.width() + 4), alto));
++  }
++
+   if (TabView().glic_tab_underline_view_) {
+     const gfx::Rect glic_bounds =
+         gfx::Rect(0, 0, 2 * glic::TabUnderlineView::kEffectThickness, height);
+@@ -157,6 +169,10 @@ gfx::Rect TabViewVerticalLayout::GetChildBounds(const gfx::Rect& container,
+ 
+ bool TabViewVerticalLayout::IsChildVisible(const views::View* child_view,
+                                            const int width) const {
++  if (TabView().rumba_casilla_ && child_view != TabView().icon_) {  // Rumba
++    return false;
++  }
++
+   if (child_view == TabView().title_) {
+     // Pinned titles should be visible in the expand on hover state when the
+     // width is sufficient to show the title.
 diff --git a/chrome/browser/ui/views/tabs/shared/tab_strip_combo_button.cc b/chrome/browser/ui/views/tabs/shared/tab_strip_combo_button.cc
 index 7c2888d98d..58347ab26e 100644
 --- a/chrome/browser/ui/views/tabs/shared/tab_strip_combo_button.cc
@@ -2290,6 +2448,67 @@ index 22aa8988a3..da7160fcb2 100644
    // Non-owning pointer to the associated profile.
    raw_ptr<Profile> profile_;
  
+diff --git a/chrome/browser/ui/window_metadata/BUILD.gn b/chrome/browser/ui/window_metadata/BUILD.gn
+index 3547d1ff10..dfcf1ab111 100644
+--- a/chrome/browser/ui/window_metadata/BUILD.gn
++++ b/chrome/browser/ui/window_metadata/BUILD.gn
+@@ -21,6 +21,7 @@ source_set("window_metadata") {
+ 
+   deps = [
+     "//chrome/app:generated_resources",
++    "//rumba/carpetas:datos",  # Rumba
+     "//chrome/browser/picture_in_picture",
+     "//chrome/browser/sessions",
+     "//chrome/browser/ui:browser_init_state",
+diff --git a/chrome/browser/ui/window_metadata/window_metadata_controller.cc b/chrome/browser/ui/window_metadata/window_metadata_controller.cc
+index 3a41b2269f..4bd073c897 100644
+--- a/chrome/browser/ui/window_metadata/window_metadata_controller.cc
++++ b/chrome/browser/ui/window_metadata/window_metadata_controller.cc
+@@ -24,6 +24,7 @@
+ #include "components/favicon/content/content_favicon_driver.h"
+ #include "components/favicon/core/favicon_driver.h"
+ #include "components/sessions/core/session_id.h"
++#include "rumba/carpetas/datos_carpeta.h"  // Rumba
+ #include "ui/base/l10n/l10n_util.h"
+ #include "ui/gfx/font_list.h"
+ #include "ui/gfx/text_elider.h"
+@@ -98,7 +99,7 @@ std::u16string WindowMetadataController::GetWindowTitleForTab(
+   std::u16string title = base::UTF8ToUTF16(user_title_);
+ 
+   if (title.empty()) {
+-    title = tab.Get()->GetContents()->GetTitle();
++    title = rumba::carpetas::TituloDe(tab.Get()->GetContents());  // Rumba
+     if (DesktopBrowserWindowCapabilities::IsDocumentPictureInPicture(
+             &*browser_)) {
+       content::WebContents* pip_web_contents =
+@@ -123,7 +124,8 @@ std::u16string WindowMetadataController::GetWindowTitleForTab(
+ std::u16string WindowMetadataController::GetTitleForTab(
+     const tabs::TabHandle& tab) const {
+   std::u16string title =
+-      FormatTitleForDisplay(tab.Get()->GetContents()->GetTitle());
++      FormatTitleForDisplay(
++          rumba::carpetas::TituloDe(tab.Get()->GetContents()));  // Rumba
+ 
+   if (title.empty()) {
+     title = CoreTabHelper::GetDefaultTitle();
+@@ -167,7 +169,7 @@ std::u16string WindowMetadataController::GetWindowTitleForMaxWidth(
+         web_app::AppBrowserController::From(browser_);
+     title = FormatTitleForDisplay(app_browser_controller
+                                       ? app_browser_controller->GetTitle()
+-                                      : contents->GetTitle());
++                                      : rumba::carpetas::TituloDe(contents));  // Rumba
+   }
+ 
+   // If there is no title, leave it empty for apps.
+@@ -204,7 +206,7 @@ std::u16string WindowMetadataController::GetWindowTitleFromWebContents(
+         web_app::AppBrowserController::From(browser_);
+     title = FormatTitleForDisplay(app_browser_controller
+                                       ? app_browser_controller->GetTitle()
+-                                      : contents->GetTitle());
++                                      : rumba::carpetas::TituloDe(contents));  // Rumba
+ #if BUILDFLAG(ENABLE_CAPTIVE_PORTAL_DETECTION)
+     // If the app name is requested and this is a captive portal window, the
+     // title should indicate that this is a captive portal window. Captive
 diff --git a/chrome/browser/updater/BUILD.gn b/chrome/browser/updater/BUILD.gn
 index f7bcb1e6b7..516ec24ed6 100644
 --- a/chrome/browser/updater/BUILD.gn

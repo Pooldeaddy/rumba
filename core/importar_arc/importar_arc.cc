@@ -190,7 +190,12 @@ content::WebContents* AnadirPestana(BrowserWindowInterface* ventana,
                    const std::string& titulo,
                    int indice,
                    std::optional<tab_groups::TabGroupId> grupo,
-                   bool fijar) {
+                   bool fijar,
+                   const std::string& nombre = std::string()) {
+  std::map<std::string, std::string> datos;
+  if (!nombre.empty()) {
+    datos[carpetas::kClaveNombre] = nombre;
+  }
   sessions::SerializedNavigationEntry entrada;
   entrada.set_index(0);
   entrada.set_virtual_url(url);
@@ -204,7 +209,7 @@ content::WebContents* AnadirPestana(BrowserWindowInterface* ventana,
       /*extension_app_id=*/std::string(), grupo,
       /*select=*/false, fijar, base::TimeTicks(), base::Time(),
       /*storage_namespace=*/nullptr, sessions::SerializedUserAgentOverride(),
-      /*extra_data=*/{}, /*from_session_restore=*/false,
+      datos, /*from_session_restore=*/false,
       /*is_active_browser=*/std::nullopt);
 }
 
@@ -509,7 +514,7 @@ class RellenarEspacio {
             ? static_cast<int>(grupos->GetTabGroup(grupo_)->ListTabs().end())
             : modelo_->count();
     content::WebContents* const contenido = AnadirPestana(
-        ventana_, e.url, e.titulo, indice, grupo_, /*fijar=*/false);
+        ventana_, e.url, e.titulo, indice, grupo_, /*fijar=*/false, e.nombre);
     const int en = contenido ? modelo_->GetIndexOfWebContents(contenido)
                              : TabStripModel::kNoTab;
     return en == TabStripModel::kNoTab
@@ -550,7 +555,7 @@ void Aplicar(base::WeakPtr<BrowserWindowInterface> ventana, Lectura lectura) {
     return fijadas.insert(f.url).second
                ? AnadirPestana(ventana.get(), f.url, f.titulo,
                                modelo->IndexOfFirstNonPinnedTab(),
-                               std::nullopt, /*fijar=*/true)
+                               std::nullopt, /*fijar=*/true, f.nombre)
                : nullptr;
   };
   for (const Elemento& elemento : datos.favoritos) {
@@ -717,6 +722,7 @@ arc::Datos DatosDeVentana(BrowserWindowInterface* ventana) {
     e.titulo = base::UTF16ToUTF8(fijada && !pagina.titulo.empty()
                                      ? pagina.titulo
                                      : contenido->GetTitle());
+    e.nombre = base::UTF16ToUTF8(carpetas::NombrePropio(contenido));
     return e;
   };
   // La de `indice` o, si está en una vista dividida, todas las de la vista.

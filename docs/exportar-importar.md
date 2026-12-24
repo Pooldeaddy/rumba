@@ -17,6 +17,7 @@ Al exportar, Rumba propone `Rumba - espacios - AAAA-MM-DD.json` en la carpeta de
 
 - los favoritos pasan a ser favoritos (sin repetir los que ya están);
 - cada espacio vuelve con su nombre, emoji y color, sus carpetas, sus pestañas y sus vistas divididas (también las de favoritos). Si ya hay un espacio con ese nombre, se completa en vez de repetirse;
+- las pestañas a las que les cambiaste el nombre lo conservan (`"nombre"`, junto a su `"titulo"`);
 - las pestañas se crean sin cargar, y el espacio que estaba activo queda activo.
 
 Es el mismo código que importa desde Arc: el archivo usa las mismas estructuras (`arc::Datos`).

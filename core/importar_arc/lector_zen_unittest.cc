@@ -77,6 +77,7 @@ TEST(RumbaLectorZen, EspaciosYCarpetas) {
 
   ASSERT_EQ(3u, casa.fijadas.size());
   EXPECT_EQ("Mi nombre", casa.fijadas[0].titulo);
+  EXPECT_EQ("Mi nombre", casa.fijadas[0].nombre);
   const arc::Elemento& viajes = casa.fijadas[1];
   EXPECT_EQ(Tipo::kCarpeta, viajes.tipo);
   EXPECT_EQ("Viajes", viajes.titulo);

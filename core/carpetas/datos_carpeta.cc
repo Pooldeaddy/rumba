@@ -25,6 +25,7 @@ class Marca : public content::WebContentsUserData<Marca> {
   bool fijada = false;
   std::string carpeta;
   Pagina pagina;
+  std::u16string nombre;
   // Las carpetas de su espacio, si es la que las guarda.
   std::string arbol;
   // Las que traía de la sesión, hasta que se colocan.
@@ -142,6 +143,23 @@ void PonerPaginaFijada(content::WebContents* contenido, const Pagina& pagina) {
   }
 }
 
+std::u16string NombrePropio(const content::WebContents* contenido) {
+  const Marca* marca = MarcaDe(contenido);
+  return marca ? marca->nombre : std::u16string();
+}
+
+void PonerNombrePropio(content::WebContents* contenido,
+                       const std::u16string& nombre) {
+  if (contenido && NombrePropio(contenido) != nombre) {
+    Marca::GetOrCreateForWebContents(contenido)->nombre = nombre;
+  }
+}
+
+std::u16string TituloDe(content::WebContents* contenido) {
+  std::u16string nombre = NombrePropio(contenido);
+  return nombre.empty() ? contenido->GetTitle() : nombre;
+}
+
 void Copiar(const content::WebContents* de, content::WebContents* a) {
   const Marca* origen = MarcaDe(de);
   if (!origen || !a) {
@@ -151,6 +169,7 @@ void Copiar(const content::WebContents* de, content::WebContents* a) {
   copia->fijada = origen->fijada;
   copia->carpeta = origen->carpeta;
   copia->pagina = origen->pagina;
+  copia->nombre = origen->nombre;
   copia->arbol = origen->arbol;
   copia->arbol_leido = origen->arbol_leido;
 }
@@ -274,6 +293,9 @@ void RestaurarDeSesion(content::WebContents* contenido,
   if (const auto arbol = datos.find(kClaveArbol);
       arbol != datos.end() && !arbol->second.empty()) {
     Marca::GetOrCreateForWebContents(contenido)->arbol_leido = arbol->second;
+  }
+  if (const auto nombre = datos.find(kClaveNombre); nombre != datos.end()) {
+    PonerNombrePropio(contenido, base::UTF8ToUTF16(nombre->second));
   }
   const auto it = datos.find(kClaveSesion);
   if (it == datos.end() || it->second.empty()) {

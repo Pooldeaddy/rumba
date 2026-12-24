@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "base/callback_list.h"
 #include "base/functional/callback.h"
 #include "components/tab_groups/tab_group_id.h"
 #include "components/tabs/public/tab_interface.h"
@@ -177,6 +178,10 @@ void Normalizar(TabStripModel* modelo);
 // Cambia la página de una web fijada, y lo guarda.
 void GuardarPagina(content::WebContents* contenido, const Pagina& pagina);
 
+// Le pone ese nombre a la pestaña, y lo guarda. Vacío, o el mismo que le pone
+// la web: vuelve a llamarse como diga la web.
+void RenombrarPestana(content::WebContents* contenido, std::u16string nombre);
+
 // Mientras se arrastran pestañas, Normalizar() no hace nada.
 void PonerArrastre(bool en_curso);
 
@@ -184,6 +189,11 @@ void PonerArrastre(bool en_curso);
 // su nombre.
 void PedirNombre(const std::string& id);
 bool TomarPeticionDeNombre(const std::string& id);
+
+// Lo mismo con una pestaña: la suya del lateral deja escribir su nombre.
+void PedirNombreDe(tabs::TabHandle pestana);
+base::CallbackListSubscription AlPedirNombreDe(
+    base::RepeatingCallback<void(tabs::TabHandle)> aviso);
 
 }  // namespace rumba::carpetas
 

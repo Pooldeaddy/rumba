@@ -179,6 +179,8 @@ Las de IA necesitan una IA en este equipo (Ollama, preparado desde el asistente)
 28g. **Segunda fila en Mac**: con el lateral desplegado, los iconos van debajo del semáforo. Arrastra uno de esa fila a la zona de las flechas y de vuelta; arrastra la ventana desde un hueco de la fila; entra y sal de pantalla completa: todo vuelve a su sitio. En Configuración › Aspecto, «Iconos debajo del semáforo» los sube y los baja al momento.
 28h. **Dirección en el lateral** (Windows y Mac): queda separada de lo de arriba. En la sincronización, «Copiar» dice «Copiado» un momento.
 28i. **Panel de «»»** (Windows y Mac): arrastrar una fila arriba y abajo la cambia de sitio; arrastrarla a la barra (sobre el lateral, junto a la dirección, a la derecha) la saca, y el panel sigue abierto. Un botón de la barra soltado sobre «»» se guarda dentro. Un clic en una fila abre lo suyo.
+28j. **Cambiar el nombre de una pestaña** (Windows y Mac): doble clic en una del día y en una de una carpeta, escribe y pulsa Intro; Esc no cambia nada. En un favorito, clic derecho → «Cambiar el nombre» abre un cuadro al lado. Navega a otra página y reinicia Rumba: siguen con su nombre. «Volver al nombre de la web» lo quita. Con dos equipos unidos (los dos en la 1913), el nombre llega al otro.
+28k. **«Recuérdamela…»** vuelve a salir en el menú de una pestaña.
 
 ## 10. Desinstalar (opcional, al final)
 

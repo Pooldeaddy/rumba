@@ -2186,5 +2186,13 @@
  "Con el lateral desplegado. Si lo quitas, van a su lado y caben menos": {
   "pt": "Com a barra lateral expandida. Se a desativares, ficam ao lado e cabem menos",
   "fr": "Avec la barre latérale dépliée. Si tu la désactives, elles passent à côté et il en tient moins"
+ },
+ "Nombre de la pestaña": {
+  "pt": "Nome da aba",
+  "fr": "Nom de l’onglet"
+ },
+ "Volver al nombre de la web": {
+  "pt": "Voltar ao nome do site",
+  "fr": "Revenir au nom du site"
  }
 }
