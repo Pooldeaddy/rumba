@@ -13,6 +13,7 @@
   <svg hidden>
     <symbol id="i-inicio" viewBox="0 0 20 20"><path d="M3 9.5 10 4l7 5.5V16a1 1 0 0 1-1 1h-3.5v-4.5h-5V17H4a1 1 0 0 1-1-1z"/></symbol>
     <symbol id="i-archivo" viewBox="0 0 20 20"><rect x="2.8" y="3.5" width="14.4" height="4" rx="1.2"/><path d="M4 7.5V15a1.5 1.5 0 0 0 1.5 1.5h9A1.5 1.5 0 0 0 16 15V7.5M8 11h4"/></symbol>
+    <symbol id="i-descargas" viewBox="0 0 20 20"><path d="M10 3v9.5M6 9l4 4 4-4M3.5 13.5V15A1.5 1.5 0 0 0 5 16.5h10a1.5 1.5 0 0 0 1.5-1.5v-1.5"/></symbol>
     <symbol id="i-notas" viewBox="0 0 20 20"><path d="M5.5 3h9A1.5 1.5 0 0 1 16 4.5V12l-5 5H5.5A1.5 1.5 0 0 1 4 15.5v-11A1.5 1.5 0 0 1 5.5 3zM11 17v-3.5a1.5 1.5 0 0 1 1.5-1.5H16M7 7h6M7 10h3"/></symbol>
     <symbol id="i-calendario" viewBox="0 0 20 20"><rect x="3" y="4.2" width="14" height="12.6" rx="2"/><path d="M3 8.2h14M7 2.8v2.8M13 2.8v2.8"/></symbol>
     <symbol id="i-recordar" viewBox="0 0 20 20"><path d="M8.5 3.5c.7 4.4 2.1 5.8 6.5 6.5-4.4.7-5.8 2.1-6.5 6.5C7.8 12.1 6.4 10.7 2 10c4.4-.7 5.8-2.1 6.5-6.5zM15.5 2.5v3M14 4h3"/></symbol>
@@ -26,6 +27,7 @@
     <nav data-es-aria-label="Biblioteca" data-en-aria-label="Library">
       <a href="#inicio" data-seccion="inicio" data-es-title="Inicio" data-en-title="Home"><svg class="icono" aria-hidden="true"><use href="#i-inicio"/></svg><span data-es="Inicio" data-en="Home"></span></a>
       <a href="#archivo" data-seccion="archivo" data-es-title="Archivo" data-en-title="Archive"><svg class="icono" aria-hidden="true"><use href="#i-archivo"/></svg><span data-es="Archivo" data-en="Archive"></span></a>
+      <a href="#descargas" data-seccion="descargas" data-es-title="Descargas" data-en-title="Downloads"><svg class="icono" aria-hidden="true"><use href="#i-descargas"/></svg><span data-es="Descargas" data-en="Downloads"></span></a>
       <a href="#notas" data-seccion="notas" data-es-title="Notas" data-en-title="Notes"><svg class="icono" aria-hidden="true"><use href="#i-notas"/></svg><span data-es="Notas" data-en="Notes"></span></a>
       <a href="#calendario" data-seccion="calendario" data-es-title="Calendario" data-en-title="Calendar"><svg class="icono" aria-hidden="true"><use href="#i-calendario"/></svg><span data-es="Calendario" data-en="Calendar"></span></a>
       <a href="#recordar" data-seccion="recordar" data-es-title="Recordar" data-en-title="Recall"><svg class="icono" aria-hidden="true"><use href="#i-recordar"/></svg><span data-es="Recordar" data-en="Recall"></span></a>
@@ -92,6 +94,19 @@
       </div>
       <div id="lista-archivo"></div>
       <p id="archivo-vacio" class="vacio" hidden></p>
+    </section>
+
+    <!-- Descargas: lo que está bajando y el histórico, por días -->
+    <section id="seccion-descargas" class="descargas" hidden>
+      <div class="filtros">
+        <h1><span data-es="Descargas" data-en="Downloads"></span> <small id="cuantas-descargas"></small></h1>
+        <div id="filtro-descargas" class="fichas" role="group" data-es-aria-label="Tipo de archivo" data-en-aria-label="File type"></div>
+        <div class="fin">
+          <button id="vaciar-descargas" class="plano peligro" data-es="Limpiar la lista" data-en="Clear the list" data-es-title="Los archivos se quedan en tu equipo." data-en-title="The files stay on your computer."></button>
+        </div>
+      </div>
+      <div id="lista-descargas"></div>
+      <p id="descargas-vacio" class="vacio" hidden></p>
     </section>
 
     <!-- Notas -->

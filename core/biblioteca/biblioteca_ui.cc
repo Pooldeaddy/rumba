@@ -42,6 +42,7 @@
 #include "rumba/archivo/archivo.h"
 #include "rumba/asistente/ajustes.h"
 #include "rumba/biblioteca/abrir.h"
+#include "rumba/biblioteca/descargas.h"
 #include "rumba/captura/captura.h"
 #include "rumba/enlaces/reglas.h"
 #include "rumba/escudos/cookies.h"
@@ -116,7 +117,12 @@ class BibliotecaHandler : public mojom::PageHandler,
       : page_(std::move(page)),
         receiver_(this, std::move(receiver)),
         contenido_(contenido),
-        perfil_(Profile::FromBrowserContext(contenido->GetBrowserContext())) {
+        perfil_(Profile::FromBrowserContext(contenido->GetBrowserContext())),
+        descargas_(contenido, base::BindRepeating(
+                                  [](mojo::Remote<mojom::Page>* page) {
+                                    (*page)->CambioDescargas();
+                                  },
+                                  base::Unretained(&page_))) {
     aviso_archivo_ = archivo::AlCambiar(
         perfil_, base::BindRepeating(
                      [](mojo::Remote<mojom::Page>* page) {
@@ -596,6 +602,27 @@ class BibliotecaHandler : public mojom::PageHandler,
     std::move(callback).Run(std::move(dias));
   }
 
+  void ObtenerDescargas(ObtenerDescargasCallback callback) override {
+    std::move(callback).Run(descargas_.Lista());
+  }
+
+  void HacerDescarga(const std::string& id,
+                     mojom::AccionDescarga accion) override {
+    descargas_.Hacer(id, accion);
+  }
+
+  void VaciarDescargas() override { descargas_.Vaciar(); }
+
+  void RevisarDescargas() override {
+    if (BrowserWindowInterface* const ventana = Ventana()) {
+      NavigateParams params(ventana, GURL("chrome://downloads/"),
+                            ui::PAGE_TRANSITION_AUTO_BOOKMARK);
+      params.disposition =
+          ui::mojom::WindowOpenDisposition::kNewForegroundTab;
+      Navigate(&params);
+    }
+  }
+
   void ObtenerAtajos(ObtenerAtajosCallback callback) override {
     const PrefService* const p = perfil_->GetPrefs();
     const std::vector<atajos::Atajo> puestos = atajos::Leer(p);
@@ -674,6 +701,7 @@ class BibliotecaHandler : public mojom::PageHandler,
   // La página de la biblioteca, dueña de este objeto a través de BibliotecaUI.
   const raw_ptr<content::WebContents> contenido_;
   const raw_ptr<Profile> perfil_;
+  biblioteca::Descargas descargas_;
   PrefChangeRegistrar preferencias_;
   base::CallbackListSubscription aviso_archivo_;
   base::CallbackListSubscription aviso_notas_;

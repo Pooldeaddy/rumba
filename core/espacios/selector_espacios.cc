@@ -73,6 +73,7 @@ constexpr int kTamanoPunto = 28;
 constexpr int kMenuLimpiar = 1;
 constexpr int kMenuArchivo = 2;
 constexpr int kMenuNotas = 3;
+constexpr int kMenuDescargas = 9;
 constexpr int kMenuEspacios = 4;
 constexpr int kMenuCalendario = 5;
 
@@ -732,6 +733,7 @@ void SelectorEspacios::PulsarBiblioteca(const ui::Event& evento) {
   }
   menu_ = std::make_unique<ui::SimpleMenuModel>(this);
   menu_->AddItem(kMenuArchivo, idioma::Texto(u"Pestañas archivadas", u"Archived tabs"));
+  menu_->AddItem(kMenuDescargas, idioma::Texto(u"Descargas", u"Downloads"));
   menu_->AddItem(kMenuNotas, idioma::Texto(u"Notas", u"Notes"));
   menu_->AddItem(kMenuCalendario, idioma::Texto(u"Calendario y recordatorios", u"Calendar and reminders"));
   menu_->AddItem(kMenuEspacios,
@@ -752,6 +754,9 @@ void SelectorEspacios::ExecuteCommand(int id, int event_flags) {
       break;
     case kMenuArchivo:
       biblioteca::Abrir(browser_, biblioteca::kSeccionArchivo);
+      break;
+    case kMenuDescargas:
+      biblioteca::Abrir(browser_, biblioteca::kSeccionDescargas);
       break;
     case kMenuNotas:
       biblioteca::Abrir(browser_, biblioteca::kSeccionNotas);

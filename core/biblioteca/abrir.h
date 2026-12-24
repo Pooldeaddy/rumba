@@ -12,6 +12,7 @@ inline constexpr char kSeccionArchivo[] = "archivo";
 inline constexpr char kSeccionNotas[] = "notas";
 inline constexpr char kSeccionEspacios[] = "espacios";
 inline constexpr char kSeccionCalendario[] = "calendario";
+inline constexpr char kSeccionDescargas[] = "descargas";
 
 // Va a la pestaña de la biblioteca si ya está abierta; si no, abre una. Sin
 // `seccion`, la deja donde estuviera, o en el inicio.

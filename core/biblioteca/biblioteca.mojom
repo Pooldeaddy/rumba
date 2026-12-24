@@ -147,6 +147,47 @@ struct RecordatorioCal {
   bool hecho;
 };
 
+enum EstadoDescarga {
+  kEnCurso,
+  kPausada,
+  kCompleta,
+  kCancelada,
+  // Se cortó: sin red, sin sitio en el disco…
+  kCortada,
+  // Peligrosa o por una conexión sin cifrar: hay que decidir qué hacer.
+  kRetenida,
+};
+
+enum AccionDescarga {
+  kAbrir,
+  // En su carpeta.
+  kMostrar,
+  kPausar,
+  kSeguir,
+  kCancelar,
+  kReintentar,
+  // De la lista; el archivo no se toca.
+  kQuitar,
+};
+
+// Una descarga (#descargas).
+struct Descarga {
+  string id;
+  string nombre;
+  // La página de la que salió, o vacío.
+  string url;
+  double fecha;
+  // En bytes; `total` es 0 si no se sabe.
+  double recibido;
+  double total;
+  // Segundos que faltan, o 0 si no se sabe.
+  double falta;
+  EstadoDescarga estado;
+  // El archivo ya no está donde se guardó.
+  bool borrado;
+  bool puede_seguir;
+};
+
 // Los de la paleta elegida (rumba/aspecto), en CSS.
 struct Colores {
   string acento;
@@ -197,6 +238,14 @@ interface PageHandler {
   // Los últimos 30 días, del más antiguo a hoy.
   ObtenerEscudos() => (array<DiaEscudos> dias);
 
+  // Las descargas, de la más nueva a la más antigua.
+  ObtenerDescargas() => (array<Descarga> descargas);
+  HacerDescarga(string id, AccionDescarga accion);
+  // Quita de la lista las acabadas. Los archivos no se tocan.
+  VaciarDescargas();
+  // La página de avisos, para decidir sobre una retenida.
+  RevisarDescargas();
+
   // Atajos de teclado propios (#atajos).
   ObtenerAtajos() => (array<Atajo> atajos);
   // False si la combinación no vale (hace falta Ctrl o Alt, o una tecla F).
@@ -233,5 +282,6 @@ interface Page {
   CambioNotas();
   CambioSincro();
   CambioCalendario();
+  CambioDescargas();
   CambioColores(Colores colores);
 };

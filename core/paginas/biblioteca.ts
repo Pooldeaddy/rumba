@@ -1,9 +1,9 @@
-// Biblioteca de Rumba: un vistazo a todo, pestañas archivadas, notas,
+// Biblioteca de Rumba: un vistazo a todo, pestañas archivadas, descargas, notas,
 // calendario, recordar y los ajustes de espacios, enlaces, escudos,
 // sincronización y atajos. Habla con core/biblioteca/biblioteca_ui.cc.
 
-import {browserProxyFactory} from './biblioteca.mojom-webui.js';
-import type {Ajustes, Archivada, Atajo, Colores, DiaEscudos, DispositivoSincro, Espacio, EventoCalendario, Nota, RecordatorioCal, Regla, Sincro} from './biblioteca.mojom-webui.js';
+import {AccionDescarga, browserProxyFactory, EstadoDescarga} from './biblioteca.mojom-webui.js';
+import type {Ajustes, Archivada, Atajo, Colores, Descarga, DiaEscudos, DispositivoSincro, Espacio, EventoCalendario, Nota, RecordatorioCal, Regla, Sincro} from './biblioteca.mojom-webui.js';
 import {$, confirmar, dominio, el, esMac, idiomaPagina, sinTildes, t, traducir} from './comun.js';
 
 const {handler: navegador, callbackRouter: avisos} =
@@ -137,6 +137,268 @@ async function cargarArchivo() {
   pintarArchivo();
   pintarInicioArchivo();
   pintarResultados();
+}
+
+// --- Descargas ---
+
+let descargas: Descarga[] = [];
+// El histórico se va pintando según se baja.
+const TANDA_DESCARGAS = 60;
+let cuantasDescargas = TANDA_DESCARGAS;
+
+type TipoArchivo = 'imagen'|'video'|'audio'|'documento'|'comprimido'|
+    'programa'|'otro';
+
+const EXTENSIONES: Array<[TipoArchivo, string]> = [
+  ['imagen', 'jpg jpeg png gif webp avif svg heic heif bmp tif tiff ico psd'],
+  ['video', 'mp4 mkv mov avi webm wmv m4v mpg mpeg'],
+  ['audio', 'mp3 m4a wav flac ogg opus aac wma'],
+  [
+    'documento',
+    'pdf doc docx odt rtf txt md xls xlsx ods csv ppt pptx odp epub html htm ' +
+        'json xml',
+  ],
+  ['comprimido', 'zip rar 7z tar gz bz2 xz tgz iso'],
+  ['programa', 'exe msi msix appx dmg pkg deb rpm apk jar bat ps1 sh crx'],
+];
+
+let tipoDescargas: TipoArchivo|null = null;
+
+function extension(nombre: string): string {
+  const punto = nombre.lastIndexOf('.');
+  return punto > 0 ? nombre.slice(punto + 1).toLowerCase() : '';
+}
+
+function tipoDe(nombre: string): TipoArchivo {
+  const suya = extension(nombre);
+  return EXTENSIONES.find(([, lista]) => lista.split(' ').includes(suya))?.[0] ??
+      'otro';
+}
+
+function nombreTipo(tipo: TipoArchivo): string {
+  return {
+    imagen: t('Imágenes', 'Images'),
+    video: t('Vídeos', 'Videos'),
+    audio: t('Audio', 'Audio'),
+    documento: t('Documentos', 'Documents'),
+    comprimido: t('Comprimidos', 'Archives'),
+    programa: t('Programas', 'Programs'),
+    otro: t('Otros', 'Other'),
+  }[tipo];
+}
+
+function pesa(bytes: number): string {
+  const unidades = ['B', 'KB', 'MB', 'GB', 'TB'];
+  let i = 0;
+  while (bytes >= 1000 && i < unidades.length - 1) {
+    bytes /= 1024;
+    i++;
+  }
+  return `${bytes.toLocaleString(idioma, {
+    maximumFractionDigits: bytes < 10 && i > 0 ? 1 : 0,
+  })} ${unidades[i]}`;
+}
+
+function faltan(segundos: number): string {
+  if (segundos < 60) {
+    return t(`quedan ${Math.ceil(segundos)} s`,
+             `${Math.ceil(segundos)} s left`);
+  }
+  const minutos = Math.round(segundos / 60);
+  return minutos < 90 ?
+      t(`quedan ${minutos} min`, `${minutos} min left`) :
+      t(`quedan ${Math.round(minutos / 60)} h`,
+        `${Math.round(minutos / 60)} h left`);
+}
+
+function enMarcha(d: Descarga): boolean {
+  return d.estado === EstadoDescarga.kEnCurso ||
+      d.estado === EstadoDescarga.kPausada;
+}
+
+function detalleDescarga(d: Descarga): string {
+  const sitio = d.url ? dominio(d.url) : '';
+  const tamano = d.total > 0 ? pesa(d.total) : '';
+  const van = d.total > 0 ?
+      t(`${pesa(d.recibido)} de ${pesa(d.total)}`,
+        `${pesa(d.recibido)} of ${pesa(d.total)}`) :
+      pesa(d.recibido);
+  const partes: string[] = {
+    [EstadoDescarga.kEnCurso]: [van, d.falta > 0 ? faltan(d.falta) : ''],
+    [EstadoDescarga.kPausada]: [t('En pausa', 'Paused'), van],
+    [EstadoDescarga.kCompleta]:
+        [d.borrado ? t('Ya no está en su carpeta', 'No longer in its folder') :
+                     '',
+         tamano],
+    [EstadoDescarga.kCancelada]: [t('Cancelada', 'Canceled')],
+    [EstadoDescarga.kCortada]: [t('Se cortó', 'Interrupted'), van],
+    [EstadoDescarga.kRetenida]:
+        [t('Retenida por seguridad', 'Held for safety')],
+  }[d.estado];
+  return [...partes, sitio].filter(Boolean).join(' · ');
+}
+
+// `corta`, en los resultados del buscador: sin botones y con el día.
+function filaDescarga(d: Descarga, corta = false): HTMLElement {
+  const hacer = (accion: AccionDescarga) => () =>
+      navegador.hacerDescarga(d.id, accion);
+  const completa = d.estado === EstadoDescarga.kCompleta;
+  const retenida = d.estado === EstadoDescarga.kRetenida;
+  const boton =
+      (texto: string, alPulsar: () => void) =>
+          el('button', {className: 'hacer', onclick: alPulsar}, texto);
+  const botones: HTMLElement[] = [];
+  if (corta) {
+    // Nada: se abre pulsando.
+  } else if (completa && !d.borrado) {
+    botones.push(boton(
+        t('Ver en su carpeta', 'Show in folder'),
+        hacer(AccionDescarga.kMostrar)));
+  } else if (d.estado === EstadoDescarga.kEnCurso) {
+    botones.push(
+        boton(t('Pausar', 'Pause'), hacer(AccionDescarga.kPausar)),
+        boton(t('Cancelar', 'Cancel'), hacer(AccionDescarga.kCancelar)));
+  } else if (d.estado === EstadoDescarga.kPausada) {
+    botones.push(
+        boton(t('Seguir', 'Resume'), hacer(AccionDescarga.kSeguir)),
+        boton(t('Cancelar', 'Cancel'), hacer(AccionDescarga.kCancelar)));
+  } else if (retenida) {
+    botones.push(boton(
+        t('Revisar', 'Review'), () => navegador.revisarDescargas()));
+  } else {
+    botones.push(boton(
+        d.puedeSeguir ? t('Seguir', 'Resume') :
+                        t('Volver a bajar', 'Download again'),
+        hacer(AccionDescarga.kReintentar)));
+  }
+  const quitar = t('Quitar de la lista', 'Remove from the list');
+  const letras = extension(d.nombre).slice(0, 4);
+  const abrir = el(
+      'button', {
+        className: 'abrir',
+        title: d.nombre,
+        disabled: !completa || d.borrado,
+        onclick: hacer(AccionDescarga.kAbrir),
+      },
+      el('span', {className: `icono-web tipo ${tipoDe(d.nombre)}`},
+         letras || '·'),
+      el('span', {className: 'crece'},
+         el('b', {className: 'corta'}, d.nombre),
+         el('small', {className: 'corta'}, detalleDescarga(d))));
+  const fila = el(
+      'div', {className: 'web descarga'}, abrir, ...botones,
+      el('time', {}, corta ? fechaCorta(d.fecha) : horaDe(d.fecha)),
+      !corta && !enMarcha(d) && !retenida && el('button', {
+        className: 'quitar',
+        title: quitar,
+        ariaLabel: quitar,
+        onclick: hacer(AccionDescarga.kQuitar),
+      }, '✕'));
+  fila.classList.toggle('apagada', d.borrado || (!completa && !enMarcha(d)));
+  fila.classList.toggle('retenida', retenida);
+  if (enMarcha(d)) {
+    const avance = el('progress', {max: 1});
+    if (d.total > 0) {
+      avance.value = d.recibido / d.total;
+    }
+    avance.setAttribute('aria-label', d.nombre);
+    fila.append(avance);
+  }
+  return fila;
+}
+
+function pintarFiltroDescargas() {
+  const tipos = EXTENSIONES.map(([tipo]) => tipo)
+                    .concat('otro')
+                    .filter(tipo => descargas.some(
+                                d => tipoDe(d.nombre) === tipo));
+  if (tipoDescargas && !tipos.includes(tipoDescargas)) {
+    tipoDescargas = null;
+  }
+  const ficha = (tipo: TipoArchivo|null, texto: string) => {
+    const boton = el('button', {
+      className: 'ficha',
+      onclick: () => {
+        tipoDescargas = tipo;
+        cuantasDescargas = TANDA_DESCARGAS;
+        pintarDescargas();
+      },
+    }, texto);
+    boton.setAttribute('aria-pressed', String(tipoDescargas === tipo));
+    return boton;
+  };
+  $('filtro-descargas').replaceChildren(...(tipos.length < 2 ? [] : [
+    ficha(null, t('Todas', 'All')),
+    ...tipos.map(tipo => ficha(tipo, nombreTipo(tipo))),
+  ]));
+}
+
+// Al bajar hasta aquí se pinta otra tanda del histórico.
+const finDescargas = new IntersectionObserver(vistos => {
+  if (vistos.some(v => v.isIntersecting)) {
+    cuantasDescargas += TANDA_DESCARGAS;
+    pintarDescargas();
+  }
+}, {rootMargin: '600px'});
+
+function pintarDescargas() {
+  // Con el foco en una fila no se pierde al repintar por un avance.
+  const activo = document.activeElement?.closest<HTMLElement>('[data-id]');
+  const botones = activo ? [...activo.querySelectorAll('button')] : [];
+  const cual = botones.indexOf(document.activeElement as HTMLButtonElement);
+
+  pintarFiltroDescargas();
+  const lista = descargas.filter(
+      d => !tipoDescargas || tipoDe(d.nombre) === tipoDescargas);
+  const sitio = $('lista-descargas');
+  const nuevo: HTMLElement[] = [];
+  const grupo = (titulo: string, suyas: Descarga[]) => {
+    if (suyas.length) {
+      nuevo.push(
+          el('h3', {}, titulo),
+          el('div', {className: 'lista'}, ...suyas.map(d => {
+            const fila = filaDescarga(d);
+            fila.dataset['id'] = d.id;
+            return fila;
+          })));
+    }
+  };
+  grupo(t('Bajando ahora', 'Downloading now'), lista.filter(enMarcha));
+  const acabadas = lista.filter(d => !enMarcha(d));
+  const porDias = new Map<string, Descarga[]>();
+  for (const d of acabadas.slice(0, cuantasDescargas)) {
+    const suyo = dia(d.fecha);
+    porDias.set(suyo, [...(porDias.get(suyo) ?? []), d]);
+  }
+  porDias.forEach((suyas, titulo) => grupo(titulo, suyas));
+
+  finDescargas.disconnect();
+  if (acabadas.length > cuantasDescargas) {
+    const fin = el('div', {className: 'fin-lista'});
+    nuevo.push(fin);
+    finDescargas.observe(fin);
+  }
+  sitio.replaceChildren(...nuevo);
+  if (activo && cual >= 0) {
+    sitio.querySelector(`[data-id="${activo.dataset['id']}"]`)
+        ?.querySelectorAll('button')[cual]
+        ?.focus({preventScroll: true});
+  }
+
+  $('cuantas-descargas').textContent = descargas.length === 0 ? '' :
+      descargas.length === 1 ? t('1 archivo', '1 file') :
+      t(`${descargas.length} archivos`, `${descargas.length} files`);
+  $('descargas-vacio').hidden = lista.length > 0;
+  $('descargas-vacio').textContent =
+      t('Aquí quedará lo que descargues.', 'Your downloads will show up here.');
+  $('vaciar-descargas').hidden = acabadas.length === 0;
+}
+
+async function cargarDescargas() {
+  descargas = (await navegador.obtenerDescargas()).descargas;
+  if (seccionActual() === 'descargas') {
+    pintarDescargas();
+  }
 }
 
 // --- Notas ---
@@ -1239,7 +1501,7 @@ async function cargarCaptura() {
 // --- Arranque ---
 
 const SECCIONES =
-    ['inicio', 'archivo', 'notas', 'calendario', 'recordar', 'ajustes',
+    ['inicio', 'archivo', 'descargas', 'notas', 'calendario', 'recordar', 'ajustes',
      'captura'];
 // Las que son una tarjeta de Ajustes, con su dirección de siempre.
 const TARJETAS = ['escudos', 'espacios', 'sincro', 'atajos'];
@@ -1309,6 +1571,9 @@ function irASeccion() {
     } else {
       $('texto-recordar').focus();
     }
+  } else if (actual === 'descargas') {
+    cuantasDescargas = TANDA_DESCARGAS;
+    cargarDescargas();
   } else if (actual === 'inicio') {
     cargarInicio();
   } else if (actual === 'ajustes') {
@@ -1380,6 +1645,9 @@ function pintarResultados() {
           .map(a => filaWeb(
                    a.titulo, a.url, a.espacio, fechaCorta(a.fecha),
                    () => navegador.recuperar(a.id, a.url, a.espacio)));
+  const enDescargas = descargas.filter(d => tiene(d.nombre, dominio(d.url)))
+                          .slice(0, 30)
+                          .map(d => filaDescarga(d, /*corta=*/ true));
   const recordar = el('button', {
     className: 'primario ver-mas',
     onclick: () => {
@@ -1394,7 +1662,8 @@ function pintarResultados() {
   sitio.replaceChildren(
       ...grupo(t('Notas', 'Notes'), enNotas),
       ...grupo(t('Pestañas archivadas', 'Archived tabs'), enArchivo),
-      ...(enNotas.length + enArchivo.length ? [] : [
+      ...grupo(t('Descargas', 'Downloads'), enDescargas),
+      ...(enNotas.length + enArchivo.length + enDescargas.length ? [] : [
         el('p', {className: 'vacio'}, t('Nada con ese texto.', 'Nothing matches.')),
       ]),
       recordar);
@@ -2139,11 +2408,13 @@ async function empezar() {
       cargarInicio();
     }
   });
+  avisos.cambioDescargas.addListener(cargarDescargas);
   avisos.cambioColores.addListener(ponerColores);
   addEventListener('hashchange', irASeccion);
   irASeccion();
   cargarArchivo();
   cargarNotas();
+  cargarDescargas();
   cargarEspacios();
   enlazarInicio();
 
@@ -2160,6 +2431,15 @@ async function empezar() {
               'Forget all archived tabs?'),
             t('Vaciar', 'Empty'))) {
       navegador.vaciarArchivo();
+    }
+  };
+
+  $('vaciar-descargas').onclick = async () => {
+    if (await confirmar(
+            t('¿Limpiar la lista de descargas? Los archivos se quedan en tu equipo.',
+              'Clear the downloads list? The files stay on your computer.'),
+            t('Limpiar', 'Clear'))) {
+      navegador.vaciarDescargas();
     }
   };
 

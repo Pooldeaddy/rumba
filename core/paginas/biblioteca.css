@@ -396,6 +396,94 @@ input.interruptor {
   margin-top: 12px;
 }
 
+/* --- Descargas --- */
+
+.descargas .lista {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.descarga {
+  flex-wrap: wrap;
+}
+
+.descarga .abrir:disabled {
+  opacity: 1;
+}
+
+.descarga .tipo {
+  background: color-mix(in srgb, var(--tipo) 16%, transparent);
+  color: color-mix(in oklab, var(--tipo) 78%, var(--tinta));
+  font-size: 9.5px;
+  font-weight: 700;
+  height: 36px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  width: 36px;
+}
+
+.tipo { --tipo: #8A8497; }
+
+.tipo.imagen { --tipo: #2F9E5F; }
+
+.tipo.video { --tipo: #E2559F; }
+
+.tipo.audio { --tipo: #F27A3A; }
+
+.tipo.documento { --tipo: #3B82F6; }
+
+.tipo.comprimido { --tipo: #C98A00; }
+
+.tipo.programa { --tipo: #8E5CF0; }
+
+.descarga .hacer {
+  flex: none;
+  font-size: 12.5px;
+  padding: 4px 11px;
+}
+
+.descarga .hacer + .hacer {
+  margin-inline-start: 6px;
+}
+
+.descarga time {
+  margin-inline: 10px 4px;
+  min-width: 40px;
+  text-align: end;
+}
+
+.descarga.apagada .abrir {
+  opacity: 0.6;
+}
+
+.descarga.retenida small {
+  color: var(--peligro);
+}
+
+.descarga progress {
+  appearance: none;
+  background: var(--capa-fuerte);
+  border: 0;
+  border-radius: 99px;
+  flex: 1 0 calc(100% - 20px);
+  height: 4px;
+  margin: 0 10px 10px;
+  overflow: hidden;
+}
+
+.descarga progress::-webkit-progress-bar {
+  background: none;
+}
+
+.descarga progress::-webkit-progress-value {
+  background: var(--violeta);
+  border-radius: 99px;
+  transition: inline-size 200ms linear;
+}
+
+.fin-lista {
+  height: 1px;
+}
+
 /* --- Inicio --- */
 
 .inicio {
