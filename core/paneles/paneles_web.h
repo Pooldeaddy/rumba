@@ -14,6 +14,7 @@
 #include "content/public/browser/web_contents_delegate.h"
 #include "ui/base/metadata/metadata_header_macros.h"
 #include "ui/views/controls/resize_area_delegate.h"
+#include "ui/views/controls/webview/unhandled_keyboard_event_handler.h"
 #include "ui/views/view.h"
 #include "ui/views/view_observer.h"
 #include "url/gurl.h"
@@ -35,9 +36,9 @@ class Widget;
 namespace rumba {
 
 // La fila de paneles web al pie del lateral (sobre los espacios): un icono por
-// web. Un clic abre la web en un panel encima de la página; otro, lo cierra.
-// La web sigue viva al cerrarlo (WhatsApp sigue conectado). Ver
-// docs/paneles.md.
+// web. Un clic abre la web en un panel encima de la página; otro, lo minimiza a
+// su icono. Minimizada sigue viva (WhatsApp sigue conectado) y se vuelve a
+// abrir tal como estaba; al cerrarla se descarta. Ver docs/paneles.md.
 class PanelesWeb : public views::View,
                    public views::ViewObserver,
                    public views::ResizeAreaDelegate,
@@ -80,6 +81,9 @@ class PanelesWeb : public views::View,
   // El título (con los no leídos) o el icono de la web han cambiado.
   void NavigationStateChanged(content::WebContents* source,
                               content::InvalidateTypes changed_flags) override;
+  // Las teclas que la web no usa siguen a los atajos de la ventana.
+  bool HandleKeyboardEvent(content::WebContents* source,
+                           const input::NativeWebKeyboardEvent& event) override;
   // Al pulsar un aviso, la web pide ponerse delante.
   void ActivateContents(content::WebContents* contents) override;
   void RunFileChooser(content::RenderFrameHost* render_frame_host,
@@ -98,7 +102,10 @@ class PanelesWeb : public views::View,
   void Rehacer();
   void Alternar(const GURL& url);
   void Abrir(const GURL& url);
-  void Cerrar();
+  // Guarda el panel en su icono, con la web viva.
+  void Minimizar();
+  // Cierra también la web: la próxima vez, carga de nuevo.
+  void Cerrar(const GURL& url);
   // La web de un panel, creándola si hace falta. Si la tiene otra ventana del
   // mismo perfil, se trae: WhatsApp solo funciona en un sitio a la vez.
   content::WebContents* Preparar(const GURL& url);
@@ -120,6 +127,7 @@ class PanelesWeb : public views::View,
   // Las webs de los paneles, vivas mientras dura la ventana.
   std::map<GURL, std::unique_ptr<content::WebContents>> webs_;
   std::unique_ptr<views::Widget> panel_;
+  views::UnhandledKeyboardEventHandler teclas_;
   GURL abierto_;
   // Ancho del panel al empezar a arrastrar su borde.
   std::optional<int> ancho_inicial_;

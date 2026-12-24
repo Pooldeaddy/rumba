@@ -8,6 +8,7 @@
 #include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/task/sequenced_task_runner.h"
+#include "chrome/app/vector_icons/vector_icons.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
 #include "chrome/browser/content_settings/page_specific_content_settings_delegate.h"
@@ -33,6 +34,8 @@
 #include "components/permissions/permission_recovery_success_rate_tracker.h"
 #include "components/permissions/permission_request_manager.h"
 #include "components/prefs/pref_service.h"
+#include "cc/paint/paint_flags.h"
+#include "components/input/native_web_keyboard_event.h"
 #include "components/vector_icons/vector_icons.h"
 #include "content/public/browser/file_select_listener.h"
 #include "content/public/browser/web_contents.h"
@@ -44,7 +47,10 @@
 #include "ui/base/mojom/menu_source_type.mojom.h"
 #include "ui/base/mojom/window_open_disposition.mojom.h"
 #include "ui/color/color_id.h"
+#include "ui/color/color_provider.h"
+#include "ui/gfx/canvas.h"
 #include "ui/gfx/geometry/insets.h"
+#include "ui/gfx/geometry/rect_f.h"
 #include "ui/menus/simple_menu_model.h"
 #include "ui/views/accessibility/view_accessibility.h"
 #include "ui/views/background.h"
@@ -96,7 +102,7 @@ class Boton : public views::ImageButton, public views::ContextMenuController {
   METADATA_HEADER(Boton, views::ImageButton)
 
  public:
-  enum Opcion { kRecargar, kPermisos, kQuitar };
+  enum Opcion { kRecargar, kPermisos, kCerrar, kQuitar };
 
   Boton(const std::u16string& nombre,
         PressedCallback pulsar,
@@ -120,9 +126,26 @@ class Boton : public views::ImageButton, public views::ContextMenuController {
     SchedulePaint();
   }
 
+  // Con la web cargada, un punto bajo el icono; con su panel a la vista, una
+  // raya.
+  void PonerEstado(bool viva, bool abierta) {
+    viva_ = viva;
+    abierta_ = abierta;
+    SchedulePaint();
+  }
+
   // views::ImageButton:
   void PaintButtonContents(gfx::Canvas* canvas) override {
     views::ImageButton::PaintButtonContents(canvas);
+    if (viva_ || abierta_) {
+      const float ancho = abierta_ ? 10 : 3;
+      cc::PaintFlags pintura;
+      pintura.setAntiAlias(true);
+      pintura.setColor(GetColorProvider()->GetColor(ui::kColorIcon));
+      canvas->DrawRoundRect(
+          gfx::RectF((width() - ancho) / 2, height() - 3, ancho, 3), 1.5f,
+          pintura);
+    }
     gfx::Rect icono = GetLocalBounds();
     icono.ClampToCenteredSize(gfx::Size(kIcono, kIcono));
     PintarNoLeidos(canvas, icono, aviso_);
@@ -156,8 +179,13 @@ class Boton : public views::ImageButton, public views::ContextMenuController {
               "Notifications, microphone and other permissions"),
         icono(vector_icons::kSettingsIcon));
     menu_->AddSeparator(ui::NORMAL_SEPARATOR);
+    if (viva_) {
+      menu_->AddItemWithIcon(
+          kCerrar, Texto("Cerrar y liberar memoria", "Close and free memory"),
+          icono(kIconoCerrar));
+    }
     menu_->AddItemWithIcon(kQuitar, Texto("Quitar el panel", "Remove panel"),
-                           icono(kIconoCerrar));
+                           icono(kDeleteIcon));
     runner_ = std::make_unique<views::MenuRunner>(
         menu_.get(), views::MenuRunner::CONTEXT_MENU);
     runner_->RunMenuAt(GetWidget(), nullptr, gfx::Rect(punto, gfx::Size()),
@@ -166,6 +194,8 @@ class Boton : public views::ImageButton, public views::ContextMenuController {
 
   const std::u16string nombre_;
   std::u16string aviso_;
+  bool viva_ = false;
+  bool abierta_ = false;
   base::RepeatingCallback<void(int)> elegir_;
   std::unique_ptr<ui::SimpleMenuModel::Delegate> delegado_;
   std::unique_ptr<ui::SimpleMenuModel> menu_;
@@ -175,7 +205,8 @@ class Boton : public views::ImageButton, public views::ContextMenuController {
 BEGIN_METADATA(Boton)
 END_METADATA
 
-// El panel abierto: cabecera (nombre, abrir en pestaña, cerrar) y la web.
+// El panel abierto: cabecera (nombre, abrir en pestaña, minimizar, cerrar) y la
+// web.
 class Contenido : public views::View {
   METADATA_HEADER(Contenido, views::View)
 
@@ -184,6 +215,7 @@ class Contenido : public views::View {
             content::WebContents* web,
             views::ResizeAreaDelegate* borde,
             base::RepeatingClosure en_pestana,
+            base::RepeatingClosure minimizar,
             base::RepeatingClosure cerrar) {
     SetLayoutManager(std::make_unique<views::FlexLayout>())
         ->SetOrientation(views::LayoutOrientation::kVertical);
@@ -206,10 +238,16 @@ class Contenido : public views::View {
         views::CreateVectorImageButtonWithNativeTheme(
             std::move(en_pestana), vector_icons::kOpenInNewFlippableIcon, 16));
     pestana->SetTooltipText(Texto("Abrir en una pestaña", "Open in a tab"));
+    auto* raya = cabecera->AddChildView(
+        views::CreateVectorImageButtonWithNativeTheme(std::move(minimizar),
+                                                      kIconoMinimizar, 16));
+    raya->SetTooltipText(Texto("Minimizar: sigue como la dejas",
+                               "Minimize: it stays as you leave it"));
     auto* x = cabecera->AddChildView(
         views::CreateVectorImageButtonWithNativeTheme(std::move(cerrar),
                                                       kIconoCerrar, 16));
-    x->SetTooltipText(Texto("Cerrar el panel", "Close panel"));
+    x->SetTooltipText(Texto("Cerrar: la próxima vez carga de nuevo",
+                            "Close: it will load again next time"));
 
     web_view_ = AddChildView(std::make_unique<views::WebView>(
         web->GetBrowserContext()));
@@ -274,7 +312,7 @@ PanelesWeb::PanelesWeb(BrowserWindowInterface* browser) : browser_(browser) {
 
 PanelesWeb::~PanelesWeb() {
   std::erase(Todas(), this);
-  Cerrar();
+  Minimizar();
   // Si queda otra ventana del perfil, sigue ella: así no se pierde la conexión.
   const auto otra = std::ranges::find_if(Todas(), [&](PanelesWeb* p) {
     return p->browser_->GetProfile() == browser_->GetProfile();
@@ -337,6 +375,8 @@ void PanelesWeb::Rehacer() {
                     content::ReloadType::NORMAL, /*check_for_repost=*/false);
               } else if (opcion == Boton::kPermisos) {
                 chrome::ShowSiteSettings(yo->browser_, url);
+              } else if (opcion == Boton::kCerrar) {
+                yo->Cerrar(url);
               } else {
                 paneles::Quitar(yo->browser_->GetProfile()->GetPrefs(), url);
               }
@@ -359,7 +399,7 @@ void PanelesWeb::Rehacer() {
         lista, [&](const paneles::Panel& p) { return p.url == url; });
   };
   if (quitado(abierto_)) {
-    Cerrar();
+    Minimizar();
   }
   std::erase_if(webs_,
                 [&](const auto& par) { return quitado(par.first); });
@@ -389,14 +429,14 @@ void PanelesWeb::AlTenerIcono(
 
 void PanelesWeb::Alternar(const GURL& url) {
   if (panel_ && abierto_ == url) {
-    Cerrar();
+    Minimizar();
   } else {
     Abrir(url);
   }
 }
 
 void PanelesWeb::Abrir(const GURL& url) {
-  Cerrar();
+  Minimizar();
   content::WebContents* const web = Preparar(url);
   std::u16string nombre = base::UTF8ToUTF16(url.host());
   for (const paneles::Panel& panel :
@@ -416,22 +456,47 @@ void PanelesWeb::Abrir(const GURL& url) {
   params.name = "RumbaPanelWeb";
   params.parent = ventana->GetWidget()->GetNativeView();
   params.opacity = views::Widget::InitParams::WindowOpacity::kTranslucent;
+  // Una ventana hija no admite el foco si no se pide, y sin él a la web no le
+  // llegan las teclas.
+  params.activatable = views::Widget::InitParams::Activatable::kYes;
   panel_->Init(std::move(params));
   auto* contenido = panel_->SetContentsView(std::make_unique<Contenido>(
       nombre, web, this,
       base::BindRepeating(&PanelesWeb::AbrirEnPestana, base::Unretained(this)),
-      base::BindRepeating(&PanelesWeb::Cerrar, base::Unretained(this))));
+      base::BindRepeating(&PanelesWeb::Minimizar, base::Unretained(this)),
+      base::BindRepeating(&PanelesWeb::Cerrar, base::Unretained(this), url)));
   abierto_ = url;
   observacion_.Observe(ventana->multi_contents_view());
   Colocar();
   panel_->Show();
   contenido->Enfocar();
+  Pintar(url);
 }
 
-void PanelesWeb::Cerrar() {
+void PanelesWeb::Minimizar() {
   observacion_.Reset();
   panel_.reset();
-  abierto_ = GURL();
+  const GURL url = std::exchange(abierto_, GURL());
+  if (!url.is_empty()) {
+    Pintar(url);
+  }
+}
+
+void PanelesWeb::Cerrar(const GURL& url) {
+  // `url` puede ser de la llamada del botón, que desaparece con el panel.
+  const GURL suya = url;
+  // La web puede estar en otra ventana del perfil.
+  for (PanelesWeb* p : Todas()) {
+    if (p->browser_->GetProfile() != browser_->GetProfile() ||
+        !p->webs_.contains(suya)) {
+      continue;
+    }
+    if (p->abierto_ == suya) {
+      p->Minimizar();
+    }
+    p->Soltar(suya);
+  }
+  Pintar(suya);
 }
 
 // La web del panel pasa a ser una pestaña, y el panel vuelve a empezar.
@@ -440,7 +505,7 @@ void PanelesWeb::AbrirEnPestana() {
   if (!webs_.contains(url)) {
     return;
   }
-  Cerrar();
+  Minimizar();
   std::unique_ptr<content::WebContents> web = Soltar(url);
   Pintar(url);
   NavigateParams params(browser_, std::move(web));
@@ -498,7 +563,7 @@ content::WebContents* PanelesWeb::Preparar(const GURL& url) {
     if (otra != this && otra->browser_->GetProfile() == browser_->GetProfile() &&
         otra->webs_.contains(url)) {
       if (otra->abierto_ == url) {
-        otra->Cerrar();
+        otra->Minimizar();
       }
       std::unique_ptr<content::WebContents> suya = otra->Soltar(url);
       otra->Pintar(url);
@@ -588,6 +653,7 @@ void PanelesWeb::Pintar(const GURL& url) {
       }
       auto* const boton = static_cast<Boton*>(p->children()[i]);
       boton->PonerAviso(web ? NoLeidos(web->GetTitle()) : std::u16string());
+      boton->PonerEstado(web != nullptr, p->abierto_ == url);
       if (icono && icono->FaviconIsValid()) {
         boton->SetImageModel(views::Button::STATE_NORMAL,
                              ui::ImageModel::FromImage(icono->GetFavicon()));
@@ -609,6 +675,13 @@ void PanelesWeb::NavigationStateChanged(
       return;
     }
   }
+}
+
+bool PanelesWeb::HandleKeyboardEvent(
+    content::WebContents* source,
+    const input::NativeWebKeyboardEvent& event) {
+  return GetFocusManager() &&
+         teclas_.HandleKeyboardEvent(event, GetFocusManager());
 }
 
 void PanelesWeb::ActivateContents(content::WebContents* contents) {

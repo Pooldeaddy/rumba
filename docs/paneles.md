@@ -6,14 +6,15 @@ Webs que se abren encima de la página sin ser pestañas: WhatsApp, música, el 
 
 - **WhatsApp y Telegram**: clic derecho en el lateral → «Paneles web» → «WhatsApp» o «Telegram», o en la barra de comandos (Ctrl+T) «WhatsApp en un panel del lateral». Se añade y se abre; si ya estaba, se abre.
 - **Cualquier otra web**: ábrela y, en el mismo menú, «Añadir esta web como panel» (también en la barra de comandos). Hasta 8, uno por web.
-- Sus iconos salen al pie del lateral, entre el mini reproductor y los espacios. Con el lateral en iconos van en columna, al pie. Un clic abre el panel encima de la página, pegado a la izquierda; otro clic lo cierra. El ancho se cambia arrastrando el borde derecho, y se recuerda el de cada web. Empieza en 420 píxeles, y WhatsApp en 760, porque su web no se adapta a menos.
+- Sus iconos salen al pie del lateral, entre el mini reproductor y los espacios. Con el lateral en iconos van en columna, al pie. Un clic abre el panel encima de la página, pegado a la izquierda; otro clic lo minimiza. El ancho se cambia arrastrando el borde derecho, y se recuerda el de cada web. Empieza en 420 píxeles, y WhatsApp en 760, porque su web no se adapta a menos.
 - **No leídos**: el icono lleva el número que la web pone en su título («(3) WhatsApp»), como los favoritos. Sale en todas las ventanas del perfil.
 - **Avisos, micrófono y cámara**: la web los pide con el aviso normal, bajo la barra de direcciones, y solo con el panel abierto. Pulsar un aviso de Windows abre el panel. También se pueden adjuntar archivos.
-- En la cabecera del panel: el nombre, **abrir en una pestaña** (la web pasa a ser una pestaña tal cual, sin recargar) y **cerrar**.
-- La web sigue viva al cerrar el panel, mientras quede abierta una ventana de ese perfil: WhatsApp sigue conectado y la música sigue sonando. Si se abre en otra ventana, pasa a esa, porque WhatsApp solo funciona en un sitio a la vez.
+- En la cabecera del panel: el nombre, **abrir en una pestaña** (la web pasa a ser una pestaña tal cual, sin recargar), **minimizar** (vuelve a su icono, tal como está) y **cerrar** (la descarga de la memoria: la próxima vez carga de nuevo).
+- El icono lleva una raya con el panel abierto y un punto si está minimizado con la web cargada. Sin marca, no gasta memoria.
+- La web sigue viva al minimizar el panel, mientras quede abierta una ventana de ese perfil: WhatsApp sigue conectado y la música sigue sonando. Si se abre en otra ventana, pasa a esa, porque WhatsApp solo funciona en un sitio a la vez.
 - Las webs con permiso para avisar se cargan solas a los 8 segundos de abrir Rumba, para que lleguen los avisos sin tener que abrir el panel. Las demás, al abrirlas.
 - Los enlaces que abren otra pestaña se abren en la ventana, en el espacio actual.
-- Clic derecho en un icono → «Volver a cargar», «Avisos, micrófono y otros permisos» (los de esa web, en Configuración) y «Quitar el panel».
+- Clic derecho en un icono → «Volver a cargar», «Cerrar y liberar memoria», «Avisos, micrófono y otros permisos» (los de esa web, en Configuración) y «Quitar el panel».
 - Con el lateral oculto, los paneles no se ven.
 
 La lista está en la preferencia `rumba.paneles.webs` (dirección y nombre), y los anchos, en `rumba.paneles.ancho`.
