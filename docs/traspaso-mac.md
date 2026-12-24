@@ -55,6 +55,10 @@ En este orden:
 | [Vista dividida](vista-dividida.md) de 3 y 4 paneles, lateral flotante | El tamaño y las esquinas |
 | [Paneles web](paneles.md) | El de Telegram se abre y se cierra bien. Faltan los no leídos, los avisos con el panel cerrado y los permisos de macOS para micrófono, cámara y notificaciones (WhatsApp y Telegram) |
 | [Biblioteca](biblioteca.md) y dirección en el lateral ([aspecto.md](aspecto.md)) | Que se vean igual que en Windows |
+| [Configuración](configuracion.md) y Extensiones con diseño propio | Que compile el parche nuevo, el 0027, y que se vean igual que en Windows. ⌘, abre el inicio de Configuración |
+| Iconos de extensiones sueltos ([barra-lateral.md](barra-lateral.md)) | Arrastrar cada uno a su sitio, y el clic derecho en una fila de «»»: en Mac el menú sale al pulsar, no al soltar |
+| Escribir en los [paneles web](paneles.md) y minimizarlos | El foco se arregló en Windows: en Mac hay que probarlo aparte |
+| Descargas en la [Biblioteca](biblioteca.md) | ⌘⇧J las abre; «Ver en su carpeta» enseña el archivo en Finder |
 | [Vídeo](codecs.md) | H.264 y AAC. Widevine necesita la firma VMP de castLabs |
 
 Una herramienta que falta: `chromium/rumba-pruebas/` está fuera de git y maneja ventanas de Windows. En Mac, las páginas se comprueban con `--remote-debugging-port=9333` y el resto, a mano.
