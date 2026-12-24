@@ -26,6 +26,16 @@
             "argumentos_sistema": "--do-not-launch-chrome --system-level",
             "publicada": "2026-12-23",
             "instalador": "Rumba-160.0.8195.1911-instalador.exe"
+          },
+          "mac-arm64": {
+            "archivo": "rumba-160.0.8195.1912-mac-arm64.crx",
+            "sha256": "aa618e977a8da5cd1e4beb015576ee65a5280818b912db23a31874fe1e594ad2",
+            "tamano": 133895207,
+            "version": "160.0.8195.1912",
+            "ejecutar": "Rumba.dmg",
+            "argumentos": "",
+            "publicada": "2026-12-24",
+            "instalador": "Rumba-160.0.8195.1912.dmg"
           }
         }
       }
@@ -55,6 +65,16 @@
             "argumentos": "--update",
             "argumentos_sistema": "--update --system",
             "publicada": "2026-12-23"
+          },
+          "mac-arm64": {
+            "archivo": "actualizador-160.0.8195.1912-mac-arm64.crx",
+            "sha256": "7f8c9ac0478922a2cc01402a6554b12bbaf17ae95bbc2052a93b7346d1eab895",
+            "tamano": 4737900,
+            "version": "160.0.8195.1912",
+            "ejecutar": "RumbaUpdater.app",
+            "argumentos": "--update",
+            "argumentos_sistema": "--update --system",
+            "publicada": "2026-12-24"
           }
         }
       }
