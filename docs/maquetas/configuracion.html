@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Rumba · maqueta de Configuración</title>
+<style>
+:root {
+  --uno: #FF6B57; --dos: #6E56F7; --sobre: #FFF;
+  --fondo: #FCFAF9; --tinta: #1E1B24; --suave: #6B6577;
+  --capa: rgba(30,27,36,.045); --capa2: rgba(30,27,36,.085); --raya: rgba(30,27,36,.09);
+  --panel: #FFF; --peligro: #C4302B; --bien: #1F7A4D;
+  --acento: color-mix(in oklab, var(--dos) 88%, #000);
+  --elegido: color-mix(in srgb, var(--dos) 13%, transparent);
+  color-scheme: light;
+}
+:root.oscuro {
+  --fondo: #17151B; --tinta: #F4F1F7; --suave: #A29BAF;
+  --capa: rgba(255,255,255,.05); --capa2: rgba(255,255,255,.1); --raya: rgba(255,255,255,.08);
+  --panel: #221F29; --peligro: #FF8A80; --bien: #7FD9A8;
+  --acento: color-mix(in oklab, var(--dos) 50%, #FFF);
+  --elegido: color-mix(in srgb, var(--dos) 28%, transparent);
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { scrollbar-color: color-mix(in srgb, var(--tinta) 25%, transparent) transparent; }
+body { margin: 0; background: var(--fondo); color: var(--tinta); font: 14px/1.5 'Segoe UI Variable Text','Segoe UI',system-ui,sans-serif; -webkit-font-smoothing: antialiased; }
+button, input, select { font: inherit; color: inherit; }
+button { background: none; border: 0; cursor: pointer; padding: 0; text-align: start; }
+a { color: var(--acento); }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+h1, h2, h3, p { margin: 0; }
+small { color: var(--suave); font-size: 13px; }
+.ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Menú y buscador */
+.barra { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; padding: 14px 32px; background: color-mix(in srgb, var(--fondo) 88%, transparent); backdrop-filter: blur(14px); }
+nav { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+nav a { display: flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 99px; color: var(--suave); text-decoration: none; white-space: nowrap; }
+nav a:hover { background: var(--capa); color: var(--tinta); }
+nav a[aria-current] { background: var(--elegido); color: var(--acento); font-weight: 600; }
+.buscador { margin-inline-start: auto; flex: 0 1 260px; min-width: 150px; display: flex; align-items: center; gap: 9px; padding: 7px 14px; border-radius: 99px; background: var(--capa); color: var(--suave); }
+.buscador:focus-within { background: var(--capa2); outline: 2px solid var(--acento); }
+.buscador input { flex: 1; min-width: 0; border: 0; background: none; outline: 0; color: var(--tinta); padding: 0; }
+
+main { max-width: 1120px; margin: 0 auto; padding: 18px 32px 96px; }
+h1 { font: 600 30px/1.2 'Segoe UI Variable Display','Segoe UI',system-ui; letter-spacing: -.025em; margin-bottom: 6px; }
+.entrada { color: var(--suave); max-width: 60ch; margin-bottom: 26px; }
+.volver { display: inline-flex; align-items: center; gap: 6px; color: var(--suave); margin-bottom: 8px; padding: 4px 10px 4px 4px; border-radius: 99px; }
+.volver:hover { background: var(--capa); color: var(--tinta); }
+
+/* Bloque: el nombre a la izquierda, los ajustes a la derecha */
+.bloque { display: grid; grid-template-columns: 250px minmax(0,1fr); gap: 40px; padding: 26px 0; border-top: 1px solid var(--raya); }
+.bloque > header h2 { font-size: 16px; font-weight: 600; letter-spacing: -.01em; }
+.bloque > header p { color: var(--suave); font-size: 13px; margin-top: 4px; text-wrap: pretty; }
+.fila { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 54px; padding: 9px 14px; margin: 0 -14px; width: calc(100% + 28px); border-radius: 12px; }
+.fila:hover { background: var(--capa); }
+.fila > .t { flex: 1; min-width: 0; }
+.fila .t small { display: block; line-height: 1.4; }
+.fila .valor { color: var(--suave); display: flex; align-items: center; gap: 6px; }
+.fila .ic.fl { color: var(--suave); width: 16px; }
+.fila.sale { animation: marca 1.4s; }
+
+.int { appearance: none; width: 38px; height: 22px; border-radius: 11px; background: var(--capa2); box-shadow: inset 0 0 0 1px var(--raya); position: relative; margin: 0; flex: none; cursor: pointer; transition: background-color .15s; }
+.int::before { content: ''; position: absolute; inset: 3px auto auto 3px; width: 16px; height: 16px; border-radius: 50%; background: #FFF; box-shadow: 0 1px 2px rgba(0,0,0,.35); transition: transform .15s; }
+.int:checked { background: var(--dos); } .int:checked::before { transform: translateX(16px); }
+.seg { display: inline-flex; background: var(--capa); border-radius: 11px; padding: 3px; }
+.seg button { padding: 5px 13px; border-radius: 8px; color: var(--suave); white-space: nowrap; }
+.seg button[aria-pressed=true] { background: var(--panel); color: var(--tinta); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.14); }
+select { appearance: none; background: var(--capa) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23888' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 8 4 4 4-4'/%3E%3C/svg%3E") right 8px center/16px no-repeat; border: 0; border-radius: 10px; padding: 7px 32px 7px 12px; }
+option { background: var(--panel); }
+.bot { background: var(--capa); border-radius: 10px; padding: 7px 14px; white-space: nowrap; }
+.bot:hover { background: var(--capa2); }
+.bot.pri { background: var(--dos); color: var(--sobre); }
+.bot.mal { color: var(--peligro); }
+input[type=range] { appearance: none; width: 200px; height: 22px; background: none; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--capa2), var(--dos)); }
+input[type=range]::-webkit-slider-thumb { appearance: none; width: 18px; height: 18px; margin-top: -6px; border-radius: 50%; background: #FFF; box-shadow: 0 1px 4px rgba(0,0,0,.35), inset 0 0 0 4px var(--dos); }
+
+/* Aspecto: la muestra acompaña mientras se baja */
+.conmuestra { display: grid; grid-template-columns: minmax(0,1fr) 420px; gap: 56px; align-items: start; }
+.conmuestra aside { position: sticky; top: 86px; } .conmuestra aside small { display: block; text-align: center; margin-top: 14px; }
+.conmuestra .bloque { grid-template-columns: minmax(0,1fr); gap: 10px; } .conmuestra .bloque:first-child { border-top: 0; padding-top: 0; }
+
+/* Portada */
+.portada { display: grid; grid-template-columns: minmax(0,1.25fr) minmax(0,1fr); gap: 18px; }
+.caja { background: var(--capa); border-radius: 18px; padding: 18px; }
+.caja h2 { font-size: 14px; font-weight: 600; display: flex; align-items: center; margin-bottom: 12px; }
+.caja h2 a { margin-inline-start: auto; font-weight: 400; font-size: 13px; text-decoration: none; }
+.estado { display: grid; gap: 4px; }
+.estado button { display: flex; align-items: center; gap: 14px; padding: 11px 12px; border-radius: 13px; width: 100%; }
+.estado button:hover { background: var(--capa); }
+.estado .bola { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--elegido); color: var(--acento); flex: none; }
+.estado .ojo .bola { background: color-mix(in srgb, var(--uno) 18%, transparent); color: color-mix(in oklab, var(--uno) 70%, var(--tinta)); }
+.estado b { font-weight: 600; display: block; } .estado .t { flex: 1; }
+.rapidos { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; margin-top: 18px; }
+.rapido { background: var(--capa); border-radius: 16px; padding: 14px 16px; display: grid; gap: 14px; cursor: pointer; }
+.rapido:hover { background: var(--capa2); }
+.rapido div { display: flex; justify-content: space-between; align-items: center; color: var(--suave); }
+.rapido:has(:checked) div { color: var(--acento); }
+
+/* La ventana de muestra */
+.mini { border-radius: 14px; overflow: hidden; aspect-ratio: 16/9.4; display: grid; grid-template: 30px minmax(0,1fr)/27% minmax(0,1fr); background: linear-gradient(135deg, color-mix(in oklab, var(--uno) var(--int,45%), var(--base)), color-mix(in oklab, var(--dos2,var(--dos)) var(--int,45%), var(--base))); --base: #F1EDF3; box-shadow: 0 10px 34px rgba(0,0,0,.16), inset 0 0 0 1px rgba(255,255,255,.25); color: rgba(30,27,36,.72); }
+.oscuro .mini { --base: #26222E; color: rgba(255,255,255,.8); }
+.mini .arriba { grid-column: 1/3; display: grid; grid-template-columns: 27% 1fr; align-items: center; position: relative; }
+.mini .bots { display: flex; gap: 5px; padding-inline: 10px 6px; } .mini i { width: 15px; height: 15px; border-radius: 50%; display: grid; place-items: center; }
+.mini i::before { content: ''; width: 7px; height: 7px; border-radius: 2.5px; background: currentColor; opacity: .75; }
+.mini.sombra i { background: rgba(255,255,255,.55); box-shadow: 0 1px 2px rgba(0,0,0,.2); } .oscuro .mini.sombra i { background: rgba(255,255,255,.16); }
+.mini i.ex::before { border-radius: 50%; background: var(--dos); opacity: 1; } .mini i.ex2::before { background: var(--uno); }
+.mini .dir { height: 17px; border-radius: 9px; background: rgba(255,255,255,.6); width: 46%; justify-self: center; } .oscuro .mini .dir, .oscuro .mini .fav b, .oscuro .mini .dir2 { background: rgba(255,255,255,.14); }
+.mini.descentrada .dir { transform: translateX(-14%); }
+.mini.enlateral .dir { visibility: hidden; } .mini .dir2 { display: none; height: 17px; border-radius: 9px; background: rgba(255,255,255,.6); margin-bottom: 7px; } .mini.enlateral .dir2 { display: block; }
+.mini .lat { padding: 2px 7px 8px 10px; } .mini .fav { display: grid; grid-template-columns: repeat(3,1fr); gap: 4px; margin-bottom: 9px; } .mini .fav b { height: 20px; border-radius: 6px; background: rgba(255,255,255,.5); }
+.mini .lat p { height: 7px; border-radius: 4px; background: currentColor; opacity: .28; margin: 9px 5px; } .mini .lat p.act { opacity: 1; background: rgba(255,255,255,.75); height: 20px; margin: 4px 0; border-radius: 7px; } .oscuro .mini .lat p.act { background: rgba(255,255,255,.2); }
+.mini .web { background: var(--fondo); border-radius: 9px; margin: 0 7px 7px 0; padding: 20px 24px; } .mini .web b { display: block; height: 12px; width: 44%; border-radius: 6px; background: var(--capa2); margin-bottom: 13px; } .mini .web span { display: block; height: 6px; border-radius: 3px; background: var(--capa2); margin: 8px 0; }
+.paletas { display: flex; flex-wrap: wrap; gap: 6px; }
+.paletas button { display: grid; justify-items: center; gap: 6px; font-size: 12.5px; color: var(--suave); padding: 8px 6px; border-radius: 12px; width: 78px; }
+.paletas button:hover { background: var(--capa); } .paletas span { width: 40px; height: 40px; border-radius: 50%; } .paletas [aria-pressed=true] { color: var(--tinta); font-weight: 600; } .paletas [aria-pressed=true] span { outline: 2px solid var(--dos); outline-offset: 3px; }
+.caja .paletas { margin-top: 14px; justify-content: space-between; } .caja .paletas button { width: auto; padding: 5px; font-size: 0; gap: 0; } .caja .paletas span { width: 28px; height: 28px; }
+
+/* Opciones con dibujo */
+.ops { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+.op { border-radius: 14px; padding: 14px; background: var(--capa); display: grid; gap: 4px; align-content: start; box-shadow: inset 0 0 0 0 var(--dos); transition: box-shadow .15s; }
+.op:hover { background: var(--capa2); } .op[aria-pressed=true] { background: var(--elegido); box-shadow: inset 0 0 0 2px var(--dos); }
+.op b { font-weight: 600; } .op small { line-height: 1.4; } .op .ic { width: 24px; height: 24px; color: var(--acento); margin-bottom: 8px; stroke-width: 1.4; }
+.rejilla { display: grid; grid-template-columns: repeat(auto-fill,minmax(212px,1fr)); gap: 10px; }
+.permiso { display: flex; align-items: center; gap: 12px; background: var(--capa); border-radius: 14px; padding: 12px 14px; } .permiso:hover { background: var(--capa2); } .permiso .ic { color: var(--acento); } .permiso small { display: block; line-height: 1.3; }
+.ext { background: var(--capa); border-radius: 16px; padding: 16px; display: grid; gap: 12px; align-content: start; } .ext .cab { display: flex; align-items: center; gap: 12px; } .ext .logo { width: 34px; height: 34px; border-radius: 10px; color: #FFF; display: grid; place-items: center; font-weight: 700; } .ext .cab b { flex: 1; font-weight: 600; } .ext small { min-height: 40px; } .ext .pie { display: flex; gap: 6px; } .ext .bot { padding: 5px 11px; font-size: 13px; }
+.version { display: flex; align-items: center; gap: 18px; padding: 20px; border-radius: 18px; background: linear-gradient(120deg, color-mix(in srgb, var(--uno) 22%, transparent), color-mix(in srgb, var(--dos) 24%, transparent)); margin-bottom: 8px; } .version .r { width: 52px; height: 52px; border-radius: 15px; background: linear-gradient(135deg, var(--uno), var(--dos)); display: grid; place-items: center; color: #FFF; font: 700 24px 'Segoe UI Variable Display','Segoe UI'; } .version b { font-size: 17px; display: block; }
+
+dialog { border: 0; border-radius: 20px; background: var(--panel); color: inherit; padding: 24px; width: min(460px, calc(100% - 24px)); box-shadow: 0 24px 80px rgba(0,0,0,.35); } dialog::backdrop { background: rgba(20,18,24,.4); backdrop-filter: blur(3px); }
+dialog h2 { font-size: 20px; letter-spacing: -.02em; margin-bottom: 14px; } dialog .seg { display: flex; margin-bottom: 10px; } dialog .seg button { flex: 1; text-align: center; padding-inline: 4px; } dialog .pie { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.nada { padding: 60px 0; text-align: center; color: var(--suave); }
+.maqueta { position: fixed; bottom: 14px; inset-inline-end: 14px; z-index: 9; background: var(--panel); border-radius: 14px; padding: 6px 6px 6px 14px; box-shadow: 0 6px 24px rgba(0,0,0,.2); display: flex; gap: 10px; align-items: center; font-size: 12.5px; color: var(--suave); }
+@media (max-width: 1180px) { nav a .ic { display: none; } }
+@media (max-width: 960px) { .conmuestra { grid-template-columns: minmax(0,1fr); } .conmuestra aside { order: -1; position: static; max-width: 460px; } }
+@media (max-width: 860px) { .barra { flex-wrap: wrap; padding: 12px 18px; } .buscador { order: -1; flex: 1 0 100%; } main { padding: 10px 18px 90px; } .bloque { grid-template-columns: minmax(0,1fr); gap: 10px; } .portada { grid-template-columns: minmax(0,1fr); } .rapidos { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 560px) { .ops { grid-template-columns: minmax(0,1fr); } .fila { flex-wrap: wrap; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+<svg hidden><defs>
+<symbol id="inicio" viewBox="0 0 20 20"><path d="M3 9.5 10 4l7 5.5V16a1 1 0 0 1-1 1h-3.5v-4.5h-5V17H4a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="aspecto" viewBox="0 0 20 20"><path d="M10 3a7 7 0 1 0 0 14c1.4 0 1.6-1 1.1-1.9-.6-1.2.1-2.3 1.5-2.3H14a3 3 0 0 0 3-3.2C16.700 5.800 13.700 3 10 3z"/><path d="M6.500 9.500h.01M8.500 6.500h.01M12 6.500h.01"/></symbol>
+<symbol id="privacidad" viewBox="0 0 20 20"><path d="M10 2.800 16 5v4.500c0 3.700-2.500 6.500-6 7.700-3.500-1.200-6-4-6-7.700V5z"/><path d="m7.500 9.800 1.800 1.800 3.300-3.500"/></symbol>
+<symbol id="datos" viewBox="0 0 20 20"><circle cx="10" cy="7" r="3.200"/><path d="M3.800 16.500c.8-2.900 3.300-4.300 6.200-4.300s5.400 1.400 6.200 4.300"/></symbol>
+<symbol id="navegacion" viewBox="0 0 20 20"><rect x="2.800" y="4" width="14.400" height="12" rx="2.200"/><path d="M7.500 4v12"/></symbol>
+<symbol id="busqueda" viewBox="0 0 20 20"><circle cx="9" cy="9" r="5"/><path d="m13 13 4 4"/></symbol>
+<symbol id="sistema" viewBox="0 0 20 20"><path d="M3 6h7M14 6h3M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/></symbol>
+<symbol id="extensiones" viewBox="0 0 20 20"><path d="M8 4.500a1.700 1.700 0 0 1 3.400 0V6H15v3.300h-1a1.700 1.700 0 0 0 0 3.400h1V16H5V6h3z"/></symbol>
+<symbol id="fl" viewBox="0 0 20 20"><path d="m8 5 5 5-5 5"/></symbol><symbol id="atras" viewBox="0 0 20 20"><path d="m12 5-5 5 5 5"/></symbol>
+<symbol id="llave" viewBox="0 0 20 20"><circle cx="7" cy="13" r="3.200"/><path d="m9.300 10.700 6.200-6.200M13 7l2 2"/></symbol>
+<symbol id="nube" viewBox="0 0 20 20"><path d="M4 8a6 6 0 0 1 11-1.500M16 12a6 6 0 0 1-11 1.500M15.500 3v3.700h-3.700M4.500 17v-3.700h3.700"/></symbol>
+<symbol id="camara" viewBox="0 0 20 20"><rect x="2.800" y="5.500" width="10" height="9" rx="2"/><path d="m12.800 9 4.400-2.500v7L12.800 11"/></symbol>
+<symbol id="micro" viewBox="0 0 20 20"><rect x="7.600" y="2.800" width="4.800" height="8.700" rx="2.400"/><path d="M4.800 9.500a5.200 5.200 0 0 0 10.400 0M10 14.700v2.500"/></symbol>
+<symbol id="sitio" viewBox="0 0 20 20"><path d="M10 17s5.300-4.600 5.300-8.800a5.300 5.300 0 0 0-10.600 0C4.700 12.400 10 17 10 17z"/><circle cx="10" cy="8.200" r="1.800"/></symbol>
+<symbol id="campana" viewBox="0 0 20 20"><path d="M5 13.500V9a5 5 0 0 1 10 0v4.500l1.200 1.200H3.800zM8.500 17h3"/></symbol>
+<symbol id="ventana" viewBox="0 0 20 20"><rect x="3" y="6" width="10.500" height="10.500" rx="2"/><path d="M7 6V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-1.500"/></symbol>
+<symbol id="sonido" viewBox="0 0 20 20"><path d="M3.500 8v4h2.700L10 15.500v-11L6.200 8zM13 7.500a3.500 3.500 0 0 1 0 5M15 5.200a6.800 6.800 0 0 1 0 9.600"/></symbol>
+<symbol id="copiar" viewBox="0 0 20 20"><rect x="5" y="4" width="10" height="13" rx="2"/><path d="M8 4a2 2 0 0 1 4 0M8 9h4M8 12h4"/></symbol>
+<symbol id="bajar" viewBox="0 0 20 20"><path d="M10 3.500v9M6.500 9.200 10 12.700l3.500-3.500M4 16.500h12"/></symbol>
+<symbol id="hoja" viewBox="0 0 20 20"><path d="M4 16c0-7 4-12 13-12 0 9-5 12.500-10.500 11M4 16.500c1.500-4 4-6.500 7.500-8"/></symbol>
+<symbol id="nueva" viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="2.200"/><path d="M10 7.500v5M7.500 10h5"/></symbol>
+<symbol id="seguir" viewBox="0 0 20 20"><path d="M4 10a6 6 0 1 1 2 4.500M4 16v-3.500h3.500M10 6.800V10l2.300 1.500"/></symbol>
+<symbol id="webs" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/><path d="M3 10h14M10 3c2.500 2.200 2.500 11.800 0 14M10 3c-2.500 2.200-2.500 11.800 0 14"/></symbol>
+</defs></svg>
+
+<div class="barra">
+  <nav aria-label="Configuración"></nav>
+  <label class="buscador"><svg class="ic"><use href="#busqueda"/></svg><input id="q" type="search" placeholder="Buscar un ajuste" aria-label="Buscar un ajuste"></label>
+</div>
+<main id="m"></main>
+
+<dialog id="borrar" aria-labelledby="tb">
+  <h2 id="tb">Borrar datos</h2>
+  <div class="seg" data-seg><button aria-pressed="true">1 hora</button><button>24 horas</button><button>7 días</button><button>4 semanas</button><button>Todo</button></div>
+  <label class="fila"><span class="t">Historial<small>62 páginas de 18 webs</small></span><input type="checkbox" class="int" checked></label>
+  <label class="fila"><span class="t">Cookies<small>Se cerrará la sesión en la mayoría de las webs</small></span><input type="checkbox" class="int" checked></label>
+  <label class="fila"><span class="t">Imágenes y archivos guardados<small>Libera unos 210 MB</small></span><input type="checkbox" class="int" checked></label>
+  <div class="pie"><button class="bot" data-cerrar>Cancelar</button><button class="bot pri" data-cerrar>Borrar</button></div>
+</dialog>
+
+<div class="maqueta">Maqueta, con datos de ejemplo <span class="seg" id="tema"><button aria-pressed="true">Claro</button><button>Oscuro</button></span></div>
+
+<script>
+const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)];
+const ic = (n, c = '') => `<svg class="ic ${c}" aria-hidden="true"><use href="#${n}"/></svg>`;
+const PALETAS = [['Rumba','#FF6B57','#6E56F7'],['Océano','#00B7C3','#0F6CBD'],['Bosque','#9BC53D','#1F7A5A'],['Atardecer','#FFB347','#E8456B'],['Lavanda','#C8A2FF','#7A8CFF'],['Cereza','#FF7BA5','#B3123E'],['Arena','#E9C9A0','#C08A5A'],['Grafito','#8A949E','#4A5560']];
+// Lo que está puesto: la ventana de muestra lo enseña.
+const E = { paleta: 0, intensidad: 45, enlateral: false, centrada: true, sombra: false, grupos: true, buscar: true, extensiones: true, escudos: true, ahorro: true, https: true, predeterminado: false };
+
+const sw = (t, d, clave, on = true) => `<label class="fila"><span class="t">${t}${d ? `<small>${d}</small>` : ''}</span><input type="checkbox" class="int" ${clave ? `data-k="${clave}"` : ''} ${(clave ? E[clave] : on) ? 'checked' : ''}></label>`;
+const ir = (t, d, valor = '', a = '') => `<button class="fila" ${a}><span class="t">${t}${d ? `<small>${d}</small>` : ''}</span><span class="valor">${valor}${ic('fl', 'fl')}</span></button>`;
+const sel = (t, d, ops) => `<label class="fila"><span class="t">${t}${d ? `<small>${d}</small>` : ''}</span><select>${ops.map(o => `<option>${o}`).join('')}</select></label>`;
+const bot = (t, d, b, a = '', c = '') => `<div class="fila"><span class="t">${t}${d ? `<small>${d}</small>` : ''}</span><button class="bot ${c}" ${a}>${b}</button></div>`;
+const seg = (t, d, ops, n = 0) => `<div class="fila"><span class="t">${t}${d ? `<small>${d}</small>` : ''}</span><span class="seg" data-seg>${ops.map((o, i) => `<button aria-pressed="${i === n}">${o}</button>`).join('')}</span></div>`;
+const ops = (lista, n) => `<div class="ops" data-seg>${lista.map(([i, t, d], j) => `<button class="op" aria-pressed="${j === n}">${ic(i)}<b>${t}</b><small>${d}</small></button>`).join('')}</div>`;
+const bloque = (t, d, ...f) => `<section class="bloque"><header><h2>${t}</h2><p>${d}</p></header><div>${f.join('')}</div></section>`;
+const paletas = () => `<div class="paletas">${PALETAS.map(([n, a, b], i) => `<button data-paleta="${i}" aria-pressed="${i === E.paleta}" title="${n}" aria-label="${n}"><span style="background:linear-gradient(135deg,${a},${b})"></span>${n}</button>`).join('')}</div>`;
+const mini = () => `<div class="mini" aria-hidden="true"><div class="arriba"><div class="bots"></div><div class="dir"></div></div><div class="lat"><div class="dir2"></div><div class="fav"><b></b><b></b><b></b></div><p class="act"></p><p style="width:70%"></p><p style="width:55%"></p><p style="width:64%"></p></div><div class="web"><b></b><span style="width:92%"></span><span style="width:84%"></span><span style="width:88%"></span><span style="width:40%"></span></div></div>`;
+const est = (i, t, d, a, ojo) => `<button class="${ojo ? 'ojo' : ''}" data-ir="${a}"><span class="bola">${ic(i)}</span><span class="t"><b>${t}</b><small>${d}</small></span>${ic('fl', 'fl')}</button>`;
+const rap = (i, t, k) => `<label class="rapido"><div>${ic(i)}<input type="checkbox" class="int" data-k="${k}" ${E[k] ? 'checked' : ''}></div>${t}</label>`;
+const per = (i, t, d) => `<button class="permiso">${ic(i)}<span>${t}<small>${d}</small></span></button>`;
+const ext = (l, c, t, d, on) => `<div class="ext"><div class="cab"><span class="logo" style="background:${c}">${l}</span><b>${t}</b><input type="checkbox" class="int" aria-label="${t}" ${on ? 'checked' : ''}></div><small>${d}</small><div class="pie"><button class="bot">Detalles</button><button class="bot">Fijar</button><button class="bot mal">Quitar</button></div></div>`;
+
+const P = {
+  inicio: ['Inicio', () => `<h1>Tu Rumba</h1><p class="entrada">Cómo está ahora mismo, y lo que más se cambia.</p>
+    <div class="portada"><div class="caja"><h2>Aspecto<a href="#aspecto">Personalizar</a></h2>${mini()}${paletas()}</div>
+    <div class="caja"><h2>Estado</h2><div class="estado">
+      ${est('llave', '2 contraseñas que revisar', 'Han aparecido en una filtración', 'datos', true)}
+      ${est('webs', 'No es tu navegador predeterminado', 'Los enlaces se abren en otro', 'navegacion', true)}
+      ${est('privacidad', 'Escudos activados', '1.284 anuncios y rastreadores parados esta semana', 'privacidad')}
+      ${est('nube', 'Sincronizada con 2 equipos', 'Hace 4 minutos', 'datos')}
+      ${est('seguir', 'Al día', 'Versión 160.0.8195.1912', 'sistema')}</div></div></div>
+    <div class="rapidos">${rap('privacidad', 'Escudos en todas las webs', 'escudos')}${rap('hoja', 'Ahorro de memoria', 'ahorro')}${rap('llave', 'Solo conexiones seguras', 'https')}${rap('navegacion', 'Dirección en el lateral', 'enlateral')}</div>`],
+  aspecto: ['Aspecto', () => `<h1>Aspecto</h1><p class="entrada">Haz que la ventana se parezca a ti.</p>
+    <div class="conmuestra"><div>
+    ${bloque('Color', 'Tiñe la ventana, los botones y estas páginas.', paletas(), `<label class="fila"><span class="t">Intensidad</span><input type="range" id="int" min="0" max="90" value="${E.intensidad}"></label>`, sw('Degradado', 'Si lo quitas, la ventana lleva un color liso'), sw('Añadir el color de cada espacio', 'El espacio activo tiñe la parte baja de la ventana'))}
+    ${bloque('Barra de direcciones', 'Dónde va y cómo se centra.', sw('En el lateral', 'Encima de los favoritos', 'enlateral'), sw('Centrada en la web', 'Si lo quitas, se centra en toda la ventana', 'centrada'))}
+    ${bloque('Botones de arriba', 'Se ordenan arrastrándolos en la propia barra. También cada extensión.', sw('Con fondo y sombra', '', 'sombra'), sw('Espacios y grupos guardados', '', 'grupos'), sw('Buscar pestañas', '', 'buscar'), sw('Extensiones', 'Las que tengas fijadas siguen en la barra', 'extensiones'))}
+    ${bloque('Las webs', 'Cómo se leen.', seg('Tema', '', ['Claro', 'Oscuro', 'Como el sistema'], 2), seg('Tamaño de letra', '', ['Pequeña', 'Normal', 'Grande'], 1), sel('Zoom', '', ['100 %', '110 %', '125 %', '150 %']), ir('Tipos de letra', '', 'Segoe UI'))}
+    ${bloque('Accesibilidad', 'Para ver, oír y moverse mejor.', sw('Subtítulos instantáneos', 'De cualquier vídeo o audio, en este equipo', '', false), sw('Marcar lo que tiene el foco', '', '', false), sw('Moverse por el texto con el cursor', 'Se activa también con F7', '', false))}
+    </div><aside>${mini()}<small>Cambia al momento, igual que tu ventana.</small></aside></div>`],
+  privacidad: ['Privacidad', () => `<h1>Privacidad</h1><p class="entrada">Rumba no recoge nada de lo que haces. Aquí decides qué pueden hacer las webs.</p>
+    ${bloque('Escudos', 'Paran anuncios, rastreadores y avisos de cookies.', sw('Activados en todas las webs', '', 'escudos'), ir('Webs con excepciones', 'Donde los has quitado', '3'))}
+    ${bloque('Cookies de otras webs', 'Con ellas te siguen de una web a otra.', ops([['privacidad', 'Bloquear', 'Algunas webs pueden fallar'], ['ventana', 'Solo en incógnito', 'En lo demás, permitidas'], ['webs', 'Permitir', 'Te pueden seguir']], 0))}
+    ${bloque('Seguridad', 'Frente a webs y archivos peligrosos.', seg('Protección', 'Compara con una lista guardada en tu equipo', ['Normal', 'Reforzada', 'No'], 0), sw('Solo conexiones seguras', 'Avisa antes de abrir una web sin HTTPS', 'https'), sel('DNS seguro', 'Oculta a tu red qué webs visitas', ['Automático', 'Quad9', 'Cloudflare', 'Otro…']))}
+    ${bloque('Permisos', 'Lo que pueden pedirte las webs.', `<div class="rejilla">${per('camara', 'Cámara', 'Preguntar')}${per('micro', 'Micrófono', 'Preguntar')}${per('sitio', 'Ubicación', 'Preguntar')}${per('campana', 'Notificaciones', 'Bloqueadas')}${per('ventana', 'Ventanas emergentes', 'Bloqueadas')}${per('sonido', 'Sonido', 'Permitido')}</div>`, ir('Todos los permisos y cada web', '', '', 'data-ir="permisos"'))}
+    ${bloque('Borrar', 'Lo que ha quedado guardado en este equipo.', bot('Datos de navegación', 'Historial, cookies y archivos', 'Borrar…', 'data-borrar'), sw('Borrar las cookies al cerrar Rumba', '', '', false))}`],
+  permisos: [null, () => `<button class="volver" data-ir="privacidad">${ic('atras')}Privacidad</button><h1>Permisos</h1><p class="entrada">Lo que vale para todas las webs. Las excepciones mandan.</p>
+    ${bloque('Pueden preguntar', 'Si no, se bloquea sin avisar.', ...[['Cámara', '2 excepciones'], ['Micrófono', '1 excepción'], ['Ubicación', 'Sin excepciones'], ['Notificaciones', '4 excepciones'], ['Portapapeles', 'Sin excepciones']].map(([t, d], i) => seg(t, d, ['Preguntar', 'Bloquear'], i === 3 ? 1 : 0)))}
+    ${bloque('Contenido', 'Lo que enseñan o hacen solas.', ...[['Ventanas emergentes', 1], ['Sonido', 0], ['JavaScript', 0], ['Descargas automáticas', 0]].map(([t, n]) => seg(t, '', ['Permitir', 'Bloquear'], n)))}
+    ${bloque('Cada web', 'Las que has cambiado a mano.', ir('meet.google.com', 'Cámara y micrófono permitidos'), ir('elpais.com', 'Notificaciones bloqueadas'), ir('maps.google.com', 'Ubicación permitida'))}`],
+  datos: ['Tus datos', () => `<h1>Tus datos</h1><p class="entrada">Se guardan cifrados en este equipo.</p>
+    ${bloque('Perfil', 'Cada uno tiene sus pestañas, sus contraseñas y sus extensiones.', ir('Personal', 'Nombre, foto y color'), bot('Otro perfil', 'Para separar trabajo y casa', 'Añadir'))}
+    ${bloque('Sincronización', 'Entre tus equipos, cifrada de punta a punta. Sin cuenta.', ir('Dispositivos', 'Portátil de casa, Mac mini', '2'), ir('Qué se sincroniza', '', 'Todo'))}
+    ${bloque('Contraseñas', 'Rumba las rellena por ti.', ir('Gestor de contraseñas', '2 que revisar', '148'), sw('Ofrecer guardarlas'), sw('Entrar solo', 'Sin pulsar nada en las webs que ya conoces'))}
+    ${bloque('Para rellenar formularios', '', ir('Direcciones', '', '2'), ir('Tarjetas', 'Piden tu PIN de Windows', '1'))}
+    ${bloque('Traer de otro navegador', 'Marcadores, historial y contraseñas; de Arc, también los espacios.', bot('Importar', 'Arc, Chrome, Edge, Firefox o Zen', 'Empezar'))}`],
+  navegacion: ['Navegación', () => `<h1>Navegación</h1><p class="entrada">Qué pasa al abrir, al descargar y con las pestañas que no usas.</p>
+    ${bloque('Al abrir Rumba', '', ops([['seguir', 'Seguir donde estaba', 'Con las mismas pestañas'], ['nueva', 'Empezar de cero', 'Una pestaña nueva'], ['webs', 'Abrir unas webs', 'Las que elijas']], 0))}
+    ${bloque('Predeterminado', 'Los enlaces de otros programas.', bot('Abrirlos con Rumba', 'Ahora se abren en otro navegador', 'Cambiar', '', 'pri'))}
+    ${bloque('Descargas', '', ir('Carpeta', 'C:\\Usuarios\\…\\Descargas', 'Cambiar'), sw('Preguntar dónde guardar cada una', '', '', false), sw('Enseñarlas al terminar'))}
+    ${bloque('Rendimiento', 'Para que muchas pestañas no pesen.', sw('Ahorro de memoria', 'Duerme las que llevas rato sin mirar', 'ahorro'), seg('Cuánto', '', ['Moderado', 'Equilibrado', 'Máximo'], 1), ir('Webs que no se duermen', '', '2'), sw('Ahorro de batería', 'Sin enchufar y por debajo del 20 %'))}`],
+  busqueda: ['Búsqueda', () => `<h1>Búsqueda e idiomas</h1><p class="entrada">Con qué buscas y en qué idiomas lees.</p>
+    ${bloque('Buscador', 'El de la barra de direcciones y Ctrl+T.', seg('Buscar con', '', ['Google', 'DuckDuckGo', 'Bing', 'Ecosia'], 1), ir('Buscar dentro de una web', 'Escribe su nombre y pulsa Tab', '24'), sw('Sugerencias mientras escribes', 'Envía al buscador lo que tecleas', '', false))}
+    ${bloque('Idiomas', 'En el orden en que los prefieres.', ir('Español', 'También en los menús de Rumba'), ir('Inglés', 'Se ofrece traducir'), bot('Otro idioma', '', 'Añadir'))}
+    ${bloque('Al escribir y al leer', '', sw('Corrector', 'Español e inglés'), sw('Ofrecer traducir las páginas'))}`],
+  sistema: ['Sistema', () => `<h1>Sistema</h1><p class="entrada">Cómo se lleva Rumba con tu equipo.</p>
+    <div class="version"><span class="r">R</span><div style="flex:1"><b>Rumba está al día</b><small>Versión 160.0.8195.1912, 64 bits. Se actualiza sola.</small></div><button class="bot">Novedades</button></div>
+    ${bloque('En el equipo', '', sw('Usar la gráfica', 'Más fluida. Quítalo si ves fallos en la pantalla'), sw('Seguir abierta al cerrar la ventana', 'Para avisos y extensiones', '', false), ir('Proxy', 'El de Windows'))}
+    ${bloque('Empezar de nuevo', 'Conserva marcadores, historial y contraseñas.', bot('Restablecer la configuración', 'Desactiva las extensiones y borra las cookies', 'Restablecer…', '', 'mal'))}
+    ${bloque('Acerca de', '', ir('Informar de un problema', ''), ir('Licencias', 'Rumba está hecha sobre Chromium, con software libre'))}`],
+  extensiones: ['Extensiones', () => `<h1>Extensiones</h1><p class="entrada">Las de la Chrome Web Store funcionan aquí.</p>
+    <div style="display:flex;gap:8px;margin-bottom:18px"><button class="bot pri">Buscar en la tienda</button><button class="bot">Atajos de teclado</button><label class="fila" style="width:auto;margin:0 0 0 auto;min-height:0;padding:4px 10px">Modo de desarrollador<input type="checkbox" class="int"></label></div>
+    <div class="rejilla" style="grid-template-columns:repeat(auto-fill,minmax(290px,1fr))">${ext('1', '#2F6FDE', 'Gestor de contraseñas', 'Rellena y guarda tus contraseñas.', true)}${ext('T', '#1F7A5A', 'Traductor', 'Traduce el texto que selecciones.', true)}${ext('N', '#4A5560', 'Recortes', 'Guarda páginas en tus notas.', false)}</div>`],
+};
+
+$('nav').innerHTML = Object.entries(P).filter(([, [n]]) => n).map(([k, [n]]) => `<a href="#${k}" data-p="${k}">${ic(k)}${n}</a>`).join('');
+
+function pintar() {
+  const [, a, b] = PALETAS[E.paleta], r = document.documentElement.style;
+  r.setProperty('--uno', a); r.setProperty('--dos', b);
+  r.setProperty('--sobre', E.paleta === 6 || E.paleta === 4 ? '#1E1B24' : '#FFF');
+  $$('.mini').forEach(m => {
+    m.style.setProperty('--int', E.intensidad + '%');
+    m.classList.toggle('sombra', E.sombra); m.classList.toggle('enlateral', E.enlateral); m.classList.toggle('descentrada', !E.centrada);
+    $('.bots', m).innerHTML = '<i></i><i></i>' + (E.grupos ? '<i></i>' : '') + (E.buscar ? '<i></i>' : '') + '<i class="ex"></i><i class="ex ex2"></i>' + (E.extensiones ? '<i></i>' : '');
+  });
+  $$('[data-paleta]').forEach(x => x.setAttribute('aria-pressed', +x.dataset.paleta === E.paleta));
+  $$('[data-k]').forEach(x => x.checked = E[x.dataset.k]);
+}
+function ver() {
+  const k = P[location.hash.slice(1)] ? location.hash.slice(1) : 'inicio';
+  $('#m').innerHTML = P[k][1]();
+  $$('nav a').forEach(x => x.dataset.p === (k === 'permisos' ? 'privacidad' : k) ? x.setAttribute('aria-current', 'page') : x.removeAttribute('aria-current'));
+  scrollTo(0, 0); pintar();
+}
+const llano = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+$('#q').oninput = e => {
+  const q = llano(e.target.value.trim());
+  if (!q) return ver();
+  let sale = '';
+  for (const [k, [n, f]] of Object.entries(P)) {
+    if (k === 'inicio') continue;
+    const d = document.createElement('div'); d.innerHTML = f();
+    const filas = $$('.bloque', d).flatMap(b => {
+      const titulo = $('h2', b).textContent;
+      return [...b.lastElementChild.children].filter(x => llano(titulo + ' ' + x.textContent).includes(q));
+    });
+    if (filas.length) sale += `<section class="bloque"><header><h2>${n || 'Permisos'}</h2><p><a href="#${k}">Ver todo</a></p></header><div>${filas.map(x => x.outerHTML).join('')}</div></section>`;
+  }
+  $('#m').innerHTML = `<h1>Resultados</h1>` + (sale || `<p class="nada">Ningún ajuste se llama así. Prueba con otra palabra.</p>`);
+  pintar();
+};
+document.addEventListener('click', e => {
+  const c = s => e.target.closest(s);
+  let x;
+  if (x = c('[data-paleta]')) { E.paleta = +x.dataset.paleta; pintar(); }
+  else if (x = c('#tema button')) { document.documentElement.classList.toggle('oscuro', x.textContent === 'Oscuro'); $$('#tema button').forEach(b => b.setAttribute('aria-pressed', b === x)); }
+  else if (x = c('[data-seg] button')) $$('button', x.parentNode).forEach(b => b.setAttribute('aria-pressed', b === x));
+  else if (x = c('[data-ir]')) location.hash = x.dataset.ir;
+  else if (c('[data-borrar]')) $('#borrar').showModal();
+  else if (c('[data-cerrar]')) $('#borrar').close();
+});
+document.addEventListener('change', e => { const k = e.target.dataset.k; if (k) { E[k] = e.target.checked; pintar(); } });
+document.addEventListener('input', e => { if (e.target.id === 'int') { E.intensidad = +e.target.value; pintar(); } });
+addEventListener('hashchange', () => { $('#q').value = ''; ver(); });
+ver();
+</script>
+</body>
+</html>

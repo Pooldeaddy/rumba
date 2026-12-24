@@ -747,10 +747,6 @@
   "pt": "Abrir em uma guia",
   "fr": "Ouvrir dans un onglet"
  },
- "Cerrar el panel": {
-  "pt": "Fechar o painel",
-  "fr": "Fermer le panneau"
- },
  "Paneles web": {
   "pt": "Painéis web",
   "fr": "Panneaux web"
@@ -2131,6 +2127,14 @@
   "pt": "Botão de pesquisar abas",
   "fr": "Bouton de recherche d'onglets"
  },
+ "Botón de extensiones": {
+  "pt": "Botão de extensões",
+  "fr": "Bouton des extensions"
+ },
+ "Si lo quitas, las que tengas fijadas siguen en la barra y las demás están en el menú de Rumba": {
+  "pt": "Se você o remover, as que estiverem fixadas continuam na barra e as demais ficam no menu do Rumba",
+  "fr": "Si vous le retirez, celles que vous avez épinglées restent dans la barre et les autres sont dans le menu de Rumba"
+ },
  "Si lo quitas, se buscan con Ctrl+Mayús+A o desde el menú de Rumba": {
   "pt": "Se você o remover, pesquise com Ctrl+Shift+A ou pelo menu do Rumba",
   "fr": "Si vous le retirez, cherchez avec Ctrl+Maj+A ou depuis le menu de Rumba"
@@ -2194,5 +2198,473 @@
  "Volver al nombre de la web": {
   "pt": "Voltar ao nome do site",
   "fr": "Revenir au nom du site"
+ },
+ "Aspecto": {
+  "pt": "Aspeto",
+  "fr": "Apparence"
+ },
+ "Privacidad": {
+  "pt": "Privacidade",
+  "fr": "Confidentialité"
+ },
+ "Tus datos": {
+  "pt": "Os teus dados",
+  "fr": "Vos données"
+ },
+ "Navegación": {
+  "pt": "Navegação",
+  "fr": "Navigation"
+ },
+ "Búsqueda": {
+  "pt": "Pesquisa",
+  "fr": "Recherche"
+ },
+ "Sistema": {
+  "pt": "Sistema",
+  "fr": "Système"
+ },
+ "Cómo está ahora mismo, y lo que más se cambia.": {
+  "pt": "Como está agora e o que mais se altera.",
+  "fr": "Son état actuel et ce que l’on change le plus."
+ },
+ "Tu Rumba": {
+  "pt": "O teu Rumba",
+  "fr": "Votre Rumba"
+ },
+ "Haz que la ventana se parezca a ti.": {
+  "pt": "Faz com que a janela se pareça contigo.",
+  "fr": "Faites une fenêtre qui vous ressemble."
+ },
+ "Rumba no recoge nada de lo que haces. Aquí decides qué pueden hacer las webs.": {
+  "pt": "O Rumba não recolhe nada do que fazes. Aqui decides o que os sites podem fazer.",
+  "fr": "Rumba ne collecte rien de ce que vous faites. Ici, vous décidez de ce que les sites peuvent faire."
+ },
+ "Se guardan en este equipo.": {
+  "pt": "Ficam guardados neste computador.",
+  "fr": "Elles restent sur cet ordinateur."
+ },
+ "Qué pasa al abrir, al descargar y con las pestañas que no usas.": {
+  "pt": "O que acontece ao abrir, ao transferir e com as abas que não usas.",
+  "fr": "Ce qui se passe à l’ouverture, lors des téléchargements et avec les onglets inutilisés."
+ },
+ "Con qué buscas y en qué idiomas lees.": {
+  "pt": "Com que pesquisas e em que línguas lês.",
+  "fr": "Avec quoi vous cherchez et dans quelles langues vous lisez."
+ },
+ "Cómo se lleva Rumba con tu equipo.": {
+  "pt": "Como o Rumba se dá com o teu computador.",
+  "fr": "Comment Rumba s’entend avec votre ordinateur."
+ },
+ "Buscar un ajuste": {
+  "pt": "Procurar uma definição",
+  "fr": "Rechercher un réglage"
+ },
+ "Resultados": {
+  "pt": "Resultados",
+  "fr": "Résultats"
+ },
+ "Personalizar": {
+  "pt": "Personalizar",
+  "fr": "Personnaliser"
+ },
+ "Estado": {
+  "pt": "Estado",
+  "fr": "État"
+ },
+ "No es tu navegador predeterminado": {
+  "pt": "Não é o teu navegador predefinido",
+  "fr": "Pas votre navigateur par défaut"
+ },
+ "Los enlaces de otros programas se abren en otro": {
+  "pt": "As ligações de outros programas abrem noutro",
+  "fr": "Les liens des autres applications s’ouvrent ailleurs"
+ },
+ "Es tu navegador predeterminado": {
+  "pt": "É o teu navegador predefinido",
+  "fr": "Votre navigateur par défaut"
+ },
+ "Los enlaces de otros programas se abren aquí": {
+  "pt": "As ligações de outros programas abrem aqui",
+  "fr": "Les liens des autres applications s’ouvrent ici"
+ },
+ "Escudos activados": {
+  "pt": "Escudos ativados",
+  "fr": "Boucliers activés"
+ },
+ "Anuncios y rastreadores parados esta semana: $1": {
+  "pt": "Anúncios e rastreadores travados esta semana: $1",
+  "fr": "Publicités et traqueurs bloqués cette semaine : $1"
+ },
+ "Escudos desactivados": {
+  "pt": "Escudos desativados",
+  "fr": "Boucliers désactivés"
+ },
+ "Las webs pueden poner anuncios y seguirte": {
+  "pt": "Os sites podem mostrar anúncios e seguir-te",
+  "fr": "Les sites peuvent afficher des publicités et vous suivre"
+ },
+ "Sincronización activada": {
+  "pt": "Sincronização ativada",
+  "fr": "Synchronisation activée"
+ },
+ "Dispositivos en la cadena: $1": {
+  "pt": "Dispositivos na cadeia: $1",
+  "fr": "Appareils dans la chaîne : $1"
+ },
+ "Sin sincronizar": {
+  "pt": "Sem sincronizar",
+  "fr": "Non synchronisé"
+ },
+ "Une tus equipos con un código, sin cuenta": {
+  "pt": "Junta os teus computadores com um código, sem conta",
+  "fr": "Reliez vos ordinateurs avec un code, sans compte"
+ },
+ "Buscar actualizaciones": {
+  "pt": "Procurar atualizações",
+  "fr": "Rechercher des mises à jour"
+ },
+ "Escudos en todas las webs": {
+  "pt": "Escudos em todos os sites",
+  "fr": "Boucliers sur tous les sites"
+ },
+ "Ahorro de memoria": {
+  "pt": "Poupança de memória",
+  "fr": "Économiseur de mémoire"
+ },
+ "Solo conexiones seguras": {
+  "pt": "Só ligações seguras",
+  "fr": "Connexions sécurisées uniquement"
+ },
+ "Direcciones en el lateral": {
+  "pt": "Endereços na barra lateral",
+  "fr": "Adresses dans la barre latérale"
+ },
+ "Cambia al momento, igual que tu ventana.": {
+  "pt": "Muda logo, tal como a tua janela.",
+  "fr": "Change aussitôt, comme votre fenêtre."
+ },
+ "Color": {
+  "pt": "Cor",
+  "fr": "Couleur"
+ },
+ "Tiñe la ventana, los botones y estas páginas.": {
+  "pt": "Tinge a janela, os botões e estas páginas.",
+  "fr": "Teinte la fenêtre, les boutons et ces pages."
+ },
+ "Barra de direcciones": {
+  "pt": "Barra de endereços",
+  "fr": "Barre d’adresse"
+ },
+ "Dónde va y cómo se centra.": {
+  "pt": "Onde fica e como se centra.",
+  "fr": "Où elle se place et comment elle est centrée."
+ },
+ "Botones de arriba": {
+  "pt": "Botões de cima",
+  "fr": "Boutons du haut"
+ },
+ "Se ordenan arrastrándolos en la propia barra. También cada extensión.": {
+  "pt": "Ordenam-se arrastando-os na própria barra. Cada extensão também.",
+  "fr": "Réorganisez-les en les faisant glisser sur la barre. Chaque extension aussi."
+ },
+ "Ventana y pestañas": {
+  "pt": "Janela e abas",
+  "fr": "Fenêtre et onglets"
+ },
+ "Lo que rodea a la web.": {
+  "pt": "O que rodeia a página.",
+  "fr": "Ce qui entoure la page."
+ },
+ "Las webs": {
+  "pt": "Os sites",
+  "fr": "Les sites"
+ },
+ "Cómo se leen.": {
+  "pt": "Como se leem.",
+  "fr": "Comment ils se lisent."
+ },
+ "Para ver, oír y moverse mejor.": {
+  "pt": "Para ver, ouvir e mover-se melhor.",
+  "fr": "Pour mieux voir, entendre et se déplacer."
+ },
+ "Paran anuncios, rastreadores y avisos de cookies.": {
+  "pt": "Travam anúncios, rastreadores e avisos de cookies.",
+  "fr": "Ils bloquent publicités, traqueurs et bandeaux de cookies."
+ },
+ "Activados en todas las webs": {
+  "pt": "Ativados em todos os sites",
+  "fr": "Activés sur tous les sites"
+ },
+ "Cookies de otras webs": {
+  "pt": "Cookies de outros sites",
+  "fr": "Cookies d’autres sites"
+ },
+ "Con ellas te siguen de una web a otra.": {
+  "pt": "Com elas seguem-te de um site para outro.",
+  "fr": "Ils vous suivent d’un site à l’autre."
+ },
+ "Bloquear": {
+  "pt": "Bloquear",
+  "fr": "Bloquer"
+ },
+ "Algunas webs pueden fallar": {
+  "pt": "Alguns sites podem falhar",
+  "fr": "Certains sites peuvent mal fonctionner"
+ },
+ "Bloquear solo en incógnito": {
+  "pt": "Bloquear só em anónimo",
+  "fr": "Bloquer seulement en navigation privée"
+ },
+ "En las demás ventanas, permitidas": {
+  "pt": "Nas outras janelas, permitidas",
+  "fr": "Autorisés dans les autres fenêtres"
+ },
+ "Excepciones y datos guardados": {
+  "pt": "Exceções e dados guardados",
+  "fr": "Exceptions et données stockées"
+ },
+ "Seguridad": {
+  "pt": "Segurança",
+  "fr": "Sécurité"
+ },
+ "Frente a webs y archivos peligrosos.": {
+  "pt": "Contra sites e ficheiros perigosos.",
+  "fr": "Contre les sites et fichiers dangereux."
+ },
+ "Avisa antes de abrir una web que no cifra la conexión": {
+  "pt": "Avisa antes de abrir um site que não cifra a ligação",
+  "fr": "Avertit avant d’ouvrir un site qui ne chiffre pas la connexion"
+ },
+ "Más seguridad": {
+  "pt": "Mais segurança",
+  "fr": "Plus de sécurité"
+ },
+ "Permisos": {
+  "pt": "Permissões",
+  "fr": "Autorisations"
+ },
+ "Lo que pueden pedirte las webs.": {
+  "pt": "O que os sites te podem pedir.",
+  "fr": "Ce que les sites peuvent vous demander."
+ },
+ "Todos los permisos y cada web": {
+  "pt": "Todas as permissões e cada site",
+  "fr": "Toutes les autorisations et chaque site"
+ },
+ "Lo que ha quedado guardado en este equipo.": {
+  "pt": "O que ficou guardado neste computador.",
+  "fr": "Ce qui est resté sur cet ordinateur."
+ },
+ "Borrar…": {
+  "pt": "Apagar…",
+  "fr": "Effacer…"
+ },
+ "Preguntar": {
+  "pt": "Perguntar",
+  "fr": "Demander"
+ },
+ "Bloqueado": {
+  "pt": "Bloqueado",
+  "fr": "Bloqué"
+ },
+ "Permitido": {
+  "pt": "Permitido",
+  "fr": "Autorisé"
+ },
+ "Perfil": {
+  "pt": "Perfil",
+  "fr": "Profil"
+ },
+ "Cada uno tiene sus pestañas, sus contraseñas y sus extensiones.": {
+  "pt": "Cada um tem as suas abas, palavras-passe e extensões.",
+  "fr": "Chacun a ses onglets, ses mots de passe et ses extensions."
+ },
+ "Entre tus equipos, cifrada de punta a punta. Sin cuenta.": {
+  "pt": "Entre os teus computadores, cifrada de ponta a ponta. Sem conta.",
+  "fr": "Entre vos ordinateurs, chiffrée de bout en bout. Sans compte."
+ },
+ "Dispositivos y qué se sincroniza": {
+  "pt": "Dispositivos e o que se sincroniza",
+  "fr": "Appareils et éléments synchronisés"
+ },
+ "Traer de otro navegador": {
+  "pt": "Trazer de outro navegador",
+  "fr": "Importer d’un autre navigateur"
+ },
+ "Marcadores, historial y contraseñas; de Arc, también los espacios.": {
+  "pt": "Marcadores, histórico e palavras-passe; do Arc, também os espaços.",
+  "fr": "Favoris, historique et mots de passe ; depuis Arc, les espaces aussi."
+ },
+ "Rumba las rellena por ti.": {
+  "pt": "O Rumba preenche-as por ti.",
+  "fr": "Rumba les remplit pour vous."
+ },
+ "Para rellenar formularios": {
+  "pt": "Para preencher formulários",
+  "fr": "Pour remplir les formulaires"
+ },
+ "Se escriben solos cuando una web los pide.": {
+  "pt": "Escrevem-se sozinhos quando um site os pede.",
+  "fr": "Ils se remplissent tout seuls quand un site les demande."
+ },
+ "Con qué pestañas empiezas.": {
+  "pt": "Com que abas começas.",
+  "fr": "Avec quels onglets vous commencez."
+ },
+ "El que abre los enlaces de otros programas.": {
+  "pt": "O que abre as ligações de outros programas.",
+  "fr": "Celui qui ouvre les liens des autres applications."
+ },
+ "Dónde se guardan y cuándo se enseñan.": {
+  "pt": "Onde ficam guardadas e quando se mostram.",
+  "fr": "Où ils sont enregistrés et quand ils s’affichent."
+ },
+ "Avisos, y las webs que no se duermen nunca.": {
+  "pt": "Avisos, e os sites que nunca adormecem.",
+  "fr": "Alertes, et les sites qui ne se mettent jamais en veille."
+ },
+ "Duerme las pestañas que llevas rato sin mirar.": {
+  "pt": "Adormece as abas que não vês há algum tempo.",
+  "fr": "Met en veille les onglets que vous ne regardez plus."
+ },
+ "Gasta menos cuando no estás enchufado.": {
+  "pt": "Gasta menos quando não estás ligado à corrente.",
+  "fr": "Consomme moins quand vous n’êtes pas branché."
+ },
+ "Prepara las páginas antes de que las abras.": {
+  "pt": "Prepara as páginas antes de as abrires.",
+  "fr": "Prépare les pages avant que vous ne les ouvriez."
+ },
+ "El de la barra de direcciones y la de comandos.": {
+  "pt": "O da barra de endereços e da barra de comandos.",
+  "fr": "Celui de la barre d’adresse et de la barre de commandes."
+ },
+ "En el orden en que los prefieres.": {
+  "pt": "Pela ordem em que os preferes.",
+  "fr": "Dans votre ordre de préférence."
+ },
+ "Subraya las faltas mientras escribes.": {
+  "pt": "Sublinha os erros enquanto escreves.",
+  "fr": "Souligne les fautes pendant que vous écrivez."
+ },
+ "Para las webs en otros idiomas.": {
+  "pt": "Para os sites noutras línguas.",
+  "fr": "Pour les sites dans d’autres langues."
+ },
+ "Cómo usa Rumba tu equipo.": {
+  "pt": "Como o Rumba usa o teu computador.",
+  "fr": "Comment Rumba utilise votre ordinateur."
+ },
+ "Conserva marcadores, historial y contraseñas.": {
+  "pt": "Conserva marcadores, histórico e palavras-passe.",
+  "fr": "Conserve favoris, historique et mots de passe."
+ },
+ "Versión, ayuda y licencias.": {
+  "pt": "Versão, ajuda e licenças.",
+  "fr": "Version, aide et licences."
+ },
+ "Cerrar y liberar memoria": {
+  "pt": "Fechar e libertar memória",
+  "fr": "Fermer et libérer la mémoire"
+ },
+ "Minimizar: sigue como la dejas": {
+  "pt": "Minimizar: fica como a deixas",
+  "fr": "Réduire : elle reste telle quelle"
+ },
+ "Cerrar: la próxima vez carga de nuevo": {
+  "pt": "Fechar: da próxima vez volta a carregar",
+  "fr": "Fermer : elle se rechargera la prochaine fois"
+ },
+ "Limpiar la lista": {
+  "pt": "Limpar a lista",
+  "fr": "Vider la liste"
+ },
+ "Los archivos se quedan en tu equipo.": {
+  "pt": "Os ficheiros ficam no teu computador.",
+  "fr": "Les fichiers restent sur votre ordinateur."
+ },
+ "1 archivo": {
+  "pt": "1 ficheiro",
+  "fr": "1 fichier"
+ },
+ "Aquí quedará lo que descargues.": {
+  "pt": "Aqui ficará o que transferires.",
+  "fr": "Vos téléchargements apparaîtront ici."
+ },
+ "Audio": {
+  "pt": "Áudio",
+  "fr": "Audio"
+ },
+ "Bajando ahora": {
+  "pt": "A transferir agora",
+  "fr": "En cours de téléchargement"
+ },
+ "Cancelada": {
+  "pt": "Cancelada",
+  "fr": "Annulé"
+ },
+ "Comprimidos": {
+  "pt": "Comprimidos",
+  "fr": "Archives"
+ },
+ "Documentos": {
+  "pt": "Documentos",
+  "fr": "Documents"
+ },
+ "En pausa": {
+  "pt": "Em pausa",
+  "fr": "En pause"
+ },
+ "Imágenes": {
+  "pt": "Imagens",
+  "fr": "Images"
+ },
+ "Pausar": {
+  "pt": "Pausar",
+  "fr": "Suspendre"
+ },
+ "Programas": {
+  "pt": "Programas",
+  "fr": "Programmes"
+ },
+ "Retenida por seguridad": {
+  "pt": "Retida por segurança",
+  "fr": "Retenu par sécurité"
+ },
+ "Revisar": {
+  "pt": "Rever",
+  "fr": "Vérifier"
+ },
+ "Se cortó": {
+  "pt": "Interrompida",
+  "fr": "Interrompu"
+ },
+ "Ver en su carpeta": {
+  "pt": "Ver na pasta",
+  "fr": "Afficher dans le dossier"
+ },
+ "Volver a bajar": {
+  "pt": "Transferir de novo",
+  "fr": "Télécharger à nouveau"
+ },
+ "Vídeos": {
+  "pt": "Vídeos",
+  "fr": "Vidéos"
+ },
+ "Ya no está en su carpeta": {
+  "pt": "Já não está na pasta",
+  "fr": "N’est plus dans son dossier"
+ },
+ "¿Limpiar la lista de descargas? Los archivos se quedan en tu equipo.": {
+  "pt": "Limpar a lista de transferências? Os ficheiros ficam no teu computador.",
+  "fr": "Vider la liste des téléchargements ? Les fichiers restent sur votre ordinateur."
+ },
+ "Las de la Chrome Web Store funcionan aquí. En la barra, cada una se coloca donde quieras.": {
+  "pt": "As da Chrome Web Store funcionam aqui. Na barra, você coloca cada uma onde quiser.",
+  "fr": "Celles du Chrome Web Store fonctionnent ici. Dans la barre, placez chacune où vous voulez."
+ },
+ "Buscar en la tienda": {
+  "pt": "Procurar na loja",
+  "fr": "Chercher dans la boutique"
  }
 }

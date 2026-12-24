@@ -1,8 +1,66 @@
 diff --git a/chrome/browser/resources/settings/about_page/about_page.html.ts b/chrome/browser/resources/settings/about_page/about_page.html.ts
-index f8ea05e788..14cfa0093e 100644
+index f8ea05e788..8fcec93540 100644
 --- a/chrome/browser/resources/settings/about_page/about_page.html.ts
 +++ b/chrome/browser/resources/settings/about_page/about_page.html.ts
-@@ -102,6 +102,7 @@ ${this.settingsRefresh2026Enabled_ ? html`
+@@ -14,19 +14,12 @@ import type {SettingsAboutPageElement} from './about_page.js';
+ 
+ export function getHtml(this: SettingsAboutPageElement) {
+   return html`<!--_html_template_start_-->
+-<settings-section page-title="$i18n{aboutPageTitle}">
+-  ${!this.settingsRefresh2026Enabled_ ? html`
+-    <div class="cr-row two-line first">
+-      <img id="productLogo" @click="${this.onProductLogoClick_}"
+-          srcset="chrome://theme/current-channel-logo@1x 1x,
+-                chrome://theme/current-channel-logo@2x 2x"
+-          alt="$i18n{aboutProductLogoAlt}" role="presentation">
+-      <div class="product-title">$i18n{aboutProductTitle}</div>
+-    </div>
+-  ` : ''}
+-  <div
+-      class="cr-row two-line ${
+-          this.settingsRefresh2026Enabled_ ? 'first' : ''}">
++<settings-section id="versionSeccion">
++  <div id="version">
++    <img id="productLogo" @click="${this.onProductLogoClick_}"
++        srcset="chrome://theme/current-channel-logo@1x 1x,
++              chrome://theme/current-channel-logo@2x 2x"
++        alt="$i18n{aboutProductLogoAlt}" role="presentation">
+ <if expr="not is_chromeos">
+     ${this.settingsRefresh2026Enabled_ ? html`
+       <img id="throbber" src="chrome://resources/images/throbber_small.svg"
+@@ -43,13 +36,6 @@ export function getHtml(this: SettingsAboutPageElement) {
+       </div>
+     `}
+ </if>
+-    ${this.settingsRefresh2026Enabled_ ? html`
+-      <img id="productLogo" @click="${this.onProductLogoClick_}"
+-          srcset="chrome://theme/current-channel-logo@1x 1x,
+-                chrome://theme/current-channel-logo@2x 2x"
+-          alt="$i18n{aboutProductLogoAlt}" role="presentation"
+-          ?hidden="${this.shouldShowThrobber_()}">
+-    ` : ''}
+     <div class="flex cr-padded-text">
+ <if expr="not is_chromeos">
+       <div id="updateStatusMessage" class="heading"
+@@ -86,22 +72,17 @@ export function getHtml(this: SettingsAboutPageElement) {
+     </span>
+ </if>
+   </div>
+-  ${!this.settingsRefresh2026Enabled_ ? getActionRowsHtml.bind(this)() : ''}
+ </settings-section>
+ 
+-${this.settingsRefresh2026Enabled_ ? html`
+-  <settings-section>
+-    ${getActionRowsHtml.bind(this)()}
+-  </settings-section>
+-` : ''}
+-
+-<settings-section>
++<settings-section page-title="$i18n{aboutPageTitle}">
++  ${getActionRowsHtml.bind(this)()}
+   <div class="info-sections">
+     <div class="info-section">
+       <div id="footerProductTitle" class="heading">
          $i18n{aboutProductTitle}
        </div>
        <div class="secondary">$i18n{aboutProductCopyright}</div>
@@ -11,26 +69,28 @@ index f8ea05e788..14cfa0093e 100644
  
      <div class="info-section">
 diff --git a/chrome/browser/ui/webui/settings/BUILD.gn b/chrome/browser/ui/webui/settings/BUILD.gn
-index f0596c82d3..d4bac0f652 100644
+index f0596c82d3..1507556ef0 100644
 --- a/chrome/browser/ui/webui/settings/BUILD.gn
 +++ b/chrome/browser/ui/webui/settings/BUILD.gn
-@@ -23,6 +23,7 @@ source_set("element_ids") {
+@@ -23,6 +23,8 @@ source_set("element_ids") {
  
  source_set("settings") {
    sources = [
++    "//rumba/ajustes/estado.h",  # Rumba
 +    "//rumba/importar_navegadores/importar_navegadores.h",  # Rumba
      "about_handler.h",
      "accessibility_main_handler.h",
      "appearance_handler.h",
-@@ -157,6 +158,7 @@ source_set("settings") {
+@@ -157,6 +159,8 @@ source_set("settings") {
  
  source_set("impl") {
    sources = [
++    "//rumba/ajustes/estado.cc",  # Rumba
 +    "//rumba/importar_navegadores/importar_navegadores.cc",  # Rumba
      "about_handler.cc",
      "accessibility_main_handler.cc",
      "appearance_handler.cc",
-@@ -202,6 +204,16 @@ source_set("impl") {
+@@ -202,6 +206,18 @@ source_set("impl") {
    ]
  
    deps = [
@@ -38,6 +98,8 @@ index f0596c82d3..d4bac0f652 100644
 +    "//rumba/idioma",  # Rumba
 +    "//rumba/aspecto",  # Rumba
 +    "//rumba/origen",  # Rumba
++    "//rumba/escudos:estadisticas",  # Rumba
++    "//rumba/sincro:servicio",  # Rumba
 +    "//rumba/importar_arc:aviso",  # Rumba
 +    "//services/data_decoder/public/cpp",  # Rumba: foto de perfil
 +    "//skia",  # Rumba

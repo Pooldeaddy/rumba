@@ -11,7 +11,7 @@ index ca433ca419..32438cc818 100644
      "//chrome/app:command_ids",
      "//chrome/app/theme:chrome_unscaled_resources",
 diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
-index 728f1ed501..a31d0cdd9b 100644
+index 728f1ed501..ec1d7db68d 100644
 --- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
 +++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
 @@ -120,6 +120,7 @@
@@ -22,7 +22,7 @@ index 728f1ed501..a31d0cdd9b 100644
  #endif
  
  namespace {
-@@ -266,6 +267,22 @@ const PrefsUtil::TypedPrefMap& PrefsUtil::GetAllowlistedKeys() {
+@@ -266,6 +267,24 @@ const PrefsUtil::TypedPrefMap& PrefsUtil::GetAllowlistedKeys() {
        settings_api::PrefType::kBoolean;
    (*s_allowlist)[autofill::prefs::kAutofillGmailOtpFillingEnabled] =
        settings_api::PrefType::kBoolean;
@@ -42,58 +42,261 @@ index 728f1ed501..a31d0cdd9b 100644
 +      settings_api::PrefType::kBoolean;
 +  (*s_allowlist)[rumba::kPrefBotonGrupos] = settings_api::PrefType::kBoolean;
 +  (*s_allowlist)[rumba::kPrefBotonBuscar] = settings_api::PrefType::kBoolean;
++  (*s_allowlist)[rumba::kPrefBotonExtensiones] =
++      settings_api::PrefType::kBoolean;
    (*s_allowlist)[bookmarks::prefs::kShowBookmarkBar] =
        settings_api::PrefType::kBoolean;
    (*s_allowlist)[bookmarks::prefs::kBookmarkBarVisibilityState] =
 diff --git a/chrome/browser/resources/settings/BUILD.gn b/chrome/browser/resources/settings/BUILD.gn
-index f5de261917..080e32dd19 100644
+index f5de261917..fe7e289a63 100644
 --- a/chrome/browser/resources/settings/BUILD.gn
 +++ b/chrome/browser/resources/settings/BUILD.gn
-@@ -174,6 +174,8 @@ build_webui("build") {
-     "appearance_page/appearance_page_index.ts",
-     "appearance_page/home_url_input.html.ts",
-     "appearance_page/home_url_input.ts",
-+    "appearance_page/rumba_aspecto.html.ts",
-+    "appearance_page/rumba_aspecto.ts",
-     "autofill_page/account_card.html.ts",
-     "autofill_page/account_card.ts",
-     "autofill_page/autofill_ai_add_or_edit_dialog.html.ts",
-@@ -654,6 +656,7 @@ build_webui("build") {
+@@ -428,6 +428,17 @@ build_webui("build") {
+     "reset_page/reset_profile_dialog.html.ts",
+     "reset_page/reset_profile_dialog.ts",
+     "route.ts",
++    "rumba/buscar.ts",
++    "rumba/grupos.ts",
++    "rumba/paletas.ts",
++    "rumba/rumba_muestra.html.ts",
++    "rumba/rumba_muestra.ts",
++    "rumba/rumba_opciones.html.ts",
++    "rumba/rumba_opciones.ts",
++    "rumba/rumba_paletas.html.ts",
++    "rumba/rumba_paletas.ts",
++    "rumba/rumba_portada.html.ts",
++    "rumba/rumba_portada.ts",
+     "router.ts",
+     "safety_hub/extensions_module.html.ts",
+     "safety_hub/extensions_module.ts",
+@@ -654,6 +665,10 @@ build_webui("build") {
      "appearance_page/appearance_page.css",
      "appearance_page/appearance_page_index.css",
      "appearance_page/home_url_input.css",
-+    "appearance_page/rumba_aspecto.css",
++    "rumba/rumba_muestra.css",
++    "rumba/rumba_opciones.css",
++    "rumba/rumba_paletas.css",
++    "rumba/rumba_portada.css",
      "autofill_page/account_card.css",
      "autofill_page/autofill_ai_add_or_edit_dialog.css",
      "autofill_page/autofill_ai_entries_list.css",
+@@ -723,6 +738,7 @@ build_webui("build") {
+     "people_page/import_data_dialog.css",
+     "people_page/manage_profile.css",
+     "people_page/people_page.css",
++    "privacy_page/privacy_page.css",
+     "people_page/people_page_index.css",
+     "people_page/signout_dialog.css",
+     "people_page/sync_account_control.css",
 diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
-index 8755288ddf..9d0e380d8f 100644
+index 8755288ddf..a489ec1fa1 100644
 --- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
 +++ b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
-@@ -10,8 +10,9 @@ export function getHtml(this: SettingsAppearancePageElement) {
+@@ -8,10 +8,30 @@ import type {SettingsAppearancePageElement} from './appearance_page.js';
+ 
+ export function getHtml(this: SettingsAppearancePageElement) {
    return html`<!--_html_template_start_-->
- <settings-section page-title="$i18n{appearancePageTitle}">
+-<settings-section page-title="$i18n{appearancePageTitle}">
++<settings-section page-title="$i18n{rumbaColor}"
++    descripcion="$i18n{rumbaColorIntro}">
    <div route-path="default">
-+    <rumba-aspecto></rumba-aspecto>
++    <rumba-paletas></rumba-paletas>
++    <div class="cr-row">
++      <div class="flex cr-padded-text" aria-hidden="true">
++        $i18n{rumbaIntensidad}
++      </div>
++      <settings-slider pref-key="rumba.aspecto.intensidad"
++          .ticks="${this.pasosRumba_}" .updateValueInstantly="${false}"
++          label-aria="$i18n{rumbaIntensidad}"
++          label-min="$i18n{rumbaIntensidadMin}"
++          label-max="$i18n{rumbaIntensidadMax}">
++      </settings-slider>
++    </div>
++    <settings-toggle-button pref-key="rumba.aspecto.degradado"
++        label="$i18n{rumbaDegradado}" sub-label="$i18n{rumbaDegradadoDetalle}">
++    </settings-toggle-button>
++    <settings-toggle-button pref-key="rumba.aspecto.color_espacios"
++        ?disabled="${!this.degradadoPref_?.value}"
++        label="$i18n{rumbaColorEspacios}" sub-label="$i18n{rumbaColorEspaciosDetalle}">
++    </settings-toggle-button>
      <div class="settings-row first" id="themeRow"
 -        ?hidden="${!this.pageVisibility_.setTheme}">
 +        ?hidden="${!this.pageVisibility_.setTheme || !this.hayTemaRumba_()}">
        <cr-link-row id="openTheme" class="first"
            ?hidden="${!this.pageVisibility_.setTheme}" label="$i18n{themes}"
            sub-label="${this.themeSublabel_}" @click="${this.onThemeClick_}"
+@@ -48,6 +68,41 @@ export function getHtml(this: SettingsAppearancePageElement) {
+       </div>
+ </if>
+     </div>
++  </div>
++</settings-section>
++
++<settings-section page-title="$i18n{rumbaBarra}"
++    descripcion="$i18n{rumbaBarraIntro}">
++  <div>
++    <settings-toggle-button pref-key="rumba.aspecto.direccion_en_lateral"
++        label="$i18n{rumbaDireccionEnLateral}" sub-label="$i18n{rumbaDireccionEnLateralDetalle}">
++    </settings-toggle-button>
++    <settings-toggle-button pref-key="rumba.aspecto.direccion_en_la_web"
++        label="$i18n{rumbaDireccionEnLaWeb}" sub-label="$i18n{rumbaDireccionEnLaWebDetalle}">
++    </settings-toggle-button>
++  </div>
++</settings-section>
++
++<settings-section page-title="$i18n{rumbaBotones}"
++    descripcion="$i18n{rumbaBotonesIntro}">
++  <div>
++    <settings-toggle-button pref-key="rumba.aspecto.sombra_iconos"
++        label="$i18n{rumbaSombraIconos}" sub-label="$i18n{rumbaSombraIconosDetalle}">
++    </settings-toggle-button>
++<if expr="is_macosx">
++    <settings-toggle-button pref-key="rumba.aspecto.iconos_bajo_semaforo"
++        label="$i18n{rumbaIconosBajoSemaforo}" sub-label="$i18n{rumbaIconosBajoSemaforoDetalle}">
++    </settings-toggle-button>
++</if>
++    <settings-toggle-button pref-key="rumba.aspecto.boton_grupos"
++        label="$i18n{rumbaBotonGrupos}" sub-label="$i18n{rumbaBotonGruposDetalle}">
++    </settings-toggle-button>
++    <settings-toggle-button pref-key="rumba.aspecto.boton_buscar"
++        label="$i18n{rumbaBotonBuscar}" sub-label="$i18n{rumbaBotonBuscarDetalle}">
++    </settings-toggle-button>
++    <settings-toggle-button pref-key="rumba.aspecto.boton_extensiones"
++        label="$i18n{rumbaBotonExtensiones}" sub-label="$i18n{rumbaBotonExtensionesDetalle}">
++    </settings-toggle-button>
+     <div id="toolbarRow" class="settings-row">
+       <cr-link-row id="customizeToolbar" label="$i18n{customizeToolbar}"
+           @click="${this.onCustomizeToolbarClick_}" external>
+@@ -61,23 +116,12 @@ export function getHtml(this: SettingsAppearancePageElement) {
+         </cr-button>
+       ` : ''}
+     </div>
+-    <div id="colorSchemeModeRow" class="cr-row"
+-        ?hidden="${!this.showColorSchemeMode_()}">
+-      <div id="colorSchemeModeLabel" class="flex cr-padded-text"
+-          aria-hidden="true">
+-        $i18n{colorSchemeMode}
+-      </div>
+-      <select id="colorSchemeModeSelect" class="md-select"
+-          @change="${this.onColorSchemeModeChange_}"
+-          aria-labelledby="colorSchemeModeLabel">
+-        ${this.colorSchemeModeOptions_.map(item => html`
+-          <option value="${item.value}"
+-              ?selected="${this.isSelectedColorSchemeMode_(item.value)}">
+-            ${item.name}
+-          </option>
+-        `)}
+-      </select>
+-    </div>
++  </div>
++</settings-section>
++
++<settings-section page-title="$i18n{rumbaVentana}"
++    descripcion="$i18n{rumbaVentanaIntro}">
++  <div>
+     <div class="hr"
+         ?hidden="${!this.showHr_(
+             this.pageVisibility_.setTheme, this.pageVisibility_.homeButton)}">
+@@ -301,6 +345,38 @@ export function getHtml(this: SettingsAppearancePageElement) {
+         label="$i18n{showWindowDecorations}" inverted>
+     </settings-toggle-button>
+ </if>
++    <settings-toggle-button class="hr" id="splitViewDragAndDrop"
++        pref-key="browser.split_view_drag_and_drop_enabled"
++        label="$i18n{allowSplitViewDragAndDrop}">
++    </settings-toggle-button>
++<if expr="is_macosx">
++    <settings-toggle-button pref-key="browser.confirm_to_quit"
++        label="$i18n{warnBeforeQuitting}">
++    </settings-toggle-button>
++</if>
++  </div>
++</settings-section>
++
++<settings-section page-title="$i18n{rumbaWebs}"
++    descripcion="$i18n{rumbaWebsIntro}">
++  <div>
++    <div id="colorSchemeModeRow" class="cr-row"
++        ?hidden="${!this.showColorSchemeMode_()}">
++      <div id="colorSchemeModeLabel" class="flex cr-padded-text"
++          aria-hidden="true">
++        $i18n{colorSchemeMode}
++      </div>
++      <select id="colorSchemeModeSelect" class="md-select"
++          @change="${this.onColorSchemeModeChange_}"
++          aria-labelledby="colorSchemeModeLabel">
++        ${this.colorSchemeModeOptions_.map(item => html`
++          <option value="${item.value}"
++              ?selected="${this.isSelectedColorSchemeMode_(item.value)}">
++            ${item.name}
++          </option>
++        `)}
++      </select>
++    </div>
+     <div class="cr-row">
+       <div class="flex cr-padded-text" aria-hidden="true">
+         $i18n{fontSize}
+@@ -329,18 +405,11 @@ export function getHtml(this: SettingsAppearancePageElement) {
+       </select>
+     </div>
+ <if expr="is_macosx">
+-    <settings-toggle-button class="hr" pref-key="webkit.webprefs.tabs_to_links"
++    <settings-toggle-button pref-key="webkit.webprefs.tabs_to_links"
+         label="$i18n{tabsToLinks}">
+     </settings-toggle-button>
+-    <settings-toggle-button class="hr" pref-key="browser.confirm_to_quit"
+-        label="$i18n{warnBeforeQuitting}">
+-    </settings-toggle-button>
+ </if>
+   </div>
+-  <settings-toggle-button class="hr" id="splitViewDragAndDrop"
+-      pref-key="browser.split_view_drag_and_drop_enabled"
+-      label="$i18n{allowSplitViewDragAndDrop}">
+-  </settings-toggle-button>
+ </settings-section>
+ ${this.showManagedThemeDialog_ ? html`
+   <managed-dialog @close="${this.onManagedDialogClose_}"
 diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
-index 0b7edd52cc..0a16f1c51f 100644
+index 0b7edd52cc..acbf0fe8fb 100644
 --- a/chrome/browser/resources/settings/appearance_page/appearance_page.ts
 +++ b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
-@@ -11,6 +11,7 @@ import '../controls/settings_radio_group.js';
+@@ -11,6 +11,8 @@ import '../controls/settings_radio_group.js';
  import '../controls/settings_toggle_button.js';
  import '../settings_page/settings_section.js';
  import './home_url_input.js';
-+import './rumba_aspecto.js';
++import '../controls/settings_slider.js';
++import '../rumba/rumba_paletas.js';
  import '../controls/settings_dropdown_menu.js';
  
  import {PrefService} from '/shared/settings/prefs2/pref_service.js';
-@@ -474,6 +475,12 @@ export class SettingsAppearancePageElement extends
+@@ -143,6 +145,7 @@ export class SettingsAppearancePageElement extends
+     return {
+       pageVisibility_: {type: Object},
+       defaultZoom_: {type: Number},
++      degradadoPref_: {type: Object},
+ 
+       defaultFontSizePref_: {type: Object},
+       homepageIsNewTabPagePref_: {type: Object},
+@@ -188,6 +191,10 @@ export class SettingsAppearancePageElement extends
+   protected accessor pageVisibility_: AppearancePageVisibility =
+       normalizePageVisibility(pageVisibility?.appearance);
+   protected accessor defaultZoom_: number = 1.0;
++  // Rumba
++  protected accessor degradadoPref_: PrefObject<boolean>|undefined = undefined;
++  protected readonly pasosRumba_: number[] =
++      Array.from({length: 21}, (_, i) => i * 5);
+ 
+   // Mirrored prefs.
+   private accessor defaultFontSizePref_: PrefObject<number>|undefined =
+@@ -345,6 +352,7 @@ export class SettingsAppearancePageElement extends
+       // </if>
+       'homepage': 'homepagePref_',
+       'homepage_is_newtabpage': 'homepageIsNewTabPagePref_',
++      'rumba.aspecto.degradado': 'degradadoPref_',
+       'side_panel.alignment_overrides': 'sidePanelAlignmentOverridesPref_',
+       'side_panel.is_right_aligned': 'sidePanelIsRightAlignedPref_',
+       'toolbar.pinned_actions': 'pinnedActionsPref_',
+@@ -474,6 +482,12 @@ export class SettingsAppearancePageElement extends
          this.defaultFontSizePref_!.value - SIZE_DIFFERENCE_FIXED_STANDARD);
    }
  
@@ -106,351 +309,316 @@ index 0b7edd52cc..0a16f1c51f 100644
    protected onThemeClick_() {
      this.appearanceBrowserProxy_.openCustomizeChrome();
    }
-diff --git a/chrome/browser/resources/settings/appearance_page/rumba_aspecto.css b/chrome/browser/resources/settings/appearance_page/rumba_aspecto.css
-new file mode 100644
-index 0000000000..e03aa22fa4
---- /dev/null
-+++ b/chrome/browser/resources/settings/appearance_page/rumba_aspecto.css
-@@ -0,0 +1,80 @@
-+/* #css_wrapper_metadata_start
-+ * #type=style-lit
-+ * #import=chrome://resources/cr_elements/cr_shared_style_lit.css.js
-+ * #import=../settings_shared_lit.css.js
-+ * #include=cr-shared-style-lit settings-shared-lit
-+ * #css_wrapper_metadata_end */
-+
-+:host {
-+  display: block;
-+}
-+
-+.bloque {
-+  padding: 16px var(--cr-section-padding);
-+}
-+
-+#paletas {
-+  display: grid;
-+  gap: 8px;
-+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-+  margin-top: 16px;
-+}
-+
-+.paleta {
-+  align-items: center;
-+  background: none;
-+  border: 1px solid transparent;
-+  border-radius: 8px;
-+  color: inherit;
-+  cursor: pointer;
-+  display: flex;
-+  flex-direction: column;
-+  font: inherit;
-+  gap: 8px;
-+  padding: 10px 4px 8px;
-+  position: relative;
-+}
-+
-+.paleta:hover {
-+  background-color: var(--cr-hover-background-color);
-+}
-+
-+.paleta:focus-visible,
-+.paleta:focus-within:has(input:focus-visible) {
-+  outline: 2px solid var(--cr-focus-outline-color);
-+}
-+
-+.paleta[aria-checked='true'] {
-+  border-color: var(--cr-checked-color, currentColor);
-+}
-+
-+.muestra {
-+  align-items: center;
-+  border-radius: 50%;
-+  box-shadow: inset 0 0 0 1px rgba(128, 128, 128, .35);
-+  display: flex;
-+  height: 40px;
-+  justify-content: center;
-+  width: 40px;
-+}
-+
-+.muestra svg {
-+  fill: none;
-+  filter: drop-shadow(0 0 1px rgba(0, 0, 0, .6));
-+  height: 20px;
-+  stroke: white;
-+  stroke-linecap: round;
-+  stroke-linejoin: round;
-+  stroke-width: 2.5;
-+  width: 20px;
-+}
-+
-+/* El selector de color del sistema, encima de su casilla. */
-+#colorPersonal {
-+  cursor: pointer;
-+  height: 100%;
-+  inset: 0;
-+  opacity: 0;
-+  position: absolute;
-+  width: 100%;
-+}
-diff --git a/chrome/browser/resources/settings/appearance_page/rumba_aspecto.html.ts b/chrome/browser/resources/settings/appearance_page/rumba_aspecto.html.ts
-new file mode 100644
-index 0000000000..80f2c7010b
---- /dev/null
-+++ b/chrome/browser/resources/settings/appearance_page/rumba_aspecto.html.ts
-@@ -0,0 +1,76 @@
-+import {html, nothing} from '//resources/lit/v3_0/lit.rollup.js';
-+
-+import type {RumbaAspectoElement} from './rumba_aspecto.js';
-+
-+export function getHtml(this: RumbaAspectoElement) {
-+  return html`<!--_html_template_start_-->
-+<div class="bloque">
-+  <div id="tituloPaleta" class="label">$i18n{rumbaPaleta}</div>
-+  <div class="secondary">$i18n{rumbaPaletaDetalle}</div>
-+  <div id="paletas" role="radiogroup" aria-labelledby="tituloPaleta"
-+      @keydown="${this.onPaletasKeydown_}">
-+    ${this.paletas_.map(item => html`
-+      <button class="paleta" role="radio" data-clave="${item.clave}"
-+          aria-checked="${this.esElegida_(item.clave)}"
-+          tabindex="${this.esElegida_(item.clave) ? 0 : -1}"
-+          @click="${this.onPaletaClick_}">
-+        <span class="muestra" style="background: ${item.fondo}">
-+          ${this.esElegida_(item.clave) ? html`<svg viewBox="0 0 24 24" aria-hidden="true">
-+            <path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>` : nothing}
-+        </span>
-+        <span>${item.nombre}</span>
-+      </button>
-+    `)}
-+    <label class="paleta" aria-checked="${this.esElegida_('personal')}">
-+      <span class="muestra" style="background: ${this.fondoPersonal_()}">
-+        ${this.esElegida_('personal') ? html`<svg viewBox="0 0 24 24" aria-hidden="true">
-+            <path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>` : nothing}
-+      </span>
-+      <span>$i18n{rumbaPaletaPersonal}</span>
-+      <input id="colorPersonal" type="color" .value="${this.color_()}"
-+          aria-label="$i18n{rumbaPaletaPersonal}"
-+          @click="${this.onColorClick_}" @change="${this.onColorChange_}">
-+    </label>
-+  </div>
-+</div>
-+<div class="cr-row">
-+  <div class="flex cr-padded-text" aria-hidden="true">$i18n{rumbaIntensidad}</div>
-+  <settings-slider pref-key="rumba.aspecto.intensidad"
-+      .ticks="${this.pasos_}" .updateValueInstantly="${false}"
-+      label-aria="$i18n{rumbaIntensidad}" label-min="$i18n{rumbaIntensidadMin}"
-+      label-max="$i18n{rumbaIntensidadMax}">
-+  </settings-slider>
-+</div>
-+<settings-toggle-button class="hr" pref-key="rumba.aspecto.degradado"
-+    label="$i18n{rumbaDegradado}" sub-label="$i18n{rumbaDegradadoDetalle}">
-+</settings-toggle-button>
-+<settings-toggle-button class="hr" pref-key="rumba.aspecto.color_espacios"
-+    ?disabled="${!this.degradadoPref_?.value}"
-+    label="$i18n{rumbaColorEspacios}"
-+    sub-label="$i18n{rumbaColorEspaciosDetalle}">
-+</settings-toggle-button>
-+<settings-toggle-button class="hr" pref-key="rumba.aspecto.direccion_en_lateral"
-+    label="$i18n{rumbaDireccionEnLateral}"
-+    sub-label="$i18n{rumbaDireccionEnLateralDetalle}">
-+</settings-toggle-button>
-+<settings-toggle-button class="hr" pref-key="rumba.aspecto.direccion_en_la_web"
-+    label="$i18n{rumbaDireccionEnLaWeb}"
-+    sub-label="$i18n{rumbaDireccionEnLaWebDetalle}">
-+</settings-toggle-button>
-+<settings-toggle-button class="hr" pref-key="rumba.aspecto.sombra_iconos"
-+    label="$i18n{rumbaSombraIconos}" sub-label="$i18n{rumbaSombraIconosDetalle}">
-+</settings-toggle-button>
-+<if expr="is_macosx">
-+<settings-toggle-button class="hr" pref-key="rumba.aspecto.iconos_bajo_semaforo"
-+    label="$i18n{rumbaIconosBajoSemaforo}"
-+    sub-label="$i18n{rumbaIconosBajoSemaforoDetalle}">
-+</settings-toggle-button>
-+</if>
-+<settings-toggle-button class="hr" pref-key="rumba.aspecto.boton_grupos"
-+    label="$i18n{rumbaBotonGrupos}" sub-label="$i18n{rumbaBotonGruposDetalle}">
-+</settings-toggle-button>
-+<settings-toggle-button class="hr" pref-key="rumba.aspecto.boton_buscar"
-+    label="$i18n{rumbaBotonBuscar}" sub-label="$i18n{rumbaBotonBuscarDetalle}">
-+</settings-toggle-button>
-+<!--_html_template_end_-->`;
-+}
-diff --git a/chrome/browser/resources/settings/appearance_page/rumba_aspecto.ts b/chrome/browser/resources/settings/appearance_page/rumba_aspecto.ts
-new file mode 100644
-index 0000000000..db74fe850a
---- /dev/null
-+++ b/chrome/browser/resources/settings/appearance_page/rumba_aspecto.ts
-@@ -0,0 +1,149 @@
-+/**
-+ * @fileoverview Aspecto de Rumba: paleta de color, intensidad y otros ajustes
-+ * de la ventana. Las preferencias son las de rumba/aspecto/aspecto.h.
-+ */
-+import '../controls/settings_slider.js';
-+import '../controls/settings_toggle_button.js';
-+
-+import {PrefService} from '/shared/settings/prefs2/pref_service.js';
-+import {PrefServiceObserverMixinLit} from '/shared/settings/prefs2/pref_service_observer_mixin_lit.js';
-+import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
-+
-+import {loadTimeData} from '../i18n_setup.js';
-+
-+import {getCss} from './rumba_aspecto.css.js';
-+import {getHtml} from './rumba_aspecto.html.js';
-+
-+type PrefObject<T> = chrome.settingsPrivate.PrefObject<T>;
-+
-+interface Paleta {
-+  clave: string;
-+  nombre: string;
-+  fondo: string;
-+}
-+
-+// Los mismos colores que kPaletas en rumba/aspecto/aspecto.cc.
-+const PALETAS: Array<[string, string, string, string]> = [
-+  ['rumba', 'rumbaPaletaRumba', '#FF6B57', '#6E56F7'],
-+  ['oceano', 'rumbaPaletaOceano', '#00B7C3', '#0F6CBD'],
-+  ['bosque', 'rumbaPaletaBosque', '#9BC53D', '#1F7A5A'],
-+  ['atardecer', 'rumbaPaletaAtardecer', '#FFB347', '#E8456B'],
-+  ['lavanda', 'rumbaPaletaLavanda', '#C8A2FF', '#7A8CFF'],
-+  ['cereza', 'rumbaPaletaCereza', '#FF7BA5', '#B3123E'],
-+  ['arena', 'rumbaPaletaArena', '#E9C9A0', '#C08A5A'],
-+  ['grafito', 'rumbaPaletaGrafito', '#8A949E', '#4A5560'],
-+];
-+
-+const RumbaAspectoElementBase = PrefServiceObserverMixinLit(CrLitElement);
-+
-+export class RumbaAspectoElement extends RumbaAspectoElementBase {
-+  static get is() {
-+    return 'rumba-aspecto';
-+  }
-+
-+  static override get styles() {
-+    return getCss();
-+  }
-+
-+  override render() {
-+    return getHtml.bind(this)();
-+  }
-+
-+  static override get properties() {
-+    return {
-+      paletaPref_: {type: Object},
-+      colorPref_: {type: Object},
-+      degradadoPref_: {type: Object},
-+    };
-+  }
-+
-+  private accessor paletaPref_: PrefObject<string>|undefined = undefined;
-+  private accessor colorPref_: PrefObject<string>|undefined = undefined;
-+  protected accessor degradadoPref_: PrefObject<boolean>|undefined = undefined;
-+
-+  protected readonly paletas_: Paleta[] = [
-+    ...PALETAS.map(([clave, nombre, inicio, fin]) => ({
-+                     clave,
-+                     nombre: loadTimeData.getString(nombre),
-+                     fondo: `linear-gradient(135deg, ${inicio}, ${fin})`,
-+                   })),
-+    {
-+      clave: 'sistema',
-+      nombre: loadTimeData.getString('rumbaPaletaSistema'),
-+      fondo: 'AccentColor',
-+    },
-+  ];
-+
-+  protected readonly pasos_: number[] =
-+      Array.from({length: 21}, (_, i) => i * 5);
-+
-+  override connectedCallback() {
-+    super.connectedCallback();
-+    this.mirrorPrefs({
-+      'rumba.aspecto.paleta': 'paletaPref_',
-+      'rumba.aspecto.color': 'colorPref_',
-+      'rumba.aspecto.degradado': 'degradadoPref_',
-+    });
-+  }
-+
-+  protected esElegida_(clave: string): boolean {
-+    return this.paletaPref_?.value === clave;
-+  }
-+
-+  protected color_(): string {
-+    return this.colorPref_?.value || '#6E56F7';
-+  }
-+
-+  protected fondoPersonal_(): string {
-+    return this.esElegida_('personal') ?
-+        this.color_() :
-+        'conic-gradient(#f55, #fb3, #5c5, #3bd, #66f, #e5c, #f55)';
-+  }
-+
-+  protected onPaletaClick_(e: Event) {
-+    this.elegir_((e.currentTarget as HTMLElement).dataset['clave']!);
-+  }
-+
-+  // Flechas, como en cualquier grupo de opciones.
-+  protected onPaletasKeydown_(e: KeyboardEvent) {
-+    const paso = {
-+      'ArrowRight': 1,
-+      'ArrowDown': 1,
-+      'ArrowLeft': -1,
-+      'ArrowUp': -1,
-+    }[e.key];
-+    if (!paso) {
-+      return;
-+    }
-+    e.preventDefault();
-+    const total = this.paletas_.length;
-+    const actual = this.paletas_.findIndex(p => this.esElegida_(p.clave));
-+    const siguiente = (Math.max(actual, 0) + paso + total) % total;
-+    this.elegir_(this.paletas_[siguiente].clave);
-+    this.shadowRoot.querySelectorAll<HTMLElement>('button.paleta')[siguiente]
-+        .focus();
-+  }
-+
-+  protected onColorClick_() {
-+    this.elegir_('personal');
-+  }
-+
-+  protected onColorChange_(e: Event) {
-+    PrefService.getInstance().setPrefValue(
-+        'rumba.aspecto.color',
-+        (e.target as HTMLInputElement).value.toUpperCase());
-+    this.elegir_('personal');
-+  }
-+
-+  private elegir_(clave: string) {
-+    PrefService.getInstance().setPrefValue('rumba.aspecto.paleta', clave);
-+  }
-+}
-+
-+declare global {
-+  interface HTMLElementTagNameMap {
-+    'rumba-aspecto': RumbaAspectoElement;
-+  }
-+}
-+
-+customElements.define(RumbaAspectoElement.is, RumbaAspectoElement);
 diff --git a/chrome/browser/resources/settings/privacy_page/privacy_page.html.ts b/chrome/browser/resources/settings/privacy_page/privacy_page.html.ts
-index 87fca507f2..66dabcb5bd 100644
+index 87fca507f2..8f9eade2eb 100644
 --- a/chrome/browser/resources/settings/privacy_page/privacy_page.html.ts
 +++ b/chrome/browser/resources/settings/privacy_page/privacy_page.html.ts
-@@ -48,6 +48,12 @@ export function getHtml(this: SettingsPrivacyPageElement) {
-       @click="${this.onSecurityPageClick_}"
-       role-description="$i18n{subpageArrowRoleDescription}">
-   </cr-link-row>
-+  <cr-link-row id="rumbaEscudosLinkRow" start-icon="cr:security"
-+      class="hr" label="$i18n{rumbaEscudosFila}"
+@@ -4,14 +4,12 @@
+ 
+ import {html} from 'chrome://resources/lit/v3_0/lit.rollup.js';
+ 
+-import {routes} from '../route.js';
+-
+ import type {SettingsPrivacyPageElement} from './privacy_page.js';
++import {HttpsFirstModeSetting} from './privacy_page.js';
+ 
+ export function getHtml(this: SettingsPrivacyPageElement) {
+   return html`<!--_html_template_start_-->
+-<settings-section page-title="$i18n{privacyPageTitle}">
+-  ${this.showClearBrowsingDataDialog_ ? html`
++${this.showClearBrowsingDataDialog_ ? html`
+     <settings-clear-browsing-data-dialog @close="${this.onCbdDialogClose_}"
+         @browsing-data-deleted="${this.onBrowsingDataDeleted_}">
+     </settings-clear-browsing-data-dialog>
+@@ -21,42 +19,85 @@ export function getHtml(this: SettingsPrivacyPageElement) {
+         @close="${this.onPrivacyGuideDialogClose_}">
+     </settings-privacy-guide-dialog>
+   ` : ''}
+-  <cr-link-row id="clearBrowsingData"
+-      start-icon="${routes.CLEAR_BROWSER_DATA.getIcon()}"
+-      label="$i18n{clearBrowsingData}"
+-      sub-label="$i18n{clearBrowsingDataDescription}"
+-      @click="${this.onClearBrowsingDataClick_}">
++
++<settings-section page-title="$i18n{rumbaEscudos}"
++    descripcion="$i18n{rumbaEscudosIntro}">
++  <div class="cr-row first" actionable @click="${this.onEscudosFilaClick_}">
++    <div class="flex cr-padded-text" id="escudosTexto">
++      $i18n{rumbaEscudosTodas}
++    </div>
++    <cr-toggle id="escudos" ?checked="${this.escudos_}"
++        ?disabled="${this.escudosFijos_}" aria-labelledby="escudosTexto"
++        @change="${this.onEscudosChange_}">
++    </cr-toggle>
++  </div>
++  <cr-link-row id="rumbaEscudosLinkRow" label="$i18n{rumbaEscudosFila}"
 +      sub-label="$i18n{rumbaEscudosFilaDetalle}"
 +      @click="${this.onEscudosClick_}"
 +      role-description="$i18n{subpageArrowRoleDescription}">
+   </cr-link-row>
+-  ${this.isPrivacyGuideAvailable ? html`
+-    <cr-link-row id="privacyGuideLinkRow" class="hr"
+-        start-icon="${routes.PRIVACY_GUIDE.getIcon()}"
+-        label="$i18n{privacyGuideLabel}" sub-label="$i18n{privacyGuideSublabel}"
+-        @click="${this.onPrivacyGuideClick_}"
+-        role-description="$i18n{subpageArrowRoleDescription}">
+-    </cr-link-row>
+-  ` : ''}
+-  <cr-link-row id="thirdPartyCookiesLinkRow"
+-      start-icon="${routes.COOKIES.getIcon()}" class="hr"
+-      label="${this.getThirdPartyCookiesLabel_()}"
+-      sub-label="${this.getThirdPartyCookiesSublabel_()}"
++</settings-section>
++
++<settings-section page-title="$i18n{rumbaCookies}"
++    descripcion="$i18n{rumbaCookiesIntro}">
++  <rumba-opciones pref-key="generated.third_party_cookie_blocking_setting"
++      etiqueta="$i18n{rumbaCookies}" .opciones="${this.opcionesCookies_}">
++  </rumba-opciones>
++  <cr-link-row id="thirdPartyCookiesLinkRow" label="$i18n{rumbaCookiesMas}"
+       @click="${this.onCookiesClick_}"
+       role-description="$i18n{subpageArrowRoleDescription}">
+   </cr-link-row>
+-  <cr-link-row id="securityLinkRow" start-icon="${routes.SECURITY.getIcon()}"
+-      class="hr" label="$i18n{securityPageTitle}"
++</settings-section>
++
++<settings-section page-title="$i18n{rumbaSeguridad}"
++    descripcion="$i18n{rumbaSeguridadIntro}">
++  <settings-toggle-button id="rumbaHttps"
++      pref-key="generated.https_first_mode_enabled"
++      label="$i18n{rumbaRapidoHttps}" sub-label="$i18n{rumbaHttpsDetalle}"
++      .numericUncheckedValues="${[HttpsFirstModeSetting.DISABLED]}"
++      .numericCheckedValue="${HttpsFirstModeSetting.ENABLED_BALANCED}">
++  </settings-toggle-button>
++  <cr-link-row id="securityLinkRow" label="$i18n{rumbaSeguridadMas}"
+       sub-label="$i18n{securityPageDescription}"
+       @click="${this.onSecurityPageClick_}"
+       role-description="$i18n{subpageArrowRoleDescription}">
+   </cr-link-row>
+-  <cr-link-row id="siteSettingsLinkRow"
+-      start-icon="${routes.SITE_SETTINGS.getIcon()}" class="hr"
+-      label="$i18n{siteSettings}" sub-label="$i18n{siteSettingsSublabel}"
++  ${this.isPrivacyGuideAvailable ? html`
++    <cr-link-row id="privacyGuideLinkRow"
++        label="$i18n{privacyGuideLabel}" sub-label="$i18n{privacyGuideSublabel}"
++        @click="${this.onPrivacyGuideClick_}"
++        role-description="$i18n{subpageArrowRoleDescription}">
++    </cr-link-row>
++  ` : ''}
++</settings-section>
++
++<settings-section page-title="$i18n{rumbaPermisos}"
++    descripcion="$i18n{rumbaPermisosIntro}">
++  <div id="permisos">
++    ${this.permisos_.map((item, index) => html`
++      <button data-indice="${index}" @click="${this.onPermisoClick_}">
++        <cr-icon icon="${item.icono}" aria-hidden="true"></cr-icon>
++        <span>${item.nombre}<small>${item.estado}</small></span>
++      </button>
++    `)}
++  </div>
++  <cr-link-row id="siteSettingsLinkRow" label="$i18n{rumbaPermisosTodos}"
++      sub-label="$i18n{siteSettingsSublabel}"
+       @click="${this.onSiteSettingsLinkRowClick_}"
+       role-description="$i18n{subpageArrowRoleDescription}">
+   </cr-link-row>
+-  <cr-toast id="deleteBrowsingDataToast" duration="5000">
+-    <div>${this.dbdDeletionConfirmationToastLabel_}</div>
+-  </cr-toast>
+ </settings-section>
++
++<settings-section page-title="$i18n{rumbaBorrar}"
++    descripcion="$i18n{rumbaBorrarIntro}">
++  <cr-link-row id="clearBrowsingData" label="$i18n{clearBrowsingData}"
++      sub-label="$i18n{clearBrowsingDataDescription}"
++      @click="${this.onClearBrowsingDataClick_}">
 +  </cr-link-row>
-   <cr-link-row id="siteSettingsLinkRow"
-       start-icon="${routes.SITE_SETTINGS.getIcon()}" class="hr"
-       label="$i18n{siteSettings}" sub-label="$i18n{siteSettingsSublabel}"
++</settings-section>
++
++<cr-toast id="deleteBrowsingDataToast" duration="5000">
++  <div>${this.dbdDeletionConfirmationToastLabel_}</div>
++</cr-toast>
+ <!--_html_template_end_-->`;
+ }
 diff --git a/chrome/browser/resources/settings/privacy_page/privacy_page.ts b/chrome/browser/resources/settings/privacy_page/privacy_page.ts
-index 7d10a1e92d..eb20e2bcc3 100644
+index 7d10a1e92d..df262903cf 100644
 --- a/chrome/browser/resources/settings/privacy_page/privacy_page.ts
 +++ b/chrome/browser/resources/settings/privacy_page/privacy_page.ts
-@@ -147,6 +147,11 @@ export class SettingsPrivacyPageElement extends SettingsPrivacyPageElementBase {
+@@ -9,9 +9,14 @@
+  */
+ import 'chrome://resources/cr_elements/icons.html.js';
+ import 'chrome://resources/cr_elements/cr_link_row/cr_link_row.js';
++import 'chrome://resources/cr_elements/cr_icon/cr_icon.js';
+ import 'chrome://resources/cr_elements/cr_toast/cr_toast.js';
++import 'chrome://resources/cr_elements/cr_toggle/cr_toggle.js';
++import 'chrome://resources/cr_elements/rumba_barra/rumba_iconos.html.js';
++import '../controls/settings_toggle_button.js';
+ import '../icons.html.js';
+ import '../privacy_icons.html.js';
++import '../rumba/rumba_opciones.js';
+ import '../settings_page/settings_section.js';
+ import './privacy_guide/privacy_guide_dialog.js';
+ 
+@@ -20,37 +25,95 @@ import {getCss as getCrHiddenStyleCss} from 'chrome://resources/cr_elements/cr_h
+ import type {CrLinkRowElement} from 'chrome://resources/cr_elements/cr_link_row/cr_link_row.js';
+ import {getCss as getCrSharedStyleCss} from 'chrome://resources/cr_elements/cr_shared_style_lit.css.js';
+ import type {CrToastElement} from 'chrome://resources/cr_elements/cr_toast/cr_toast.js';
++import type {CrToggleElement} from 'chrome://resources/cr_elements/cr_toggle/cr_toggle.js';
+ import {I18nMixinLit} from 'chrome://resources/cr_elements/i18n_mixin_lit.js';
+-import {assert, assertNotReached, assertNotReachedCase} from 'chrome://resources/js/assert.js';
++import {WebUiListenerMixinLit} from 'chrome://resources/cr_elements/web_ui_listener_mixin_lit.js';
++import {assert, assertNotReached} from 'chrome://resources/js/assert.js';
+ import {focusWithoutInk} from 'chrome://resources/js/focus_without_ink.js';
+ import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
+ 
+-import {loadTimeData} from '../i18n_setup.js';
+ import type {MetricsBrowserProxy} from '../metrics_browser_proxy.js';
+ import {MetricsBrowserProxyImpl, PrivacyGuideInteractions} from '../metrics_browser_proxy.js';
+ import {routes} from '../route.js';
+ import {Router} from '../router.js';
+ import type {Route} from '../router.js';
++import type {Opcion} from '../rumba/rumba_opciones.js';
+ import {SettingsViewMixinLit} from '../settings_page/settings_view_mixin_lit.js';
+ import {getCss as getSettingsSharedCss} from '../settings_shared_lit.css.js';
+-import {CookieControlsMode} from '../site_settings/constants.js';
++import {ContentSetting, ContentSettingsTypes} from '../site_settings/constants.js';
++import {SiteSettingsBrowserProxyImpl, ThirdPartyCookieBlockingSetting} from '../site_settings/site_settings_browser_proxy.js';
+ 
+ import {HatsBrowserProxyImpl, TrustSafetyInteraction} from './hats_browser_proxy.js';
+ import {PrivacyGuideAvailabilityMixinLit} from './privacy_guide/privacy_guide_availability_mixin_lit.js';
++import {getCss} from './privacy_page.css.js';
+ import {getHtml} from './privacy_page.html.js';
+ 
++// Rumba: los mismos valores que en security_page.ts, que se carga aparte.
++export enum HttpsFirstModeSetting {
++  DISABLED = 0,
++  ENABLED_BALANCED = 3,
++}
++
++interface Permiso {
++  icono: string;
++  nombre: string;
++  estado: string;
++  ruta: Route;
++}
++
++// Rumba: los permisos que se ven sin entrar en la lista entera.
++const PERMISOS = [
++  {
++    tipo: ContentSettingsTypes.CAMERA,
++    icono: 'rumba:camara',
++    nombre: 'siteSettingsCamera',
++    ruta: () => routes.SITE_SETTINGS_CAMERA,
++  },
++  {
++    tipo: ContentSettingsTypes.MIC,
++    icono: 'rumba:micro',
++    nombre: 'siteSettingsMic',
++    ruta: () => routes.SITE_SETTINGS_MICROPHONE,
++  },
++  {
++    tipo: ContentSettingsTypes.GEOLOCATION,
++    icono: 'rumba:sitio',
++    nombre: 'siteSettingsLocation',
++    ruta: () => routes.SITE_SETTINGS_LOCATION,
++  },
++  {
++    tipo: ContentSettingsTypes.NOTIFICATIONS,
++    icono: 'rumba:campana',
++    nombre: 'siteSettingsNotifications',
++    ruta: () => routes.SITE_SETTINGS_NOTIFICATIONS,
++  },
++  {
++    tipo: ContentSettingsTypes.POPUPS,
++    icono: 'rumba:ventana',
++    nombre: 'siteSettingsPopups',
++    ruta: () => routes.SITE_SETTINGS_POPUPS,
++  },
++  {
++    tipo: ContentSettingsTypes.SOUND,
++    icono: 'rumba:sonido',
++    nombre: 'siteSettingsSound',
++    ruta: () => routes.SITE_SETTINGS_SOUND,
++  },
++];
++
+ export interface SettingsPrivacyPageElement {
+   $: {
+     clearBrowsingData: CrLinkRowElement,
+     deleteBrowsingDataToast: CrToastElement,
++    escudos: CrToggleElement,
+     siteSettingsLinkRow: CrLinkRowElement,
+     securityLinkRow: CrLinkRowElement,
+   };
+ }
+ 
+ const SettingsPrivacyPageElementBase =
+-    PrivacyGuideAvailabilityMixinLit(SettingsViewMixinLit(
+-        I18nMixinLit(PrefServiceObserverMixinLit(CrLitElement))));
++    PrivacyGuideAvailabilityMixinLit(SettingsViewMixinLit(WebUiListenerMixinLit(
++        I18nMixinLit(PrefServiceObserverMixinLit(CrLitElement)))));
+ 
+ export class SettingsPrivacyPageElement extends SettingsPrivacyPageElementBase {
+   static get is() {
+@@ -62,6 +125,7 @@ export class SettingsPrivacyPageElement extends SettingsPrivacyPageElementBase {
+       getCrSharedStyleCss(),
+       getCrHiddenStyleCss(),
+       getSettingsSharedCss(),
++      getCss(),
+     ];
+   }
+ 
+@@ -78,17 +142,32 @@ export class SettingsPrivacyPageElement extends SettingsPrivacyPageElementBase {
+       // from 'Delete Browsing data' is completed.
+       dbdDeletionConfirmationToastLabel_: {type: String},
+ 
+-      cookieControlsModePref_: {type: Object},
++      escudos_: {type: Boolean},
++      escudosFijos_: {type: Boolean},
++      permisos_: {type: Array},
+     };
+   }
+ 
+   protected accessor showClearBrowsingDataDialog_: boolean = false;
+   protected accessor showPrivacyGuideDialog_: boolean = false;
+   protected accessor dbdDeletionConfirmationToastLabel_: string = '';
+-  private readonly showUniversalOptOutSettings_: boolean =
+-      loadTimeData.getBoolean('showUniversalOptOutSettings');
+-  private accessor cookieControlsModePref_:
+-      chrome.settingsPrivate.PrefObject<CookieControlsMode>|undefined;
++  protected accessor escudos_: boolean = true;
++  protected accessor escudosFijos_: boolean = false;
++  protected accessor permisos_: Permiso[] = [];
++  protected readonly opcionesCookies_: Opcion[] = [
++    {
++      valor: ThirdPartyCookieBlockingSetting.BLOCK_THIRD_PARTY,
++      icono: 'rumba:privacidad',
++      titulo: this.i18n('rumbaCookiesBloquear'),
++      detalle: this.i18n('rumbaCookiesBloquearDetalle'),
++    },
++    {
++      valor: ThirdPartyCookieBlockingSetting.INCOGNITO_ONLY,
++      icono: 'rumba:ventana',
++      titulo: this.i18n('rumbaCookiesIncognito'),
++      detalle: this.i18n('rumbaCookiesIncognitoDetalle'),
++    },
++  ];
+ 
+   private shouldShowDbdDeletionConfirmationToast_: boolean = false;
+   private metricsBrowserProxy_: MetricsBrowserProxy =
+@@ -97,7 +176,9 @@ export class SettingsPrivacyPageElement extends SettingsPrivacyPageElementBase {
+   override connectedCallback() {
+     super.connectedCallback();
+ 
+-    this.mirrorPref('profile.cookie_controls_mode', 'cookieControlsModePref_');
++    this.leerContenido_();
++    this.addWebUiListener(
++        'contentSettingCategoryChanged', () => this.leerContenido_());
+   }
+ 
+   override currentRouteChanged(newRoute: Route, oldRoute?: Route) {
+@@ -147,6 +228,11 @@ export class SettingsPrivacyPageElement extends SettingsPrivacyPageElementBase {
      focusWithoutInk(toFocus);
    }
  
@@ -462,6 +630,70 @@ index 7d10a1e92d..eb20e2bcc3 100644
    protected onSiteSettingsLinkRowClick_() {
      this.interactedWithPage_();
  
+@@ -175,31 +261,42 @@ export class SettingsPrivacyPageElement extends SettingsPrivacyPageElementBase {
+         TrustSafetyInteraction.USED_PRIVACY_CARD);
+   }
+ 
+-  protected getThirdPartyCookiesLabel_(): string {
+-    return this.i18n(
+-        this.showUniversalOptOutSettings_ ?
+-            'thirdPartyCookiesAndSiteDataLinkRowLabel' :
+-            'thirdPartyCookiesLinkRowLabel');
++  private async leerContenido_() {
++    const leer = (tipo: ContentSettingsTypes) =>
++        SiteSettingsBrowserProxyImpl.getInstance().getDefaultValueForContentType(
++            tipo);
++    const escudos = await leer(ContentSettingsTypes.ADS);
++    this.escudos_ = escudos.setting === ContentSetting.BLOCK;
++    this.escudosFijos_ = !!escudos.source && escudos.source !== 'default' &&
++        escudos.source !== 'preference';
++    this.permisos_ = await Promise.all(PERMISOS.map(async p => {
++      const {setting} = await leer(p.tipo);
++      return {
++        icono: p.icono,
++        nombre: this.i18n(p.nombre),
++        ruta: p.ruta(),
++        estado: this.i18n(
++            setting === ContentSetting.BLOCK     ? 'rumbaBloqueado' :
++                setting === ContentSetting.ALLOW ? 'rumbaPermitido' :
++                                                   'rumbaPreguntar'),
++      };
++    }));
+   }
+ 
+-  protected getThirdPartyCookiesSublabel_(): string {
+-    if (this.showUniversalOptOutSettings_) {
+-      return this.i18n('thirdPartyCookiesAndSiteDataLinkRowSublabel');
+-    }
++  protected onEscudosFilaClick_() {
++    this.$.escudos.click();
++  }
+ 
+-    if (!this.cookieControlsModePref_) {
+-      return '';
+-    }
++  protected onEscudosChange_() {
++    this.escudos_ = this.$.escudos.checked;
++    SiteSettingsBrowserProxyImpl.getInstance().setDefaultValueForContentType(
++        ContentSettingsTypes.ADS,
++        this.escudos_ ? ContentSetting.BLOCK : ContentSetting.ALLOW);
++  }
+ 
+-    switch (this.cookieControlsModePref_.value) {
+-      case CookieControlsMode.OFF:
+-      case CookieControlsMode.INCOGNITO_ONLY:
+-        return this.i18n('thirdPartyCookiesLinkRowSublabelEnabled');
+-      case CookieControlsMode.BLOCK_THIRD_PARTY:
+-        return this.i18n('thirdPartyCookiesLinkRowSublabelDisabled');
+-      default:
+-        assertNotReachedCase(this.cookieControlsModePref_.value);
+-    }
++  protected onPermisoClick_(e: Event) {
++    const indice = Number((e.currentTarget as HTMLElement).dataset['indice']);
++    Router.getInstance().navigateTo(this.permisos_[indice].ruta);
+   }
+ 
+   protected onBrowsingDataDeleted_(
 diff --git a/chrome/browser/themes/BUILD.gn b/chrome/browser/themes/BUILD.gn
 index d624c8cb47..a7278def2d 100644
 --- a/chrome/browser/themes/BUILD.gn
@@ -787,7 +1019,7 @@ index 0a99f10090..fe878284fd 100644
  
  #include <algorithm>
  #include <vector>
-@@ -513,6 +515,13 @@ FullscreenToolbarStyle GetUserPreferredToolbarStyle(bool always_show) {
+@@ -513,6 +515,13 @@ void BrowserFrameViewMac::OnPaint(gfx::Canvas* canvas) {
      return;
    }
  
@@ -862,7 +1094,7 @@ index bb9776e4a8..8249d2a524 100644
  #include "components/web_distiller/content/browser/distillable_page_utils.h"
  #include "components/web_distiller/core/url_utils.h"
  #include "components/web_modal/web_contents_modal_dialog_host.h"
-@@ -166,6 +172,16 @@ - (NSView*)hitTest:(NSPoint)point {
+@@ -166,6 +172,16 @@ API_AVAILABLE(macos(26.0))
  }
  @end
  
@@ -879,7 +1111,7 @@ index bb9776e4a8..8249d2a524 100644
  @interface OpaqueFrameBackgroundView : NSView
  @end
  
-@@ -289,6 +305,10 @@ - (NSTouchBar*)makeTouchBar {
+@@ -289,6 +305,10 @@ void BrowserNativeWidgetMac::GetWindowFrameTitlebarHeight(
      if (!browser_view_->ShouldDrawTabStrip()) {
        *titlebar_height += kWebAppMenuMargin * 2;
      }
@@ -890,7 +1122,7 @@ index bb9776e4a8..8249d2a524 100644
    } else {
      *override_titlebar_height = false;
      *titlebar_height = 0;
-@@ -365,6 +385,67 @@ - (NSTouchBar*)makeTouchBar {
+@@ -365,6 +385,67 @@ void BrowserNativeWidgetMac::OnWindowFullscreenTransitionComplete() {
    if (browser_view_) {
      browser_view_->FullscreenStateChanged();
    }
@@ -958,7 +1190,7 @@ index bb9776e4a8..8249d2a524 100644
  }
  
  void BrowserNativeWidgetMac::OnWindowWillStartLiveResize() {
-@@ -414,6 +495,15 @@ - (NSTouchBar*)makeTouchBar {
+@@ -414,6 +495,15 @@ void BrowserNativeWidgetMac::ValidateUserInterfaceItem(
      remote_cocoa::mojom::ValidateUserInterfaceItemResult* result) {
    BrowserWindowInterface* const browser =
        browser_view_ ? browser_view_->browser() : nullptr;
@@ -974,7 +1206,7 @@ index bb9776e4a8..8249d2a524 100644
    if (!browser || !chrome::SupportsCommand(browser, tag)) {
      result->enable = false;
      return;
-@@ -680,6 +770,26 @@ - (NSTouchBar*)makeTouchBar {
+@@ -680,6 +770,26 @@ bool BrowserNativeWidgetMac::ExecuteCommand(
      menu_controller->Cancel(views::MenuController::ExitType::kAll);
    }
  
@@ -1001,7 +1233,7 @@ index bb9776e4a8..8249d2a524 100644
    BrowserWindowInterface* browser = browser_view_->browser();
  
    if (command == IDC_TOGGLE_VERTICAL_TABS) {
-@@ -813,6 +923,7 @@ - (NSTouchBar*)makeTouchBar {
+@@ -813,6 +923,7 @@ void BrowserNativeWidgetMac::OnWidgetInitDone() {
        GetWidget()->RegisterPaintAsActiveChangedCallback(
            base::BindRepeating(&BrowserNativeWidgetMac::UpdateBackgroundColor,
                                base::Unretained(this)));
@@ -1009,7 +1241,7 @@ index bb9776e4a8..8249d2a524 100644
    // GlassFrameService is only available if glass frame is enabled.
    if (auto* const glass_frame_service = GlassFrameService::GetInstance()) {
      glass_eligibility_subscription_ =
-@@ -872,6 +983,7 @@ - (NSTouchBar*)makeTouchBar {
+@@ -872,6 +983,7 @@ void BrowserNativeWidgetMac::EndInputContextDeferral() {
  
  void BrowserNativeWidgetMac::OnWidgetThemeChanged(views::Widget* widget) {
    NativeWidgetMac::OnWidgetThemeChanged(widget);

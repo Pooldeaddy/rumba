@@ -3,7 +3,7 @@
 Uso: python -X utf8 scripts/desarrollo/exportar_parches.py
 
 Cada archivo vuelve al parche que ya lo tenía; los que no están en ninguno van
-al 0026. Al final comprueba que todos encajan: una línea «MAL» es un error.
+al 0026 y, si son de Configuración o Extensiones, al 0027. Al final comprueba que todos encajan: una línea «MAL» es un error.
 «dobles {'chrome/BUILD.gn'}» es normal: ese archivo está en varios parches y no
 se exporta; si cambia, hay que rehacer su bloque a mano.
 """
@@ -11,7 +11,11 @@ import subprocess,re,glob,os
 R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))).replace('\\','/')+'/'
 SRC=R+'chromium/src'; P=R+'parches/'
 g=lambda *a: subprocess.run(['git','-C',SRC,*a],capture_output=True).stdout.decode('utf-8')
-NUEVOS=['chrome/browser/resources/settings/appearance_page/rumba_aspecto'+e for e in ('.css','.html.ts','.ts')]
+CONF='0027-configuracion-y-extensiones-propias.patch'
+AJ='chrome/browser/resources/settings/'
+NUEVOS=[AJ+'privacy_page/privacy_page.css']+[AJ+'rumba/'+f for f in ('buscar.ts','grupos.ts','paletas.ts')]
+NUEVOS+=[AJ+f'rumba/rumba_{n}{e}' for n in ('muestra','opciones','paletas','portada') for e in ('.css','.html.ts','.ts')]
+NUEVOS+=['ui/webui/resources/cr_elements/rumba_barra/'+f for f in ('rumba_barra.css','rumba_barra.html.ts','rumba_barra.ts','rumba_iconos.html.ts')]
 NUEVOS+=['content/public/browser/rumba_particion.h','content/browser/rumba_particion.cc','chrome/browser/notifications/rumba_notification_handler.h','chrome/browser/notifications/rumba_notification_handler.cc']
 g('add','-N',*NUEVOS)
 def bloques(t):
@@ -23,7 +27,7 @@ INST=['chrome/installer/setup/installer_state.cc','chrome/installer/setup/setup.
 DE={f:'0022-carpetas-de-pestanas.patch' for f in CARP}
 DE.update({f:'0023-instalador-ventana-de-progreso.patch' for f in INST})
 ESC=['chrome/browser/resources/settings/site_settings/ads_page.html','components/content_settings/core/browser/content_settings_pref.cc']
-nuevos_parches={'0026-sincronizacion-inicio-y-pantallas-rumba.patch'}
+nuevos_parches={'0026-sincronizacion-inicio-y-pantallas-rumba.patch',CONF}
 dueno={}; contenido={}; doble=set()
 for p in sorted(glob.glob(P+'*.patch')):
     n=os.path.basename(p)
@@ -51,7 +55,7 @@ for f in g('diff','--name-only').split():
     elif f in arch: continue
     elif 'Binary files' in d or f.endswith(('.icon','.ico','.svg','icon.json')): raros.append(f)
     else:
-        k='0026-sincronizacion-inicio-y-pantallas-rumba.patch'
+        k=CONF if f.startswith((AJ,'chrome/browser/resources/extensions/','ui/webui/resources/cr_elements/','chrome/browser/ui/webui/extensions/')) else '0026-sincronizacion-inicio-y-pantallas-rumba.patch'
         nuevo[k].append(d); print('nuevo',k[:4],f)
 for n in tocados: open(P+n,'w',encoding='utf-8',newline='').write(''.join(contenido[n]))
 for n,bs in nuevo.items(): open(P+n,'w',encoding='utf-8',newline='').write(''.join(bs))

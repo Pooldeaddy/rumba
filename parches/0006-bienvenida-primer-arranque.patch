@@ -171,7 +171,7 @@ index 06b913e947..7ef859fb00 100644
            IsProfileInSearchEngineChoiceRegion(profile_))) {
      if (base::FeatureList::IsEnabled(switches::kFirstRunDesktopRevampSound)) {
 diff --git a/chrome/browser/ui/webui/BUILD.gn b/chrome/browser/ui/webui/BUILD.gn
-index 18acd1f5e5..c3dd7746f7 100644
+index 18acd1f5e5..b5651f3306 100644
 --- a/chrome/browser/ui/webui/BUILD.gn
 +++ b/chrome/browser/ui/webui/BUILD.gn
 @@ -147,6 +147,9 @@ source_set("configs") {
@@ -184,6 +184,14 @@ index 18acd1f5e5..c3dd7746f7 100644
        "//chrome/browser/ui/webui/side_panel/bookmarks",
        "//chrome/browser/ui/webui/side_panel/comments",
        "//chrome/browser/ui/webui/side_panel/history",
+@@ -471,6 +474,7 @@ source_set("theme_source") {
+   ]
+   deps = [
+     ":current_channel_logo",
++    "//rumba/aspecto",  # Rumba
+     "//chrome/app/theme:theme_resources",
+     "//chrome/browser:resources_util",
+     "//chrome/browser/profiles:profile",
 diff --git a/chrome/browser/ui/webui/chrome_web_ui_configs.cc b/chrome/browser/ui/webui/chrome_web_ui_configs.cc
 index 85d248f624..4f6be9a331 100644
 --- a/chrome/browser/ui/webui/chrome_web_ui_configs.cc

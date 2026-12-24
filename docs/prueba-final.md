@@ -181,6 +181,13 @@ Las de IA necesitan una IA en este equipo (Ollama, preparado desde el asistente)
 28i. **Panel de «»»** (Windows y Mac): arrastrar una fila arriba y abajo la cambia de sitio; arrastrarla a la barra (sobre el lateral, junto a la dirección, a la derecha) la saca, y el panel sigue abierto. Un botón de la barra soltado sobre «»» se guarda dentro. Un clic en una fila abre lo suyo.
 28j. **Cambiar el nombre de una pestaña** (Windows y Mac): doble clic en una del día y en una de una carpeta, escribe y pulsa Intro; Esc no cambia nada. En un favorito, clic derecho → «Cambiar el nombre» abre un cuadro al lado. Navega a otra página y reinicia Rumba: siguen con su nombre. «Volver al nombre de la web» lo quita. Con dos equipos unidos (los dos en la 1913), el nombre llega al otro.
 28k. **«Recuérdamela…»** vuelve a salir en el menú de una pestaña.
+28l. **Extensiones sueltas** (Windows y Mac): con dos o más extensiones fijadas, arrastra una a otra zona de la barra: las demás y el botón de las extensiones se quedan donde estaban. Llévala también a «»» y sácala. Un clic abre su ventana debajo de ella. Reinicia Rumba: siguen en su sitio.
+28m. **Ocultar el botón de extensiones**: clic derecho en él → «Ocultar este botón»: se va y las fijadas se quedan. Vuelve en Configuración → Aspecto. Fija otra desde `rumba://extensions` → Detalles: sale junto a donde estaba el botón.
+28n. **Escribir en un panel**: abre WhatsApp en el lateral, entra en un chat y escribe en «Escribe un mensaje». Con el panel abierto, escribe también en la página y en la barra de direcciones.
+28o. **Minimizar un panel**: el botón de la raya (o un clic en su icono) lo guarda con un punto en el icono; al abrirlo sigue igual, sin cargar de nuevo. La ✕ lo descarga del todo.
+28p. **Descargas en la Biblioteca**: Ctrl+J abre Biblioteca → Descargas. Descarga algo grande: sale arriba con su avance; páusalo y síguelo. Baja por el histórico, filtra por tipo y abre una carpeta.
+28q. **Configuración nueva** (Windows y Mac): recorre los ocho apartados de la barra de arriba. En Aspecto, la ventana de muestra cambia con los ajustes. Busca «zoom» y «cookies». Entra en Privacidad → «Todos los permisos y cada web» y vuelve. Prueba con otra paleta, en oscuro y con la ventana estrecha.
+28r. **Extensiones**: `rumba://extensions` lleva la misma barra; enciende y apaga una, entra en «Detalles» y en «Combinaciones de teclas», y vuelve.
 
 ## 10. Desinstalar (opcional, al final)
 

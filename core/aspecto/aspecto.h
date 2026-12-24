@@ -49,9 +49,12 @@ inline constexpr char kPrefSombraIconos[] = "rumba.aspecto.sombra_iconos";
 inline constexpr char kPrefIconosBajoSemaforo[] =
     "rumba.aspecto.iconos_bajo_semaforo";
 // Si se enseñan en la barra superior los botones de los espacios y grupos
-// guardados y de buscar pestañas.
+// guardados, de buscar pestañas y de las extensiones (las fijadas se siguen
+// viendo sin él).
 inline constexpr char kPrefBotonGrupos[] = "rumba.aspecto.boton_grupos";
 inline constexpr char kPrefBotonBuscar[] = "rumba.aspecto.boton_buscar";
+inline constexpr char kPrefBotonExtensiones[] =
+    "rumba.aspecto.boton_extensiones";
 
 struct Paleta {
   // Color de botones, selección y enlaces.
@@ -71,6 +74,10 @@ struct Aspecto {
 void RegistrarPreferenciasAspecto(PrefRegistrySimple* registry);
 
 Aspecto LeerAspecto(const PrefService* prefs);
+
+// La paleta en variables CSS (--pal-acento, --pal-segundo y --pal-sobre, el
+// color del texto sobre el acento), para las páginas internas.
+std::string PaletaCss(const PrefService* prefs);
 
 // Todas las preferencias de arriba, para vigilarlas.
 std::vector<std::string> PreferenciasAspecto();

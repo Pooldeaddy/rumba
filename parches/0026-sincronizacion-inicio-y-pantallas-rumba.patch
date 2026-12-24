@@ -527,50 +527,6 @@ index 77963e8bab..d358ac12ff 100644
    entry->SetHostedDomain(std::nullopt);
    entry->SetIsManaged(signin::Tribool::kFalse);
    entry->SetIsGlicEligible(false);
-diff --git a/chrome/browser/resources/settings/people_page/manage_profile.html.ts b/chrome/browser/resources/settings/people_page/manage_profile.html.ts
-index 37c7ddec90..9d5e05c6a2 100644
---- a/chrome/browser/resources/settings/people_page/manage_profile.html.ts
-+++ b/chrome/browser/resources/settings/people_page/manage_profile.html.ts
-@@ -42,6 +42,14 @@ export function getHtml(this: SettingsManageProfileElement) {
-           ignore-modified-key-events>
-       </cr-profile-avatar-selector>
-     </div>
-+    <div class="content" style="margin-top: 12px">
-+      <cr-button id="rumbaElegirFoto" @click="${this.onRumbaElegirFotoClick_}">
-+        $i18n{rumbaElegirFoto}
-+      </cr-button>
-+      <div class="secondary" style="margin-top: 6px">
-+        $i18n{rumbaElegirFotoDetalle}
-+      </div>
-+    </div>
-   </div>
-   ${this.isProfileShortcutSettingVisible_ ? html`
-     <div id="outerRow" class="hr">
-diff --git a/chrome/browser/resources/settings/people_page/manage_profile.ts b/chrome/browser/resources/settings/people_page/manage_profile.ts
-index fe116570f9..47b78a1d95 100644
---- a/chrome/browser/resources/settings/people_page/manage_profile.ts
-+++ b/chrome/browser/resources/settings/people_page/manage_profile.ts
-@@ -8,6 +8,7 @@
-  * edit a profile's name, icon, and desktop shortcut.
-  */
- import 'chrome://resources/cr_components/theme_color_picker/theme_color_picker.js';
-+import 'chrome://resources/cr_elements/cr_button/cr_button.js';  // Rumba
- import 'chrome://resources/cr_elements/cr_icon/cr_icon.js';
- import 'chrome://resources/cr_elements/cr_input/cr_input.js';
- import 'chrome://resources/cr_elements/cr_profile_avatar_selector/cr_profile_avatar_selector.js';
-@@ -199,6 +200,12 @@ export class SettingsManageProfileElement extends
-     }
-   }
- 
-+  // Rumba: una foto del equipo como imagen del perfil. Sale la primera de la
-+  // cuadrícula al terminar.
-+  protected onRumbaElegirFotoClick_() {
-+    chrome.send('rumbaElegirFoto');
-+  }
-+
-   protected onSelectedAvatarChanged_(e: CustomEvent<{value: AvatarIcon}>) {
-     this.profileAvatar_ = e.detail.value;
-   }
 diff --git a/chrome/browser/sessions/session_restore.cc b/chrome/browser/sessions/session_restore.cc
 index dc66f4031d..95edc763f7 100644
 --- a/chrome/browser/sessions/session_restore.cc
@@ -607,6 +563,31 @@ index 1168a108e2..7f0b32cf63 100644
      "//base",
      "//chrome/browser:browser_process",
      "//chrome/browser:global_features",
+diff --git a/chrome/browser/ui/chrome_pages.cc b/chrome/browser/ui/chrome_pages.cc
+index 7826c64b13..1167546d36 100644
+--- a/chrome/browser/ui/chrome_pages.cc
++++ b/chrome/browser/ui/chrome_pages.cc
+@@ -72,6 +72,7 @@
+ #include "extensions/common/constants.h"
+ #include "extensions/common/extension_urls.h"
+ #include "net/base/url_util.h"
++#include "rumba/biblioteca/abrir.h"  // Rumba
+ #include "third_party/blink/public/public_buildflags.h"
+ #include "ui/base/l10n/l10n_util.h"
+ #include "ui/base/mojom/window_open_disposition.mojom.h"
+@@ -384,6 +385,12 @@ void ShowDownloads(BrowserWindowInterface* browser) {
+         ->HideBubble();
+   }
+ #endif
++  // Rumba: las descargas están en la Biblioteca, que no existe en incógnito ni
++  // en la ventana de invitado.
++  if (browser->GetProfile()->IsRegularProfile()) {
++    rumba::biblioteca::Abrir(browser, rumba::biblioteca::kSeccionDescargas);
++    return;
++  }
+   ShowSingletonTabOverwritingNTP(browser, GURL(kChromeUIDownloadsURL));
+ }
+ 
 diff --git a/chrome/browser/ui/cocoa/BUILD.gn b/chrome/browser/ui/cocoa/BUILD.gn
 index a39cadf8cf..a776b11a81 100644
 --- a/chrome/browser/ui/cocoa/BUILD.gn
@@ -966,6 +947,203 @@ index 00f807ae46..9e1f7a74c1 100644
  #endif
  
    AddSeparator(ui::NORMAL_SEPARATOR);
+diff --git a/chrome/browser/ui/views/extensions/BUILD.gn b/chrome/browser/ui/views/extensions/BUILD.gn
+index f306833bb3..07926e9954 100644
+--- a/chrome/browser/ui/views/extensions/BUILD.gn
++++ b/chrome/browser/ui/views/extensions/BUILD.gn
+@@ -993,6 +993,7 @@ source_set("extensions_toolbar_desktop") {
+     "//chrome/browser/ui/views/frame:toolbar_button_provider",
+     "//chrome/browser/ui/views/toolbar",
+     "//chrome/browser/user_education",
++    "//rumba/barra_lateral",  # Rumba
+     "//ui/base/dragdrop/mojom",
+   ]
+ }
+diff --git a/chrome/browser/ui/views/extensions/extension_context_menu_controller.cc b/chrome/browser/ui/views/extensions/extension_context_menu_controller.cc
+index c4edc9e2c2..7b743a7125 100644
+--- a/chrome/browser/ui/views/extensions/extension_context_menu_controller.cc
++++ b/chrome/browser/ui/views/extensions/extension_context_menu_controller.cc
+@@ -64,7 +64,10 @@ void ExtensionContextMenuController::ShowContextMenuForViewImpl(
+       parent,
+       static_cast<views::MenuButtonController*>(
+           views::Button::AsButton(source)->button_controller()),
+-      source->GetAnchorBoundsInScreen(), views::MenuAnchorPosition::kTopLeft,
++      // Rumba: si el icono está en el panel de «»», donde se ha pulsado.
++      source->IsDrawn() ? source->GetAnchorBoundsInScreen()
++                        : gfx::Rect(point, gfx::Size()),
++      views::MenuAnchorPosition::kTopLeft,
+       source_type);
+ }
+ 
+diff --git a/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.cc b/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.cc
+index 462ab5bd50..e60338e686 100644
+--- a/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.cc
++++ b/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.cc
+@@ -58,6 +58,7 @@
+ #include "extensions/browser/extension_util.h"
+ #include "extensions/common/extension_features.h"
+ #include "extensions/common/extension_id.h"
++#include "rumba/barra_lateral/barra_superior.h"  // Rumba
+ #include "ui/base/dragdrop/drag_drop_types.h"
+ #include "ui/base/dragdrop/mojom/drag_drop_types.mojom.h"
+ #include "ui/base/l10n/l10n_util.h"
+@@ -471,6 +472,42 @@ void ExtensionsToolbarDesktop::ShowPinnedByDefaultIPH(
+       std::move(run_or_wait_for_active_widget));
+ }
+ 
++void ExtensionsToolbarDesktop::RumbaSoltarIconos() {
++  CHECK(parent());
++  rumba_sueltos_ = true;
++  for (const auto& [action_id, view] : icons_) {
++    RumbaSoltar(action_id, RemoveChildViewT(view));
++  }
++  ReorderAllChildViews();
++}
++
++void ExtensionsToolbarDesktop::RumbaSoltar(
++    const ToolbarActionsModel::ActionId& action_id,
++    std::unique_ptr<ToolbarActionView> icon) {
++  icon->SetProperty(rumba::kClaveBoton,
++                    std::make_unique<std::string>("Extension:" + action_id));
++  icon->SetProperty(rumba::kClaveVecino, std::make_unique<std::string>(
++                                             rumba::BarraSuperior::Clave(this)));
++  // Mientras estaba aquí dentro, el reparto de esta vista pudo ocultarlo por
++  // falta de sitio.
++  icon->SetVisible(ToolbarActionsModel::CanShowActionsInToolbar(*browser_) &&
++                   model_->IsActionPinned(action_id));
++  parent()->AddChildViewAt(std::move(icon), parent()->GetIndexOf(this).value());
++}
++
++void ExtensionsToolbarDesktop::RumbaBorrarIconos() {
++  if (!rumba_sueltos_) {
++    return;
++  }
++  // Fuera de la lista antes de borrarlos: al irse cierran su ventana, y eso
++  // vuelve a mirar los iconos.
++  ToolbarIcons icons;
++  std::swap(icons, icons_);
++  for (const auto& [action_id, view] : icons) {
++    view->parent()->RemoveChildViewT(view);
++  }
++}
++
+ ToolbarActionView* ExtensionsToolbarDesktop::GetViewForId(
+     const std::string& id) {
+   const auto it = icons_.find(id);
+@@ -585,6 +622,18 @@ void ExtensionsToolbarDesktop::UpdateIconVisibility(
+     action_view->ClearProperty(views::kFlexBehaviorKey);
+   }
+ 
++  // Rumba: los sueltos no los anima esta vista.
++  if (rumba_sueltos_) {
++    action_view->SetVisible(
++        must_show || (ToolbarActionsModel::CanShowActionsInToolbar(*browser_) &&
++                      model_->IsActionPinned(extension_id)));
++    if (must_show) {
++      // Lo que se abra enseguida sale de él: que ya esté en su sitio.
++      GetWidget()->LayoutRootViewIfNecessary();
++    }
++    return;
++  }
++
+   if (must_show || (ToolbarActionsModel::CanShowActionsInToolbar(*browser_) &&
+                     model_->IsActionPinned(extension_id))) {
+     GetAnimatingLayoutManager()->FadeIn(action_view);
+@@ -674,9 +723,18 @@ void ExtensionsToolbarDesktop::ReorderAllChildViews() {
+   base::span<const ToolbarActionsModel::ActionId> pinned_action_ids =
+       toolbar_view_model_->GetPinnedActionIds();
+   for (size_t i = 0; i < pinned_action_ids.size(); ++i) {
++    // Rumba: los sueltos, en el mismo orden, justo delante de esta vista.
++    if (rumba_sueltos_) {
++      if (ToolbarActionView* const icon = GetViewForId(pinned_action_ids[i])) {
++        const size_t suyo = parent()->GetIndexOf(icon).value();
++        const size_t este = parent()->GetIndexOf(this).value();
++        parent()->ReorderChildView(icon, suyo < este ? este - 1 : este);
++      }
++      continue;
++    }
+     ReorderChildView(GetViewForId(pinned_action_ids[i]), i);
+   }
+-  if (drop_info_.get()) {
++  if (drop_info_.get() && !rumba_sueltos_) {
+     ReorderChildView(GetViewForId(drop_info_->action_id), drop_info_->index);
+   }
+ 
+@@ -713,6 +771,12 @@ void ExtensionsToolbarDesktop::CreateActionViewForId(
+                    model_->IsActionPinned(action_id));
+   views::FocusRing::Get(icon.get())->SetOutsetFocusRingDisabled(true);
+   ObserveButton(icon.get());
++  // Rumba: sueltos.
++  if (rumba_sueltos_) {
++    icons_.insert({action_id, icon.get()});
++    RumbaSoltar(action_id, std::move(icon));
++    return;
++  }
+   icons_.insert({action_id, AddChildView(std::move(icon))});
+ }
+ 
+@@ -817,6 +881,11 @@ int ExtensionsToolbarDesktop::GetDragOperationsForView(View* sender,
+ bool ExtensionsToolbarDesktop::CanStartDragForView(View* sender,
+                                                    const gfx::Point& press_pt,
+                                                    const gfx::Point& p) {
++  // Rumba: los sueltos los arrastra BarraSuperior.
++  if (rumba_sueltos_) {
++    return false;
++  }
++
+   // Find the action ID from the View.
+   auto it = std::ranges::find(icons_, sender,
+                               [](const auto& pair) { return pair.second; });
+@@ -873,7 +942,8 @@ void ExtensionsToolbarDesktop::OnActionRemoved(
+ 
+   ToolbarActionView* action_view = GetViewForId(action_id);
+   if (action_view) {
+-    RemoveChildViewT(action_view);
++    // Rumba: puede estar suelto, en otra vista.
++    action_view->parent()->RemoveChildViewT(action_view);
+     icons_.erase(action_id);
+   }
+ 
+diff --git a/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.h b/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.h
+index b6de9f344d..dc83388a77 100644
+--- a/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.h
++++ b/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.h
+@@ -138,6 +138,14 @@ class ExtensionsToolbarDesktop : public ToolbarIconContainerView,
+   // Get the view corresponding to the extension |id|, if any.
+   ToolbarActionView* GetViewForId(const std::string& id);
+ 
++  // Rumba: saca los iconos de las extensiones de aquí y los deja sueltos en la
++  // vista que lo contiene, delante de este. Cada uno se coloca y se arrastra por
++  // su cuenta (BarraSuperior), y aquí solo queda el botón de las extensiones.
++  void RumbaSoltarIconos();
++  // Rumba: borra los iconos sueltos. Tienen que irse antes que este, y él ya no
++  // puede hacerlo cuando se está borrando la vista que los contiene.
++  void RumbaBorrarIconos();
++
+   // Check if the extensions menu is showing.
+   // TODO(crbug.com/40811196): This method will be removed once extensions menu
+   // under kExtensionsMenuAccessControl feature is fully rolled out and we can
+@@ -289,6 +297,10 @@ class ExtensionsToolbarDesktop : public ToolbarIconContainerView,
+   // popped out actions, other buttons).
+   void ReorderAllChildViews();
+ 
++  // Rumba: pone el icono en la vista que contiene a esta, justo delante.
++  void RumbaSoltar(const ToolbarActionsModel::ActionId& action_id,
++                   std::unique_ptr<ToolbarActionView> icon);
++
+   // Utility function for going from width to icon counts.
+   size_t WidthToIconCount(int x_offset);
+ 
+@@ -372,6 +384,9 @@ class ExtensionsToolbarDesktop : public ToolbarIconContainerView,
+   // View for every action, does not imply pinned or currently shown.
+   ToolbarIcons icons_;
+ 
++  // Rumba: los iconos van sueltos en la vista que contiene a esta.
++  bool rumba_sueltos_ = false;
++
+   // Popped-out extension, if any.
+   std::optional<extensions::ExtensionId> popped_out_action_;
+   // The action that triggered the current popup, if any.
 diff --git a/chrome/browser/ui/views/frame/custom_corners_background.cc b/chrome/browser/ui/views/frame/custom_corners_background.cc
 index d353f51a1f..8582b01d6d 100644
 --- a/chrome/browser/ui/views/frame/custom_corners_background.cc
@@ -2448,6 +2626,32 @@ index 22aa8988a3..da7160fcb2 100644
    // Non-owning pointer to the associated profile.
    raw_ptr<Profile> profile_;
  
+diff --git a/chrome/browser/ui/webui/theme_source.cc b/chrome/browser/ui/webui/theme_source.cc
+index fa14f3b86e..ce3bf6b488 100644
+--- a/chrome/browser/ui/webui/theme_source.cc
++++ b/chrome/browser/ui/webui/theme_source.cc
+@@ -56,6 +56,7 @@
+ #include "ui/gfx/color_utils.h"
+ #include "ui/gfx/image/image_skia.h"
+ #include "ui/gfx/image/image_skia_rep.h"
++#include "rumba/aspecto/aspecto.h"  // Rumba
+ #include "url/gurl.h"
+ 
+ #if !BUILDFLAG(IS_ANDROID)
+@@ -584,6 +585,13 @@ void ThemeSource::SendColorsCss(
+     return;
+   }
+ 
++#if !BUILDFLAG(IS_ANDROID)
++  // Rumba: la paleta tal cual, para las páginas con aspecto propio.
++  *css_content += rumba::PaletaCss(
++      Profile::FromBrowserContext(web_contents->GetBrowserContext())
++          ->GetPrefs());
++#endif
++
+   std::move(callback).Run(
+       base::MakeRefCounted<base::RefCountedString>(std::move(*css_content)));
+ 
 diff --git a/chrome/browser/ui/window_metadata/BUILD.gn b/chrome/browser/ui/window_metadata/BUILD.gn
 index 3547d1ff10..dfcf1ab111 100644
 --- a/chrome/browser/ui/window_metadata/BUILD.gn
@@ -3194,42 +3398,3 @@ index 64d2ec90da..e018b3d133 100644
    // Whether the border was created with a highlighted footnote as the last
    // item, in which case it has no bottom inset.
    bool border_has_footnote_ = false;
-diff --git a/ui/webui/resources/cr_elements/cr_nav_menu_item_style_lit.css b/ui/webui/resources/cr_elements/cr_nav_menu_item_style_lit.css
-index e5ac9342b6..6308efbc95 100644
---- a/ui/webui/resources/cr_elements/cr_nav_menu_item_style_lit.css
-+++ b/ui/webui/resources/cr_elements/cr_nav_menu_item_style_lit.css
-@@ -139,3 +139,12 @@
-     forced-color-adjust: none;
-   }
- }
-+
-+/* Rumba: píldoras redondeadas por los dos lados y separadas del borde, como
-+ * el resto de Rumba. */
-+.cr-nav-menu-item:not(#rumba) {
-+  border-radius: 12px;
-+  margin-inline-end: 12px;
-+  margin-inline-start: 12px;
-+  padding-inline-start: 16px;
-+}
-diff --git a/ui/webui/resources/cr_elements/cr_shared_vars.css b/ui/webui/resources/cr_elements/cr_shared_vars.css
-index f478ceca5c..f15dbdbf7c 100644
---- a/ui/webui/resources/cr_elements/cr_shared_vars.css
-+++ b/ui/webui/resources/cr_elements/cr_shared_vars.css
-@@ -377,3 +377,17 @@ html[webui-refresh-2026] {
-     --cr-animations-disabled: 1;
-   }
- }
-+
-+/* Rumba: formas de la marca en todas las páginas internas (tarjetas y
-+ * diálogos más redondeados, sin sombras de Material). */
-+html:not(#rumba) {
-+  --cr-card-border-radius: 16px;
-+  --cr-card-shadow: none;
-+  --cr-menu-border-radius: 12px;
-+  --cr-dialog-border-radius: 18px;
-+  --cr-toolbar-header-font-weight: 650;
-+  --cr-toolbar-search-field-border-radius: 19px;
-+  --cr-input-border-radius: 10px;
-+  --cr-chip-border-radius: 10px;
-+  --cr-url-list-item-image-container-border-radius: 10px;
-+}

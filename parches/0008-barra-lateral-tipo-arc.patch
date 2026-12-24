@@ -148,7 +148,7 @@ index 3e90c02af7..5810dfb418 100644
    // No need to actually reverse-rewrite the URL, but return true to update the
    // displayed URL when rewriting chrome://settings/certificates to
 diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
-index 3dacee3a72..5f9dcefca1 100644
+index 3dacee3a72..29320a3ff7 100644
 --- a/chrome/browser/ui/BUILD.gn
 +++ b/chrome/browser/ui/BUILD.gn
 @@ -233,6 +233,7 @@ if (!is_android) {
@@ -194,6 +194,14 @@ index 3dacee3a72..5f9dcefca1 100644
      "//ui/base",
      "//ui/base:features",
    ]
+@@ -1690,6 +1698,7 @@ if (!is_android) {
+       "//extensions/browser",
+       "//extensions/common",
+       "//net",
++      "//rumba/biblioteca:abrir",  # Rumba
+       "//third_party/blink/public:buildflags",
+       "//ui/base",
+       "//url",
 diff --git a/chrome/browser/ui/accelerator_table.cc b/chrome/browser/ui/accelerator_table.cc
 index dc3c34de6e..0363e4e4da 100644
 --- a/chrome/browser/ui/accelerator_table.cc
@@ -2523,7 +2531,7 @@ index babf845b41..3a94ac0f6b 100644
      "//cc/paint",
      "//chrome/app:branded_strings",
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-index 6c8c3d3fb1..a7d3da1fee 100644
+index 6c8c3d3fb1..5da6118360 100644
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
 @@ -4,6 +4,38 @@
@@ -2591,7 +2599,7 @@ index 6c8c3d3fb1..a7d3da1fee 100644
  #include "ui/views/layout/fill_layout.h"
  #include "ui/views/layout/flex_layout.h"
  #include "ui/views/layout/flex_layout_view.h"
-@@ -188,6 +225,415 @@ DEFINE_UI_CLASS_PROPERTY_KEY(ActionItemEngagedIndicatorStyle,
+@@ -188,6 +225,438 @@ DEFINE_UI_CLASS_PROPERTY_KEY(ActionItemEngagedIndicatorStyle,
  
  namespace {
  
@@ -2932,31 +2940,15 @@ index 6c8c3d3fb1..a7d3da1fee 100644
 +BEGIN_METADATA(BotonLateral)
 +END_METADATA
 +
-+// Rumba: botón de la barra superior que se puede ocultar con el clic derecho.
-+// Vuelve desde Configuración > Aspecto.
-+class BotonOcultable : public ToolbarButton,
-+                       public ui::SimpleMenuModel::Delegate {
-+  METADATA_HEADER(BotonOcultable, ToolbarButton)
-+
++// Rumba: el clic derecho de los botones de la barra superior que se pueden
++// ocultar.
++class MenuOcultar : public views::ContextMenuController,
++                    public ui::SimpleMenuModel::Delegate {
 + public:
-+  BotonOcultable(BrowserWindowInterface* browser, const char* preferencia)
++  MenuOcultar(BrowserWindowInterface* browser, const char* preferencia)
 +      : browser_(browser), preferencia_(preferencia) {}
 +
-+  // Lo enseña o lo oculta según la preferencia, ahora y cuando cambie.
-+  void Seguir(BooleanPrefMember* miembro) {
-+    miembro->Init(preferencia_, browser_->GetProfile()->GetPrefs(),
-+                  base::BindRepeating(
-+                      [](BotonOcultable* yo, BooleanPrefMember* miembro) {
-+                        yo->SetVisible(miembro->GetValue());
-+                        if (yo->parent()) {
-+                          yo->parent()->InvalidateLayout();
-+                        }
-+                      },
-+                      base::Unretained(this), base::Unretained(miembro)));
-+    SetVisible(miembro->GetValue());
-+  }
-+
-+  // ToolbarButton:
++  // views::ContextMenuController:
 +  void ShowContextMenuForViewImpl(
 +      views::View* source,
 +      const gfx::Point& point,
@@ -2977,7 +2969,8 @@ index 6c8c3d3fb1..a7d3da1fee 100644
 +    ejecutor_ = std::make_unique<views::MenuRunner>(
 +        menu_.get(),
 +        views::MenuRunner::CONTEXT_MENU | views::MenuRunner::HAS_MNEMONICS);
-+    ejecutor_->RunMenuAt(GetWidget(), nullptr, gfx::Rect(point, gfx::Size()),
++    ejecutor_->RunMenuAt(source->GetWidget(), nullptr,
++                         gfx::Rect(point, gfx::Size()),
 +                         views::MenuAnchorPosition::kTopLeft, source_type);
 +  }
 +
@@ -2999,6 +2992,44 @@ index 6c8c3d3fb1..a7d3da1fee 100644
 +  std::unique_ptr<views::MenuRunner> ejecutor_;
 +};
 +
++// Rumba: botón de la barra superior que se puede ocultar con el clic derecho.
++class BotonOcultable : public ToolbarButton {
++  METADATA_HEADER(BotonOcultable, ToolbarButton)
++
++ public:
++  BotonOcultable(BrowserWindowInterface* browser, const char* preferencia)
++      : browser_(browser),
++        preferencia_(preferencia),
++        menu_(browser, preferencia) {}
++
++  // Lo enseña o lo oculta según la preferencia, ahora y cuando cambie.
++  void Seguir(BooleanPrefMember* miembro) {
++    miembro->Init(preferencia_, browser_->GetProfile()->GetPrefs(),
++                  base::BindRepeating(
++                      [](BotonOcultable* yo, BooleanPrefMember* miembro) {
++                        yo->SetVisible(miembro->GetValue());
++                        if (yo->parent()) {
++                          yo->parent()->InvalidateLayout();
++                        }
++                      },
++                      base::Unretained(this), base::Unretained(miembro)));
++    SetVisible(miembro->GetValue());
++  }
++
++  // ToolbarButton:
++  void ShowContextMenuForViewImpl(
++      views::View* source,
++      const gfx::Point& point,
++      ui::mojom::MenuSourceType source_type) override {
++    menu_.ShowContextMenuForViewImpl(this, point, source_type);
++  }
++
++ private:
++  raw_ptr<BrowserWindowInterface> browser_;
++  const char* const preferencia_;
++  MenuOcultar menu_;
++};
++
 +BEGIN_METADATA(BotonOcultable)
 +END_METADATA
 +
@@ -3007,17 +3038,24 @@ index 6c8c3d3fb1..a7d3da1fee 100644
  // Gets the display mode for a given browser.
  ToolbarView::DisplayMode GetDisplayMode(BrowserWindowInterface* browser) {
    // Checked in this order because even tabbed PWAs use the CUSTOM_TAB
-@@ -304,6 +750,9 @@ ToolbarView::ToolbarView(BrowserWindowInterface* browser,
+@@ -304,6 +773,16 @@ ToolbarView::ToolbarView(BrowserWindowInterface* browser,
  }
  
  ToolbarView::~ToolbarView() {
++  // Rumba: los iconos sueltos de las extensiones se van antes que lo que los
++  // maneja.
++  if (extensions_container_) {
++    extensions_container_->RumbaBorrarIconos();
++    extensions_container_->GetExtensionsButton()->set_context_menu_controller(
++        nullptr);
++  }
 +  if (rumba_barra_) {
 +    RemovePreTargetHandler(rumba_barra_.get());
 +  }
    if (glic_split_button_controller_) {
      glic_split_button_controller_->SetVerticalTabsDelegate(nullptr);
    }
-@@ -338,6 +787,9 @@ void ToolbarView::Init() {
+@@ -338,6 +817,9 @@ void ToolbarView::Init() {
    aura::WindowOcclusionTracker::ScopedPause pause_occlusion;
  #endif
  
@@ -3027,7 +3065,7 @@ index 6c8c3d3fb1..a7d3da1fee 100644
    std::unique_ptr<LocationBarView> location_bar_view;
    std::unique_ptr<WebUILocationBar> webui_location_bar;
    if (features::IsWebUILocationBarEnabled() &&
-@@ -381,7 +833,11 @@ void ToolbarView::Init() {
+@@ -381,7 +863,11 @@ void ToolbarView::Init() {
      pinned_toolbar_actions_container_ = AddChildView(
          std::make_unique<PinnedToolbarActionsContainer>(browser_view_, this));
      pinned_toolbar_actions_ = pinned_toolbar_actions_container_;
@@ -3040,7 +3078,7 @@ index 6c8c3d3fb1..a7d3da1fee 100644
      SetLayoutManager(std::make_unique<views::FlexLayout>())
          ->SetOrientation(views::LayoutOrientation::kHorizontal)
          .SetCrossAxisAlignment(views::LayoutAlignment::kCenter)
-@@ -475,6 +931,108 @@ void ToolbarView::Init() {
+@@ -475,6 +961,108 @@ void ToolbarView::Init() {
      location_bar_ = toolbar_webview_->GetLocationBar();
    }
  
@@ -3149,7 +3187,7 @@ index 6c8c3d3fb1..a7d3da1fee 100644
    if (features::IsWebUIGlicButtonEnabled() && toolbar_webview_ &&
        glic::GlicEnabling::IsProfileEligible(browser_view_->GetProfile()) &&
        base::FeatureList::IsEnabled(features::kGlicActorUi) &&
-@@ -686,6 +1244,63 @@ void ToolbarView::Init() {
+@@ -686,6 +1274,84 @@ void ToolbarView::Init() {
  
    InitLayout();
  
@@ -3203,6 +3241,27 @@ index 6c8c3d3fb1..a7d3da1fee 100644
 +                     ? iconos->GetAnimatingLayoutManager()->CanBeVisible(boton)
 +                     : boton->GetVisible();
 +        }));
++    // Cada extensión fijada es un botón más, y el de las extensiones, otro que
++    // se puede ocultar.
++    if (extensions_container_) {
++      extensions_container_->RumbaSoltarIconos();
++      ExtensionsToolbarButton* const boton =
++          extensions_container_->GetExtensionsButton();
++      auto menu = std::make_unique<MenuOcultar>(browser_,
++                                                rumba::kPrefBotonExtensiones);
++      boton->set_context_menu_controller(menu.get());
++      rumba_menu_extensiones_ = std::move(menu);
++      rumba_ver_extensiones_.Init(
++          rumba::kPrefBotonExtensiones, browser_->GetProfile()->GetPrefs(),
++          base::BindRepeating(
++              [](ToolbarView* barra) {
++                barra->extensions_container_->GetExtensionsButton()->SetVisible(
++                    barra->rumba_ver_extensiones_.GetValue());
++                barra->InvalidateLayout();
++              },
++              base::Unretained(this)));
++      boton->SetVisible(rumba_ver_extensiones_.GetValue());
++    }
 +    AddPreTargetHandler(rumba_barra_.get());
 +    rumba_direccion_en_lateral_.Init(
 +        rumba::kPrefDireccionEnLateral, browser_->GetProfile()->GetPrefs(),
@@ -3213,7 +3272,7 @@ index 6c8c3d3fb1..a7d3da1fee 100644
    for (auto* button : std::array<views::Button*, 5>{back_, forward_, reload_,
                                                      home_, avatar_}) {
      if (button) {
-@@ -1275,6 +1890,11 @@ void ToolbarView::Update(WebContents* tab) {
+@@ -1275,6 +1941,11 @@ void ToolbarView::Update(WebContents* tab) {
      location_bar_->Update(tab);
    }
  
@@ -3225,7 +3284,7 @@ index 6c8c3d3fb1..a7d3da1fee 100644
    if (custom_tab_bar_) {
      custom_tab_bar_->UpdateContents();
    }
-@@ -1482,6 +2102,14 @@ gfx::Size ToolbarView::CalculatePreferredSize(
+@@ -1482,6 +2153,14 @@ gfx::Size ToolbarView::CalculatePreferredSize(
        size = location_bar_->PreferredSize();
        break;
      case DisplayMode::kNormal:
@@ -3240,7 +3299,7 @@ index 6c8c3d3fb1..a7d3da1fee 100644
        size = AccessiblePaneView::CalculatePreferredSize(available_size);
        // Because there are odd cases where something causes one of the views in
        // the toolbar to report an unreasonable height (see crbug.com/41471763),
-@@ -1538,6 +2166,64 @@ gfx::Size ToolbarView::GetMinimumSize() const {
+@@ -1538,6 +2217,64 @@ gfx::Size ToolbarView::GetMinimumSize() const {
    return size;
  }
  
@@ -3305,7 +3364,7 @@ index 6c8c3d3fb1..a7d3da1fee 100644
  void ToolbarView::Layout(PassKey) {
    // If we have not been initialized yet just do nothing.
    if (!initialized_) {
-@@ -1557,13 +2243,36 @@ void ToolbarView::Layout(PassKey) {
+@@ -1557,13 +2294,36 @@ void ToolbarView::Layout(PassKey) {
      LayoutCommon();
    }
  
@@ -3343,7 +3402,7 @@ index 6c8c3d3fb1..a7d3da1fee 100644
      if (was_overflow_button_visible != show_overflow_button) {
        views::ManualLayoutUtil(layout_manager_)
            .SetViewHidden(toolbar_controller_->overflow_button(),
-@@ -1574,6 +2283,13 @@ void ToolbarView::Layout(PassKey) {
+@@ -1574,6 +2334,13 @@ void ToolbarView::Layout(PassKey) {
      }
    }
  
@@ -3358,10 +3417,18 @@ index 6c8c3d3fb1..a7d3da1fee 100644
    // happen.
    LayoutSuperclass<AccessiblePaneView>(this);
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.h b/chrome/browser/ui/views/toolbar/toolbar_view.h
-index 53351cbd5d..32c0a81ab3 100644
+index 53351cbd5d..d6bb7f09bb 100644
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.h
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.h
-@@ -73,8 +73,15 @@ class PerformanceInterventionButton;
+@@ -34,6 +34,7 @@
+ #include "ui/base/interaction/element_identifier.h"
+ #include "ui/base/metadata/metadata_header_macros.h"
+ #include "ui/base/pointer/touch_ui_controller.h"
++#include "ui/menus/simple_menu_model.h"  // Rumba
+ #include "ui/views/accessible_pane_view.h"
+ #include "ui/views/animation/animation_delegate_views.h"
+ #include "ui/views/bubble/bubble_anchor.h"
+@@ -73,8 +74,15 @@ class PerformanceInterventionButton;
  namespace views {
  class FlexLayout;
  class LabelButton;
@@ -3377,7 +3444,7 @@ index 53351cbd5d..32c0a81ab3 100644
  namespace glic {
  class ToolbarGlicButton;
  class ToolbarGlicButtonInterface;
-@@ -136,6 +143,24 @@ class ToolbarView : public views::AccessiblePaneView,
+@@ -136,6 +144,24 @@ class ToolbarView : public views::AccessiblePaneView,
    // as well.
    void Update(content::WebContents* tab);
  
@@ -3402,7 +3469,7 @@ index 53351cbd5d..32c0a81ab3 100644
    // Updates the toolbar's visible security state if the state has changed
    // since the last update. Returns true if the toolbar was updated.
    bool UpdateSecurityState();
-@@ -255,6 +280,7 @@ class ToolbarView : public views::AccessiblePaneView,
+@@ -255,6 +281,7 @@ class ToolbarView : public views::AccessiblePaneView,
    gfx::Size GetMinimumSize() const override;
    void Layout(PassKey) override;
    void OnThemeChanged() override;
@@ -3410,7 +3477,7 @@ index 53351cbd5d..32c0a81ab3 100644
    bool AcceleratorPressed(const ui::Accelerator& acc) override;
    void ChildPreferredSizeChanged(views::View* child) override;
    void ChildVisibilityChanged(View* child) override;
-@@ -403,6 +429,35 @@ class ToolbarView : public views::AccessiblePaneView,
+@@ -403,6 +430,38 @@ class ToolbarView : public views::AccessiblePaneView,
    raw_ptr<ReloadButton> reload_ = nullptr;
    raw_ptr<WebUIToolbarWebView> toolbar_webview_ = nullptr;
    raw_ptr<HomeButton> home_ = nullptr;
@@ -3436,6 +3503,9 @@ index 53351cbd5d..32c0a81ab3 100644
 +  // Rumba: lo mismo con el de los grupos y el de buscar pestañas.
 +  BooleanPrefMember rumba_ver_grupos_;
 +  BooleanPrefMember rumba_ver_buscar_;
++  // Rumba: si se ve el botón de las extensiones, y su menú del clic derecho.
++  BooleanPrefMember rumba_ver_extensiones_;
++  std::unique_ptr<ui::SimpleMenuModel::Delegate> rumba_menu_extensiones_;
 +  // Rumba: si se quiere la barra de direcciones en el lateral, y el sitio que
 +  // tenía entre los hijos de esta, para dejarla igual al volver.
 +  BooleanPrefMember rumba_direccion_en_lateral_;
@@ -3446,7 +3516,7 @@ index 53351cbd5d..32c0a81ab3 100644
    raw_ptr<SplitTabsToolbarButton> split_tabs_ = nullptr;
    raw_ptr<CustomTabBarView> custom_tab_bar_ = nullptr;
    raw_ptr<LocationBarView> location_bar_view_ = nullptr;
-@@ -499,6 +554,9 @@ class ToolbarView : public views::AccessiblePaneView,
+@@ -499,6 +558,9 @@ class ToolbarView : public views::AccessiblePaneView,
  
    bool was_mouse_down_ = false;
  

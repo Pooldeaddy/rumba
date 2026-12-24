@@ -1,0 +1,5280 @@
+diff --git a/chrome/browser/resources/extensions/extensions.html b/chrome/browser/resources/extensions/extensions.html
+index ac398cfc33..7d3a2fdf8c 100644
+--- a/chrome/browser/resources/extensions/extensions.html
++++ b/chrome/browser/resources/extensions/extensions.html
+@@ -7,6 +7,8 @@
+   <title>$i18n{title}</title>
+   <base href="chrome://extensions">
+   <link rel="stylesheet" href="chrome://resources/css/md_colors.css">
++  <!-- Rumba: la paleta y los colores de la interfaz. -->
++  <link rel="stylesheet" href="chrome://theme/colors.css?sets=ui,chrome">
+   <style>
+     html {
+       /* Remove 300ms delay for 'click' event, when using touch interface. */
+@@ -19,16 +21,6 @@
+       }
+     }
+ 
+-    /* Mimics the developer mode toolbar until the real one loads. Note:
+-     * .in-dev-mode is applied by i18n{loadTimeClasses}. */
+-    html.loading.in-dev-mode body::before {
+-      box-sizing: border-box;
+-      content: '';
+-      display: block;
+-      border-bottom: var(--md-toolbar-border);
+-      height: calc(var(--md-toolbar-height) + 58px);
+-    }
+-
+     html,
+     body {
+       height: 100%;
+@@ -38,6 +30,23 @@
+       width: 100%;
+     }
+ 
++    /* Rumba */
++    html:not(#rumba) {
++      background: var(--rumba-fondo, #FCFAF9);
++    }
++
++    html:not(#rumba) body {
++      color: var(--rumba-tinta);
++      font: 14px/1.5 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
++      scrollbar-color: rgba(128, 128, 128, .45) transparent;
++    }
++
++    @media (prefers-color-scheme: dark) {
++      html:not(#rumba) {
++        background: var(--rumba-fondo, #17151B);
++      }
++    }
++
+     html[webui-refresh-2026] {
+       background: var(--color-webui-page-background);
+     }
+diff --git a/chrome/browser/resources/extensions/item.css b/chrome/browser/resources/extensions/item.css
+index 00c280284b..8c78bd97d4 100644
+--- a/chrome/browser/resources/extensions/item.css
++++ b/chrome/browser/resources/extensions/item.css
+@@ -255,3 +255,62 @@ cr-tooltip {
+   height: 0;
+   overflow: hidden;
+ }
++
++/* Rumba: el interruptor arriba, junto al nombre, y los botones debajo. */
++@media not (forced-colors: active) {
++  #card,
++  #card.dev-mode,
++  #card.review-prompting-enabled,
++  #card.dev-mode.review-prompting-enabled {
++    background: var(--rumba-capa);
++    border-radius: 18px;
++    box-sizing: border-box;
++    height: 100%;
++    min-height: 0;
++    position: relative;
++  }
++
++  #main,
++  #card.review-prompting-enabled #main {
++    padding: 18px 18px 8px;
++  }
++
++  #content {
++    margin-inline-start: 12px;
++  }
++
++  #name-and-version {
++    margin-inline-end: 50px;
++  }
++
++  #name {
++    font-weight: 600;
++  }
++
++  #description {
++    -webkit-box-orient: vertical;
++    -webkit-line-clamp: 3;
++    display: -webkit-box;
++    flex: none;
++    font-size: 13px;
++    line-height: 1.4;
++    margin-inline-end: 50px;
++  }
++
++  #button-strip {
++    height: auto;
++    margin-top: auto;
++    padding: 8px 18px 18px;
++  }
++
++  #button-strip cr-button {
++    margin-inline: 0 8px;
++  }
++
++  #enableToggle {
++    inset-inline-end: 18px;
++    margin: 0;
++    position: absolute;
++    top: 24px;
++  }
++}
+diff --git a/chrome/browser/resources/extensions/item_list.css b/chrome/browser/resources/extensions/item_list.css
+index 05cc88e7a7..d4764b7a21 100644
+--- a/chrome/browser/resources/extensions/item_list.css
++++ b/chrome/browser/resources/extensions/item_list.css
+@@ -19,8 +19,7 @@
+ }
+ 
+ #content-wrapper {
+-  min-width: var(--extensions-card-width);
+-  padding: 24px 60px 64px;
++  padding: 0;
+ }
+ 
+ #content-wrapper:has(extensions-review-panel),
+@@ -43,15 +42,12 @@
+ }
+ 
+ .items-container {
+-  --grid-gutter: 12px;
++  --grid-gutter: 14px;
+   display: grid;
+   grid-column-gap: var(--grid-gutter);
+   grid-row-gap: var(--grid-gutter);
+-  grid-template-columns: repeat(auto-fill, var(--extensions-card-width));
+-  justify-content: center;
+-  margin: auto;
+-  max-width: calc(var(--extensions-card-width) * var(--max-columns) +
+-      var(--grid-gutter) * var(--max-columns));
++  /* Rumba: a todo el ancho de la página. */
++  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+ }
+ 
+ .items-container.panel :first-child {
+diff --git a/chrome/browser/resources/extensions/manager.css b/chrome/browser/resources/extensions/manager.css
+index e13459ca14..261ae604d1 100644
+--- a/chrome/browser/resources/extensions/manager.css
++++ b/chrome/browser/resources/extensions/manager.css
+@@ -5,11 +5,10 @@
+ /* #css_wrapper_metadata_start
+  * #type=style-lit
+  * #import=chrome://resources/cr_elements/cr_hidden_style_lit.css.js
+- * #import=chrome://resources/cr_elements/cr_scrollable_lit.css.js
+  * #import=chrome://resources/cr_elements/cr_shared_vars.css.js
+  * #import=./shared_vars.css.js
+  * #import=./shared_style.css.js
+- * #include=cr-hidden-style-lit cr-scrollable-lit shared-style
++ * #include=cr-hidden-style-lit shared-style
+  * #css_wrapper_metadata_end */
+ 
+ :host {
+@@ -19,71 +18,25 @@
+   height: 100%;
+ }
+ 
+-#viewManager {
+-  flex: 1 1 var(--cr-toolbar-field-width);
+-  height: 100%;
+-  position: relative;
+-}
+-
+-@media (min-width: 1650px) {
+-  #viewManager:has(extensions-item-list.active) {
+-    /* The flex basis is wider for the item list view so more items can be
+-       shown per row. This value pertains to 3 extension items shown per
+-       row. */
+-    flex-basis: 1400px;
+-  }
+-}
+-
+-@media (max-width: 1649px) {
+-  #viewManager:has(extensions-item-list.active) {
+-    /* The flex basis is wider for the item list view so more items can be
+-       shown per row. This value pertains to 2 extension items shown per
+-       row, and is lower than the above value so extension columns will be
+-       more centered on the screen. */
+-    flex-basis: 950px;
+-  }
+-}
+-
+-extensions-item {
+-  display: inline-block;
+-}
+-
++/* Rumba: la barra y la página, en el mismo desplazamiento. */
+ #container {
+-  align-items: flex-start;
+-  display: flex;
+   flex: 1;
+-  overflow: overlay;
+-  position: relative;
+-}
+-
+-#left {
+-  height: 100%;
+-  min-width: var(--sidebar-width);
+-  position: sticky;
+-  top: 0;
+-}
+-
+-#left extensions-sidebar {
+-  max-height: 100%;
+   overflow: auto;
+-  overscroll-behavior: contain;
+-}
+-
+-#left,
+-#right {
+-  flex: 1 1 0;
+-}
+-
+-picture[slot='header-icon'] {
+-  display: inline-block;
+-  height: 24px;
+-  margin-inline-end: 16px;
+-  width: 24px;
++  position: relative;
++  scroll-padding-top: 76px;
++  scrollbar-gutter: stable;
+ }
+ 
+-picture[slot='header-icon'] img {
++#viewManager {
++  box-sizing: border-box;
+   display: block;
+-  height: 100%;
+-  width: 100%;
++  margin: 0 auto;
++  max-width: 1120px;
++  padding: 0 32px 96px;
+ }
+ 
++@media (max-width: 860px) {
++  #viewManager {
++    padding: 0 18px 90px;
++  }
++}
+diff --git a/chrome/browser/resources/extensions/manager.html.ts b/chrome/browser/resources/extensions/manager.html.ts
+index 2d8fea7941..42e2a9c5a2 100644
+--- a/chrome/browser/resources/extensions/manager.html.ts
++++ b/chrome/browser/resources/extensions/manager.html.ts
+@@ -11,41 +11,15 @@ export function getHtml(this: ExtensionsManagerElement) {
+   return html`<!--_html_template_start_-->
+ <extensions-drop-overlay ?drag-enabled="${this.inDevMode}">
+ </extensions-drop-overlay>
+-<extensions-toolbar id="toolbar" ?in-dev-mode="${this.inDevMode}"
+-    ?can-load-unpacked="${this.canLoadUnpacked}"
+-    ?is-child-account="${this.isChildAccount_}"
+-    ?dev-mode-controlled-by-policy="${this.devModeControlledByPolicy}"
+-    .delegate="${this.delegate}"
+-    @cr-toolbar-menu-click="${this.onCrToolbarMenuClick_}"
+-    @search-changed="${this.onSearchChanged_}" .extensions="${this.extensions_}"
+-    ?narrow="${this.narrow_}" @narrow-changed="${this.onNarrowChanged_}">
+-</extensions-toolbar>
+-${this.showDrawer_ ? html`
+-  <cr-drawer id="drawer" heading="$i18n{toolbarTitle}"
+-      align="$i18n{textdirection}" @close="${this.onDrawerClose_}">
+-    <div slot="body">
+-      <extensions-sidebar @close-drawer="${this.onCloseDrawer_}"
+-          ?in-dev-mode="${this.inDevMode}"
+-          ?enable-enhanced-site-controls="${this.enableEnhancedSiteControls}">
+-      </extensions-sidebar>
+-    </div>
+-<if expr="is_android">
+-    <picture slot="header-icon">
+-      <source media="(prefers-color-scheme: dark)"
+-          srcset="//resources/images/chrome_logo_dark.svg">
+-      <img srcset="images/product_logo.png" role="presentation">
+-    </picture>
+-</if>
+-  </cr-drawer>
+-` : ''}
+-<div id="container" class="cr-scrollable">
+-  <div id="scrollableShadow" class="cr-scrollable-top-shadow"></div>
+-  <div id="left" ?hidden="${this.narrow_}">
+-    <extensions-sidebar @close-drawer="${this.onCloseDrawer_}"
+-        ?in-dev-mode="${this.inDevMode}"
+-        ?enable-enhanced-site-controls="${this.enableEnhancedSiteControls}">
+-    </extensions-sidebar>
+-  </div>
++<div id="container">
++  <extensions-toolbar id="toolbar" ?in-dev-mode="${this.inDevMode}"
++      ?can-load-unpacked="${this.canLoadUnpacked}"
++      ?is-child-account="${this.isChildAccount_}"
++      ?dev-mode-controlled-by-policy="${this.devModeControlledByPolicy}"
++      ?enable-enhanced-site-controls="${this.enableEnhancedSiteControls}"
++      .delegate="${this.delegate}" .extensions="${this.extensions_}"
++      @search-changed="${this.onSearchChanged_}">
++  </extensions-toolbar>
+   <cr-view-manager id="viewManager" role="main">
+     <extensions-item-list id="itemsList" .delegate="${this.delegate}"
+         ?in-dev-mode="${this.inDevMode}"
+@@ -107,7 +81,6 @@ ${this.showDrawer_ ? html`
+         `}">
+     </cr-lazy-render-lit>
+   </cr-view-manager>
+-  <div id="right" ?hidden="${this.narrow_}"></div>
+ </div>
+ ${this.showOptionsDialog_ ? html`
+   <extensions-options-dialog id="options-dialog"
+diff --git a/chrome/browser/resources/extensions/manager.ts b/chrome/browser/resources/extensions/manager.ts
+index 762087fcc0..a973e6d2eb 100644
+--- a/chrome/browser/resources/extensions/manager.ts
++++ b/chrome/browser/resources/extensions/manager.ts
+@@ -2,10 +2,8 @@
+ // Use of this source code is governed by a BSD-style license that can be
+ // found in the LICENSE file.
+ 
+-import 'chrome://resources/cr_elements/cr_drawer/cr_drawer.js';
+ import 'chrome://resources/cr_elements/cr_lazy_render/cr_lazy_render_lit.js';
+ import 'chrome://resources/cr_elements/cr_toast/cr_toast_manager.js';
+-import 'chrome://resources/cr_elements/cr_toolbar/cr_toolbar.js';
+ import 'chrome://resources/cr_elements/cr_view_manager/cr_view_manager.js';
+ import './activity_log/activity_log.js';
+ import './detail_view.js';
+@@ -17,12 +15,11 @@ import './item_util.js';
+ import './keyboard_shortcuts.js';
+ import './load_error.js';
+ import './options_dialog.js';
+-import './sidebar.js';
+ import './site_permissions/site_permissions.js';
+ import './site_permissions/site_permissions_by_site.js';
+ import './toolbar.js';
+ 
+-import {ColorChangeUpdater, COLORS_CSS_SELECTOR} from 'chrome://resources/cr_components/color_change_listener/colors_css_updater.js';
++import {ColorChangeUpdater} from 'chrome://resources/cr_components/color_change_listener/colors_css_updater.js';
+ import {getToastManager} from 'chrome://resources/cr_elements/cr_toast/cr_toast_manager.js';
+ import type {CrViewManagerElement} from 'chrome://resources/cr_elements/cr_view_manager/cr_view_manager.js';
+ import {I18nMixinLit} from 'chrome://resources/cr_elements/i18n_mixin_lit.js';
+@@ -80,7 +77,7 @@ declare global {
+ 
+ export interface ExtensionsManagerElement {
+   $: {
+-    scrollableShadow: HTMLElement,
++    container: HTMLElement,
+     toolbar: ExtensionsToolbarElement,
+     viewManager: CrViewManagerElement,
+     itemsList: ExtensionsItemListElement,
+@@ -145,9 +142,6 @@ export class ExtensionsManagerElement extends ExtensionsManagerElementBase {
+        */
+       didInitPage_: {type: Boolean},
+ 
+-      narrow_: {type: Boolean},
+-
+-      showDrawer_: {type: Boolean},
+       showLoadErrorDialog_: {type: Boolean},
+       showInstallWarningsDialog_: {type: Boolean},
+       installWarnings_: {type: Array},
+@@ -184,8 +178,6 @@ export class ExtensionsManagerElement extends ExtensionsManagerElementBase {
+   protected accessor extensions_: chrome.developerPrivate.ExtensionInfo[] = [];
+   protected accessor apps_: chrome.developerPrivate.ExtensionInfo[] = [];
+   protected accessor didInitPage_: boolean = false;
+-  protected accessor narrow_: boolean = false;
+-  protected accessor showDrawer_: boolean = false;
+   protected accessor showLoadErrorDialog_: boolean = false;
+   protected accessor showInstallWarningsDialog_: boolean = false;
+   protected accessor installWarnings_: string[]|null = null;
+@@ -214,15 +206,10 @@ export class ExtensionsManagerElement extends ExtensionsManagerElementBase {
+   override connectedCallback() {
+     super.connectedCallback();
+ 
+-    const enableWebuiRefresh2026 =
+-        loadTimeData.getString('webuiRefresh2026') !== '';
+-    if (enableWebuiRefresh2026) {
+-      this.addThemedColors_();
+-      ColorChangeUpdater.forDocument().start();
+-    }
++    // Rumba: la paleta puede cambiar con la página abierta.
++    ColorChangeUpdater.forDocument().start();
+ 
+     document.documentElement.classList.remove('loading');
+-    document.fonts.load('bold 12px Roboto');
+ 
+     this.navigationListener_ = navigation.addListener(newPage => {
+       this.changePage_(newPage);
+@@ -271,23 +258,6 @@ export class ExtensionsManagerElement extends ExtensionsManagerElementBase {
+     });
+   }
+ 
+-  override updated(changedProperties: PropertyValues<this>) {
+-    super.updated(changedProperties);
+-
+-    const changedPrivateProperties =
+-        changedProperties as Map<PropertyKey, unknown>;
+-    if (changedPrivateProperties.has('narrow_')) {
+-      const drawer = this.shadowRoot.querySelector('cr-drawer');
+-      if (!this.narrow_ && drawer?.open) {
+-        drawer.close();
+-      }
+-
+-      // TODO(crbug.com/c/1451985): Handle changing focus if focus is on the
+-      // sidebar or menu when it's about to disappear when `this.narrow_`
+-      // changes.
+-    }
+-  }
+-
+   /**
+    * @return the promise of `pageInitializedResolver_` so tests can wait for the
+    * page to be initialized.
+@@ -306,10 +276,6 @@ export class ExtensionsManagerElement extends ExtensionsManagerElementBase {
+     this.pageInitializedResolver_.resolve();
+   }
+ 
+-  protected onNarrowChanged_(e: CustomEvent<{value: boolean}>) {
+-    this.narrow_ = e.detail.value;
+-  }
+-
+   private onItemStateChanged_(eventData: chrome.developerPrivate.EventData) {
+     const EventType = chrome.developerPrivate.EventType;
+     switch (eventData.event_type) {
+@@ -385,13 +351,6 @@ export class ExtensionsManagerElement extends ExtensionsManagerElementBase {
+     this.filter = event.detail;
+   }
+ 
+-  protected onCrToolbarMenuClick_() {
+-    this.showDrawer_ = true;
+-    setTimeout(() => {
+-      this.shadowRoot.querySelector('cr-drawer')!.openDrawer();
+-    }, 0);
+-  }
+-
+   /**
+    * @return The ID of the list that the item belongs in.
+    */
+@@ -588,8 +547,6 @@ export class ExtensionsManagerElement extends ExtensionsManagerElementBase {
+    * Changes the active page selection.
+    */
+   private changePage_(newPage: PageState) {
+-    this.onCloseDrawer_();
+-
+     const optionsDialog =
+         this.shadowRoot.querySelector('extensions-options-dialog');
+     if (optionsDialog && optionsDialog.open) {
+@@ -668,27 +625,8 @@ export class ExtensionsManagerElement extends ExtensionsManagerElementBase {
+         loadTimeData.getString('title');
+     this.currentPage_ = newPage;
+ 
+-    this.$.scrollableShadow.classList.toggle(
+-        'force-on',
+-        toPage === Page.DETAILS || toPage === Page.ERRORS ||
+-            toPage === Page.SITE_PERMISSIONS_ALL_SITES);
+-  }
+-
+-  /**
+-   * This method detaches the drawer dialog completely. Should only be
+-   * triggered by the dialog's 'close' event.
+-   */
+-  protected onDrawerClose_() {
+-    this.showDrawer_ = false;
+-  }
+-
+-  /**
+-   * This method animates the closing of the drawer.
+-   */
+-  protected onCloseDrawer_() {
+-    const drawer = this.shadowRoot.querySelector('cr-drawer');
+-    if (drawer && drawer.open) {
+-      drawer.close();
++    if (fromPage !== toPage) {
++      this.$.container.scrollTop = 0;
+     }
+   }
+ 
+@@ -765,15 +703,6 @@ export class ExtensionsManagerElement extends ExtensionsManagerElementBase {
+         extensionInfo.location === chrome.developerPrivate.Location.UNPACKED &&
+         extensionInfo.disableReasons.unsupportedDeveloperExtension;
+   }
+-
+-  // TODO(crub.com/509908129): Add static stylesheet in extensions.html
+-  private addThemedColors_() {
+-    assert(document.body.querySelector(COLORS_CSS_SELECTOR) === null);
+-    const link = document.createElement('link');
+-    link.rel = 'stylesheet';
+-    link.href = 'chrome://theme/colors.css?sets=ui,chrome';
+-    document.body.appendChild(link);
+-  }
+ }
+ 
+ declare global {
+diff --git a/chrome/browser/resources/extensions/shared_style.css b/chrome/browser/resources/extensions/shared_style.css
+index d1ec505830..85140c6b2f 100644
+--- a/chrome/browser/resources/extensions/shared_style.css
++++ b/chrome/browser/resources/extensions/shared_style.css
+@@ -173,3 +173,18 @@ a[href] {
+     padding-inline-start: 0;
+   }
+ }
++
++/* Rumba: los detalles, en una columna que se lea bien. */
++@media not (forced-colors: active) {
++  .page-content {
++    margin: 0;
++    max-width: 780px;
++    min-height: 0;
++  }
++
++  .page-header {
++    height: auto;
++    margin-bottom: 18px;
++    padding: 0 0 8px;
++  }
++}
+diff --git a/chrome/browser/resources/extensions/shared_vars.css b/chrome/browser/resources/extensions/shared_vars.css
+index 2c4ab4018c..f5846f8c68 100644
+--- a/chrome/browser/resources/extensions/shared_vars.css
++++ b/chrome/browser/resources/extensions/shared_vars.css
+@@ -30,3 +30,18 @@ html {
+     --warning-color: var(--google-yellow-300);
+   }
+ }
++
++/* Rumba: como Configuración, sin tarjetas ni rayas (settings_vars.css). */
++html:not(#rumba):not(#ajustes) {
++  --cr-card-background-color: transparent;
++  --cr-card-shadow: none;
++  --cr-icon-button-fill-color: var(--rumba-suave);
++  --cr-section-min-height: 54px;
++  --cr-section-padding: 14px;
++  --cr-section-vertical-padding: 9px;
++  --cr-separator-line: none;
++  --cr-toolbar-field-width: 100%;
++  --cr-view-position: static;
++  --panel-icon-color: var(--rumba-suave);
++  --rumba-radio-fila: 12px;
++}
+diff --git a/chrome/browser/resources/extensions/toolbar.css b/chrome/browser/resources/extensions/toolbar.css
+index 881317e1cf..48ef6db815 100644
+--- a/chrome/browser/resources/extensions/toolbar.css
++++ b/chrome/browser/resources/extensions/toolbar.css
+@@ -9,91 +9,77 @@
+  * #include=cr-hidden-style-lit
+  * #css_wrapper_metadata_end */
+ 
++/* Rumba: la barra de las páginas propias y, debajo, la cabecera de esta. Sin
++ * caja, para que la barra se quede arriba en todo el desplazamiento. */
+ :host {
+-  --border-bottom-height: 1px;
+-  --button-row-height: calc(2 * var(--padding-top-bottom) +
+-      var(--cr-button-height));
+-  --drawer-transition: 0.3s cubic-bezier(.25, .1, .25, 1);
+-  --padding-top-bottom: 10px;
++  display: contents;
+ }
+ 
+-cr-tooltip-icon {
+-  margin-inline-end: 20px;
++header {
++  box-sizing: border-box;
++  margin: 0 auto;
++  max-width: 1120px;
++  padding: 18px 32px 0;
+ }
+ 
+-#devDrawer[expanded] #buttonStrip {
+-  top: 0;
++h1 {
++  font-size: 30px;
++  font-weight: 600;
++  letter-spacing: -.025em;
++  line-height: 1.2;
++  margin: 0 0 6px;
+ }
+ 
+-#devDrawer {
+-  background: #fff;
+-  border-bottom: 1px solid var(--google-grey-300);
+-  height: 0;
+-  overflow-x: hidden;
+-  overflow-y: auto;
+-  position: relative;
+-  transition: height var(--drawer-transition);
+-}
+-
+-@media (prefers-color-scheme: dark) {
+-  #devDrawer {
+-    background: none;
+-    border-bottom-color: var(--cr-separator-color);
+-  }
+-}
+-
+-#devDrawer[expanded] {
+-  height: calc(var(--button-row-height) + var(--border-bottom-height));
+-}
+-
+-#buttonStrip {
+-  margin-inline-end: auto;
+-  margin-inline-start: 24px;
+-  padding: var(--padding-top-bottom) 0;
+-  position: absolute;
+-  top: calc(var(--button-row-height) * -1);
+-  transition: top var(--drawer-transition);
+-  /* Prevent selection of the blank space between buttons. */
+-  user-select: none;
+-  width: 100%;
++p {
++  color: var(--rumba-suave);
++  margin: 0 0 22px;
+ }
+ 
+-#buttonStrip cr-button {
+-  margin-inline-end: 16px;
++#acciones,
++#devDrawer {
++  align-items: center;
++  display: flex;
++  flex-wrap: wrap;
++  gap: 8px;
++  margin-bottom: 14px;
+ }
+ 
+-.more-actions {
++#desarrollador {
+   align-items: center;
+   display: flex;
+-  justify-content: flex-end;
+-  white-space: nowrap;
++  gap: 12px;
++  margin-inline-start: auto;
+ }
+ 
+-.more-actions span {
+-  margin-inline-end: 16px;
++#volver {
++  align-items: center;
++  background: none;
++  border: none;
++  border-radius: 99px;
++  color: var(--rumba-suave);
++  cursor: pointer;
++  display: inline-flex;
++  font: inherit;
++  gap: 6px;
++  margin: 0 0 8px -4px;
++  padding: 4px 12px 4px 4px;
+ }
+ 
+-cr-toolbar {
+-  --cr-toolbar-center-basis: 680px;
+-  --cr-toolbar-field-max-width: var(--cr-toolbar-center-basis);
+-  --cr-toolbar-field-width: 100%;
+-  --cr-toolbar-header-white-space: nowrap;
++#volver:hover {
++  background: var(--rumba-capa);
++  color: var(--rumba-tinta);
+ }
+ 
+-cr-toolbar[narrow] picture[slot='product-logo'] {
+-  display: none;
++#volver:focus-visible {
++  outline: 2px solid var(--rumba-acento);
+ }
+ 
+-picture[slot='product-logo'] {
+-  display: inline-block;
+-  height: 24px;
+-  margin-inline-end: 16px;
+-  width: 24px;
++:host-context([dir=rtl]) #volver cr-icon {
++  transform: scaleX(-1);
+ }
+ 
+-picture[slot='product-logo'] img {
+-  display: block;
+-  height: 100%;
+-  width: 100%;
++@media (max-width: 860px) {
++  header {
++    padding: 10px 18px 0;
++  }
+ }
+-
+diff --git a/chrome/browser/resources/extensions/toolbar.html.ts b/chrome/browser/resources/extensions/toolbar.html.ts
+index f2de5b086d..406b557b9b 100644
+--- a/chrome/browser/resources/extensions/toolbar.html.ts
++++ b/chrome/browser/resources/extensions/toolbar.html.ts
+@@ -4,43 +4,48 @@
+ 
+ import {html} from '//resources/lit/v3_0/lit.rollup.js';
+ 
++import {Page} from './navigation_helper.js';
+ import type {ServiceInterface} from './service.js';
+ import type {ToolbarElement} from './toolbar.js';
+ 
+ export function getHtml(this: ToolbarElement) {
+   // clang-format off
+   return html`<!--_html_template_start_-->
+-<cr-toolbar id="toolbar" page-name="$i18n{toolbarTitle}"
+-    search-prompt="$i18n{search}" clear-label="$i18n{clearSearch}" autofocus
+-    menu-label="$i18n{mainMenu}" ?narrow="${this.narrow}"
+-    @narrow-changed="${this.onNarrowChanged_}" narrow-threshold="1000"
+-    ?show-menu="${this.narrow}">
+-  <div class="more-actions">
+-    <span id="devModeLabel">$i18n{toolbarDevMode}</span>
+-    <cr-tooltip-icon ?hidden="${!this.shouldDisableDevMode_()}"
+-        tooltip-text="${this.getTooltipText_()}" icon-class="${this.getIcon_()}"
+-        icon-aria-label="${this.getTooltipText_()}">
+-    </cr-tooltip-icon>
+-    <cr-toggle id="devMode" @change="${this.onDevModeToggleChange_}"
+-        ?disabled="${this.shouldDisableDevMode_()}" ?checked="${this.inDevMode}"
+-        aria-labelledby="devModeLabel">
+-    </cr-toggle>
++<rumba-barra id="toolbar" .enlaces="${this.enlaces_}"
++    elegido="extensiones" etiqueta="$i18n{rumbaConfiguracion}"
++    texto-buscar="$i18n{search}" texto-limpiar="$i18n{clearSearch}" enfocar>
++</rumba-barra>
++<header ?hidden="${this.pagina_ !== Page.LIST}">
++  <h1>$i18n{toolbarTitle}</h1>
++  <p>$i18n{rumbaExtensionesIntro}</p>
++  <div id="acciones">
++    <cr-button class="action-button" id="tienda"
++        @click="${this.onTiendaClick_}">
++      $i18n{rumbaTienda}
++    </cr-button>
++    <cr-button data-path="${Page.SHORTCUTS}" id="atajos"
++        @click="${this.onPaginaClick_}">
++      $i18n{keyboardShortcuts}
++    </cr-button>
++    <cr-button data-path="${Page.SITE_PERMISSIONS}"
++        ?hidden="${!this.enableEnhancedSiteControls}"
++        @click="${this.onPaginaClick_}">
++      $i18n{sitePermissions}
++    </cr-button>
++    <div id="desarrollador">
++      <span id="devModeLabel">$i18n{toolbarDevMode}</span>
++      <cr-tooltip-icon ?hidden="${!this.shouldDisableDevMode_()}"
++          tooltip-text="${this.getTooltipText_()}"
++          icon-class="${this.getIcon_()}"
++          icon-aria-label="${this.getTooltipText_()}">
++      </cr-tooltip-icon>
++      <cr-toggle id="devMode" @change="${this.onDevModeToggleChange_}"
++          ?disabled="${this.shouldDisableDevMode_()}"
++          ?checked="${this.inDevMode}" aria-labelledby="devModeLabel">
++      </cr-toggle>
++    </div>
+   </div>
+-<if expr="is_android">
+-  <picture slot="product-logo">
+-    <source media="(prefers-color-scheme: dark)"
+-        srcset="//resources/images/chrome_logo_dark.svg">
+-    <img srcset="images/product_logo.png" role="presentation">
+-  </picture>
+-</if>
+-</cr-toolbar>
+-${this.showPackDialog_ ? html`
+-  <extensions-pack-dialog .delegate="${this.delegate as ServiceInterface}"
+-      @close="${this.onPackDialogClose_}">
+-  </extensions-pack-dialog>
+-` : ''}
+-<div id="devDrawer" ?expanded="${this.expanded_}">
+-  <div id="buttonStrip">
++  <div id="devDrawer" ?hidden="${!this.inDevMode}">
+     <cr-button ?hidden="${!this.canLoadUnpacked_()}" id="loadUnpacked"
+         @click="${this.onLoadUnpackedClick_}">
+       $i18n{toolbarLoadUnpacked}
+@@ -53,7 +58,26 @@ ${this.showPackDialog_ ? html`
+       $i18n{toolbarUpdateNow}
+     </cr-button>
+   </div>
+-</div>
++</header>
++${this.pagina_ === Page.SHORTCUTS || this.pagina_ === Page.SITE_PERMISSIONS ?
++    html`
++  <header>
++    <button id="volver" data-path="${Page.LIST}"
++        @click="${this.onPaginaClick_}">
++      <cr-icon icon="rumba:atras" aria-hidden="true"></cr-icon>
++      $i18n{toolbarTitle}
++    </button>
++    <h1>
++      ${this.pagina_ === Page.SHORTCUTS ? '$i18n{keyboardShortcuts}' :
++                                          '$i18n{sitePermissions}'}
++    </h1>
++  </header>
++` : ''}
++${this.showPackDialog_ ? html`
++  <extensions-pack-dialog .delegate="${this.delegate as ServiceInterface}"
++      @close="${this.onPackDialogClose_}">
++  </extensions-pack-dialog>
++` : ''}
+ <!--_html_template_end_-->`;
+   // clang-format on
+ }
+diff --git a/chrome/browser/resources/extensions/toolbar.ts b/chrome/browser/resources/extensions/toolbar.ts
+index 178a09a2e5..84cfd3c732 100644
+--- a/chrome/browser/resources/extensions/toolbar.ts
++++ b/chrome/browser/resources/extensions/toolbar.ts
+@@ -4,19 +4,22 @@
+ 
+ import 'chrome://resources/cr_elements/cr_button/cr_button.js';
+ import 'chrome://resources/cr_elements/cr_toggle/cr_toggle.js';
+-import 'chrome://resources/cr_elements/cr_toolbar/cr_toolbar.js';
++import 'chrome://resources/cr_elements/cr_icon/cr_icon.js';
++import 'chrome://resources/cr_elements/rumba_barra/rumba_barra.js';
+ import 'chrome://resources/cr_elements/policy/cr_tooltip_icon.js';
+ import './pack_dialog.js';
+ 
+ import {getToastManager} from 'chrome://resources/cr_elements/cr_toast/cr_toast_manager.js';
+ import type {CrToggleElement} from 'chrome://resources/cr_elements/cr_toggle/cr_toggle.js';
+-import type {CrToolbarElement} from 'chrome://resources/cr_elements/cr_toolbar/cr_toolbar.js';
+ import {I18nMixinLit} from 'chrome://resources/cr_elements/i18n_mixin_lit.js';
+-import {listenOnce} from 'chrome://resources/js/util.js';
++import type {Enlace, RumbaBarraElement} from 'chrome://resources/cr_elements/rumba_barra/rumba_barra.js';
++import {loadTimeData} from 'chrome://resources/js/load_time_data.js';
++import {OpenWindowProxyImpl} from 'chrome://resources/js/open_window_proxy.js';
+ import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
+ import type {PropertyValues} from 'chrome://resources/lit/v3_0/lit.rollup.js';
+ 
+ import {TOAST_DURATION_MS} from './item_util.js';
++import {navigation, Page} from './navigation_helper.js';
+ import {getCss} from './toolbar.css.js';
+ import {getHtml} from './toolbar.html.js';
+ 
+@@ -50,7 +53,7 @@ export interface ExtensionsToolbarElement {
+     devMode: CrToggleElement,
+     loadUnpacked: HTMLElement,
+     packExtensions: HTMLElement,
+-    toolbar: CrToolbarElement,
++    toolbar: RumbaBarraElement,
+     updateNow: HTMLElement,
+   };
+ }
+@@ -83,14 +86,10 @@ export class ExtensionsToolbarElement extends ExtensionsToolbarElementBase {
+       devModeControlledByPolicy: {type: Boolean},
+       isChildAccount: {type: Boolean},
+ 
+-      narrow: {
+-        type: Boolean,
+-        notify: true,
+-      },
+-
++      enableEnhancedSiteControls: {type: Boolean},
+       canLoadUnpacked: {type: Boolean},
+ 
+-      expanded_: {type: Boolean},
++      pagina_: {type: String},
+       showPackDialog_: {type: Boolean},
+ 
+       /**
+@@ -106,25 +105,56 @@ export class ExtensionsToolbarElement extends ExtensionsToolbarElementBase {
+   accessor devModeControlledByPolicy: boolean = false;
+   accessor isChildAccount: boolean = false;
+ 
+-  accessor narrow: boolean = false;
++  accessor enableEnhancedSiteControls: boolean = false;
+   accessor canLoadUnpacked: boolean|undefined;
+ 
+-  protected accessor expanded_: boolean = false;
++  // Rumba: los apartados de Configuración (settings/rumba/grupos.ts).
++  protected readonly enlaces_: Enlace[] = [
++    ['inicio', 'rumbaInicio', 'settings/'],
++    ['aspecto', 'rumbaAspecto', 'settings/appearance'],
++    ['privacidad', 'rumbaPrivacidad', 'settings/privacy'],
++    ['datos', 'rumbaTusDatos', 'settings/people'],
++    ['navegacion', 'rumbaNavegacion', 'settings/onStartup'],
++    ['busqueda', 'rumbaBusqueda', 'settings/search'],
++    ['sistema', 'rumbaSistema', 'settings/help'],
++    ['extensiones', 'rumbaExtensiones', 'extensions/'],
++  ].map(([id, texto, url]) => ({
++          id: id!,
++          icono: `rumba:${id}`,
++          texto: loadTimeData.getString(texto!),
++          url: `chrome://${url}`,
++        }));
++  protected accessor pagina_: Page = navigation.getCurrentPage().page;
++  private navigationListener_: number|null = null;
+   protected accessor showPackDialog_: boolean = false;
+   private accessor isUpdating_: boolean = false;
+ 
++  override connectedCallback() {
++    super.connectedCallback();
++    this.navigationListener_ =
++        navigation.addListener(nueva => this.pagina_ = nueva.page);
++  }
++
++  override disconnectedCallback() {
++    super.disconnectedCallback();
++    navigation.removeListener(this.navigationListener_!);
++    this.navigationListener_ = null;
++  }
++
+   override firstUpdated(changedProperties: PropertyValues<this>) {
+     super.firstUpdated(changedProperties);
+     this.setAttribute('role', 'banner');
+   }
+ 
+-  override updated(changedProperties: PropertyValues<this>) {
+-    super.updated(changedProperties);
++  protected onPaginaClick_(e: Event) {
++    navigation.navigateTo(
++        {page: (e.currentTarget as HTMLElement).dataset['path'] as Page});
++  }
+ 
+-    if (changedProperties.has('inDevMode')) {
+-      const previous = changedProperties.get('inDevMode')!;
+-      this.onInDevModeChanged_(this.inDevMode, previous);
+-    }
++  protected onTiendaClick_() {
++    chrome.metricsPrivate.recordUserAction('Options_GetMoreExtensions');
++    OpenWindowProxyImpl.getInstance().openUrl(
++        loadTimeData.getString('getMoreExtensionsUrl'));
+   }
+ 
+   focusSearchInput() {
+@@ -155,30 +185,6 @@ export class ExtensionsToolbarElement extends ExtensionsToolbarElementBase {
+         'Options_ToggleDeveloperMode_' + (e.detail ? 'Enabled' : 'Disabled'));
+   }
+ 
+-  private onInDevModeChanged_(_current: boolean, previous: boolean) {
+-    const drawer = this.$.devDrawer;
+-    if (this.inDevMode) {
+-      if (drawer.hidden) {
+-        drawer.hidden = false;
+-        // Requesting the offsetTop will cause a reflow (to account for
+-        // hidden).
+-        drawer.offsetTop;
+-      }
+-    } else {
+-      if (previous === undefined) {
+-        drawer.hidden = true;
+-        return;
+-      }
+-
+-      listenOnce(drawer, 'transitionend', () => {
+-        if (!this.inDevMode) {
+-          drawer.hidden = true;
+-        }
+-      });
+-    }
+-    this.expanded_ = !this.expanded_;
+-  }
+-
+   protected onLoadUnpackedClick_() {
+     this.delegate.loadUnpacked()
+         .then((success) => {
+@@ -231,10 +237,6 @@ export class ExtensionsToolbarElement extends ExtensionsToolbarElementBase {
+             });
+   }
+ 
+-  protected onNarrowChanged_(e: CustomEvent<{value: boolean}>) {
+-    this.narrow = e.detail.value;
+-  }
+-
+   protected canLoadUnpacked_() {
+     return this.canLoadUnpacked === undefined || this.canLoadUnpacked;
+   }
+diff --git a/chrome/browser/resources/settings/about_page/about_page.css b/chrome/browser/resources/settings/about_page/about_page.css
+index 36b3ca2648..cfc9175c8f 100644
+--- a/chrome/browser/resources/settings/about_page/about_page.css
++++ b/chrome/browser/resources/settings/about_page/about_page.css
+@@ -92,3 +92,44 @@ cr-icon[icon='cr:error-filled'] {
+ cr-button {
+   white-space: nowrap;
+ }
++
++/* Rumba: la versión, en una tarjeta con la paleta. */
++#versionSeccion {
++  border-top: none;
++  padding-top: 0;
++}
++
++#version {
++  align-items: center;
++  background: linear-gradient(135deg,
++      color-mix(in oklab, var(--rumba-uno) 22%, var(--rumba-fondo)),
++      color-mix(in oklab, var(--rumba-dos) 22%, var(--rumba-fondo)));
++  border-radius: 18px;
++  display: flex;
++  gap: 12px;
++  margin: 0 14px;
++  padding: 18px;
++}
++
++#version #productLogo {
++  height: 48px;
++  margin: 0;
++  width: 48px;
++}
++
++#version .heading {
++  font-weight: 600;
++}
++
++#version .icon-container {
++  margin: 0;
++  order: 1;
++}
++
++#version .separator {
++  display: none;
++}
++
++#buttonContainer {
++  order: 2;
++}
+diff --git a/chrome/browser/resources/settings/autofill_page/autofill_page.css b/chrome/browser/resources/settings/autofill_page/autofill_page.css
+index fb364280b8..a11903ce0f 100644
+--- a/chrome/browser/resources/settings/autofill_page/autofill_page.css
++++ b/chrome/browser/resources/settings/autofill_page/autofill_page.css
+@@ -8,54 +8,13 @@
+  * #include=settings-shared-lit
+  * #css_wrapper_metadata_end */
+ 
+-#title {
+-  color: var(--cr-primary-text-color);
+-  font-size: 1.375rem;
+-  font-weight: 500;
+-  letter-spacing: 0.02em;
+-  margin-bottom: 8px;
+-  margin-top: 24px;
+-  outline: none;
+-  text-align: center;
+-}
+-
+-#subtitle {
+-  font-size: 0.813rem;
+-  line-height: 1.25rem;
+-  margin: 8px auto 4px auto;
+-  max-width: 400px;
+-  text-align: center;
+-}
+-
+-.section-header {
+-  color: var(--cr-primary-text-color);
+-  font-size: 0.88rem;
+-  font-weight: 400;
+-  letter-spacing: 0.02em;
+-  margin-bottom: 12px;
+-  margin-top: var(--cr-section-vertical-margin);
+-  outline: none;
+-  padding-bottom: 4px;
+-  padding-top: 8px;
+-}
+-
+-.card-container {
+-  display: flex;
+-  flex-direction: column;
+-  gap: 16px;
+-}
+-
+-#suggestionsFromGeminiCard {
+-  background-color: var(--cr-card-background-color);
+-  border-radius: var(--cr-card-border-radius);
+-  box-shadow: var(--cr-card-shadow);
+-  overflow: hidden;
++/* Rumba: cada tipo de dato es una fila con sus partes debajo. */
++category-reference-card + category-reference-card {
++  margin-top: 6px;
+ }
+ 
+ #suggestionsFromGeminiCard hr {
+-  border: none;
+-  border-top: 1px solid var(--cr-separator-color);
+-  margin: -1px var(--cr-section-padding) 0;
++  display: none;
+ }
+ 
+ #suggestionsFromGeminiSubLabel {
+@@ -63,10 +22,6 @@
+   color: var(--cr-secondary-text-color);
+   column-gap: 8px;
+   display: flex;
+-  font-size: 12px;
+-  padding: 16px var(--cr-section-padding);
+-}
+-
+-#suggestionsFromGeminiSubLabel cr-icon {
+-  margin-inline-start: 2px;
++  font-size: 13px;
++  padding: 0 var(--cr-section-padding) 12px;
+ }
+diff --git a/chrome/browser/resources/settings/autofill_page/autofill_page.html.ts b/chrome/browser/resources/settings/autofill_page/autofill_page.html.ts
+index 98b3d0a564..4841ac700b 100644
+--- a/chrome/browser/resources/settings/autofill_page/autofill_page.html.ts
++++ b/chrome/browser/resources/settings/autofill_page/autofill_page.html.ts
+@@ -10,19 +10,21 @@ import type {SettingsAutofillPageElement} from './autofill_page.js';
+ 
+ export function getHtml(this: SettingsAutofillPageElement) {
+   return html`<!--_html_template_start_-->
+-<h1 id="title">$i18n{autofillPageTitle}</h1>
+-<div id="subtitle" class="secondary">$i18n{yourSavedInfoPageDescription}</div>
+-<settings-account-card></settings-account-card>
+-
+-<h2 id="autofillPageTitle" class="section-header">
+-  $i18n{autofillPageTitle}
+-</h2>
+-<div class="card-container" @data-category-click="${this.onDataCategoryClick_}"
++<settings-section page-title="$i18n{rumbaContrasenas}"
++    descripcion="$i18n{rumbaContrasenasIntro}"
++    @data-category-click="${this.onDataCategoryClick_}"
+     @data-chip-click="${this.onDataChipClick_}">
+-  <category-reference-card card-title="$i18n{localPasswordManager}" is-external
++  <category-reference-card id="passwordManagerButton"
++      card-title="$i18n{localPasswordManager}" is-external
+       .categoryId="${this.hierarchy_.passwordManager.id}"
+       .chips="${this.getVisibleChips_(this.hierarchy_.passwordManager.chips)}">
+   </category-reference-card>
++</settings-section>
++
++<settings-section page-title="$i18n{rumbaRellenar}"
++    descripcion="$i18n{rumbaRellenarIntro}"
++    @data-category-click="${this.onDataCategoryClick_}"
++    @data-chip-click="${this.onDataChipClick_}">
+   <category-reference-card id="paymentManagerButton"
+       card-title="$i18n{paymentsTitle}"
+       .categoryId="${this.hierarchy_.payments.id}"
+@@ -73,27 +75,7 @@ export function getHtml(this: SettingsAutofillPageElement) {
+       </div>
+     </div>
+   ` : ''}
+-</div>
+-
+-<settings-section page-title="$i18n{yourSavedInfoAutofillSettingsLabel}">
+   <collapsible-autofill-settings-card></collapsible-autofill-settings-card>
+ </settings-section>
+-
+-<settings-section page-title="$i18n{yourSavedInfoRelatedServicesTitle}">
+-  <div route-path="default">
+-    <cr-link-row id="passwordManagerButton" label="$i18n{localPasswordManager}"
+-        @click="${this.onPasswordManagerRelatedServiceClick_}"
+-        start-icon="cr20:password-manager" external>
+-    </cr-link-row>
+-    <cr-link-row id="googleWalletButton" label="$i18n{googleWalletTitle}"
+-        @click="${this.onGoogleWalletRelatedServiceClick_}"
+-        start-icon="settings20:wallet" external>
+-    </cr-link-row>
+-    <cr-link-row id="googleAccountButton" label="$i18n{googleAccount}"
+-        @click="${this.onGoogleAccountRelatedServiceClick_}"
+-        start-icon="settings20:google" external>
+-    </cr-link-row>
+-  </div>
+-</settings-section>
+ <!--_html_template_end_-->`;
+ }
+diff --git a/chrome/browser/resources/settings/autofill_page/autofill_page.ts b/chrome/browser/resources/settings/autofill_page/autofill_page.ts
+index 622ef2e900..c235e3257b 100644
+--- a/chrome/browser/resources/settings/autofill_page/autofill_page.ts
++++ b/chrome/browser/resources/settings/autofill_page/autofill_page.ts
+@@ -9,7 +9,6 @@
+  */
+ import 'chrome://resources/cr_elements/cr_link_row/cr_link_row.js';
+ import 'chrome://resources/cr_elements/cr_icon/cr_icon.js';
+-import './account_card.js';
+ import './category_reference_card.js';
+ import './collapsible_autofill_settings_card.js';
+ import '../settings_page/settings_section.js';
+@@ -23,13 +22,12 @@ import '../internal/icons.html.js';
+ import {I18nMixinLit} from 'chrome://resources/cr_elements/i18n_mixin_lit.js';
+ import {WebUiListenerMixinLit} from 'chrome://resources/cr_elements/web_ui_listener_mixin_lit.js';
+ import {assert, assertNotReached, assertNotReachedCase} from 'chrome://resources/js/assert.js';
+-import {OpenWindowProxyImpl} from 'chrome://resources/js/open_window_proxy.js';
+ import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
+ 
+ import {EntityTypeName} from '../autofill_ai_enums.mojom-webui.js';
+ import {loadTimeData} from '../i18n_setup.js';
+ import type {MetricsBrowserProxy} from '../metrics_browser_proxy.js';
+-import {MetricsBrowserProxyImpl, SuggestionsFromGeminiEntryPoint, YourSavedInfoDataCategory, YourSavedInfoDataChip, YourSavedInfoRelatedService} from '../metrics_browser_proxy.js';
++import {MetricsBrowserProxyImpl, SuggestionsFromGeminiEntryPoint, YourSavedInfoDataCategory, YourSavedInfoDataChip} from '../metrics_browser_proxy.js';
+ import {routes} from '../route.js';
+ import {Router} from '../router.js';
+ import {SettingsViewMixinLit} from '../settings_page/settings_view_mixin_lit.js';
+@@ -615,39 +613,6 @@ export class SettingsAutofillPageElement extends
+         SuggestionsFromGeminiEntryPoint.YOUR_SAVED_INFO);
+     Router.getInstance().navigateTo(routes.SUGGESTIONS_FROM_GEMINI);
+   }
+-
+-  /**
+-   * Opens Password Manager page on clicking a related service link.
+-   */
+-  protected onPasswordManagerRelatedServiceClick_() {
+-    this.metricsBrowserProxy_.recordYourSavedInfoRelatedServiceClick(
+-        YourSavedInfoRelatedService.GOOGLE_PASSWORD_MANAGER);
+-    PasswordManagerImpl.getInstance().recordPasswordsPageAccessInSettings();
+-    PasswordManagerImpl.getInstance().showPasswordManager(
+-        PasswordManagerPage.PASSWORDS);
+-    SavedInfoHandlerImpl.getInstance().requestDataManagementSurvey(
+-        DataManagementSurvey.PASSWORDS, true);
+-  }
+-
+-  /**
+-   * Opens Wallet page in a new tab.
+-   */
+-  protected onGoogleWalletRelatedServiceClick_() {
+-    this.metricsBrowserProxy_.recordYourSavedInfoRelatedServiceClick(
+-        YourSavedInfoRelatedService.GOOGLE_WALLET);
+-    OpenWindowProxyImpl.getInstance().openUrl(
+-        loadTimeData.getString('googleWalletUrl'));
+-  }
+-
+-  /**
+-   * Opens Google Account page in a new tab.
+-   */
+-  protected onGoogleAccountRelatedServiceClick_() {
+-    this.metricsBrowserProxy_.recordYourSavedInfoRelatedServiceClick(
+-        YourSavedInfoRelatedService.GOOGLE_ACCOUNT);
+-    OpenWindowProxyImpl.getInstance().openUrl(
+-        loadTimeData.getString('googleAccountUrl'));
+-  }
+ }
+ 
+ declare global {
+diff --git a/chrome/browser/resources/settings/autofill_page/category_reference_card.css b/chrome/browser/resources/settings/autofill_page/category_reference_card.css
+index 743c210af2..d939d47e3b 100644
+--- a/chrome/browser/resources/settings/autofill_page/category_reference_card.css
++++ b/chrome/browser/resources/settings/autofill_page/category_reference_card.css
+@@ -10,55 +10,40 @@
+  * #include=cr-shared-style-lit settings-shared-lit
+  * #css_wrapper_metadata_end */
+ 
++/* Rumba: sin tarjeta; las partes, en cápsulas. */
+ :host {
+-  background-color: var(--cr-card-background-color);
+-  box-shadow: var(--cr-card-shadow);
+-  border-radius: var(--cr-card-border-radius);
+-  overflow: hidden;
++  display: block;
+ }
+ 
+ hr {
+-  border: none;
+-  border-top: 1px solid var(--cr-separator-color);
+-  margin: -1px 20px 0;
++  display: none;
+ }
+ 
+ .chips-container {
+-  padding: 8px;
+-  display: grid;
+-  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+-  gap: 16px;
++  display: flex;
++  flex-wrap: wrap;
++  gap: 8px;
++  padding: 0 14px 10px;
+ }
+ 
+ cr-button {
+-  --chip-icon-size_: var(--cr-icon-size);
+-  --cr-button-border-color: transparent;
+-  --cr-button-text-color: var(--cr-primary-text-color);
+-  --cr-button-height: 36px;
+-  border-radius: 4px;
+-  display: flex;
+-  justify-content: flex-start;
+-  font-size: 12px;
++  --cr-button-height: 34px;
++  font-weight: 400;
+ }
+ 
+ .button-content {
+-  display: flex;
+   align-items: center;
++  display: flex;
++  gap: 8px;
+   line-height: normal;
+ }
+ 
+-cr-button span {
+-  font-weight: normal;
+-}
+-
+ cr-button cr-icon {
+-  width: var(--chip-icon-size_);
+-  height: var(--chip-icon-size_);
+-  margin-inline-end: 10px;
+-  --iron-icon-fill-color: var(--color-sys-light-on-surface-variant);
++  --iron-icon-fill-color: var(--rumba-suave);
++  --iron-icon-height: 18px;
++  --iron-icon-width: 18px;
+ }
+ 
+ .counter {
+   color: var(--cr-secondary-text-color);
+-  margin-inline-start: 2px;
+ }
+diff --git a/chrome/browser/resources/settings/on_startup_page/on_startup_page.html.ts b/chrome/browser/resources/settings/on_startup_page/on_startup_page.html.ts
+index e9a0191046..547c3e1dac 100644
+--- a/chrome/browser/resources/settings/on_startup_page/on_startup_page.html.ts
++++ b/chrome/browser/resources/settings/on_startup_page/on_startup_page.html.ts
+@@ -12,35 +12,42 @@ export function getHtml(this: SettingsOnStartupPageElement) {
+ <settings-section page-title="$i18n{onStartup}"
+     class="${
+         this.settingsRefresh2026Enabled_ ? '' : 'cr-centered-card-container'}">
+-  <div class="${this.settingsRefresh2026Enabled_ ? '' : 'cr-row first'}">
+-    <settings-radio-group id="onStartupRadioGroup" class="flex"
+-        pref-key="session.restore_on_startup"
+-        group-aria-label="$i18n{onStartup}">
+-      <controlled-radio-button name="${PrefValues.OPEN_NEW_TAB}"
++  ${this.showContinueAndOpenSpecific_() || this.ntpExtension_ ? html`
++    <div class="${this.settingsRefresh2026Enabled_ ? '' : 'cr-row first'}">
++      <settings-radio-group id="onStartupRadioGroup" class="flex"
+           pref-key="session.restore_on_startup"
+-          label="$i18n{onStartupOpenNewTab}" no-extension-indicator>
+-      </controlled-radio-button>
+-      ${this.ntpExtension_ ? html`
+-        <extension-controlled-indicator .extensionId="${this.ntpExtension_.id}"
+-            .extensionName="${this.ntpExtension_.name}"
+-            .extensionCanBeDisabled="${this.ntpExtension_.canBeDisabled}">
+-        </extension-controlled-indicator>
+-      ` : ''}
+-      <controlled-radio-button name="${PrefValues.CONTINUE}"
+-          pref-key="session.restore_on_startup"
+-          label="$i18n{onStartupContinue}">
+-      </controlled-radio-button>
+-      <controlled-radio-button name="${PrefValues.OPEN_SPECIFIC}"
+-          pref-key="session.restore_on_startup"
+-          label="$i18n{onStartupOpenSpecific}">
+-      </controlled-radio-button>
+-      <controlled-radio-button name="${PrefValues.CONTINUE_AND_OPEN_SPECIFIC}"
+-          pref-key="session.restore_on_startup"
+-          label="$i18n{onStartupContinueAndOpenSpecific}"
+-          ?hidden="${!this.showContinueAndOpenSpecific_()}">
+-      </controlled-radio-button>
+-    </settings-radio-group>
+-  </div>
++          group-aria-label="$i18n{onStartup}">
++        <controlled-radio-button name="${PrefValues.OPEN_NEW_TAB}"
++            pref-key="session.restore_on_startup"
++            label="$i18n{onStartupOpenNewTab}" no-extension-indicator>
++        </controlled-radio-button>
++        ${this.ntpExtension_ ? html`
++          <extension-controlled-indicator .extensionId="${this.ntpExtension_.id}"
++              .extensionName="${this.ntpExtension_.name}"
++              .extensionCanBeDisabled="${this.ntpExtension_.canBeDisabled}">
++          </extension-controlled-indicator>
++        ` : ''}
++        <controlled-radio-button name="${PrefValues.CONTINUE}"
++            pref-key="session.restore_on_startup"
++            label="$i18n{onStartupContinue}">
++        </controlled-radio-button>
++        <controlled-radio-button name="${PrefValues.OPEN_SPECIFIC}"
++            pref-key="session.restore_on_startup"
++            label="$i18n{onStartupOpenSpecific}">
++        </controlled-radio-button>
++        <controlled-radio-button name="${PrefValues.CONTINUE_AND_OPEN_SPECIFIC}"
++            pref-key="session.restore_on_startup"
++            label="$i18n{onStartupContinueAndOpenSpecific}"
++            ?hidden="${!this.showContinueAndOpenSpecific_()}">
++        </controlled-radio-button>
++      </settings-radio-group>
++    </div>
++  ` : html`
++    <rumba-opciones id="onStartupOpciones"
++        pref-key="session.restore_on_startup" etiqueta="$i18n{onStartup}"
++        .opciones="${this.opciones_}">
++    </rumba-opciones>
++  `}
+   ${this.showStartupUrls_() ? html`
+     <settings-startup-urls-page></settings-startup-urls-page>
+   ` : ''}
+diff --git a/chrome/browser/resources/settings/on_startup_page/on_startup_page.ts b/chrome/browser/resources/settings/on_startup_page/on_startup_page.ts
+index c9f480c19b..cf21549236 100644
+--- a/chrome/browser/resources/settings/on_startup_page/on_startup_page.ts
++++ b/chrome/browser/resources/settings/on_startup_page/on_startup_page.ts
+@@ -10,6 +10,7 @@ import '../controls/controlled_radio_button.js';
+ import '/shared/settings/controls/extension_controlled_indicator.js';
+ import '../controls/settings_radio_group.js';
+ import '../i18n_setup.js';
++import '../rumba/rumba_opciones.js';
+ import '../settings_page/settings_section.js';
+ import './startup_urls_page.js';
+ // <if expr="is_win">
+@@ -22,6 +23,7 @@ import {WebUiListenerMixinLit} from 'chrome://resources/cr_elements/web_ui_liste
+ import {loadTimeData} from 'chrome://resources/js/load_time_data.js';
+ import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
+ 
++import type {Opcion} from '../rumba/rumba_opciones.js';
+ import {getSearchManager} from '../search_settings.js';
+ import type {SettingsPlugin} from '../settings_main/settings_plugin.js';
+ 
+@@ -71,6 +73,28 @@ export class SettingsOnStartupPageElement extends
+       loadTimeData.getBoolean('isForegroundLaunchFeatureEnabled');
+   // </if>
+   protected accessor ntpExtension_: NtpExtension|null = null;
++  // Rumba: con dibujo; si manda una directiva o una extensión, la lista de
++  // Chromium, que lo explica.
++  protected readonly opciones_: Opcion[] = [
++    {
++      valor: PrefValues.CONTINUE,
++      icono: 'rumba:seguir',
++      titulo: loadTimeData.getString('onStartupContinue'),
++      detalle: '',
++    },
++    {
++      valor: PrefValues.OPEN_NEW_TAB,
++      icono: 'rumba:nueva',
++      titulo: loadTimeData.getString('onStartupOpenNewTab'),
++      detalle: '',
++    },
++    {
++      valor: PrefValues.OPEN_SPECIFIC,
++      icono: 'rumba:webs',
++      titulo: loadTimeData.getString('onStartupOpenSpecific'),
++      detalle: '',
++    },
++  ];
+   protected accessor settingsRefresh2026Enabled_: boolean =
+       loadTimeData.getString('settingsRefresh2026') !== '';
+ 
+diff --git a/chrome/browser/resources/settings/people_page/manage_profile.html.ts b/chrome/browser/resources/settings/people_page/manage_profile.html.ts
+index 37c7ddec90..c88675f40f 100644
+--- a/chrome/browser/resources/settings/people_page/manage_profile.html.ts
++++ b/chrome/browser/resources/settings/people_page/manage_profile.html.ts
+@@ -26,12 +26,6 @@ export function getHtml(this: SettingsManageProfileElement) {
+       </cr-tooltip>
+     </div>
+   </div>
+-  <div class="cr-row manage-profile-section">
+-    <h1 class="cr-title-text">$i18n{pickThemeColor}</h1>
+-    <div class="content grid-container">
+-      <cr-theme-color-picker columns="6"></cr-theme-color-picker>
+-    </div>
+-  </div>
+   <div class="cr-row manage-profile-section">
+     <h1 class="cr-title-text">$i18n{pickAvatar}</h1>
+     <div class="content grid-container">
+@@ -42,6 +36,14 @@ export function getHtml(this: SettingsManageProfileElement) {
+           ignore-modified-key-events>
+       </cr-profile-avatar-selector>
+     </div>
++    <div class="content" style="margin-top: 12px">
++      <cr-button id="rumbaElegirFoto" @click="${this.onRumbaElegirFotoClick_}">
++        $i18n{rumbaElegirFoto}
++      </cr-button>
++      <div class="secondary" style="margin-top: 6px">
++        $i18n{rumbaElegirFotoDetalle}
++      </div>
++    </div>
+   </div>
+   ${this.isProfileShortcutSettingVisible_ ? html`
+     <div id="outerRow" class="hr">
+diff --git a/chrome/browser/resources/settings/people_page/manage_profile.ts b/chrome/browser/resources/settings/people_page/manage_profile.ts
+index fe116570f9..85afcf1b7c 100644
+--- a/chrome/browser/resources/settings/people_page/manage_profile.ts
++++ b/chrome/browser/resources/settings/people_page/manage_profile.ts
+@@ -7,7 +7,8 @@
+  * 'settings-manage-profile' is the settings subpage containing controls to
+  * edit a profile's name, icon, and desktop shortcut.
+  */
+-import 'chrome://resources/cr_components/theme_color_picker/theme_color_picker.js';
++// Rumba: sin el color de tema de Chromium; aquí manda la paleta de Aspecto.
++import 'chrome://resources/cr_elements/cr_button/cr_button.js';  // Rumba
+ import 'chrome://resources/cr_elements/cr_icon/cr_icon.js';
+ import 'chrome://resources/cr_elements/cr_input/cr_input.js';
+ import 'chrome://resources/cr_elements/cr_profile_avatar_selector/cr_profile_avatar_selector.js';
+@@ -199,6 +200,12 @@ export class SettingsManageProfileElement extends
+     }
+   }
+ 
++  // Rumba: una foto del equipo como imagen del perfil. Sale la primera de la
++  // cuadrícula al terminar.
++  protected onRumbaElegirFotoClick_() {
++    chrome.send('rumbaElegirFoto');
++  }
++
+   protected onSelectedAvatarChanged_(e: CustomEvent<{value: AvatarIcon}>) {
+     this.profileAvatar_ = e.detail.value;
+   }
+diff --git a/chrome/browser/resources/settings/people_page/people_page.html.ts b/chrome/browser/resources/settings/people_page/people_page.html.ts
+index 961e35de5d..6e7a402187 100644
+--- a/chrome/browser/resources/settings/people_page/people_page.html.ts
++++ b/chrome/browser/resources/settings/people_page/people_page.html.ts
+@@ -9,7 +9,8 @@ import type {SettingsPeoplePageElement} from './people_page.js';
+ 
+ export function getHtml(this: SettingsPeoplePageElement) {
+   return html`<!--_html_template_start_-->
+-<settings-section page-title="$i18n{peoplePageTitle}">
++<settings-section page-title="$i18n{rumbaPerfil}"
++    descripcion="$i18n{rumbaPerfilIntro}">
+   <div>
+ 
+ <if expr="not is_chromeos">
+@@ -108,10 +109,6 @@ export function getHtml(this: SettingsPeoplePageElement) {
+       </cr-link-row>
+     ` : ''}
+ 
+-    <cr-link-row id="importDataDialogTrigger" label="$i18n{importTitle}"
+-        @click="${this.onImportDataClick_}">
+-    </cr-link-row>
+-
+     ${this.isDasherlessProfile_ ? html`
+       <div id="sync-not-allowed" class="cr-row continuation">
+         <cr-icon id="info-icon" icon="cr:info"></cr-icon>
+@@ -125,7 +122,21 @@ export function getHtml(this: SettingsPeoplePageElement) {
+   </div>
+ </settings-section>
+ 
++<settings-section page-title="$i18n{rumbaSincro}"
++    descripcion="$i18n{rumbaSincroIntro}">
++  <cr-link-row id="rumbaSincro" label="$i18n{rumbaSincroFila}"
++      @click="${this.onRumbaSincroClick_}" external>
++  </cr-link-row>
++</settings-section>
++
+ <if expr="not is_chromeos">
++<settings-section page-title="$i18n{rumbaTraer}"
++    descripcion="$i18n{rumbaTraerIntro}">
++  <cr-link-row id="importDataDialogTrigger" label="$i18n{importTitle}"
++      @click="${this.onImportDataClick_}">
++  </cr-link-row>
++</settings-section>
++
+ ${this.showSignoutDialog_ ? html`
+   <settings-signout-dialog .syncStatus="${this.syncStatus}"
+       @close="${this.onDisconnectDialogClose_}">
+diff --git a/chrome/browser/resources/settings/people_page/people_page.ts b/chrome/browser/resources/settings/people_page/people_page.ts
+index 687b568175..1578686dd0 100644
+--- a/chrome/browser/resources/settings/people_page/people_page.ts
++++ b/chrome/browser/resources/settings/people_page/people_page.ts
+@@ -336,6 +336,12 @@ export class SettingsPeoplePageElement extends SettingsPeoplePageElementBase {
+   }
+ 
+   // <if expr="not is_chromeos">
++  // Rumba: la sincronización propia está en la Biblioteca.
++  protected onRumbaSincroClick_() {
++    OpenWindowProxyImpl.getInstance().openUrl(
++        'chrome://rumba-biblioteca/#sincronizacion');
++  }
++
+   protected onImportDataClick_() {
+     Router.getInstance().navigateTo(routes.IMPORT_DATA);
+   }
+diff --git a/chrome/browser/resources/settings/privacy_page/privacy_page.css b/chrome/browser/resources/settings/privacy_page/privacy_page.css
+new file mode 100644
+index 0000000000..1c71fc0849
+--- /dev/null
++++ b/chrome/browser/resources/settings/privacy_page/privacy_page.css
+@@ -0,0 +1,51 @@
++/* #css_wrapper_metadata_start
++ * #type=style-lit
++ * #import=../settings_shared_lit.css.js
++ * #include=settings-shared-lit
++ * #css_wrapper_metadata_end */
++
++/* Rumba: los permisos más usados, a la vista. */
++#permisos {
++  display: grid;
++  gap: 12px;
++  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
++  margin-bottom: 8px;
++  padding: 0 14px;
++}
++
++#permisos button {
++  align-items: center;
++  background: var(--rumba-capa);
++  border: none;
++  border-radius: 14px;
++  color: inherit;
++  cursor: pointer;
++  display: flex;
++  font: inherit;
++  gap: 12px;
++  padding: 12px 14px;
++  text-align: start;
++}
++
++#permisos button:hover {
++  background: var(--rumba-capa2);
++}
++
++#permisos button:focus-visible {
++  outline: 2px solid var(--rumba-acento);
++}
++
++#permisos cr-icon {
++  color: var(--rumba-suave);
++  flex: none;
++}
++
++#permisos small {
++  color: var(--rumba-suave);
++  display: block;
++  font-size: 13px;
++}
++
++rumba-opciones {
++  margin-bottom: 8px;
++}
+diff --git a/chrome/browser/resources/settings/privacy_page/privacy_page_index.html b/chrome/browser/resources/settings/privacy_page/privacy_page_index.html
+index 65a6fefdf8..5bf3f754d0 100644
+--- a/chrome/browser/resources/settings/privacy_page/privacy_page_index.html
++++ b/chrome/browser/resources/settings/privacy_page/privacy_page_index.html
+@@ -16,7 +16,8 @@
+ 
+   <template is="dom-if" if="[[isPrivacyGuideAvailable]]" restamp>
+     <settings-section slot="view" id="privacyGuidePromo" page-title=""
+-        hidden$="[[!showPrivacyGuidePromo_]]">
++        hidden>
++      <!-- Rumba: sin anuncio de la guía; se abre desde Seguridad. -->
+       <settings-privacy-guide-promo></settings-privacy-guide-promo>
+     </settings-section>
+   </template>
+diff --git a/chrome/browser/resources/settings/route.ts b/chrome/browser/resources/settings/route.ts
+index 6fc01d20aa..7cfcc82c65 100644
+--- a/chrome/browser/resources/settings/route.ts
++++ b/chrome/browser/resources/settings/route.ts
+@@ -222,6 +222,10 @@ function createRoutes(): SettingsRoutes {
+   if (isSettingsRefresh2026Enabled) {
+     r.BASIC.section = 'home';
+   }
++  // Rumba: la portada propia. La ventana de invitado no la tiene.
++  if (!loadTimeData.getBoolean('isGuest')) {
++    r.BASIC.section = 'inicio';
++  }
+ 
+   r.ABOUT = r.BASIC.createSection(
+       '/help', 'about', loadTimeData.getString('aboutPageTitle'),
+@@ -467,8 +471,7 @@ export let routes: SettingsRoutes = Router.getInstance().getRoutes();
+ // Returns the "effective" route when at chrome://settings/.
+ export function getTopLevelRoute(): Route {
+   if (!loadTimeData.getBoolean('isGuest')) {
+-    return loadTimeData.getString('settingsRefresh2026') !== '' ? routes.BASIC :
+-                                                                  routes.PEOPLE;
++    return routes.BASIC;  // Rumba: la portada.
+   }
+ 
+   let guestTopLevelRoute = routes.SEARCH;
+diff --git a/chrome/browser/resources/settings/rumba/buscar.ts b/chrome/browser/resources/settings/rumba/buscar.ts
+new file mode 100644
+index 0000000000..48b9ae12f4
+--- /dev/null
++++ b/chrome/browser/resources/settings/rumba/buscar.ts
+@@ -0,0 +1,30 @@
++/**
++ * @fileoverview Chromium esconde al buscar las páginas sin resultados. Aquí las
++ * páginas son largas, así que se esconden también las secciones sueltas.
++ */
++
++const RESULTADO = '.search-highlight-wrapper, .search-bubble';
++
++// Recorre `raiz` y todo lo que cuelga, también dentro de los elementos.
++function alguno(raiz: Element, vale: (e: Element) => boolean): boolean {
++  if (vale(raiz)) {
++    return true;
++  }
++  const hijos = [...raiz.children, ...raiz.shadowRoot?.children ?? []];
++  return hijos.some(hijo => alguno(hijo, vale));
++}
++
++export function filtrarSecciones(pagina: Element, buscando: boolean) {
++  alguno(pagina, e => {
++    // Las subpáginas no salen en los resultados: se llega por su fila.
++    if (e.tagName === 'SETTINGS-SUBPAGE') {
++      return false;
++    }
++    if (e.tagName === 'SETTINGS-SECTION') {
++      e.toggleAttribute(
++          'sin-resultados',
++          buscando && !alguno(e, x => x.matches(RESULTADO)));
++    }
++    return false;
++  });
++}
+diff --git a/chrome/browser/resources/settings/rumba/grupos.ts b/chrome/browser/resources/settings/rumba/grupos.ts
+new file mode 100644
+index 0000000000..659f53847b
+--- /dev/null
++++ b/chrome/browser/resources/settings/rumba/grupos.ts
+@@ -0,0 +1,91 @@
++/**
++ * @fileoverview Los apartados de Configuración de Rumba. Cada uno junta varias
++ * secciones de Chromium en una sola página (docs/configuracion.md).
++ */
++import type {Enlace} from 'chrome://resources/cr_elements/rumba_barra/rumba_barra.js';
++
++import {loadTimeData} from '../i18n_setup.js';
++import {routes} from '../route.js';
++import type {Route} from '../router.js';
++
++export interface Grupo {
++  id: string;
++  icono: string;
++  texto: string;
++  titulo: string;
++  intro: string;
++  // Las secciones, por el nombre de su vista en settings-main, con su ruta.
++  secciones: Array<[string, Route]>;
++}
++
++let lista: Grupo[]|null = null;
++
++export function grupos(): Grupo[] {
++  if (lista) {
++    return lista;
++  }
++  const t = (clave: string) => loadTimeData.getString(clave);
++  const crear =
++      (id: string, clave: string, secciones: Array<[string, Route?]>,
++       titulo?: string): Grupo => ({
++        id,
++        icono: `rumba:${id}`,
++        texto: t(clave),
++        titulo: t(titulo || clave),
++        intro: t(`${clave}Intro`),
++        // Sin perfil (ventana de invitado) hay rutas que no existen.
++        secciones: secciones.filter(([, ruta]) => !!ruta) as
++            Array<[string, Route]>,
++      });
++  lista = [
++    crear(
++        'inicio', 'rumbaInicio',
++        loadTimeData.getBoolean('isGuest') ? [] : [['inicio', routes.BASIC]],
++        'rumbaInicioTitulo'),
++    crear(
++        'aspecto', 'rumbaAspecto',
++        [['appearance', routes.APPEARANCE], ['a11y', routes.ACCESSIBILITY]]),
++    crear('privacidad', 'rumbaPrivacidad', [['privacy', routes.PRIVACY]]),
++    crear(
++        'datos', 'rumbaTusDatos',
++        [['people', routes.PEOPLE], ['yourSavedInfo', routes.AUTOFILL]]),
++    crear(
++        'navegacion', 'rumbaNavegacion',
++        [
++          ['onStartup', routes.ON_STARTUP],
++          ['defaultBrowser', routes.DEFAULT_BROWSER],
++          ['downloads', routes.DOWNLOADS],
++          ['performance', routes.PERFORMANCE],
++        ]),
++    crear(
++        'busqueda', 'rumbaBusqueda',
++        [['search', routes.SEARCH], ['languages', routes.LANGUAGES]]),
++    crear('sistema', 'rumbaSistema', [
++      ['about', routes.ABOUT],
++      ['system', routes.SYSTEM],
++      ['reset', routes.RESET],
++    ]),
++  ].filter(g => g.secciones.length > 0);
++  return lista;
++}
++
++export function grupoDe(ruta: Route): Grupo|undefined {
++  return grupos().find(g => g.secciones.some(([id]) => id === ruta.section));
++}
++
++export function enlaces(): Enlace[] {
++  return [
++    ...grupos().map(g => ({
++                      id: g.id,
++                      icono: g.icono,
++                      texto: g.texto,
++                      url: g.secciones[0][1].path,
++                    })),
++    {
++      id: 'extensiones',
++      icono: 'rumba:extensiones',
++      texto: loadTimeData.getString('rumbaExtensiones'),
++      url: 'chrome://extensions/',
++    },
++  ];
++}
+diff --git a/chrome/browser/resources/settings/rumba/paletas.ts b/chrome/browser/resources/settings/rumba/paletas.ts
+new file mode 100644
+index 0000000000..d65bae115f
+--- /dev/null
++++ b/chrome/browser/resources/settings/rumba/paletas.ts
+@@ -0,0 +1,14 @@
++/**
++ * @fileoverview Las paletas de color. Los mismos colores que kPaletas en
++ * rumba/aspecto/aspecto.cc.
++ */
++export const PALETAS: Array<[string, string, string, string]> = [
++  ['rumba', 'rumbaPaletaRumba', '#FF6B57', '#6E56F7'],
++  ['oceano', 'rumbaPaletaOceano', '#00B7C3', '#0F6CBD'],
++  ['bosque', 'rumbaPaletaBosque', '#9BC53D', '#1F7A5A'],
++  ['atardecer', 'rumbaPaletaAtardecer', '#FFB347', '#E8456B'],
++  ['lavanda', 'rumbaPaletaLavanda', '#C8A2FF', '#7A8CFF'],
++  ['cereza', 'rumbaPaletaCereza', '#FF7BA5', '#B3123E'],
++  ['arena', 'rumbaPaletaArena', '#E9C9A0', '#C08A5A'],
++  ['grafito', 'rumbaPaletaGrafito', '#8A949E', '#4A5560'],
++];
+diff --git a/chrome/browser/resources/settings/rumba/rumba_muestra.css b/chrome/browser/resources/settings/rumba/rumba_muestra.css
+new file mode 100644
+index 0000000000..36844dadd5
+--- /dev/null
++++ b/chrome/browser/resources/settings/rumba/rumba_muestra.css
+@@ -0,0 +1,179 @@
++/* #css_wrapper_metadata_start
++ * #type=style-lit
++ * #import=chrome://resources/cr_elements/cr_shared_vars.css.js
++ * #css_wrapper_metadata_end */
++
++:host {
++  --base: #F1EDF3;
++  --claro: rgba(255, 255, 255, .6);
++  --letra: rgba(30, 27, 36, .72);
++  display: block;
++}
++
++@media (prefers-color-scheme: dark) {
++  :host {
++    --base: #26222E;
++    --claro: rgba(255, 255, 255, .15);
++    --letra: rgba(255, 255, 255, .8);
++  }
++}
++
++#mini {
++  --uno: var(--rumba-uno);
++  aspect-ratio: 16 / 9.4;
++  background: linear-gradient(135deg,
++      color-mix(in oklab, var(--uno) var(--int, 45%), var(--base)),
++      color-mix(in oklab, var(--rumba-dos) var(--int, 45%), var(--base)));
++  border-radius: 14px;
++  box-shadow: 0 10px 34px rgba(0, 0, 0, .16),
++      inset 0 0 0 1px rgba(255, 255, 255, .25);
++  color: var(--letra);
++  display: grid;
++  grid-template: 30px minmax(0, 1fr) / 27% minmax(0, 1fr);
++  overflow: hidden;
++}
++
++#mini.liso {
++  --uno: var(--rumba-dos);
++}
++
++.arriba {
++  align-items: center;
++  display: grid;
++  grid-column: 1 / 3;
++  grid-template-columns: 27% 1fr;
++}
++
++.bots {
++  display: flex;
++  gap: 5px;
++  padding-inline: 10px 6px;
++}
++
++i {
++  border-radius: 50%;
++  display: grid;
++  flex: none;
++  height: 13px;
++  place-items: center;
++  width: 13px;
++}
++
++i::before {
++  background: currentColor;
++  border-radius: 2.5px;
++  content: '';
++  height: 7px;
++  opacity: .75;
++  width: 7px;
++}
++
++.sombra i {
++  background: var(--claro);
++  box-shadow: 0 1px 2px rgba(0, 0, 0, .2);
++}
++
++i.ex::before {
++  background: var(--rumba-dos);
++  border-radius: 50%;
++  opacity: 1;
++}
++
++i.ex2::before {
++  background: var(--rumba-uno);
++}
++
++.dir,
++.dir2 {
++  background: var(--claro);
++  border-radius: 9px;
++  height: 17px;
++}
++
++.dir {
++  justify-self: center;
++  transition: transform 200ms;
++  width: 46%;
++}
++
++.descentrada .dir {
++  transform: translateX(-28%);
++}
++
++.dir2 {
++  display: none;
++  margin-bottom: 7px;
++}
++
++.enlateral .dir {
++  visibility: hidden;
++}
++
++.enlateral .dir2 {
++  display: block;
++}
++
++.lat {
++  padding: 2px 7px 8px 10px;
++}
++
++.fav {
++  display: grid;
++  gap: 4px;
++  grid-template-columns: repeat(3, 1fr);
++  margin-bottom: 9px;
++}
++
++.fav b {
++  background: var(--claro);
++  border-radius: 6px;
++  height: 20px;
++}
++
++.lat p {
++  background: currentColor;
++  border-radius: 4px;
++  height: 7px;
++  margin: 9px 5px;
++  opacity: .28;
++}
++
++.lat p.act {
++  background: var(--claro);
++  border-radius: 7px;
++  height: 20px;
++  margin: 4px 0;
++  opacity: 1;
++}
++
++.web {
++  background: var(--rumba-fondo);
++  border-radius: 9px;
++  margin: 0 7px 7px 0;
++  padding: 20px 24px;
++}
++
++.web b,
++.web span {
++  background: var(--rumba-capa2);
++  display: block;
++}
++
++.web b {
++  border-radius: 6px;
++  height: 12px;
++  margin-bottom: 13px;
++  width: 44%;
++}
++
++.web span {
++  border-radius: 3px;
++  height: 6px;
++  margin: 8px 0;
++}
++
++@media (prefers-reduced-motion: reduce) {
++  .dir {
++    transition: none;
++  }
++}
+diff --git a/chrome/browser/resources/settings/rumba/rumba_muestra.html.ts b/chrome/browser/resources/settings/rumba/rumba_muestra.html.ts
+new file mode 100644
+index 0000000000..369b988d81
+--- /dev/null
++++ b/chrome/browser/resources/settings/rumba/rumba_muestra.html.ts
+@@ -0,0 +1,35 @@
++import {html} from '//resources/lit/v3_0/lit.rollup.js';
++
++import type {RumbaMuestraElement} from './rumba_muestra.js';
++
++export function getHtml(this: RumbaMuestraElement) {
++  // clang-format off
++  return html`
++<div id="mini" class="${this.clases_()}" style="--int: ${this.intensidad_()}%"
++    aria-hidden="true">
++  <div class="arriba">
++    <div class="bots">
++      <i></i><i></i>
++      ${this.grupos_?.value ? html`<i></i>` : ''}
++      ${this.buscar_?.value ? html`<i></i>` : ''}
++      <i class="ex"></i><i class="ex ex2"></i>
++      ${this.extensiones_?.value ? html`<i></i>` : ''}
++    </div>
++    <div class="dir"></div>
++  </div>
++  <div class="lat">
++    <div class="dir2"></div>
++    <div class="fav"><b></b><b></b><b></b></div>
++    <p class="act"></p>
++    <p style="width: 70%"></p>
++    <p style="width: 55%"></p>
++    <p style="width: 64%"></p>
++  </div>
++  <div class="web">
++    <b></b>
++    <span style="width: 92%"></span><span style="width: 84%"></span>
++    <span style="width: 88%"></span><span style="width: 40%"></span>
++  </div>
++</div>`;
++  // clang-format on
++}
+diff --git a/chrome/browser/resources/settings/rumba/rumba_muestra.ts b/chrome/browser/resources/settings/rumba/rumba_muestra.ts
+new file mode 100644
+index 0000000000..1cfe7714ef
+--- /dev/null
++++ b/chrome/browser/resources/settings/rumba/rumba_muestra.ts
+@@ -0,0 +1,85 @@
++/**
++ * @fileoverview Una ventana de Rumba en pequeño, con los ajustes de Aspecto tal
++ * como están: cambia al momento.
++ */
++import {PrefServiceObserverMixinLit} from '/shared/settings/prefs2/pref_service_observer_mixin_lit.js';
++import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
++
++import {getCss} from './rumba_muestra.css.js';
++import {getHtml} from './rumba_muestra.html.js';
++
++type PrefObject<T> = chrome.settingsPrivate.PrefObject<T>;
++type Interruptor = PrefObject<boolean>|undefined;
++
++const RumbaMuestraElementBase = PrefServiceObserverMixinLit(CrLitElement);
++
++export class RumbaMuestraElement extends RumbaMuestraElementBase {
++  static get is() {
++    return 'rumba-muestra';
++  }
++
++  static override get styles() {
++    return getCss();
++  }
++
++  override render() {
++    return getHtml.bind(this)();
++  }
++
++  static override get properties() {
++    return {
++      intensidadPref_: {type: Object},
++      degradado_: {type: Object},
++      enLateral_: {type: Object},
++      enLaWeb_: {type: Object},
++      sombra_: {type: Object},
++      grupos_: {type: Object},
++      buscar_: {type: Object},
++      extensiones_: {type: Object},
++    };
++  }
++
++  private accessor intensidadPref_: PrefObject<number>|undefined = undefined;
++  private accessor degradado_: Interruptor = undefined;
++  private accessor enLateral_: Interruptor = undefined;
++  private accessor enLaWeb_: Interruptor = undefined;
++  private accessor sombra_: Interruptor = undefined;
++  protected accessor grupos_: Interruptor = undefined;
++  protected accessor buscar_: Interruptor = undefined;
++  protected accessor extensiones_: Interruptor = undefined;
++
++  override connectedCallback() {
++    super.connectedCallback();
++    this.mirrorPrefs({
++      'rumba.aspecto.intensidad': 'intensidadPref_',
++      'rumba.aspecto.degradado': 'degradado_',
++      'rumba.aspecto.direccion_en_lateral': 'enLateral_',
++      'rumba.aspecto.direccion_en_la_web': 'enLaWeb_',
++      'rumba.aspecto.sombra_iconos': 'sombra_',
++      'rumba.aspecto.boton_grupos': 'grupos_',
++      'rumba.aspecto.boton_buscar': 'buscar_',
++      'rumba.aspecto.boton_extensiones': 'extensiones_',
++    });
++  }
++
++  protected intensidad_(): number {
++    return Math.round((this.intensidadPref_?.value ?? 50) * .9);
++  }
++
++  protected clases_(): string {
++    return [
++      this.sombra_?.value ? 'sombra' : '',
++      this.enLateral_?.value ? 'enlateral' : '',
++      this.enLaWeb_?.value === false ? 'descentrada' : '',
++      this.degradado_?.value === false ? 'liso' : '',
++    ].join(' ');
++  }
++}
++
++declare global {
++  interface HTMLElementTagNameMap {
++    'rumba-muestra': RumbaMuestraElement;
++  }
++}
++
++customElements.define(RumbaMuestraElement.is, RumbaMuestraElement);
+diff --git a/chrome/browser/resources/settings/rumba/rumba_opciones.css b/chrome/browser/resources/settings/rumba/rumba_opciones.css
+new file mode 100644
+index 0000000000..9e3f01d44c
+--- /dev/null
++++ b/chrome/browser/resources/settings/rumba/rumba_opciones.css
+@@ -0,0 +1,65 @@
++/* #css_wrapper_metadata_start
++ * #type=style-lit
++ * #import=chrome://resources/cr_elements/cr_shared_vars.css.js
++ * #css_wrapper_metadata_end */
++
++:host {
++  display: block;
++  padding: 0 14px;
++}
++
++#opciones {
++  display: grid;
++  gap: 12px;
++  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
++}
++
++button {
++  align-content: start;
++  background: var(--rumba-capa);
++  border: none;
++  border-radius: 14px;
++  color: inherit;
++  cursor: pointer;
++  display: grid;
++  font: inherit;
++  gap: 4px;
++  padding: 14px;
++  text-align: start;
++}
++
++button:hover {
++  background: var(--rumba-capa2);
++}
++
++button:focus-visible {
++  outline: 2px solid var(--rumba-acento);
++  outline-offset: 2px;
++}
++
++button[aria-checked='true'] {
++  background: var(--rumba-elegido);
++  box-shadow: inset 0 0 0 2px var(--rumba-dos);
++}
++
++button[disabled] {
++  cursor: default;
++  opacity: .6;
++}
++
++cr-icon {
++  --iron-icon-height: 24px;
++  --iron-icon-width: 24px;
++  color: var(--rumba-acento);
++  margin-bottom: 8px;
++}
++
++b {
++  font-weight: 600;
++}
++
++small {
++  color: var(--rumba-suave);
++  font-size: 13px;
++  line-height: 1.4;
++}
+diff --git a/chrome/browser/resources/settings/rumba/rumba_opciones.html.ts b/chrome/browser/resources/settings/rumba/rumba_opciones.html.ts
+new file mode 100644
+index 0000000000..10b1305ff1
+--- /dev/null
++++ b/chrome/browser/resources/settings/rumba/rumba_opciones.html.ts
+@@ -0,0 +1,22 @@
++import {html} from '//resources/lit/v3_0/lit.rollup.js';
++
++import type {RumbaOpcionesElement} from './rumba_opciones.js';
++
++export function getHtml(this: RumbaOpcionesElement) {
++  // clang-format off
++  return html`
++<div id="opciones" role="radiogroup" aria-label="${this.etiqueta}"
++    @keydown="${this.onKeydown_}">
++  ${this.opciones.map(item => html`
++    <button role="radio" data-valor="${item.valor}"
++        aria-checked="${this.esElegida_(item.valor)}"
++        tabindex="${this.esElegida_(item.valor) ? 0 : -1}"
++        ?disabled="${this.fija_()}" @click="${this.onClick_}">
++      <cr-icon icon="${item.icono}" aria-hidden="true"></cr-icon>
++      <b>${item.titulo}</b>
++      <small>${item.detalle}</small>
++    </button>
++  `)}
++</div>`;
++  // clang-format on
++}
+diff --git a/chrome/browser/resources/settings/rumba/rumba_opciones.ts b/chrome/browser/resources/settings/rumba/rumba_opciones.ts
+new file mode 100644
+index 0000000000..0b9f325ebc
+--- /dev/null
++++ b/chrome/browser/resources/settings/rumba/rumba_opciones.ts
+@@ -0,0 +1,101 @@
++/**
++ * @fileoverview Un grupo de opciones con dibujo para una preferencia numérica.
++ */
++import 'chrome://resources/cr_elements/cr_icon/cr_icon.js';
++import 'chrome://resources/cr_elements/rumba_barra/rumba_iconos.html.js';
++
++import {PrefService} from '/shared/settings/prefs2/pref_service.js';
++import {PrefServiceObserverMixinLit} from '/shared/settings/prefs2/pref_service_observer_mixin_lit.js';
++import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
++
++import {getCss} from './rumba_opciones.css.js';
++import {getHtml} from './rumba_opciones.html.js';
++
++export interface Opcion {
++  valor: number;
++  icono: string;
++  titulo: string;
++  detalle: string;
++}
++
++const RumbaOpcionesElementBase = PrefServiceObserverMixinLit(CrLitElement);
++
++export class RumbaOpcionesElement extends RumbaOpcionesElementBase {
++  static get is() {
++    return 'rumba-opciones';
++  }
++
++  static override get styles() {
++    return getCss();
++  }
++
++  override render() {
++    return getHtml.bind(this)();
++  }
++
++  static override get properties() {
++    return {
++      prefKey: {type: String},
++      etiqueta: {type: String},
++      opciones: {type: Array},
++      pref_: {type: Object},
++    };
++  }
++
++  accessor prefKey: string = '';
++  accessor etiqueta: string = '';
++  accessor opciones: Opcion[] = [];
++  private accessor pref_: chrome.settingsPrivate.PrefObject<number>|undefined =
++      undefined;
++
++  override connectedCallback() {
++    super.connectedCallback();
++    this.mirrorPref(this.prefKey, 'pref_');
++  }
++
++  protected esElegida_(valor: number): boolean {
++    return this.pref_?.value === valor;
++  }
++
++  // La ha puesto una directiva o una extensión.
++  protected fija_(): boolean {
++    return this.pref_?.enforcement ===
++        chrome.settingsPrivate.Enforcement.ENFORCED;
++  }
++
++  protected onClick_(e: Event) {
++    this.elegir_(
++        Number((e.currentTarget as HTMLElement).dataset['valor']));
++  }
++
++  protected onKeydown_(e: KeyboardEvent) {
++    const paso = {
++      'ArrowRight': 1,
++      'ArrowDown': 1,
++      'ArrowLeft': -1,
++      'ArrowUp': -1,
++    }[e.key];
++    if (!paso || this.fija_()) {
++      return;
++    }
++    e.preventDefault();
++    const total = this.opciones.length;
++    const actual = this.opciones.findIndex(o => this.esElegida_(o.valor));
++    const siguiente = (Math.max(actual, 0) + paso + total) % total;
++    this.elegir_(this.opciones[siguiente].valor);
++    this.shadowRoot.querySelectorAll('button')[siguiente].focus();
++  }
++
++  private elegir_(valor: number) {
++    PrefService.getInstance().setPrefValue(this.prefKey, valor);
++    this.dispatchEvent(new CustomEvent('opcion-elegida', {detail: valor}));
++  }
++}
++
++declare global {
++  interface HTMLElementTagNameMap {
++    'rumba-opciones': RumbaOpcionesElement;
++  }
++}
++
++customElements.define(RumbaOpcionesElement.is, RumbaOpcionesElement);
+diff --git a/chrome/browser/resources/settings/rumba/rumba_paletas.css b/chrome/browser/resources/settings/rumba/rumba_paletas.css
+new file mode 100644
+index 0000000000..37e5357f97
+--- /dev/null
++++ b/chrome/browser/resources/settings/rumba/rumba_paletas.css
+@@ -0,0 +1,85 @@
++/* #css_wrapper_metadata_start
++ * #type=style-lit
++ * #import=chrome://resources/cr_elements/cr_shared_vars.css.js
++ * #css_wrapper_metadata_end */
++
++:host {
++  display: block;
++}
++
++#paletas {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 6px;
++}
++
++.paleta {
++  background: none;
++  border: none;
++  border-radius: 12px;
++  color: var(--rumba-suave);
++  cursor: pointer;
++  display: grid;
++  font: inherit;
++  font-size: 12.5px;
++  gap: 6px;
++  justify-items: center;
++  padding: 8px 6px;
++  position: relative;
++  text-align: center;
++  width: 78px;
++}
++
++.paleta:hover {
++  background-color: var(--rumba-capa);
++}
++
++.paleta:focus-visible,
++.paleta:focus-within:has(input:focus-visible) {
++  outline: 2px solid var(--rumba-acento);
++}
++
++.paleta[aria-checked='true'] {
++  color: var(--rumba-tinta);
++  font-weight: 600;
++}
++
++.muestra {
++  border-radius: 50%;
++  box-shadow: inset 0 0 0 1px rgba(128, 128, 128, .3);
++  height: 40px;
++  width: 40px;
++}
++
++.paleta[aria-checked='true'] .muestra {
++  outline: 2px solid var(--rumba-dos);
++  outline-offset: 3px;
++}
++
++:host([compacta]) #paletas {
++  justify-content: space-between;
++}
++
++:host([compacta]) .paleta {
++  padding: 5px;
++  width: auto;
++}
++
++:host([compacta]) .muestra {
++  height: 26px;
++  width: 26px;
++}
++
++:host([compacta]) .nombre {
++  display: none;
++}
++
++/* El selector de color del sistema, encima de su casilla. */
++#colorPersonal {
++  cursor: pointer;
++  height: 100%;
++  inset: 0;
++  opacity: 0;
++  position: absolute;
++  width: 100%;
++}
+diff --git a/chrome/browser/resources/settings/rumba/rumba_paletas.html.ts b/chrome/browser/resources/settings/rumba/rumba_paletas.html.ts
+new file mode 100644
+index 0000000000..a4915de46b
+--- /dev/null
++++ b/chrome/browser/resources/settings/rumba/rumba_paletas.html.ts
+@@ -0,0 +1,30 @@
++import {html, nothing} from '//resources/lit/v3_0/lit.rollup.js';
++
++import type {RumbaPaletasElement} from './rumba_paletas.js';
++
++export function getHtml(this: RumbaPaletasElement) {
++  return html`<!--_html_template_start_-->
++<div id="paletas" role="radiogroup" aria-label="$i18n{rumbaPaleta}"
++    @keydown="${this.onPaletasKeydown_}">
++  ${this.paletas_.map(item => html`
++    <button class="paleta" role="radio" data-clave="${item.clave}"
++        aria-checked="${this.esElegida_(item.clave)}"
++        aria-label="${item.nombre}"
++        title="${this.compacta ? item.nombre : nothing}"
++        tabindex="${this.esElegida_(item.clave) ? 0 : -1}"
++        @click="${this.onPaletaClick_}">
++      <span class="muestra" style="background: ${item.fondo}"></span>
++      <span class="nombre">${item.nombre}</span>
++    </button>
++  `)}
++  <label class="paleta" aria-checked="${this.esElegida_('personal')}"
++      title="${this.compacta ? '$i18n{rumbaPaletaPersonal}' : nothing}">
++    <span class="muestra" style="background: ${this.fondoPersonal_()}"></span>
++    <span class="nombre">$i18n{rumbaPaletaPersonal}</span>
++    <input id="colorPersonal" type="color" .value="${this.color_()}"
++        aria-label="$i18n{rumbaPaletaPersonal}"
++        @click="${this.onColorClick_}" @change="${this.onColorChange_}">
++  </label>
++</div>
++<!--_html_template_end_-->`;
++}
+diff --git a/chrome/browser/resources/settings/rumba/rumba_paletas.ts b/chrome/browser/resources/settings/rumba/rumba_paletas.ts
+new file mode 100644
+index 0000000000..8c03a5e11e
+--- /dev/null
++++ b/chrome/browser/resources/settings/rumba/rumba_paletas.ts
+@@ -0,0 +1,134 @@
++/**
++ * @fileoverview Las bolas de color para elegir la paleta. Con `compacta`, sin
++ * nombres (la portada). Las preferencias son las de rumba/aspecto/aspecto.h.
++ */
++import {PrefService} from '/shared/settings/prefs2/pref_service.js';
++import {PrefServiceObserverMixinLit} from '/shared/settings/prefs2/pref_service_observer_mixin_lit.js';
++import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
++
++import {loadTimeData} from '../i18n_setup.js';
++
++import {PALETAS} from './paletas.js';
++import {getCss} from './rumba_paletas.css.js';
++import {getHtml} from './rumba_paletas.html.js';
++
++type PrefObject<T> = chrome.settingsPrivate.PrefObject<T>;
++
++interface Paleta {
++  clave: string;
++  nombre: string;
++  fondo: string;
++}
++
++const RumbaPaletasElementBase = PrefServiceObserverMixinLit(CrLitElement);
++
++export class RumbaPaletasElement extends RumbaPaletasElementBase {
++  static get is() {
++    return 'rumba-paletas';
++  }
++
++  static override get styles() {
++    return getCss();
++  }
++
++  override render() {
++    return getHtml.bind(this)();
++  }
++
++  static override get properties() {
++    return {
++      compacta: {
++        type: Boolean,
++        reflect: true,
++      },
++      paletaPref_: {type: Object},
++      colorPref_: {type: Object},
++    };
++  }
++
++  accessor compacta: boolean = false;
++  private accessor paletaPref_: PrefObject<string>|undefined = undefined;
++  private accessor colorPref_: PrefObject<string>|undefined = undefined;
++
++  protected readonly paletas_: Paleta[] = [
++    ...PALETAS.map(([clave, nombre, inicio, fin]) => ({
++                     clave,
++                     nombre: loadTimeData.getString(nombre),
++                     fondo: `linear-gradient(135deg, ${inicio}, ${fin})`,
++                   })),
++    {
++      clave: 'sistema',
++      nombre: loadTimeData.getString('rumbaPaletaSistema'),
++      fondo: 'AccentColor',
++    },
++  ];
++
++  override connectedCallback() {
++    super.connectedCallback();
++    this.mirrorPrefs({
++      'rumba.aspecto.paleta': 'paletaPref_',
++      'rumba.aspecto.color': 'colorPref_',
++    });
++  }
++
++  protected esElegida_(clave: string): boolean {
++    return this.paletaPref_?.value === clave;
++  }
++
++  protected color_(): string {
++    return this.colorPref_?.value || '#6E56F7';
++  }
++
++  protected fondoPersonal_(): string {
++    return this.esElegida_('personal') ?
++        this.color_() :
++        'conic-gradient(#f55, #fb3, #5c5, #3bd, #66f, #e5c, #f55)';
++  }
++
++  protected onPaletaClick_(e: Event) {
++    this.elegir_((e.currentTarget as HTMLElement).dataset['clave']!);
++  }
++
++  // Flechas, como en cualquier grupo de opciones.
++  protected onPaletasKeydown_(e: KeyboardEvent) {
++    const paso = {
++      'ArrowRight': 1,
++      'ArrowDown': 1,
++      'ArrowLeft': -1,
++      'ArrowUp': -1,
++    }[e.key];
++    if (!paso) {
++      return;
++    }
++    e.preventDefault();
++    const total = this.paletas_.length;
++    const actual = this.paletas_.findIndex(p => this.esElegida_(p.clave));
++    const siguiente = (Math.max(actual, 0) + paso + total) % total;
++    this.elegir_(this.paletas_[siguiente].clave);
++    this.shadowRoot.querySelectorAll<HTMLElement>('button.paleta')[siguiente]
++        .focus();
++  }
++
++  protected onColorClick_() {
++    this.elegir_('personal');
++  }
++
++  protected onColorChange_(e: Event) {
++    PrefService.getInstance().setPrefValue(
++        'rumba.aspecto.color',
++        (e.target as HTMLInputElement).value.toUpperCase());
++    this.elegir_('personal');
++  }
++
++  private elegir_(clave: string) {
++    PrefService.getInstance().setPrefValue('rumba.aspecto.paleta', clave);
++  }
++}
++
++declare global {
++  interface HTMLElementTagNameMap {
++    'rumba-paletas': RumbaPaletasElement;
++  }
++}
++
++customElements.define(RumbaPaletasElement.is, RumbaPaletasElement);
+diff --git a/chrome/browser/resources/settings/rumba/rumba_portada.css b/chrome/browser/resources/settings/rumba/rumba_portada.css
+new file mode 100644
+index 0000000000..ebdbd46219
+--- /dev/null
++++ b/chrome/browser/resources/settings/rumba/rumba_portada.css
+@@ -0,0 +1,150 @@
++/* #css_wrapper_metadata_start
++ * #type=style-lit
++ * #import=chrome://resources/cr_elements/cr_shared_vars.css.js
++ * #css_wrapper_metadata_end */
++
++:host {
++  display: block;
++}
++
++#portada {
++  display: grid;
++  gap: 18px;
++  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
++}
++
++.caja {
++  background: var(--rumba-capa);
++  border-radius: 18px;
++  padding: 18px;
++}
++
++h2 {
++  align-items: center;
++  display: flex;
++  font-size: 14px;
++  font-weight: 600;
++  margin: 0 0 12px;
++}
++
++h2 a {
++  color: var(--rumba-acento);
++  font-size: 13px;
++  font-weight: 400;
++  margin-inline-start: auto;
++  text-decoration: none;
++}
++
++rumba-paletas {
++  margin-top: 14px;
++}
++
++#estado {
++  display: grid;
++  gap: 4px;
++}
++
++button {
++  align-items: center;
++  background: none;
++  border: none;
++  border-radius: 13px;
++  color: inherit;
++  cursor: pointer;
++  display: flex;
++  font: inherit;
++  gap: 14px;
++  padding: 11px 12px;
++  text-align: start;
++  width: 100%;
++}
++
++button:hover {
++  background: var(--rumba-capa);
++}
++
++button:focus-visible,
++a:focus-visible {
++  border-radius: 13px;
++  outline: 2px solid var(--rumba-acento);
++}
++
++.bola {
++  background: var(--rumba-elegido);
++  border-radius: 12px;
++  color: var(--rumba-acento);
++  display: grid;
++  flex: none;
++  height: 38px;
++  place-items: center;
++  width: 38px;
++}
++
++.ojo .bola {
++  background: color-mix(in srgb, var(--rumba-uno) 18%, transparent);
++  color: color-mix(in oklab, var(--rumba-uno) 70%, var(--rumba-tinta));
++}
++
++.t {
++  flex: 1;
++  min-width: 0;
++}
++
++b {
++  display: block;
++  font-weight: 600;
++}
++
++small {
++  color: var(--rumba-suave);
++  display: block;
++  font-size: 13px;
++  line-height: 1.4;
++}
++
++cr-icon {
++  --iron-icon-height: 18px;
++  --iron-icon-width: 18px;
++}
++
++.flecha {
++  color: var(--rumba-suave);
++  flex: none;
++}
++
++#rapidos {
++  display: grid;
++  gap: 12px;
++  grid-template-columns: repeat(4, minmax(0, 1fr));
++  margin-top: 18px;
++}
++
++.rapido {
++  background: var(--rumba-capa);
++  border-radius: 16px;
++  cursor: pointer;
++  display: grid;
++  gap: 14px;
++  padding: 14px 16px;
++}
++
++.rapido div {
++  align-items: center;
++  color: var(--rumba-suave);
++  display: flex;
++  justify-content: space-between;
++}
++
++.rapido:has([checked]) div {
++  color: var(--rumba-acento);
++}
++
++@media (max-width: 860px) {
++  #portada {
++    grid-template-columns: minmax(0, 1fr);
++  }
++
++  #rapidos {
++    grid-template-columns: repeat(2, minmax(0, 1fr));
++  }
++}
+diff --git a/chrome/browser/resources/settings/rumba/rumba_portada.html.ts b/chrome/browser/resources/settings/rumba/rumba_portada.html.ts
+new file mode 100644
+index 0000000000..5cb482d90d
+--- /dev/null
++++ b/chrome/browser/resources/settings/rumba/rumba_portada.html.ts
+@@ -0,0 +1,61 @@
++import {html} from '//resources/lit/v3_0/lit.rollup.js';
++
++import type {RumbaPortadaElement} from './rumba_portada.js';
++
++export function getHtml(this: RumbaPortadaElement) {
++  // clang-format off
++  return html`<!--_html_template_start_-->
++<div id="portada">
++  <section class="caja">
++    <h2>$i18n{rumbaAspecto}
++      <a href="/appearance" data-ir="aspecto" @click="${this.onIrClick_}">
++        $i18n{rumbaPersonalizar}
++      </a>
++    </h2>
++    <rumba-muestra></rumba-muestra>
++    <rumba-paletas compacta></rumba-paletas>
++  </section>
++  <section class="caja">
++    <h2>$i18n{rumbaEstado}</h2>
++    <div id="estado">
++      ${this.estado_().map(item => html`
++        <button class="${item.ojo ? 'ojo' : ''}" data-ir="${item.ir}"
++            @click="${this.onIrClick_}">
++          <span class="bola">
++            <cr-icon icon="${item.icono}" aria-hidden="true"></cr-icon>
++          </span>
++          <span class="t"><b>${item.titulo}</b><small>${item.detalle}</small></span>
++          <cr-icon class="flecha" icon="rumba:flecha" aria-hidden="true">
++          </cr-icon>
++        </button>
++      `)}
++    </div>
++  </section>
++</div>
++<div id="rapidos">
++  <div class="rapido" @click="${this.onTarjetaClick_}">
++    <div>
++      <cr-icon icon="rumba:privacidad" aria-hidden="true"></cr-icon>
++      <cr-toggle ?checked="${this.escudos_}" ?disabled="${this.escudosFijos_}"
++          @change="${this.onEscudosChange_}"
++          aria-label="$i18n{rumbaRapidoEscudos}">
++      </cr-toggle>
++    </div>
++    $i18n{rumbaRapidoEscudos}
++  </div>
++  ${this.rapidos_().map(item => html`
++    <div class="rapido" @click="${this.onTarjetaClick_}">
++      <div>
++        <cr-icon icon="${item.icono}" aria-hidden="true"></cr-icon>
++        <cr-toggle data-clave="${item.clave}" ?checked="${item.puesto}"
++            ?disabled="${item.fijo}" @change="${this.onRapidoChange_}"
++            aria-label="${item.texto}">
++        </cr-toggle>
++      </div>
++      ${item.texto}
++    </div>
++  `)}
++</div>
++<!--_html_template_end_-->`;
++  // clang-format on
++}
+diff --git a/chrome/browser/resources/settings/rumba/rumba_portada.ts b/chrome/browser/resources/settings/rumba/rumba_portada.ts
+new file mode 100644
+index 0000000000..42cfc2fd96
+--- /dev/null
++++ b/chrome/browser/resources/settings/rumba/rumba_portada.ts
+@@ -0,0 +1,309 @@
++/**
++ * @fileoverview La portada de Configuración: cómo está Rumba y lo que más se
++ * cambia (docs/configuracion.md).
++ */
++import 'chrome://resources/cr_elements/cr_icon/cr_icon.js';
++import 'chrome://resources/cr_elements/cr_toggle/cr_toggle.js';
++import 'chrome://resources/cr_elements/rumba_barra/rumba_iconos.html.js';
++import './rumba_muestra.js';
++import './rumba_paletas.js';
++
++import {PrefService} from '/shared/settings/prefs2/pref_service.js';
++import {PrefServiceObserverMixinLit} from '/shared/settings/prefs2/pref_service_observer_mixin_lit.js';
++import type {CrToggleElement} from 'chrome://resources/cr_elements/cr_toggle/cr_toggle.js';
++import {I18nMixinLit} from 'chrome://resources/cr_elements/i18n_mixin_lit.js';
++import {WebUiListenerMixinLit} from 'chrome://resources/cr_elements/web_ui_listener_mixin_lit.js';
++import {sendWithPromise} from 'chrome://resources/js/cr.js';
++import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
++
++// <if expr="not is_chromeos">
++import {DefaultBrowserBrowserProxyImpl} from '../default_browser_page/default_browser_browser_proxy.js';
++import type {DefaultBrowserInfo} from '../default_browser_page/default_browser_browser_proxy.js';
++// </if>
++import {OpenWindowProxyImpl} from 'chrome://resources/js/open_window_proxy.js';
++import {routes} from '../route.js';
++import {Router} from '../router.js';
++import {CardState, SafetyHubBrowserProxyImpl} from '../safety_hub/safety_hub_browser_proxy.js';
++import type {CardInfo} from '../safety_hub/safety_hub_browser_proxy.js';
++import type {SettingsPlugin} from '../settings_main/settings_plugin.js';
++import {ContentSetting, ContentSettingsTypes} from '../site_settings/constants.js';
++import {SiteSettingsBrowserProxyImpl} from '../site_settings/site_settings_browser_proxy.js';
++
++import {getCss} from './rumba_portada.css.js';
++import {getHtml} from './rumba_portada.html.js';
++
++type PrefObject<T> = chrome.settingsPrivate.PrefObject<T>;
++
++// Lo que cuenta rumba/ajustes/estado.cc.
++interface Estado {
++  parados: number;
++  sincronizada: boolean;
++  dispositivos: number;
++}
++
++interface Fila {
++  ir: string;
++  icono: string;
++  titulo: string;
++  detalle: string;
++  ojo?: boolean;
++}
++
++const AHORRO = 'performance_tuning.high_efficiency_mode.state';
++const HTTPS = 'generated.https_first_mode_enabled';
++const LATERAL = 'rumba.aspecto.direccion_en_lateral';
++
++const RumbaPortadaElementBase =
++    WebUiListenerMixinLit(I18nMixinLit(PrefServiceObserverMixinLit(
++        CrLitElement)));
++
++export class RumbaPortadaElement extends RumbaPortadaElementBase implements
++    SettingsPlugin {
++  static get is() {
++    return 'rumba-portada';
++  }
++
++  static override get styles() {
++    return getCss();
++  }
++
++  override render() {
++    return getHtml.bind(this)();
++  }
++
++  static override get properties() {
++    return {
++      ahorroPref_: {type: Object},
++      httpsPref_: {type: Object},
++      lateralPref_: {type: Object},
++      escudos_: {type: Boolean},
++      escudosFijos_: {type: Boolean},
++      datos_: {type: Object},
++      contrasenas_: {type: Object},
++      // <if expr="not is_chromeos">
++      predeterminado_: {type: Object},
++      // </if>
++    };
++  }
++
++  private accessor ahorroPref_: PrefObject<number>|undefined = undefined;
++  private accessor httpsPref_: PrefObject<number>|undefined = undefined;
++  private accessor lateralPref_: PrefObject<boolean>|undefined = undefined;
++  protected accessor escudos_: boolean = true;
++  protected accessor escudosFijos_: boolean = false;
++  private accessor datos_: Estado|null = null;
++  private accessor contrasenas_: CardInfo|null = null;
++  // <if expr="not is_chromeos">
++  private accessor predeterminado_: DefaultBrowserInfo|null = null;
++  // </if>
++
++  override connectedCallback() {
++    super.connectedCallback();
++    this.mirrorPrefs({
++      [AHORRO]: 'ahorroPref_',
++      [HTTPS]: 'httpsPref_',
++      [LATERAL]: 'lateralPref_',
++    });
++    this.leer_();
++    // Al volver de otra pestaña o de los ajustes del sistema.
++    this.onVisible_ = () => {
++      if (document.visibilityState === 'visible') {
++        this.leer_();
++      }
++    };
++    document.addEventListener('visibilitychange', this.onVisible_);
++    this.addWebUiListener(
++        'contentSettingCategoryChanged', () => this.leerEscudos_());
++    // <if expr="not is_chromeos">
++    this.addWebUiListener(
++        'browser-default-state-changed', (info: DefaultBrowserInfo) => {
++          this.predeterminado_ = info;
++        });
++    // </if>
++  }
++
++  override disconnectedCallback() {
++    super.disconnectedCallback();
++    if (this.onVisible_) {
++      document.removeEventListener('visibilitychange', this.onVisible_);
++      this.onVisible_ = null;
++    }
++  }
++
++  private onVisible_: (() => void)|null = null;
++
++  private leer_() {
++    sendWithPromise<Estado>('rumbaEstado').then(e => this.datos_ = e);
++    SafetyHubBrowserProxyImpl.getInstance().getPasswordCardData().then(
++        c => this.contrasenas_ = c);
++    // <if expr="not is_chromeos">
++    DefaultBrowserBrowserProxyImpl.getInstance()
++        .requestDefaultBrowserState()
++        .then(info => this.predeterminado_ = info);
++    // </if>
++    this.leerEscudos_();
++  }
++
++  private async leerEscudos_() {
++    const puesto =
++        await SiteSettingsBrowserProxyImpl.getInstance()
++            .getDefaultValueForContentType(ContentSettingsTypes.ADS);
++    this.escudos_ = puesto.setting === ContentSetting.BLOCK;
++    this.escudosFijos_ = !!puesto.source && puesto.source !== 'default' &&
++        puesto.source !== 'preference';
++  }
++
++  protected estado_(): Fila[] {
++    const filas: Fila[] = [];
++    const c = this.contrasenas_;
++    if (c && (c.state === CardState.WARNING || c.state === CardState.WEAK)) {
++      filas.push({
++        ir: 'contrasenas',
++        icono: 'rumba:llave',
++        titulo: c.header,
++        detalle: c.subheader,
++        ojo: true,
++      });
++    }
++    // <if expr="not is_chromeos">
++    const p = this.predeterminado_;
++    if (p && !p.isDefault && p.canBeDefault && !p.isDisabledByPolicy) {
++      filas.push({
++        ir: 'navegacion',
++        icono: 'rumba:webs',
++        titulo: this.i18n('rumbaPredeterminadoNo'),
++        detalle: this.i18n('rumbaPredeterminadoNoDetalle'),
++        ojo: true,
++      });
++    }
++    // </if>
++    filas.push(this.escudos_ ? {
++      ir: 'privacidad',
++      icono: 'rumba:privacidad',
++      titulo: this.i18n('rumbaEscudosSi'),
++      detalle: this.i18n(
++          'rumbaEscudosSemana',
++          (this.datos_?.parados ?? 0)
++              .toLocaleString(document.documentElement.lang)),
++    } :
++                               {
++                                 ir: 'privacidad',
++                                 icono: 'rumba:privacidad',
++                                 titulo: this.i18n('rumbaEscudosNo'),
++                                 detalle: this.i18n('rumbaEscudosNoDetalle'),
++                                 ojo: true,
++                               });
++    const juntos = !!this.datos_?.sincronizada;
++    filas.push({
++      ir: 'sincronizacion',
++      icono: 'rumba:nube',
++      titulo: this.i18n(juntos ? 'rumbaSincroSi' : 'rumbaSincroNo'),
++      detalle: juntos ?
++          this.i18n('rumbaSincroSiDetalle', this.datos_!.dispositivos) :
++          this.i18n('rumbaSincroNoDetalle'),
++    });
++    // <if expr="not is_chromeos">
++    if (p?.isDefault) {
++      filas.push({
++        ir: 'navegacion',
++        icono: 'rumba:webs',
++        titulo: this.i18n('rumbaPredeterminadoSi'),
++        detalle: this.i18n('rumbaPredeterminadoSiDetalle'),
++      });
++    }
++    // </if>
++    // Sin buscar nada: la comprobación se hace al entrar en Sistema.
++    filas.push({
++      ir: 'sistema',
++      icono: 'rumba:seguir',
++      titulo: this.i18n('rumbaActualizar'),
++      detalle: this.i18n('aboutBrowserVersion'),
++    });
++    return filas;
++  }
++
++  protected rapidos_(): Array<{
++    clave: string,
++    icono: string,
++    texto: string,
++    puesto: boolean,
++    fijo: boolean,
++  }> {
++    const fila =
++        (clave: string, icono: string, texto: string,
++         pref: PrefObject<number|boolean>|undefined) => ({
++          clave,
++          icono,
++          texto: this.i18n(texto),
++          puesto: !!pref?.value,
++          fijo: !pref ||
++              pref.enforcement === chrome.settingsPrivate.Enforcement.ENFORCED,
++        });
++    return [
++      fila(AHORRO, 'rumba:hoja', 'rumbaRapidoMemoria', this.ahorroPref_),
++      fila(HTTPS, 'rumba:llave', 'rumbaRapidoHttps', this.httpsPref_),
++      fila(LATERAL, 'rumba:navegacion', 'rumbaRapidoLateral', this.lateralPref_),
++    ];
++  }
++
++  // Toda la tarjeta vale de interruptor. El clic en el propio cr-toggle no sube.
++  protected onTarjetaClick_(e: Event) {
++    (e.currentTarget as HTMLElement).querySelector('cr-toggle')!.click();
++  }
++
++  protected onRapidoChange_(e: Event) {
++    const boton = e.currentTarget as CrToggleElement;
++    const clave = boton.dataset['clave']!;
++    const valor = {
++      // MemorySaverModeState::kEnabled y HttpsFirstModeSetting equilibrado.
++      [AHORRO]: boton.checked ? 2 : 0,
++      [HTTPS]: boton.checked ? 3 : 0,
++      [LATERAL]: boton.checked,
++    }[clave]!;
++    PrefService.getInstance().setPrefValue(clave, valor);
++  }
++
++  protected onEscudosChange_(e: Event) {
++    this.escudos_ = (e.currentTarget as CrToggleElement).checked;
++    SiteSettingsBrowserProxyImpl.getInstance().setDefaultValueForContentType(
++        ContentSettingsTypes.ADS,
++        this.escudos_ ? ContentSetting.BLOCK : ContentSetting.ALLOW);
++  }
++
++  protected onIrClick_(e: Event) {
++    e.preventDefault();
++    const ir = (e.currentTarget as HTMLElement).dataset['ir'];
++    switch (ir) {
++      case 'contrasenas':
++        OpenWindowProxyImpl.getInstance().openUrl(
++            'chrome://password-manager/checkup');
++        return;
++      case 'sincronizacion':
++        OpenWindowProxyImpl.getInstance().openUrl(
++            'chrome://rumba-biblioteca/#sincronizacion');
++        return;
++      default:
++        Router.getInstance().navigateTo({
++          'aspecto': routes.APPEARANCE,
++          'privacidad': routes.PRIVACY,
++          'navegacion': routes.ON_STARTUP,
++          'sistema': routes.ABOUT,
++        }[ir!]!);
++    }
++  }
++
++  // SettingsPlugin: todo lo de aquí está en otro apartado, que es el que sale
++  // en los resultados.
++  searchContents(query: string) {
++    return Promise.resolve(
++        {canceled: false, matchCount: 0, wasClearSearch: query === ''});
++  }
++}
++
++declare global {
++  interface HTMLElementTagNameMap {
++    'rumba-portada': RumbaPortadaElement;
++  }
++}
++
++customElements.define(RumbaPortadaElement.is, RumbaPortadaElement);
+diff --git a/chrome/browser/resources/settings/settings.html b/chrome/browser/resources/settings/settings.html
+index 333ca8a1bd..8dd6a7b131 100644
+--- a/chrome/browser/resources/settings/settings.html
++++ b/chrome/browser/resources/settings/settings.html
+@@ -7,6 +7,8 @@
+   <title>$i18n{settings}</title>
+   <base href="chrome://settings">
+   <link rel="stylesheet" href="chrome://resources/css/md_colors.css">
++  <!-- Rumba: la paleta y los colores de la interfaz. -->
++  <link rel="stylesheet" href="chrome://theme/colors.css?sets=ui,chrome">
+   <style>
+     html {
+       overflow: hidden;
+@@ -26,6 +28,23 @@
+       margin: 0;
+     }
+ 
++    /* Rumba */
++    html:not(#rumba) {
++      background: var(--rumba-fondo, #FCFAF9);
++    }
++
++    html:not(#rumba) body {
++      color: var(--rumba-tinta);
++      font: 14px/1.5 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
++      scrollbar-color: rgba(128, 128, 128, .45) transparent;
++    }
++
++    @media (prefers-color-scheme: dark) {
++      html:not(#rumba) {
++        background: var(--rumba-fondo, #17151B);
++      }
++    }
++
+     html[webui-refresh-2026] {
+       background: var(--color-webui-page-background);
+     }
+diff --git a/chrome/browser/resources/settings/settings_main/settings_main.css b/chrome/browser/resources/settings/settings_main/settings_main.css
+index 9a23b01f1b..074c516c83 100644
+--- a/chrome/browser/resources/settings/settings_main/settings_main.css
++++ b/chrome/browser/resources/settings/settings_main/settings_main.css
+@@ -33,11 +33,97 @@ managed-footnote {
+   z-index: 1;
+ }
+ 
++/* Rumba: varias secciones seguidas en la misma página, en este orden. */
+ cr-view-manager {
+-  display: block;
+-  position: relative;
++  display: flex;
++  flex-direction: column;
++  min-width: 0;
++}
++
++#about {
++  order: -1;
++}
++
++#onStartup {
++  order: 1;
++}
++
++#defaultBrowser {
++  order: 2;
++}
++
++#downloads {
++  order: 3;
++}
++
++#performance {
++  order: 4;
+ }
+ 
+ cr-view-manager [hidden-by-search] {
+   display: none;
+ }
++
++:host {
++  --cr-view-position: static;
++  box-sizing: border-box;
++  display: block;
++  margin: 0 auto;
++  max-width: 1120px;
++  padding: 18px 32px 96px;
++}
++
++#encabezado h1 {
++  font-size: 30px;
++  font-weight: 600;
++  letter-spacing: -.025em;
++  line-height: 1.2;
++  margin: 0 0 6px;
++}
++
++#encabezado p {
++  color: var(--rumba-suave);
++  margin: 0 0 26px;
++  max-width: 60ch;
++}
++
++/* Aspecto: la ventana de muestra acompaña mientras se baja. */
++.con-muestra {
++  --rumba-columnas: minmax(0, 1fr);
++  align-items: start;
++  column-gap: 56px;
++  display: grid;
++  grid-template-columns: minmax(0, 1fr) 420px;
++}
++
++aside {
++  position: sticky;
++  top: 86px;
++}
++
++aside small {
++  color: var(--rumba-suave);
++  display: block;
++  font-size: 13px;
++  margin-top: 14px;
++  text-align: center;
++}
++
++@media (max-width: 960px) {
++  .con-muestra {
++    grid-template-columns: minmax(0, 1fr);
++    row-gap: 24px;
++  }
++
++  aside {
++    max-width: 460px;
++    order: -1;
++    position: static;
++  }
++}
++
++@media (max-width: 860px) {
++  :host {
++    padding: 10px 18px 90px;
++  }
++}
+diff --git a/chrome/browser/resources/settings/settings_main/settings_main.html.ts b/chrome/browser/resources/settings/settings_main/settings_main.html.ts
+index 59322d516c..5cdc98ab2f 100644
+--- a/chrome/browser/resources/settings/settings_main/settings_main.html.ts
++++ b/chrome/browser/resources/settings/settings_main/settings_main.html.ts
+@@ -21,7 +21,23 @@ ${this.showResetProfileBanner_ ? html`
+   </settings-reset-profile-banner>
+ ` : ''}
+ 
++${this.encabezado_() ? html`
++  <header id="encabezado">
++    <h1>${this.encabezado_()!.titulo}</h1>
++    <p>${this.encabezado_()!.intro}</p>
++  </header>
++` : ''}
++
++<div id="cuerpo" class="${this.conMuestra_() ? 'con-muestra' : ''}">
+ <cr-view-manager id="switcher" ?show-all="${this.shouldShowAll_()}">
++  ${this.hayPortada_ ? html`
++    <div slot="view" id="inicio">
++      ${this.renderPlugin_(this.routes_.BASIC) ? html`
++        <rumba-portada></rumba-portada>
++      ` : ''}
++    </div>
++  ` : ''}
++
+   ${this.settingsRefresh2026Enabled_ &&
+           this.showPage_(this.pageVisibility_?.home) ?
+       html`
+@@ -188,10 +204,17 @@ ${this.showResetProfileBanner_ ? html`
+ 
+   <div slot="view" id="about">
+     ${this.renderPlugin_(this.routes_.ABOUT) ? html`
+-      <settings-about-page role="main" class="cr-centered-card-container">
++      <settings-about-page class="cr-centered-card-container">
+       </settings-about-page>
+     ` : ''}
+   </div>
+ </cr-view-manager>
++${this.conMuestra_() ? html`
++  <aside>
++    <rumba-muestra></rumba-muestra>
++    <small>$i18n{rumbaMuestra}</small>
++  </aside>
++` : ''}
++</div>
+ <!--_html_template_end_-->`;
+ }
+diff --git a/chrome/browser/resources/settings/settings_main/settings_main.ts b/chrome/browser/resources/settings/settings_main/settings_main.ts
+index bad51306b5..2eecce6e54 100644
+--- a/chrome/browser/resources/settings/settings_main/settings_main.ts
++++ b/chrome/browser/resources/settings/settings_main/settings_main.ts
+@@ -14,6 +14,8 @@ import '../ai_page/ai_page_index.js';
+ import '../appearance_page/appearance_page_index.js';
+ import '../autofill_page/autofill_page_index.js';
+ import '../home_page/home_page_index.js';
++import '../rumba/rumba_muestra.js';
++import '../rumba/rumba_portada.js';
+ import '../on_startup_page/on_startup_page.js';
+ import '../people_page/people_page_index.js';
+ import '../performance_page/performance_page_index.js';
+@@ -39,6 +41,8 @@ import {pageVisibility} from '../page_visibility.js';
+ import type {AppearancePageVisibility, PageVisibility, PrivacyPageVisibility} from '../page_visibility.js';
+ import {getTopLevelRoute, routes} from '../route.js';
+ import {RouteObserverMixinLit} from '../router.js';
++import {filtrarSecciones} from '../rumba/buscar.js';
++import {grupoDe} from '../rumba/grupos.js';
+ import type {Route, SettingsRoutes} from '../router.js';
+ import {combineSearchResults} from '../search_settings.js';
+ 
+@@ -111,6 +115,7 @@ export class SettingsMainElement extends SettingsMainElementBase {
+   protected accessor settingsRefresh2026Enabled_: boolean =
+       loadTimeData.getString('settingsRefresh2026') !== '';
+   accessor toolbarSpinnerActive: boolean = false;
++  protected readonly hayPortada_: boolean = !loadTimeData.getBoolean('isGuest');
+ 
+   private eventTracker_: EventTracker = new EventTracker();
+   private pendingViewSwitching_: PromiseResolver<void> = new PromiseResolver();
+@@ -145,6 +150,10 @@ export class SettingsMainElement extends SettingsMainElementBase {
+       for (let r: Route|null = this.lastRoute_; r !== null; r = r.parent) {
+         this.renderedRoutes_.add(r);
+       }
++      // Rumba: un apartado enseña juntas todas sus secciones.
++      for (const [, ruta] of this.seccionesDe_(this.lastRoute_)) {
++        this.renderedRoutes_.add(ruta);
++      }
+     }
+   }
+ 
+@@ -189,11 +198,57 @@ export class SettingsMainElement extends SettingsMainElementBase {
+     const newSection = effectiveRoute.section;
+     const sectionElement = this.$.switcher.querySelector(`#${newSection}`);
+     assert(sectionElement);
+-    await this.$.switcher.switchView(
+-        sectionElement.id, 'no-animation', 'no-animation');
++    // Rumba
++    const juntas =
++        this.seccionesDe_(effectiveRoute)
++            .map(([id]) => id)
++            .filter(id => !!this.$.switcher.querySelector(`#${id}`));
++    if (juntas.length > 1) {
++      ensureLazyLoaded();
++    }
++    await this.$.switcher.switchViews(
++        juntas.length > 0 ? juntas : [sectionElement.id], 'no-animation',
++        'no-animation');
++    juntas.filter(id => id !== newSection).forEach(id => this.alInicio_(id));
+     this.pendingViewSwitching_.resolve();
+   }
+ 
++  // Rumba: las secciones que se ven con `ruta`; ninguna si es una subpágina.
++  private seccionesDe_(ruta: Route): Array<[string, Route]> {
++    return ruta.isSubpage() ? [] : grupoDe(ruta)?.secciones || [];
++  }
++
++  // Rumba: las secciones con subpáginas solo cambian de vista con sus propias
++  // rutas o con la raíz; a las que acompañan se les pide la suya de entrada.
++  private async alInicio_(id: string) {
++    const seccion = this.$.switcher.querySelector<HTMLElement>(
++        `#${id} > [in-search-mode], #${id} > *`);
++    if (!seccion || !seccion.tagName.endsWith('-PAGE-INDEX')) {
++      return;
++    }
++    await customElements.whenDefined(seccion.tagName.toLowerCase());
++    const indice = seccion as CrLitElement &
++        {currentRouteChanged: (nueva: Route, anterior?: Route) => void};
++    await indice.updateComplete;
++    indice.currentRouteChanged(routes.BASIC);
++  }
++
++  protected encabezado_(): {titulo: string, intro: string}|null {
++    if (this.inSearchMode_) {
++      return {titulo: loadTimeData.getString('rumbaResultados'), intro: ''};
++    }
++    if (!this.lastRoute_ || this.lastRoute_.isSubpage()) {
++      return null;
++    }
++    return grupoDe(this.lastRoute_) || null;
++  }
++
++  protected conMuestra_(): boolean {
++    return !this.inSearchMode_ && !!this.lastRoute_ &&
++        !this.lastRoute_.isSubpage() &&
++        grupoDe(this.lastRoute_)?.id === 'aspecto';
++  }
++
+   // Exposed for tests, to allow making visibility assertions about
+   // cr-view-manager views without flaking. Should be called after
+   // currentRouteChanged is called.
+@@ -238,6 +293,9 @@ export class SettingsMainElement extends SettingsMainElementBase {
+       // search results to come back.
+       element.toggleAttribute(
+           'hidden-by-search', query === '' ? false : result.matchCount === 0);
++      if (!result.canceled) {
++        filtrarSecciones(element, query !== '');
++      }
+       return result;
+     });
+ 
+diff --git a/chrome/browser/resources/settings/settings_page/settings_section.css b/chrome/browser/resources/settings/settings_page/settings_section.css
+index 19a7b89d1e..a6681f8886 100644
+--- a/chrome/browser/resources/settings/settings_page/settings_section.css
++++ b/chrome/browser/resources/settings/settings_page/settings_section.css
+@@ -8,76 +8,67 @@
+  * #include=settings-shared-lit
+  * #css_wrapper_metadata_end */
+ 
++/* Rumba: el nombre a la izquierda y los ajustes a la derecha, sin tarjeta.
++ * Quien lo contiene puede ponerlo en una sola columna con --rumba-columnas. */
+ :host {
+-  display: flex;
+-  flex-direction: column;
++  border-top: 1px solid var(--rumba-raya);
++  column-gap: 40px;
++  display: grid;
++  grid-template-columns: var(--rumba-columnas, 250px minmax(0, 1fr));
+   outline: none;
++  padding: 26px 0;
+   position: relative;
+-}
+-
+-:host-context([settings-refresh-2026]) {
+-  &:host {
+-    margin-bottom: 24px;
+-  }
+-
+-  #header {
+-    padding: 0;
+-  }
+-
+-  #header[hidden] {
+-    display: none;
+-  }
+-
+-  #title {
+-    color: var(--color-settings-title-text);
+-    font-size: var(--settings-header-font-size);
+-    font-weight: var(--settings-header-font-weight);
+-    line-height: var(--settings-header-line-height);
+-    margin: 0;
+-    padding: var(--settings-header-padding);
+-  }
+-
+-  #card {
+-    display: flex;
+-    flex-direction: column;
+-    row-gap: 2px;
+-  }
++  row-gap: 10px;
+ }
+ 
+ #header {
++  align-items: start;
+   display: flex;
+   justify-content: space-between;
+-  padding-inline-end: var(--cr-section-padding);
+ }
+ 
+-#header .title {
+-  color: var(--cr-primary-text-color);
+-  font-size: 108%;
+-  font-weight: 400;
+-  letter-spacing: .25px;
+-  margin-bottom: 12px;
+-  margin-top: var(--cr-section-vertical-margin);
++#title {
++  color: var(--rumba-tinta);
++  display: block;
++  font-size: 16px;
++  font-weight: 600;
++  letter-spacing: -.01em;
++  line-height: 1.5;
++  margin: 0;
+   outline: none;
+-  padding-bottom: 4px;
+-  padding-top: 8px;
++  padding: 0;
+ }
+ 
+-#feedback {
+-  margin-top: var(--cr-section-vertical-margin);
++#descripcion {
++  color: var(--rumba-suave);
++  font-size: 13px;
++  margin: 4px 0 0;
++  text-wrap: pretty;
+ }
+ 
++/* Las filas llevan 14px de aire a cada lado: se sacan para que su texto quede
++ * alineado con el resto. */
+ #card {
+-  background-color: var(--cr-card-background-color);
+-  border-radius: var(--cr-card-border-radius);
+-  box-shadow: var(--cr-card-shadow);
+-  flex: 1;
+-  overflow: hidden;
++  margin: 0 -14px;
++  min-width: 0;
++}
++
++/* Sin nombre no hay columna para él. */
++:host(:not([page-title])) {
++  grid-template-columns: minmax(0, 1fr);
++}
++
++:host(:not([page-title])) #title {
++  display: none;
++}
++
++/* La búsqueda deja solo las secciones con algún resultado. */
++:host([sin-resultados]) {
++  display: none;
+ }
+ 
+-@media (forced-colors: active) {
+-  /* Use border instead of box-shadow (which does not work) in Windows
+-     HCM. */
+-  #card {
+-    border: var(--cr-border-hcm);
++@media (max-width: 860px) {
++  :host {
++    grid-template-columns: minmax(0, 1fr);
+   }
+ }
+diff --git a/chrome/browser/resources/settings/settings_page/settings_section.html.ts b/chrome/browser/resources/settings/settings_page/settings_section.html.ts
+index e656356089..9bd50c3361 100644
+--- a/chrome/browser/resources/settings/settings_page/settings_section.html.ts
++++ b/chrome/browser/resources/settings/settings_page/settings_section.html.ts
+@@ -11,10 +11,15 @@ export function getHtml(this: SettingsSectionElement) {
+ <div id="header"
+     ?hidden="${this.settingsRefresh2026Enabled_ && !this.pageTitle &&
+         !this.showSendFeedbackButton}">
+-  <h2 id="title" class="title" tabindex="-1"
+-      aria-hidden="${this.getTitleHiddenStatus_() || nothing}">
+-    ${this.pageTitle}
+-  </h2>
++  <div>
++    <h2 id="title" class="title" tabindex="-1"
++        aria-hidden="${this.getTitleHiddenStatus_() || nothing}">
++      ${this.pageTitle}
++    </h2>
++    ${this.descripcion ? html`
++      <p id="descripcion">${this.descripcion}</p>
++    ` : ''}
++  </div>
+   ${this.showSendFeedbackButton ? html`
+     <cr-icon-button id="feedback" iron-icon="settings:feedback"
+         aria-labelledby="title" suppress-rtl-flip
+diff --git a/chrome/browser/resources/settings/settings_page/settings_section.ts b/chrome/browser/resources/settings/settings_page/settings_section.ts
+index df6f867ca7..b031f437c9 100644
+--- a/chrome/browser/resources/settings/settings_page/settings_section.ts
++++ b/chrome/browser/resources/settings/settings_page/settings_section.ts
+@@ -43,7 +43,11 @@ export class SettingsSectionElement extends CrLitElement {
+        * Title for the section header. Initialize so we can use the
+        * getTitleHiddenStatus_ method for accessibility.
+        */
+-      pageTitle: {type: String},
++      // Rumba: el estilo mira si hay nombre, también cuando llega como propiedad.
++      pageTitle: {type: String, reflect: true},
++
++      /** Rumba: una línea debajo del título. */
++      descripcion: {type: String},
+ 
+       /**
+        * When this attribute is enabled, a send feedback button will be shown
+@@ -56,6 +60,7 @@ export class SettingsSectionElement extends CrLitElement {
+   }
+ 
+   accessor pageTitle: string = '';
++  accessor descripcion: string = '';
+   accessor showSendFeedbackButton: boolean = false;
+   protected accessor settingsRefresh2026Enabled_: boolean =
+       loadTimeData.getString('settingsRefresh2026') !== '';
+@@ -68,6 +73,21 @@ export class SettingsSectionElement extends CrLitElement {
+     return this.pageTitle ? nothing : 'true';
+   }
+ 
++  // Rumba: los apartados de Chromium llevan su descripción en los textos, con el
++  // nombre del elemento que los contiene.
++  override connectedCallback() {
++    super.connectedCallback();
++    const raiz = this.getRootNode();
++    if (this.descripcion || !(raiz instanceof ShadowRoot)) {
++      return;
++    }
++    const clave = 'rumbaDesc-' + raiz.host.tagName.toLowerCase();
++    if (loadTimeData.valueExists(clave) &&
++        raiz.querySelector('settings-section[page-title]') === this) {
++      this.descripcion = loadTimeData.getString(clave);
++    }
++  }
++
+   override focus() {
+     this.shadowRoot.querySelector<HTMLElement>('.title')!.focus();
+   }
+diff --git a/chrome/browser/resources/settings/settings_page/settings_subpage.css b/chrome/browser/resources/settings/settings_page/settings_subpage.css
+index 6c19bd1e6f..dd7f7f1194 100644
+--- a/chrome/browser/resources/settings/settings_page/settings_subpage.css
++++ b/chrome/browser/resources/settings/settings_page/settings_subpage.css
+@@ -9,113 +9,66 @@
+  * #include=cr-shared-style-lit settings-shared-lit
+  * #css_wrapper_metadata_end */
+ 
++/* Rumba: sin tarjeta; vuelve con el nombre de donde se venía. */
+ :host {
++  --rumba-columnas: minmax(0, 1fr);
+   box-sizing: border-box;
+   display: block;
+-  left: 0;
+-  /* Do not shorten '0px' below to '0' as the calc function requires
+-   * units. */
+-  min-height: calc(100vh - var(--cr-toolbar-height) -
+-      var(--cr-toolbar-padding-top, 0px));
+-  padding-bottom: 60px;
+-  position: absolute;
+-  right: 0;
+-  top: 0;
++  max-width: 780px;
+ }
+ 
+-:host-context([settings-refresh-2026]) {
+-
+-  &:host(.multi-card) {
+-    display: flex;
+-    flex-direction: column;
+-    gap: 20px;
+-  }
+-
+-  .multi-card > .card {
+-    margin-top: 0;
+-  }
+-
+-  #headerLine {
+-    min-height: 0;
+-    padding: 0;
+-    padding-top: 24px;
+-  }
+-
+-  #closeButton {
+-    --cr-icon-button-size: 24px;
+-    --cr-icon-button-margin-start: -12px;
+-    --cr-icon-button-margin-end: 8px;
+-    position: absolute;
+-  }
+-
+-  #infoButton {
+-    --cr-icon-button-size: 24px;
+-    --cr-icon-button-margin-start: 0;
+-    --cr-icon-button-margin-end: 0;
+-  }
++#closeButton {
++  background: none;
++  border: none;
++  border-radius: 99px;
++  align-items: center;
++  color: var(--rumba-suave);
++  cursor: pointer;
++  display: inline-flex;
++  font: inherit;
++  gap: 6px;
++  margin: 0 0 8px -4px;
++  padding: 4px 12px 4px 4px;
+ }
+ 
+-:host(:not(.multi-card)) {
+-  background-color: var(--cr-card-background-color);
+-  box-shadow: var(--cr-card-shadow);
++#closeButton:hover {
++  background: var(--rumba-capa);
++  color: var(--rumba-tinta);
+ }
+ 
+-@media (forced-colors: active) {
+-  /* Use border instead of box-shadow (which does not work) in Windows
+-     HCM. */
+-  :host(:not(.multi-card)) {
+-    border-inline-end: var(--cr-border-hcm);
+-    border-inline-start: var(--cr-border-hcm);
+-  }
++#closeButton:focus-visible {
++  outline: 2px solid var(--rumba-acento);
+ }
+ 
+-#headerLine {
+-  min-height: 40px;
+-  padding-bottom: 24px;
+-  padding-top: 8px;
++:host-context([dir=rtl]) #closeButton cr-icon {
++  transform: scaleX(-1);
+ }
+ 
+-#learnMore {
++#headerLine {
+   align-items: center;
+   display: flex;
+-  height: var(--cr-icon-ripple-size);
+-  justify-content: center;
+-  margin-inline-end: var(--cr-icon-ripple-margin);
+-  margin-inline-start: var(--cr-icon-button-margin-start);
+-  position: relative;  /* Needed for cr-ripple. */
+-  width: var(--cr-icon-ripple-size);
++  flex-wrap: wrap;
++  gap: 8px 12px;
++  padding-bottom: 18px;
+ }
+ 
+ #title-icon {
+-  height: 36px;
+-  width: 36px;
+-}
+-
+-#title-icon,
+-#favicon {
+-  margin-inline-end: 12px;
+-  margin-inline-start: 2px;
+-}
+-
+-#closeButton {
+-  /* Centers the ripple on the icon with appropriate margin on right. */
+-  margin-inline-end: 10px;
+-  margin-inline-start: -10px;
+-}
+-
+-.cr-title-text {
+-  /* Title should stay on one line. */
+-  white-space: nowrap;
+-  /* Show ellipsis if title would overflow. */
+-  overflow: hidden;
+-  text-overflow: ellipsis;
++  height: 32px;
++  width: 32px;
+ }
+ 
+ h1 {
+-  flex: 1;  /* Push other items to the end. */
++  color: var(--rumba-tinta);
++  flex: 1;
++  font-size: 30px;
++  font-weight: 600;
++  letter-spacing: -.025em;
++  line-height: 1.2;
++  margin: 0;
++  min-width: 0;
++  overflow-wrap: anywhere;
+ }
+ 
+-cr-search-field {
+-  /* Keep normal icon spacing from subpage-title-extra controls. */
+-  margin-inline-start: 16px;
++#contenido {
++  margin: 0 -14px;
+ }
+diff --git a/chrome/browser/resources/settings/settings_page/settings_subpage.html.ts b/chrome/browser/resources/settings/settings_page/settings_subpage.html.ts
+index 19b9aa7d89..db53426e23 100644
+--- a/chrome/browser/resources/settings/settings_page/settings_subpage.html.ts
++++ b/chrome/browser/resources/settings/settings_page/settings_subpage.html.ts
+@@ -8,12 +8,13 @@ import type {SettingsSubpageElement} from './settings_subpage.js';
+ 
+ export function getHtml(this: SettingsSubpageElement) {
+   return html`<!--_html_template_start_-->
+-<div class="cr-row first section-header-row" id="headerLine">
+-  <cr-icon-button class="icon-arrow-back" id="closeButton"
+-      @click="${this.onBackClick_}"
+-      aria-label="${this.getBackButtonAriaLabel_()}"
+-      aria-roledescription="${this.getBackButtonAriaRoleDescription_()}">
+-  </cr-icon-button>
++<button id="closeButton" @click="${this.onBackClick_}"
++    aria-label="${this.getBackButtonAriaLabel_()}"
++    aria-roledescription="${this.getBackButtonAriaRoleDescription_()}">
++  <cr-icon icon="rumba:atras" aria-hidden="true"></cr-icon>
++  ${this.textoVolver_}
++</button>
++<div id="headerLine">
+   ${this.titleIcon ? html`
+     <img id="title-icon" src="${this.titleIcon}" aria-hidden="true">
+   ` : ''}
+@@ -21,7 +22,7 @@ export function getHtml(this: SettingsSubpageElement) {
+     <site-favicon id="favicon" url="${this.faviconSiteUrl}" aria-hidden="true">
+     </site-favicon>
+   ` : ''}
+-  <h1 class="cr-title-text">${this.pageTitle}</h1>
++  <h1>${this.pageTitle}</h1>
+   <slot name="subpage-title-extra"></slot>
+   ${this.learnMoreUrl ? html`
+     <cr-icon-button iron-icon="cr:help" suppress-rtl-flip id="infoButton"
+@@ -37,6 +38,6 @@ export function getHtml(this: SettingsSubpageElement) {
+     </cr-search-field>
+   ` : ''}
+ </div>
+-<slot></slot>
++<div id="contenido"><slot></slot></div>
+ <!--_html_template_end_-->`;
+ }
+diff --git a/chrome/browser/resources/settings/settings_page/settings_subpage.ts b/chrome/browser/resources/settings/settings_page/settings_subpage.ts
+index a6d21cab99..6d12056f6a 100644
+--- a/chrome/browser/resources/settings/settings_page/settings_subpage.ts
++++ b/chrome/browser/resources/settings/settings_page/settings_subpage.ts
+@@ -8,7 +8,9 @@
+  * the subpage title, a search field and a back icon.
+  */
+ 
++import '//resources/cr_elements/cr_icon/cr_icon.js';
+ import '//resources/cr_elements/cr_icon_button/cr_icon_button.js';
++import '//resources/cr_elements/rumba_barra/rumba_iconos.html.js';
+ import '//resources/cr_elements/cr_search_field/cr_search_field.js';
+ import '//resources/cr_elements/icons.html.js';
+ import '//resources/cr_elements/cr_shared_style_lit.css.js';
+@@ -25,6 +27,7 @@ import {I18nMixinLit} from 'chrome://resources/cr_elements/i18n_mixin_lit.js';
+ import {EventTracker} from 'chrome://resources/js/event_tracker.js';
+ 
+ import {loadTimeData} from '../i18n_setup.js';
++import {grupoDe} from '../rumba/grupos.js';
+ import type {Route} from '../router.js';
+ import {RouteObserverMixinLit, Router} from '../router.js';
+ 
+@@ -80,6 +83,7 @@ export class SettingsSubpageElement extends SettingsSubpageElementBase {
+       preserveSearchTerm: {type: Boolean},
+ 
+       active_: {type: Boolean},
++      textoVolver_: {type: String},
+     };
+   }
+ 
+@@ -92,6 +96,7 @@ export class SettingsSubpageElement extends SettingsSubpageElementBase {
+   accessor searchTerm: string = '';
+   accessor preserveSearchTerm: boolean = false;
+   private accessor active_: boolean = false;
++  protected accessor textoVolver_: string = '';
+ 
+   private lastActiveValue_: boolean = false;
+   private eventTracker_: EventTracker|null = null;
+@@ -173,6 +178,12 @@ export class SettingsSubpageElement extends SettingsSubpageElementBase {
+ 
+   override currentRouteChanged(newRoute: Route, oldRoute?: Route) {
+     this.active_ = this.getAttribute('route-path') === newRoute.path;
++    if (this.active_) {
++      // Rumba: el nombre del apartado del que cuelga.
++      const padre = newRoute.parent;
++      const grupo = padre && !padre.isSubpage() ? grupoDe(padre) : undefined;
++      this.textoVolver_ = grupo ? grupo.texto : this.i18n('rumbaVolver');
++    }
+     if (this.active_ && this.searchLabel && this.preserveSearchTerm) {
+       this.getSearchField_().then(() => this.restoreSearchInput_());
+     }
+diff --git a/chrome/browser/resources/settings/settings_shared_lit.css b/chrome/browser/resources/settings/settings_shared_lit.css
+index 025826e619..d4becfe51d 100644
+--- a/chrome/browser/resources/settings/settings_shared_lit.css
++++ b/chrome/browser/resources/settings/settings_shared_lit.css
+@@ -442,3 +442,44 @@ h2.first {
+ .flex {
+   flex: 1;
+ }
++
++/* Rumba: .cr-centered-card-container manda sobre el reparto de la sección. */
++settings-section.cr-centered-card-container {
++  display: grid;
++}
++
++settings-section.cr-centered-card-container[hidden],
++settings-section.cr-centered-card-container[sin-resultados] {
++  display: none;
++}
++
++/* Rumba: filas sueltas y redondeadas. */
++@media not (forced-colors: active) {
++  .cr-row,
++  .settings-box,
++  .list-item {
++    border-radius: var(--rumba-radio-fila);
++  }
++
++  .cr-row[actionable]:hover,
++  .settings-box[actionable]:hover {
++    background-color: var(--rumba-capa);
++  }
++
++  .secondary,
++  .cr-secondary-text {
++    font-size: 13px;
++    line-height: 1.4;
++  }
++
++  .separator {
++    margin: 0 8px;
++  }
++
++  h2 {
++    color: var(--rumba-tinta);
++    font-size: 16px;
++    font-weight: 600;
++    letter-spacing: -.01em;
++  }
++}
+diff --git a/chrome/browser/resources/settings/settings_ui/settings_ui.css b/chrome/browser/resources/settings/settings_ui/settings_ui.css
+index a6b438370f..79a80963da 100644
+--- a/chrome/browser/resources/settings/settings_ui/settings_ui.css
++++ b/chrome/browser/resources/settings/settings_ui/settings_ui.css
+@@ -5,123 +5,24 @@
+ /* #css_wrapper_metadata_start
+  * #type=style-lit
+  * #import=chrome://resources/cr_elements/cr_page_host_style_lit.css.js
+- * #import=chrome://resources/cr_elements/cr_scrollable_lit.css.js
+  * #import=chrome://resources/cr_elements/cr_shared_vars.css.js
+  * #import=../settings_shared_lit.css.js
+  * #import=../settings_vars.css.js
+- * #include=cr-page-host-style-lit cr-scrollable-lit settings-shared-lit
++ * #include=cr-page-host-style-lit settings-shared-lit
+  * #css_wrapper_metadata_end */
+ 
++/* Rumba: una barra arriba y el contenido debajo, en el mismo desplazamiento. */
+ :host {
+   display: flex;
+   flex-direction: column;
+   height: 100%;
+-  --settings-menu-width: 266px;
+-  /* Centered cards has a max-width of var(--cr-centered-card-max-width)
+-   * and a width of a certain percentage. Therefore, to make room for the
+-   * cards to be at their max width, the flex-basis of #main needs to be
+-   * whatever value the percentage of would equal to the max width. */
+-  --settings-main-basis: calc(var(--cr-centered-card-max-width) /
+-      var(--cr-centered-card-width-percentage));
+-}
+-
+-:host-context([settings-refresh-2026]) {
+-  --settings-menu-label-fade-collapse-time: 50ms;
+-  --settings-menu-width: 250px;
+-  --settings-menu-width-collapse-time: 100ms;
+-}
+-
+-:host-context([settings-refresh-2026]) cr-toolbar::part(search-field) {
+-  height: 28px;
+-  padding: 4px 10px;
+-}
+-
+-:host-context([settings-refresh-2026]) cr-toolbar::part(search-input) {
+-  color: var(--color-toolbar-search-field-text-color);
+-  font-weight: 400;
+-  line-height: 167%;
+-}
+-
+-:host-context([settings-refresh-2026]) #left settings-menu {
+-  transition: width var(--settings-menu-width-collapse-time) ease;
+-}
+-
+-:host-context([settings-refresh-2026]) #left[collapsed] settings-menu {
+-  transition-delay: var(--settings-menu-label-fade-collapse-time);
+-}
+-
+-cr-toolbar {
+-  min-height: 56px;
+-  --cr-toolbar-center-basis: var(--settings-main-basis);
+-}
+-
+-cr-toolbar::part(search-field) {
+-  anchor-name: --search-field;
+-}
+-
+-cr-toolbar:not([narrow]) {
+-  --cr-toolbar-left-spacer-width: var(--settings-menu-width);
+-}
+-
+-@media (prefers-color-scheme: light) {
+-  cr-toolbar {
+-    --iron-icon-fill-color: white;
+-  }
+-}
+-
+-settings-search-dropdown {
+-  inset-inline-start: anchor(start);
+-  position: fixed;
+-  position-anchor: --search-field;
+-  top: calc(anchor(bottom) + 4px);
+-  width: anchor-size(width);
+-  /* Stack above #scrollableShadow (z-index: 1 in cr_scrollable_lit.css). */
+-  z-index: 2;
+ }
+ 
+ #container {
+-  display: flex;
+   flex: 1;
+   overflow: auto;
+   position: relative;
++  /* La barra se queda arriba: lo que se enfoca no puede quedar debajo. */
++  scroll-padding-top: 76px;
+   scrollbar-gutter: stable;
+ }
+-
+-#left,
+-#main,
+-#right {
+-  flex: 1 1 0;
+-}
+-
+-#left {
+-  height: 100%;
+-  position: sticky;
+-  top: 0;
+-}
+-
+-#left settings-menu {
+-  max-height: 100%;
+-  overflow: auto;
+-  overscroll-behavior: contain;
+-  width: var(--settings-menu-width);
+-}
+-
+-#left[collapsed] settings-menu {
+-  width: 55px;
+-}
+-
+-#main {
+-  flex-basis: var(--settings-main-basis);
+-}
+-
+-/* The breakpoint of 980px was decided on by the rounded sum of
+- * var(--settings-main-basis), var(--settings-menu-width), and
+- * var(--cr-section-padding). */
+-@media (max-width: 980px) {
+-  #main {
+-    min-width: auto;
+-    /* Add some padding to make room for borders and to prevent focus
+-     * indicators from being cropped. */
+-    padding: 0 3px;
+-  }
+-}
+diff --git a/chrome/browser/resources/settings/settings_ui/settings_ui.html.ts b/chrome/browser/resources/settings/settings_ui/settings_ui.html.ts
+index ea431500e6..16e5436b1f 100644
+--- a/chrome/browser/resources/settings/settings_ui/settings_ui.html.ts
++++ b/chrome/browser/resources/settings/settings_ui/settings_ui.html.ts
+@@ -8,47 +8,20 @@ import type {SettingsUiElement} from './settings_ui.js';
+ 
+ export function getHtml(this: SettingsUiElement) {
+   return html`<!--_html_template_start_-->
+-<cr-toolbar id="toolbar" page-name="$i18n{settings}"
+-    clear-label="$i18n{clearSearch}" autofocus
+-    search-prompt="$i18n{searchPrompt}"
+-    @cr-toolbar-menu-click="${this.onCrToolbarMenuClick_}"
+-    ?spinner-active="${this.toolbarSpinnerActive_}"
+-    menu-label="$i18n{menuButtonLabel}"
+-    @search-changed="${this.onSearchChanged_}" role="banner"
+-    ?narrow="${this.narrow_}" @narrow-changed="${this.onToolbarNarrowChanged_}"
+-    narrow-threshold="980" ?show-menu="${this.getLeftMenuHidden_()}">
+-</cr-toolbar>
+-${this.isSettingsSearch2026Enabled_ ? html`
+-  <settings-search-dropdown .query="${this.lastSearchQuery_}">
+-  </settings-search-dropdown>
+-` : ''}
+-<cr-drawer id="drawer" @close="${this.onMenuClose_}" heading="$i18n{settings}"
+-    align="$i18n{textdirection}">
+-  <div slot="body">
+-    <cr-lazy-render-lit id="drawerMenu"
+-        .template="${() => html`
+-          <settings-menu @iron-activate="${this.onIronActivate_}">
+-          </settings-menu>
+-        `}">
+-    </cr-lazy-render-lit>
+-  </div>
+-</cr-drawer>
+-<div id="container" class="no-outline cr-scrollable">
+-  <div id="scrollableShadow" class="cr-scrollable-top-shadow"></div>
+-  <div id="left" ?hidden="${this.getLeftMenuHidden_()}"
+-      ?collapsed="${this.getLeftMenuCollapsed_()}">
+-    <settings-menu id="leftMenu" .collapsed="${this.getLeftMenuCollapsed_()}"
+-        @iron-activate="${this.onIronActivate_}">
+-    </settings-menu>
+-  </div>
++<div id="container" class="no-outline">
++  <rumba-barra id="toolbar" role="banner" .enlaces="${this.enlaces_}"
++      .elegido="${this.grupo_}" etiqueta="$i18n{settings}"
++      texto-buscar="$i18n{rumbaBuscarAjuste}"
++      texto-limpiar="$i18n{clearSearch}" enfocar
++      ?buscando="${this.toolbarSpinnerActive_}"
++      @search-changed="${this.onSearchChanged_}"
++      @rumba-ir="${this.onRumbaIr_}">
++  </rumba-barra>
+   <settings-main id="main" .toolbarSpinnerActive="${this.toolbarSpinnerActive_}"
+       @toolbar-spinner-active-changed="${this.onToolbarSpinnerActiveChanged_}"
+       @search-finished="${this.onSearchFinished_}"
+       @search-result-interaction="${this.onSearchResultInteraction_}">
+   </settings-main>
+-  <!-- An additional child of the flex #container to take up space,
+-       aligned with the right-hand child of the flex toolbar. -->
+-  <div id="right" ?hidden="${this.narrow_}"></div>
+ </div>
+ <!--_html_template_end_-->`;
+ }
+diff --git a/chrome/browser/resources/settings/settings_ui/settings_ui.ts b/chrome/browser/resources/settings/settings_ui/settings_ui.ts
+index 4eaccba171..839a13fff6 100644
+--- a/chrome/browser/resources/settings/settings_ui/settings_ui.ts
++++ b/chrome/browser/resources/settings/settings_ui/settings_ui.ts
+@@ -10,24 +10,14 @@
+  *
+  *    <settings-ui></settings-ui>
+  */
+-import 'chrome://resources/cr_elements/cr_drawer/cr_drawer.js';
+-import 'chrome://resources/cr_elements/cr_lazy_render/cr_lazy_render_lit.js';
+-import 'chrome://resources/cr_elements/cr_toolbar/cr_toolbar.js';
+-import 'chrome://resources/cr_elements/cr_toolbar/cr_toolbar_search_field.js';
++import 'chrome://resources/cr_elements/rumba_barra/rumba_barra.js';
+ import 'chrome://resources/cr_elements/icons.html.js';
+ import '../icons.html.js';
+-import '../search/settings_search_dropdown.js';
+ import '../settings_main/settings_main.js';
+-import '../settings_menu/settings_menu.js';
+ 
+-import {ColorChangeUpdater, COLORS_CSS_SELECTOR} from 'chrome://resources/cr_components/color_change_listener/colors_css_updater.js';
+-import type {CrDrawerElement} from 'chrome://resources/cr_elements/cr_drawer/cr_drawer.js';
+-import type {CrLazyRenderLitElement} from 'chrome://resources/cr_elements/cr_lazy_render/cr_lazy_render_lit.js';
+-import type {CrToolbarElement} from 'chrome://resources/cr_elements/cr_toolbar/cr_toolbar.js';
++import {ColorChangeUpdater} from 'chrome://resources/cr_components/color_change_listener/colors_css_updater.js';
++import type {Enlace, RumbaBarraElement} from 'chrome://resources/cr_elements/rumba_barra/rumba_barra.js';
+ import {FindShortcutMixinLit} from 'chrome://resources/cr_elements/find_shortcut_mixin_lit.js';
+-import {assert} from 'chrome://resources/js/assert.js';
+-import {listenOnce} from 'chrome://resources/js/util.js';
+-import type {PropertyValues} from 'chrome://resources/lit/v3_0/lit.rollup.js';
+ import {CrLitElement} from 'chrome://resources/lit/v3_0/lit.rollup.js';
+ 
+ import {ActiveTimer} from '../active_timer.js';
+@@ -36,9 +26,9 @@ import {loadTimeData} from '../i18n_setup.js';
+ import {routes} from '../route.js';
+ import type {Route} from '../router.js';
+ import {RouteObserverMixinLit, Router} from '../router.js';
++import {enlaces, grupoDe, grupos} from '../rumba/grupos.js';
+ import {SearchMetricsRecorder} from '../search_metrics_recorder.js';
+ import type {SearchFinishedDetail, SettingsMainElement} from '../settings_main/settings_main.js';
+-import type {SettingsMenuElement} from '../settings_menu/settings_menu.js';
+ 
+ import {getCss} from './settings_ui.css.js';
+ import {getHtml} from './settings_ui.html.js';
+@@ -46,13 +36,8 @@ import {getHtml} from './settings_ui.html.js';
+ export interface SettingsUiElement {
+   $: {
+     container: HTMLElement,
+-    drawer: CrDrawerElement,
+-    drawerMenu: CrLazyRenderLitElement<SettingsMenuElement>,
+-    left: HTMLElement,
+-    leftMenu: SettingsMenuElement,
+     main: SettingsMainElement,
+-    scrollableShadow: HTMLElement,
+-    toolbar: CrToolbarElement,
++    toolbar: RumbaBarraElement,
+   };
+ }
+ 
+@@ -77,19 +62,15 @@ export class SettingsUiElement extends SettingsUiElementBase {
+   static override get properties() {
+     return {
+       toolbarSpinnerActive_: {type: Boolean},
+-      narrow_: {type: Boolean},
+-      lastSearchQuery_: {type: String},
+-      isSettingsRefresh2026_: {type: Boolean},
++      grupo_: {type: String},
+     };
+   }
+ 
+   protected accessor toolbarSpinnerActive_: boolean = false;
+-  protected accessor narrow_: boolean = false;
+-  protected accessor lastSearchQuery_: string = '';
+-  private accessor isSettingsRefresh2026_: boolean =
+-      loadTimeData.getString('settingsRefresh2026') !== '';
+-  protected readonly isSettingsSearch2026Enabled_: boolean =
+-      loadTimeData.getBoolean('enableSettingsSearch2026');
++  protected accessor grupo_: string = '';
++  protected readonly enlaces_: Enlace[] = enlaces();
++  private lastSearchQuery_: string = '';
++  private pagina_: string = '';
+ 
+   private activeTimer_: ActiveTimer|null = null;
+ 
+@@ -105,17 +86,10 @@ export class SettingsUiElement extends SettingsUiElementBase {
+   override connectedCallback() {
+     super.connectedCallback();
+ 
+-    const enableThemedColors =
+-        loadTimeData.getString('webuiRefresh2026') !== '' ||
+-        loadTimeData.getString('settingsRefresh2026') !== '';
+-    if (enableThemedColors) {
+-      this.addThemedColors_();
+-      ColorChangeUpdater.forDocument().start();
+-    }
++    // Rumba: la paleta puede cambiar con la página abierta.
++    ColorChangeUpdater.forDocument().start();
+     document.documentElement.classList.remove('loading');
+ 
+-    // Preload bold Roboto so it doesn't load and flicker the first time used.
+-    document.fonts.load('bold 12px Roboto');
+     setGlobalScrollTarget(this.$.container);
+ 
+     this.activeTimer_ = new ActiveTimer((duration) => {
+@@ -142,15 +116,6 @@ export class SettingsUiElement extends SettingsUiElementBase {
+   }
+ 
+   override firstUpdated() {
+-    // Lazy-create the drawer the first time it is opened or swiped into view.
+-    listenOnce(this.$.drawer, 'cr-drawer-opening', () => {
+-      this.$.drawerMenu.get();
+-    });
+-
+-    window.addEventListener('popstate', () => {
+-      this.$.drawer.cancel();
+-    });
+-
+     window.CrPolicyStrings = {
+       controlledSettingExtension:
+           loadTimeData.getString('controlledSettingExtension'),
+@@ -178,29 +143,19 @@ export class SettingsUiElement extends SettingsUiElementBase {
+     };
+   }
+ 
+-  override updated(changedProperties: PropertyValues<this>) {
+-    super.updated(changedProperties);
+-
+-    const changedPrivateProperties =
+-        changedProperties as Map<PropertyKey, unknown>;
+-
+-    if (changedPrivateProperties.has('narrow_')) {
+-      this.onNarrowChanged_();
+-    }
+-  }
+-
+   override currentRouteChanged(route: Route) {
+-    this.$.scrollableShadow.classList.toggle(
+-        'force-on', route === routes.PRIVACY_GUIDE || route.depth > 1);
+-
+-    // TODO(b:578148222): Support the URL `search` param with the search
+-    // dropdown. Until then, skip the in-page search when it's enabled.
+-    if (this.isSettingsSearch2026Enabled_) {
+-      return;
++    // Rumba: cada apartado se abre desde arriba.
++    // Un diálogo no es otra página.
++    const pagina =
++        route.isNavigableDialog && route.parent ? route.parent.path : route.path;
++    if (pagina !== this.pagina_) {
++      this.pagina_ = pagina;
++      this.$.container.scrollTop = 0;
+     }
+ 
+     const urlSearchQuery =
+         Router.getInstance().getQueryParameters().get('search') || '';
++    this.grupo_ = urlSearchQuery ? '' : grupoDe(route)?.id || '';
+     if (urlSearchQuery === this.lastSearchQuery_) {
+       return;
+     }
+@@ -238,11 +193,6 @@ export class SettingsUiElement extends SettingsUiElementBase {
+    * Handles the 'search-changed' event fired from the toolbar.
+    */
+   protected onSearchChanged_(e: CustomEvent<string>) {
+-    if (this.isSettingsSearch2026Enabled_) {
+-      this.lastSearchQuery_ = e.detail;
+-      return;
+-    }
+-
+     let query = e.detail;
+     if (query.length > MAX_QUERY_LENGTH) {
+       query = query.substring(0, MAX_QUERY_LENGTH);
+@@ -259,7 +209,6 @@ export class SettingsUiElement extends SettingsUiElementBase {
+    * Handles the 'search-finished' event fired from settings-main.
+    */
+   protected onSearchFinished_(e: CustomEvent<SearchFinishedDetail>) {
+-    assert(!this.isSettingsSearch2026Enabled_);
+     this.searchMetricsRecorder_.onSearchFinished(
+         e.detail.query, e.detail.matchCount);
+   }
+@@ -268,104 +217,24 @@ export class SettingsUiElement extends SettingsUiElementBase {
+    * Handles the 'search-result-interaction' event fired from settings-main.
+    */
+   protected onSearchResultInteraction_() {
+-    assert(!this.isSettingsSearch2026Enabled_);
+     this.searchMetricsRecorder_.onSearchResultInteraction();
+   }
+ 
+-  /**
+-   * Called when a section is selected.
+-   */
+-  protected onIronActivate_() {
+-    this.$.drawer.close();
+-  }
+-
+-  protected onCrToolbarMenuClick_() {
+-    this.$.drawer.toggle();
+-  }
+-
+-  /**
+-   * When this is called, The drawer animation is finished, and the dialog no
+-   * longer has focus. The selected section will gain focus if one was
+-   * selected. Otherwise, the drawer was closed due being canceled, and the
+-   * main settings container is given focus. That way the arrow keys can be
+-   * used to scroll the container, and pressing tab focuses a component in
+-   * settings.
+-   */
+-  protected onMenuClose_() {
+-    if (!this.$.drawer.wasCanceled()) {
+-      // If a navigation happened, SettingsMain handles focusing the
+-      // corresponding section.
++  // Rumba: un apartado de la barra. Extensiones es otra página: se deja ir.
++  protected onRumbaIr_(e: CustomEvent<string>) {
++    const grupo = grupos().find(g => g.id === e.detail);
++    if (!grupo) {
+       return;
+     }
+-
+-    // Add tab index so that the container can be focused.
+-    this.$.container.setAttribute('tabindex', '-1');
+-    this.$.container.focus();
+-
+-    listenOnce(this.$.container, ['blur', 'pointerdown'], () => {
+-      this.$.container.removeAttribute('tabindex');
+-    });
+-  }
+-
+-  protected getLeftMenuHidden_(): boolean {
+-    return this.narrow_ && !this.isSettingsRefresh2026_;
+-  }
+-
+-  protected getLeftMenuCollapsed_(): boolean {
+-    return this.narrow_ && this.isSettingsRefresh2026_;
+-  }
+-
+-  protected onToolbarNarrowChanged_(e: CustomEvent<{value: boolean}>) {
+-    this.narrow_ = e.detail.value;
++    e.preventDefault();
++    Router.getInstance().navigateTo(
++        grupo.secciones[0][1], /* dynamicParams */ undefined,
++        /* removeSearch */ true);
+   }
+ 
+   protected onToolbarSpinnerActiveChanged_(e: CustomEvent<{value: boolean}>) {
+     this.toolbarSpinnerActive_ = e.detail.value;
+   }
+-
+-  private onNarrowChanged_() {
+-    // In SettingsRefresh2026, the left menu collapses instead of hiding and
+-    // the drawer menu is not used, so focus does not need to move to the
+-    // toolbar drawer button.
+-    if (this.isSettingsRefresh2026_) {
+-      return;
+-    }
+-
+-    if (this.$.drawer.open && !this.narrow_) {
+-      this.$.drawer.close();
+-    }
+-
+-    const focusedElement = this.shadowRoot.activeElement;
+-    if (this.narrow_ && focusedElement === this.$.leftMenu) {
+-      // If changed from non-narrow to narrow and the focus was on the left
+-      // menu, move focus to the button that opens the drawer menu.
+-      this.$.toolbar.focusMenuButton();
+-    } else if (!this.narrow_ && this.$.toolbar.isMenuFocused()) {
+-      // If changed from narrow to non-narrow and the focus was on the button
+-      // that opens the drawer menu, move focus to the left menu.
+-      this.$.leftMenu.focusFirstItem();
+-    } else if (
+-        !this.narrow_ && focusedElement &&
+-        focusedElement === this.$.drawerMenu.getIfExists()) {
+-      // If changed from narrow to non-narrow and the focus was in the drawer
+-      // menu, wait for the drawer to close and then move focus on the left
+-      // menu. The drawer has a dialog element in it so moving focus to an
+-      // element outside the dialog while it is open will not work.
+-      const boundCloseListener = () => {
+-        this.$.leftMenu.focusFirstItem();
+-        this.$.drawer.removeEventListener('close', boundCloseListener);
+-      };
+-      this.$.drawer.addEventListener('close', boundCloseListener);
+-    }
+-  }
+-
+-  private addThemedColors_() {
+-    assert(document.body.querySelector(COLORS_CSS_SELECTOR) === null);
+-    const link = document.createElement('link');
+-    link.rel = 'stylesheet';
+-    link.href = 'chrome://theme/colors.css?sets=ui,chrome';
+-    document.body.appendChild(link);
+-  }
+ }
+ 
+ declare global {
+diff --git a/chrome/browser/resources/settings/settings_vars.css b/chrome/browser/resources/settings/settings_vars.css
+index 90ea05de78..60f29ee3cb 100644
+--- a/chrome/browser/resources/settings/settings_vars.css
++++ b/chrome/browser/resources/settings/settings_vars.css
+@@ -39,3 +39,25 @@ html[settings-refresh-2026] {
+   --search-highlight-hit-color: inherit;
+   --search-highlight-hit-font-weight: bold;
+ }
++
++/* Rumba: Configuración no lleva tarjetas ni rayas entre filas; cada fila es
++ * una pieza suelta. Ver docs/configuracion.md. */
++html:not(#rumba):not(#ajustes) {
++  --cr-card-background-color: transparent;
++  --cr-centered-card-max-width: none;
++  --cr-centered-card-min-width: 0;
++  --cr-centered-card-width-percentage: 1;
++  --cr-icon-button-fill-color: var(--rumba-suave);
++  --cr-link-row-start-icon-color: var(--rumba-suave);
++  --cr-section-indent-width: 26px;
++  --cr-section-min-height: 54px;
++  --cr-section-padding: 14px;
++  --cr-section-two-line-min-height: 54px;
++  --cr-section-vertical-padding: 9px;
++  --cr-separator-line: none;
++  --cr-view-position: static;
++  --iron-icon-fill-color: var(--rumba-suave);
++  --md-select-width: auto;
++  --rumba-radio-fila: 12px;
++  --settings-error-color: var(--rumba-peligro);
++}
+diff --git a/chrome/browser/ui/webui/extensions/BUILD.gn b/chrome/browser/ui/webui/extensions/BUILD.gn
+index e10ccc0f29..128a3b4237 100644
+--- a/chrome/browser/ui/webui/extensions/BUILD.gn
++++ b/chrome/browser/ui/webui/extensions/BUILD.gn
+@@ -68,6 +68,7 @@ if (enable_extensions_core) {
+       "//extensions/browser",
+       "//extensions/common",
+       "//extensions/strings",
++      "//rumba/aspecto",  # Rumba
+       "//services/network/public/mojom",
+       "//skia",
+       "//ui/base",
+diff --git a/chrome/browser/ui/webui/extensions/extensions_ui.cc b/chrome/browser/ui/webui/extensions/extensions_ui.cc
+index 94c66bc85e..01b457e836 100644
+--- a/chrome/browser/ui/webui/extensions/extensions_ui.cc
++++ b/chrome/browser/ui/webui/extensions/extensions_ui.cc
+@@ -51,6 +51,7 @@
+ #include "extensions/common/extension_urls.h"
+ #include "extensions/grit/extensions_browser_resources.h"
+ #include "extensions/strings/grit/extensions_strings.h"
++#include "rumba/aspecto/textos.h"  // Rumba
+ #include "services/network/public/mojom/content_security_policy.mojom.h"
+ #include "ui/base/l10n/l10n_util.h"
+ #include "ui/base/resource/resource_bundle.h"
+@@ -509,6 +510,12 @@ content::WebUIDataSource* CreateAndAddExtensionsSource(Profile* profile,
+ 
+   source->AddString(kLoadTimeClassesKey, GetLoadTimeClasses(in_dev_mode));
+ 
++  // Rumba: los textos de la barra que comparte con Configuración.
++  for (const auto& [clave, texto] :
++       rumba::TextosAjustes(g_browser_process->GetApplicationLocale())) {
++    source->AddString(clave, texto);
++  }
++
+   source->AddBoolean(kEnableEnhancedSiteControls,
+                      base::FeatureList::IsEnabled(
+                          extensions_features::kExtensionsMenuAccessControl));
+diff --git a/ui/webui/resources/cr_elements/BUILD.gn b/ui/webui/resources/cr_elements/BUILD.gn
+index 29136f03c2..9dacd376e8 100644
+--- a/ui/webui/resources/cr_elements/BUILD.gn
++++ b/ui/webui/resources/cr_elements/BUILD.gn
+@@ -43,6 +43,9 @@ build_webui("build") {
+     "cr_toolbar/cr_toolbar.ts",
+     "cr_toolbar/cr_toolbar_search_field.html.ts",
+     "cr_toolbar/cr_toolbar_search_field.ts",
++    "rumba_barra/rumba_barra.html.ts",
++    "rumba_barra/rumba_barra.ts",
++    "rumba_barra/rumba_iconos.html.ts",
+     "cr_toast/cr_toast.html.ts",
+     "cr_toast/cr_toast.ts",
+     "cr_tooltip/cr_tooltip.html.ts",
+@@ -69,6 +72,7 @@ build_webui("build") {
+     "cr_toast/cr_toast.css",
+     "cr_toolbar/cr_toolbar.css",
+     "cr_toolbar/cr_toolbar_search_field.css",
++    "rumba_barra/rumba_barra.css",
+     "cr_tooltip/cr_tooltip.css",
+   ]
+ 
+diff --git a/ui/webui/resources/cr_elements/cr_actionable_row_style_lit.css b/ui/webui/resources/cr_elements/cr_actionable_row_style_lit.css
+index ef66eac22d..cf01cc29ec 100644
+--- a/ui/webui/resources/cr_elements/cr_actionable_row_style_lit.css
++++ b/ui/webui/resources/cr_elements/cr_actionable_row_style_lit.css
+@@ -40,3 +40,10 @@
+   --cr-icon-button-hover-background-color: transparent;
+   --cr-icon-button-active-background-color: transparent;
+ }
++
++/* Rumba: donde las filas van sueltas (Configuración), redondeadas. */
++@media not (forced-colors: active) {
++  :host {
++    border-radius: var(--rumba-radio-fila, 0);
++  }
++}
+diff --git a/ui/webui/resources/cr_elements/cr_button/cr_button.css b/ui/webui/resources/cr_elements/cr_button/cr_button.css
+index 08dbfeb5f3..2d2a90ea6c 100644
+--- a/ui/webui/resources/cr_elements/cr_button/cr_button.css
++++ b/ui/webui/resources/cr_elements/cr_button/cr_button.css
+@@ -188,3 +188,36 @@ cr-ripple { z-index: 1; }
+ 
+ #content,
+ ::slotted(*) { z-index: 2; }
++
++/* Rumba: botones lisos, sin contorno. */
++@media not (forced-colors: active) {
++  :host {
++    --cr-button-background-color: var(--rumba-capa);
++    --cr-button-text-color: var(--rumba-tinta);
++    --cr-button-border: none;
++    --cr-button-disabled-background-color: var(--rumba-capa);
++    --cr-button-disabled-border: none;
++    --cr-button-disabled-text-color: var(--rumba-suave);
++    border-radius: 10px;
++    font-weight: 400;
++    padding: 7px 14px;
++  }
++
++  :host(.action-button:not(.tonal-button)) {
++    --cr-button-background-color: var(--rumba-dos);
++    --cr-button-text-color: var(--rumba-sobre);
++    --cr-button-disabled-background-color: var(--rumba-capa2);
++    --cr-button-disabled-text-color: var(--rumba-suave);
++    font-weight: 500;
++  }
++
++  :host(.tonal-button),
++  :host(.floating-button) {
++    --cr-button-background-color: var(--rumba-elegido);
++    --cr-button-text-color: var(--rumba-acento);
++  }
++
++  :host([disabled]) {
++    opacity: .6;
++  }
++}
+diff --git a/ui/webui/resources/cr_elements/cr_checkbox/cr_checkbox.css b/ui/webui/resources/cr_elements/cr_checkbox/cr_checkbox.css
+index 2dc1a9bb3f..9300ce9613 100644
+--- a/ui/webui/resources/cr_elements/cr_checkbox/cr_checkbox.css
++++ b/ui/webui/resources/cr_elements/cr_checkbox/cr_checkbox.css
+@@ -194,3 +194,16 @@
+   overflow: hidden;
+   width: 0;
+ }
++
++/* Rumba: casilla redondeada con la paleta. */
++@media not (forced-colors: active) {
++  :host(:not([disabled])) {
++    --cr-checkbox-checked-box-color: var(--rumba-dos);
++    --cr-checkbox-mark-color: var(--rumba-sobre);
++    --cr-checkbox-unchecked-box-color: var(--rumba-suave);
++  }
++
++  #checkbox {
++    border-radius: 5px;
++  }
++}
+diff --git a/ui/webui/resources/cr_elements/cr_dialog/cr_dialog.css b/ui/webui/resources/cr_elements/cr_dialog/cr_dialog.css
+index 5b6bb56a43..9c656e86fc 100644
+--- a/ui/webui/resources/cr_elements/cr_dialog/cr_dialog.css
++++ b/ui/webui/resources/cr_elements/cr_dialog/cr_dialog.css
+@@ -166,3 +166,27 @@ dialog::backdrop {
+     border-top: var(--cr-dialog-body-border-top);
+   }
+ }
++
++/* Rumba: diálogos con el fondo desenfocado y sin el velo de Material. */
++@media not (forced-colors: active) {
++  dialog {
++    background-image: none;
++    border-radius: var(--cr-dialog-border-radius, 20px);
++    box-shadow: 0 24px 80px rgba(0, 0, 0, .35);
++  }
++
++  dialog::backdrop {
++    backdrop-filter: blur(3px);
++    background-color: rgba(20, 18, 24, .4);
++  }
++
++  :host ::slotted([slot=title]) {
++    font-weight: 600;
++    letter-spacing: -.02em;
++    line-height: 1.2;
++  }
++
++  :host ::slotted([slot=footer]) {
++    border-top-color: var(--cr-separator-color);
++  }
++}
+diff --git a/ui/webui/resources/cr_elements/cr_input/cr_input_style_lit.css b/ui/webui/resources/cr_elements/cr_input/cr_input_style_lit.css
+index d07ee6a413..dd3f340580 100644
+--- a/ui/webui/resources/cr_elements/cr_input/cr_input_style_lit.css
++++ b/ui/webui/resources/cr_elements/cr_input/cr_input_style_lit.css
+@@ -220,3 +220,38 @@
+ :host(.stroked[focused_][invalid]) {
+   --cr-input-border: 2px solid var(--cr-input-error-color);
+ }
++
++/* Rumba: campos lisos, con contorno solo al escribir. */
++@media not (forced-colors: active) {
++  :host {
++    --cr-input-background-color: var(--rumba-capa);
++    --cr-input-border-bottom: none;
++    --cr-input-border-radius: 10px;
++    --cr-input-error-color: var(--rumba-peligro);
++    --cr-input-focus-color: var(--rumba-acento);
++    --cr-input-focus-outline: 2px solid var(--rumba-acento);
++    --cr-input-font-size: 14px;
++    --cr-input-label-color: var(--rumba-suave);
++    --cr-input-padding-end: 12px;
++    --cr-input-padding-start: 12px;
++    --cr-input-placeholder-color: var(--rumba-suave);
++    --cr-input-underline-display: none;
++  }
++
++  :host([invalid]) {
++    --cr-input-focus-outline: 2px solid var(--rumba-peligro);
++  }
++
++  :host([invalid]) #input-container {
++    outline: 1px solid var(--rumba-peligro);
++  }
++
++  :host([invalid]) #underline {
++    opacity: 0;
++  }
++
++  #label {
++    font-size: 12.5px;
++    margin-bottom: 4px;
++  }
++}
+diff --git a/ui/webui/resources/cr_elements/cr_nav_menu_item_style_lit.css b/ui/webui/resources/cr_elements/cr_nav_menu_item_style_lit.css
+index e5ac9342b6..6308efbc95 100644
+--- a/ui/webui/resources/cr_elements/cr_nav_menu_item_style_lit.css
++++ b/ui/webui/resources/cr_elements/cr_nav_menu_item_style_lit.css
+@@ -139,3 +139,12 @@
+     forced-color-adjust: none;
+   }
+ }
++
++/* Rumba: píldoras redondeadas por los dos lados y separadas del borde, como
++ * el resto de Rumba. */
++.cr-nav-menu-item:not(#rumba) {
++  border-radius: 12px;
++  margin-inline-end: 12px;
++  margin-inline-start: 12px;
++  padding-inline-start: 16px;
++}
+diff --git a/ui/webui/resources/cr_elements/cr_radio_button/cr_radio_button_style_lit.css b/ui/webui/resources/cr_elements/cr_radio_button/cr_radio_button_style_lit.css
+index 4527df0f46..dcbc6942af 100644
+--- a/ui/webui/resources/cr_elements/cr_radio_button/cr_radio_button_style_lit.css
++++ b/ui/webui/resources/cr_elements/cr_radio_button/cr_radio_button_style_lit.css
+@@ -188,3 +188,22 @@ paper-ripple {
+ :host([checked]) paper-ripple {
+   color: var(--cr-radio-button-checked-ripple-color);
+ }
++
++/* Rumba: con la paleta, también en oscuro. */
++@media not (forced-colors: active) {
++  :host(:not(#rumba)) {
++    --cr-radio-button-checked-color: var(--rumba-dos);
++    --cr-radio-button-checked-ripple-color: var(--rumba-elegido);
++    --cr-radio-button-size: 18px;
++    --cr-radio-button-unchecked-color: var(--rumba-suave);
++    --cr-radio-button-unchecked-ripple-color: var(--rumba-capa2);
++  }
++
++  :host([checked]) .disc-border {
++    border-width: 5px;
++  }
++
++  :host([checked]) .disc {
++    background-color: transparent;
++  }
++}
+diff --git a/ui/webui/resources/cr_elements/cr_search_field/cr_search_field.css b/ui/webui/resources/cr_elements/cr_search_field/cr_search_field.css
+index 0badb2f9b3..ada0b5d149 100644
+--- a/ui/webui/resources/cr_elements/cr_search_field/cr_search_field.css
++++ b/ui/webui/resources/cr_elements/cr_search_field/cr_search_field.css
+@@ -130,3 +130,28 @@
+     transform: translateY(-50%);
+   }
+ }
++
++/* Rumba: una cápsula, como el buscador de arriba. */
++@media not (forced-colors: active) {
++  :host {
++    --cr-search-field-clear-icon-fill: var(--rumba-suave);
++    --cr-search-field-clear-icon-margin-end: 4px;
++    --cr-search-field-input-border-bottom: none;
++    --cr-search-field-input-min-height: 34px;
++    --iron-icon-fill-color: var(--rumba-suave);
++    background-color: var(--rumba-capa);
++    border-radius: 17px;
++    padding-inline-start: 8px;
++  }
++
++  :host(:focus-within) {
++    outline: 2px solid var(--rumba-acento);
++  }
++
++  #searchInput {
++    --cr-input-focus-outline: none;
++    --cr-input-hover-background-color: transparent;
++    --cr-input-underline-display: none;
++    font-size: inherit;
++  }
++}
+diff --git a/ui/webui/resources/cr_elements/cr_shared_style_lit.css b/ui/webui/resources/cr_elements/cr_shared_style_lit.css
+index db892c21a9..6905e42737 100644
+--- a/ui/webui/resources/cr_elements/cr_shared_style_lit.css
++++ b/ui/webui/resources/cr_elements/cr_shared_style_lit.css
+@@ -64,7 +64,7 @@
+   height: inherit;
+   margin: 0 auto;
+   max-width: var(--cr-centered-card-max-width);
+-  min-width: 550px;
++  min-width: var(--cr-centered-card-min-width, 550px);  /* Rumba */
+   position: relative;
+   width: calc(100% * var(--cr-centered-card-width-percentage));
+ }
+diff --git a/ui/webui/resources/cr_elements/cr_shared_vars.css b/ui/webui/resources/cr_elements/cr_shared_vars.css
+index f478ceca5c..e503a4e877 100644
+--- a/ui/webui/resources/cr_elements/cr_shared_vars.css
++++ b/ui/webui/resources/cr_elements/cr_shared_vars.css
+@@ -377,3 +377,65 @@ html[webui-refresh-2026] {
+     --cr-animations-disabled: 1;
+   }
+ }
++
++/* Rumba: aspecto de todas las páginas internas (docs/configuracion.md). La
++ * paleta (--pal-*) llega con chrome://theme/colors.css; sin ella se usa el
++ * color de la interfaz. */
++html:not(#rumba) {
++  --rumba-fondo: #FCFAF9;
++  --rumba-tinta: #1E1B24;
++  --rumba-suave: #6B6577;
++  --rumba-capa: rgba(30, 27, 36, .045);
++  --rumba-capa2: rgba(30, 27, 36, .085);
++  --rumba-raya: rgba(30, 27, 36, .09);
++  --rumba-panel: #FFF;
++  --rumba-peligro: #C4302B;
++  --rumba-bien: #1F7A4D;
++  --rumba-dos: var(--pal-acento, var(--color-sys-primary, #6E56F7));
++  --rumba-uno: var(--pal-segundo, #FF6B57);
++  --rumba-sobre: var(--pal-sobre, var(--color-sys-on-primary, #FFF));
++  --rumba-acento: color-mix(in oklab, var(--rumba-dos) 88%, #000);
++  --rumba-elegido: color-mix(in srgb, var(--rumba-dos) 13%, transparent);
++
++  --cr-card-border-radius: 16px;
++  --cr-card-shadow: none;
++  --cr-menu-border-radius: 12px;
++  --cr-dialog-border-radius: 20px;
++  --cr-dialog-background-color: var(--rumba-panel);
++  --cr-dialog-title-font-size: 20px;
++  --cr-toolbar-header-font-weight: 650;
++  --cr-toolbar-search-field-border-radius: 19px;
++  --cr-input-border-radius: 10px;
++  --cr-chip-border-radius: 10px;
++  --cr-url-list-item-image-container-border-radius: 10px;
++
++  --cr-primary-text-color: var(--rumba-tinta);
++  --cr-secondary-text-color: var(--rumba-suave);
++  --cr-title-text-color: var(--rumba-tinta);
++  --cr-link-color: var(--rumba-acento);
++  --cr-checked-color: var(--rumba-dos);
++  --cr-focus-outline-color: var(--rumba-acento);
++  --cr-hover-background-color: var(--rumba-capa);
++  --cr-active-background-color: var(--rumba-capa2);
++  --cr-separator-color: var(--rumba-raya);
++  --cr-menu-background-color: var(--rumba-panel);
++  --cr-form-field-label-color: var(--rumba-suave);
++  --cr-fallback-color-primary: var(--rumba-dos);
++  --cr-fallback-color-on-primary: var(--rumba-sobre);
++}
++
++@media (prefers-color-scheme: dark) {
++  html:not(#rumba) {
++    --rumba-fondo: #17151B;
++    --rumba-tinta: #F4F1F7;
++    --rumba-suave: #A29BAF;
++    --rumba-capa: rgba(255, 255, 255, .05);
++    --rumba-capa2: rgba(255, 255, 255, .1);
++    --rumba-raya: rgba(255, 255, 255, .08);
++    --rumba-panel: #221F29;
++    --rumba-peligro: #FF8A80;
++    --rumba-bien: #7FD9A8;
++    --rumba-acento: color-mix(in oklab, var(--rumba-dos) 50%, #FFF);
++    --rumba-elegido: color-mix(in srgb, var(--rumba-dos) 28%, transparent);
++  }
++}
+diff --git a/ui/webui/resources/cr_elements/cr_slider/cr_slider.css b/ui/webui/resources/cr_elements/cr_slider/cr_slider.css
+index 39ba9a25e4..ca34086560 100644
+--- a/ui/webui/resources/cr_elements/cr_slider/cr_slider.css
++++ b/ui/webui/resources/cr_elements/cr_slider/cr_slider.css
+@@ -253,3 +253,50 @@
+ :host([disabled_]):host-context([webui-refresh-2026]) #knob {
+   border: none;
+ }
++
++/* Rumba: deslizador con la paleta. */
++@media not (forced-colors: active) {
++  :host,
++  :host-context([webui-refresh-2026]) {
++    --cr-slider-active-color: var(--rumba-dos);
++    --cr-slider-active-text-color: var(--rumba-sobre);
++    --cr-slider-container-color: var(--rumba-capa2);
++    --cr-slider-marker-active-color: transparent;
++    --cr-slider-marker-color: var(--rumba-suave);
++    --cr-slider-ripple-color: var(--rumba-elegido);
++  }
++
++  #container,
++  #bar {
++    border-radius: 3px;
++    border-top-width: 6px;
++  }
++
++  #container {
++    top: 13px;
++  }
++
++  #markers,
++  #bar {
++    top: -6px;
++  }
++
++  #markers {
++    top: -4px;
++  }
++
++  #knobAndLabel {
++    top: -3px;
++  }
++
++  #knob {
++    background-color: #FFF;
++    box-shadow: 0 1px 4px rgba(0, 0, 0, .35), inset 0 0 0 4px var(--rumba-dos);
++    height: 18px;
++    width: 18px;
++  }
++
++  #label {
++    background: var(--rumba-dos);
++  }
++}
+diff --git a/ui/webui/resources/cr_elements/cr_toggle/cr_toggle.css b/ui/webui/resources/cr_elements/cr_toggle/cr_toggle.css
+index 81d33bf3c3..c5bdd2e80c 100644
+--- a/ui/webui/resources/cr_elements/cr_toggle/cr_toggle.css
++++ b/ui/webui/resources/cr_elements/cr_toggle/cr_toggle.css
+@@ -208,3 +208,52 @@
+   right: 50%;
+   transform: translate(50%, -50%);
+ }
++
++/* Rumba: interruptor propio. */
++@media not (forced-colors: active) {
++  :host {
++    --cr-toggle-bar-width: 38px;
++  }
++
++  :host,
++  :host(:active),
++  :host([checked]),
++  :host([checked]:active) {
++    --cr-toggle-knob-diameter: 16px;
++  }
++
++  #bar,
++  :host([checked]) #bar {
++    background-color: var(--rumba-capa2);
++    border: none;
++    box-shadow: inset 0 0 0 1px var(--rumba-raya);
++    height: 22px;
++    transition: background-color 150ms;
++  }
++
++  :host([checked]) #bar {
++    background-color: var(--rumba-dos);
++    box-shadow: none;
++  }
++
++  :host(:focus-visible) #bar {
++    outline-color: var(--rumba-acento);
++  }
++
++  #knob,
++  :host([checked]) #knob {
++    --cr-toggle-knob-center-edge-distance_: 11px;
++    background-color: #FFF;
++    box-shadow: 0 1px 2px rgba(0, 0, 0, .35);
++    transition: transform 150ms;
++  }
++
++  :host(:hover) #knob::before,
++  #ink {
++    display: none;
++  }
++
++  :host([disabled]) {
++    opacity: .45;
++  }
++}
+diff --git a/ui/webui/resources/cr_elements/cr_toolbar/cr_toolbar_search_field.css b/ui/webui/resources/cr_elements/cr_toolbar/cr_toolbar_search_field.css
+index 076db3e24e..77ca04cf2a 100644
+--- a/ui/webui/resources/cr_elements/cr_toolbar/cr_toolbar_search_field.css
++++ b/ui/webui/resources/cr_elements/cr_toolbar/cr_toolbar_search_field.css
+@@ -264,3 +264,10 @@ input[type='search']::-webkit-search-cancel-button {
+   position: relative;
+   z-index: 2;
+ }
++
++/* Rumba: el tamaño de letra lo pone la página. */
++#searchTerm,
++input {
++  font-size: var(--rumba-letra-buscador, 12px);
++  font-weight: var(--rumba-peso-buscador, 500);
++}
+diff --git a/ui/webui/resources/cr_elements/cr_view_manager/cr_view_manager.css b/ui/webui/resources/cr_elements/cr_view_manager/cr_view_manager.css
+index 22057ac1c7..0249f2884b 100644
+--- a/ui/webui/resources/cr_elements/cr_view_manager/cr_view_manager.css
++++ b/ui/webui/resources/cr_elements/cr_view_manager/cr_view_manager.css
+@@ -11,7 +11,8 @@
+   bottom: 0;
+   display: none;
+   left: 0;
+-  position: absolute;
++  /* Rumba: en Configuración las vistas van una debajo de otra. */
++  position: var(--cr-view-position, absolute);
+   right: 0;
+   top: 0;
+ }
+diff --git a/ui/webui/resources/cr_elements/md_select_lit.css b/ui/webui/resources/cr_elements/md_select_lit.css
+index d8ca7e6c2a..84be3ffe1f 100644
+--- a/ui/webui/resources/cr_elements/md_select_lit.css
++++ b/ui/webui/resources/cr_elements/md_select_lit.css
+@@ -76,3 +76,25 @@
+ :host-context([dir=rtl]) .md-select {
+   background-position-x: var(--md-select-side-padding);
+ }
++
++/* Rumba: desplegables lisos. */
++@media not (forced-colors: active) {
++  .md-select {
++    --md-select-option-bg-color: var(--rumba-panel);
++    --md-select-side-padding: 12px;
++    background-color: var(--rumba-capa);
++    border: none;
++    border-radius: 10px;
++    font-size: inherit;
++  }
++
++  .md-select:hover {
++    background-color: var(--rumba-capa2);
++  }
++
++  .md-select[disabled] {
++    background-color: var(--rumba-capa);
++    color: var(--rumba-suave);
++    opacity: .6;
++  }
++}
+diff --git a/ui/webui/resources/cr_elements/rumba_barra/rumba_barra.css b/ui/webui/resources/cr_elements/rumba_barra/rumba_barra.css
+new file mode 100644
+index 0000000000..663cad1c62
+--- /dev/null
++++ b/ui/webui/resources/cr_elements/rumba_barra/rumba_barra.css
+@@ -0,0 +1,96 @@
++/* #css_wrapper_metadata_start
++ * #type=style-lit
++ * #scheme=relative
++ * #import=../cr_shared_vars.css.js
++ * #css_wrapper_metadata_end */
++
++:host {
++  align-items: center;
++  backdrop-filter: blur(14px);
++  background: color-mix(in srgb, var(--rumba-fondo) 88%, transparent);
++  box-sizing: border-box;
++  display: flex;
++  gap: 14px;
++  padding: 14px 32px;
++  position: sticky;
++  top: 0;
++  z-index: 5;
++}
++
++nav {
++  display: flex;
++  gap: 2px;
++  overflow-x: auto;
++  scrollbar-width: none;
++}
++
++a {
++  align-items: center;
++  border-radius: 99px;
++  color: var(--rumba-suave);
++  display: flex;
++  gap: 7px;
++  padding: 7px 12px;
++  text-decoration: none;
++  white-space: nowrap;
++}
++
++a:hover {
++  background: var(--rumba-capa);
++  color: var(--rumba-tinta);
++}
++
++a[aria-current='page'] {
++  background: var(--rumba-elegido);
++  color: var(--rumba-acento);
++  font-weight: 600;
++}
++
++a:focus-visible {
++  outline: 2px solid var(--rumba-acento);
++  outline-offset: -2px;
++}
++
++cr-icon {
++  --iron-icon-height: 18px;
++  --iron-icon-width: 18px;
++  flex: none;
++}
++
++cr-toolbar-search-field {
++  --cr-toolbar-field-width: 260px;
++  --cr-toolbar-search-field-background: var(--rumba-capa);
++  --cr-toolbar-search-field-icon-color: var(--rumba-suave);
++  --cr-toolbar-search-field-input-icon-color: var(--rumba-suave);
++  --cr-toolbar-search-field-input-text-color: var(--rumba-tinta);
++  --cr-toolbar-search-field-prompt-color: var(--rumba-suave);
++  --rumba-letra-buscador: 14px;
++  --rumba-peso-buscador: 400;
++  /* Con menos sitio se encoge él antes que los apartados. */
++  flex: 0 1000 260px;
++  margin-inline-start: auto;
++  min-width: 150px;
++}
++
++@media (max-width: 1180px) {
++  cr-icon {
++    display: none;
++  }
++}
++
++@media (max-width: 900px) {
++  :host {
++    flex-wrap: wrap;
++    padding: 12px 18px;
++  }
++
++  cr-toolbar-search-field {
++    flex: 1 0 100%;
++    max-width: 100%;
++    order: -1;
++  }
++
++  nav {
++    max-width: 100%;
++  }
++}
+diff --git a/ui/webui/resources/cr_elements/rumba_barra/rumba_barra.html.ts b/ui/webui/resources/cr_elements/rumba_barra/rumba_barra.html.ts
+new file mode 100644
+index 0000000000..abb5f4ef1d
+--- /dev/null
++++ b/ui/webui/resources/cr_elements/rumba_barra/rumba_barra.html.ts
+@@ -0,0 +1,23 @@
++import {html, nothing} from '//resources/lit/v3_0/lit.rollup.js';
++
++import type {RumbaBarraElement} from './rumba_barra.js';
++
++export function getHtml(this: RumbaBarraElement) {
++  // clang-format off
++  return html`
++<nav aria-label="${this.etiqueta}">
++  ${this.enlaces.map(item => html`
++    <a href="${item.url}" data-id="${item.id}"
++        aria-current="${item.id === this.elegido ? 'page' : nothing}"
++        @click="${this.onEnlaceClick_}">
++      <cr-icon icon="${item.icono}" aria-hidden="true"></cr-icon>
++      ${item.texto}
++    </a>
++  `)}
++</nav>
++<cr-toolbar-search-field id="buscador" .label="${this.textoBuscar}"
++    .clearLabel="${this.textoLimpiar}" ?spinner-active="${this.buscando}"
++    ?autofocus="${this.enfocar}">
++</cr-toolbar-search-field>`;
++  // clang-format on
++}
+diff --git a/ui/webui/resources/cr_elements/rumba_barra/rumba_barra.ts b/ui/webui/resources/cr_elements/rumba_barra/rumba_barra.ts
+new file mode 100644
+index 0000000000..4adf9fc754
+--- /dev/null
++++ b/ui/webui/resources/cr_elements/rumba_barra/rumba_barra.ts
+@@ -0,0 +1,88 @@
++/**
++ * @fileoverview La barra de arriba de las páginas propias de Rumba: los
++ * apartados y el buscador (docs/configuracion.md). El buscador avisa con
++ * `search-changed`; un apartado, con `rumba-ir`, que la página puede anular
++ * para no recargarse.
++ */
++import '../cr_icon/cr_icon.js';
++import '../cr_toolbar/cr_toolbar_search_field.js';
++import './rumba_iconos.html.js';
++
++import {CrLitElement} from '//resources/lit/v3_0/lit.rollup.js';
++
++import type {CrToolbarSearchFieldElement} from '../cr_toolbar/cr_toolbar_search_field.js';
++
++import {getCss} from './rumba_barra.css.js';
++import {getHtml} from './rumba_barra.html.js';
++
++export interface Enlace {
++  id: string;
++  icono: string;
++  texto: string;
++  url: string;
++}
++
++export interface RumbaBarraElement {
++  $: {
++    buscador: CrToolbarSearchFieldElement,
++  };
++}
++
++export class RumbaBarraElement extends CrLitElement {
++  static get is() {
++    return 'rumba-barra';
++  }
++
++  static override get styles() {
++    return getCss();
++  }
++
++  override render() {
++    return getHtml.bind(this)();
++  }
++
++  static override get properties() {
++    return {
++      enlaces: {type: Array},
++      elegido: {type: String},
++      etiqueta: {type: String},
++      textoBuscar: {type: String},
++      textoLimpiar: {type: String},
++      buscando: {type: Boolean},
++      enfocar: {type: Boolean},
++    };
++  }
++
++  accessor enlaces: Enlace[] = [];
++  accessor elegido: string = '';
++  accessor etiqueta: string = '';
++  accessor textoBuscar: string = '';
++  accessor textoLimpiar: string = '';
++  accessor buscando: boolean = false;
++  accessor enfocar: boolean = false;
++
++  getSearchField(): CrToolbarSearchFieldElement {
++    return this.$.buscador;
++  }
++
++  protected onEnlaceClick_(e: MouseEvent) {
++    // Con Ctrl, Mayús o la rueda se abre aparte, como cualquier enlace.
++    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) {
++      return;
++    }
++    const id = (e.currentTarget as HTMLElement).dataset['id']!;
++    const seguir = this.dispatchEvent(
++        new CustomEvent('rumba-ir', {detail: id, cancelable: true}));
++    if (!seguir) {
++      e.preventDefault();
++    }
++  }
++}
++
++declare global {
++  interface HTMLElementTagNameMap {
++    'rumba-barra': RumbaBarraElement;
++  }
++}
++
++customElements.define(RumbaBarraElement.is, RumbaBarraElement);
+diff --git a/ui/webui/resources/cr_elements/rumba_barra/rumba_iconos.html.ts b/ui/webui/resources/cr_elements/rumba_barra/rumba_iconos.html.ts
+new file mode 100644
+index 0000000000..92738c84b5
+--- /dev/null
++++ b/ui/webui/resources/cr_elements/rumba_barra/rumba_iconos.html.ts
+@@ -0,0 +1,83 @@
++// Rumba: los iconos de las páginas propias, de trazo. docs/configuracion.md.
++import '../cr_icon/cr_iconset.js';
++
++import {getTrustedHTML} from '//resources/js/static_types.js';
++
++const div = document.createElement('div');
++div.innerHTML = getTrustedHTML`
++<cr-iconset name="rumba" size="20">
++  <svg>
++    <defs>
++      <g id="inicio" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6">
++        <path d="M3 9.5 10 4l7 5.5V16a1 1 0 0 1-1 1h-3.5v-4.5h-5V17H4a1 1 0 0 1-1-1z"></path>
++      </g>
++      <g id="aspecto" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6">
++        <path d="M10 3a7 7 0 1 0 0 14c1.4 0 1.6-1 1.1-1.9-.6-1.2.1-2.3 1.5-2.3H14a3 3 0 0 0 3-3.2C16.7 5.8 13.7 3 10 3zM6.5 9.5h.01M8.5 6.5h.01M12 6.5h.01"></path>
++      </g>
++      <g id="privacidad" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6">
++        <path d="M10 2.8 16 5v4.5c0 3.7-2.5 6.5-6 7.7-3.5-1.2-6-4-6-7.7V5zm-2.5 7 1.8 1.8 3.3-3.5"></path>
++      </g>
++      <g id="datos" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6">
++        <path d="M13.2 7a3.2 3.2 0 1 1-6.4 0 3.2 3.2 0 0 1 6.4 0zM3.8 16.5c.8-2.900 3.300-4.300 6.200-4.300s5.400 1.400 6.200 4.300"></path>
++      </g>
++      <g id="navegacion" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6">
++        <path d="M5 4h10a2.200 2.200 0 0 1 2.200 2.200v7.600A2.200 2.200 0 0 1 15 16H5a2.200 2.200 0 0 1-2.200-2.200V6.200A2.200 2.200 0 0 1 5 4zM7.500 4v12"></path>
++      </g>
++      <g id="busqueda" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6">
++        <path d="M14 9A5 5 0 1 1 4 9a5 5 0 0 1 10 0zm-1 4 4 4"></path>
++      </g>
++      <g id="sistema" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6">
++        <path d="M3 6h7M14 6h3M3 14h3M10 14h7M14 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM10 14a2 2 0 1 1-4 0 2 2 0 0 1 4 0z"></path>
++      </g>
++      <g id="extensiones" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6">
++        <path d="M8 4.500a1.700 1.700 0 0 1 3.400 0V6H15v3.300h-1a1.700 1.700 0 0 0 0 3.400h1V16H5V6h3z"></path>
++      </g>
++      <g id="atras" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6">
++        <path d="m12 5-5 5 5 5"></path>
++      </g>
++      <g id="llave" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6">
++        <path d="M10.200 13a3.200 3.200 0 1 1-6.400 0 3.200 3.200 0 0 1 6.400 0zm-.9-2.300 6.200-6.200M13 7l2 2"></path>
++      </g>
++      <g id="nube" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6">
++        <path d="M4 8a6 6 0 0 1 11-1.500M16 12a6 6 0 0 1-11 1.500M15.500 3v3.700h-3.700M4.500 17v-3.700h3.700"></path>
++      </g>
++      <g id="camara" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6">
++        <path d="M4.800 5.500h6a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2zm8 3.500 4.400-2.500v7L12.800 11"></path>
++      </g>
++      <g id="micro" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6">
++        <path d="M10 2.800a2.400 2.400 0 0 1 2.400 2.400v3.900a2.400 2.400 0 0 1-4.800 0V5.200A2.400 2.400 0 0 1 10 2.800zM4.800 9.500a5.200 5.200 0 0 0 10.400 0M10 14.700v2.500"></path>
++      </g>
++      <g id="sitio" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6">
++        <path d="M10 17s5.300-4.600 5.300-8.800a5.300 5.300 0 0 0-10.600 0C4.700 12.400 10 17 10 17zM11.800 8.200a1.800 1.800 0 1 1-3.600 0 1.800 1.800 0 0 1 3.600 0z"></path>
++      </g>
++      <g id="campana" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6">
++        <path d="M5 13.500V9a5 5 0 0 1 10 0v4.500l1.200 1.200H3.800zM8.500 17h3"></path>
++      </g>
++      <g id="ventana" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6">
++        <path d="M5 6h6.500a2 2 0 0 1 2 2v6.500a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2zM7 6V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2h-1.500"></path>
++      </g>
++      <g id="sonido" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6">
++        <path d="M3.500 8v4h2.700L10 15.500v-11L6.200 8zM13 7.500a3.500 3.500 0 0 1 0 5M15 5.200a6.800 6.800 0 0 1 0 9.600"></path>
++      </g>
++      <g id="hoja" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6">
++        <path d="M4 16c0-7 4-12 13-12 0 9-5 12.500-10.500 11M4 16.500c1.500-4 4-6.500 7.500-8"></path>
++      </g>
++      <g id="nueva" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6">
++        <path d="M5.200 4h9.600A2.200 2.200 0 0 1 17 6.200v7.600a2.200 2.200 0 0 1-2.200 2.200H5.200A2.200 2.200 0 0 1 3 13.800V6.200A2.200 2.200 0 0 1 5.200 4zM10 7.500v5M7.500 10h5"></path>
++      </g>
++      <g id="seguir" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6">
++        <path d="M4 10a6 6 0 1 1 2 4.500M4 16v-3.500h3.500M10 6.800V10l2.300 1.500"></path>
++      </g>
++      <g id="webs" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6">
++        <path d="M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0zM3 10h14M10 3c2.500 2.200 2.500 11.800 0 14M10 3c-2.500 2.200-2.500 11.800 0 14"></path>
++      </g>
++      <g id="flecha" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6">
++        <path d="m8 5 5 5-5 5"></path>
++      </g>
++    </defs>
++  </svg>
++</cr-iconset>`;
++const iconsets = div.querySelectorAll('cr-iconset');
++for (const iconset of iconsets) {
++  document.head.appendChild(iconset);
++}

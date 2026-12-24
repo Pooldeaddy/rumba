@@ -94,6 +94,7 @@ std::vector<std::string> Ajustes() {
   ajustes.push_back(kPrefIconosBajoSemaforo);
   ajustes.push_back(kPrefBotonGrupos);
   ajustes.push_back(kPrefBotonBuscar);
+  ajustes.push_back(kPrefBotonExtensiones);
   return ajustes;
 }
 

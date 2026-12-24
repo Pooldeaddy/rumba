@@ -100,6 +100,25 @@ void RegistrarPreferenciasAspecto(PrefRegistrySimple* registry) {
   registry->RegisterBooleanPref(kPrefIconosBajoSemaforo, true);
   registry->RegisterBooleanPref(kPrefBotonGrupos, true);
   registry->RegisterBooleanPref(kPrefBotonBuscar, true);
+  registry->RegisterBooleanPref(kPrefBotonExtensiones, true);
+}
+
+std::string PaletaCss(const PrefService* prefs) {
+  const auto css = [](SkColor color) {
+    return base::StringPrintf("#%06X", color & 0xFFFFFF);
+  };
+  const Paleta paleta = LeerAspecto(prefs).paleta;
+  // El segundo es el color del degradado que no es el acento.
+  const SkColor segundo =
+      paleta.inicio == paleta.acento ? paleta.fin : paleta.inicio;
+  // Blanco mientras se lea, como en el resto de Rumba.
+  const SkColor sobre =
+      color_utils::GetContrastRatio(paleta.acento, SK_ColorWHITE) >= 3.0f
+          ? SK_ColorWHITE
+          : SkColorSetRGB(0x1E, 0x1B, 0x24);
+  return base::StringPrintf(
+      "html{--pal-acento:%s;--pal-segundo:%s;--pal-sobre:%s}",
+      css(paleta.acento), css(segundo), css(sobre));
 }
 
 std::vector<std::string> PreferenciasAspecto() {

@@ -14,7 +14,7 @@ Rumba no usa los temas de Chromium para su ventana. La ventana es de cristal: de
 | **Barra de direcciones en el lateral** | Encima de los favoritos, como en Arc. Viene quitada. Con el lateral en iconos u oculto, vuelve arriba |
 | **Iconos debajo del semáforo** (solo Mac) | De serie, activado. Con el lateral desplegado, los iconos van en una segunda fila, bajo los botones de la ventana. Si se quita, van a su lado, en la misma fila; caben menos, y el resto pasa a «»» |
 | **Botones con fondo y sombra** | Los botones de arriba, en relieve; más al pasar el ratón |
-| **Botón de espacios y grupos guardados**, **Botón de buscar pestañas** | Se pueden quitar de la barra superior, también con clic derecho en ellos → «Ocultar este botón». Ctrl+Mayús+A sigue buscando pestañas |
+| **Botón de espacios y grupos guardados**, **Botón de buscar pestañas**, **Botón de extensiones** | Se pueden quitar de la barra superior, también con clic derecho en ellos → «Ocultar este botón». Ctrl+Mayús+A sigue buscando pestañas, y las extensiones fijadas siguen en la barra |
 
 Todo cambia al momento, en todas las ventanas del perfil. Las ventanas de incógnito llevan el cristal, sin color.
 
@@ -29,7 +29,7 @@ Los temas de la Chrome Web Store siguen funcionando: si se instala uno, manda é
 - **Un solo tinte.** Con el cristal, el color lo pinta solo el marco de la ventana. Si lo pintaran también la barra y el lateral, se sumarían las transparencias y saldrían franjas.
 - **Neutros.** Textos, botones, pestañas y barra de direcciones usan los grises de WinUI en Windows y los de AppKit en macOS, con transparencia, así que toman el tono de la ventana.
 - **Barra de direcciones sin pastillas dentro.** El icono de la web, o el de Rumba con su nombre en las páginas propias, va directamente sobre la barra, sin fondo; se marca al pasar el ratón. Si lleva texto, una raya lo separa de la dirección. El aviso de web peligrosa y los permisos conservan su fondo para que se vean (`LocationIconView` y `IconLabelBubbleView::SeparatorView`).
-- **Páginas de Rumba.** Configuración, Historial y demás se generan a partir del color principal de la paleta.
+- **Páginas de Rumba.** Configuración, Historial y demás llevan los colores de la paleta (`PaletaCss`), también al cambiarla con la página abierta. Ver [configuracion.md](configuracion.md).
 
 | Qué | Dónde |
 | --- | --- |
@@ -39,9 +39,9 @@ Los temas de la Chrome Web Store siguen funcionando: si se instala uno, manda é
 | Degradado de la ventana | `PintarDegradado` en `core/barra_lateral/barra_lateral.cc` |
 | Cristal en Windows | `browser_desktop_window_tree_host_win.cc` (parche 0021) |
 | Cristal en macOS | `browser_native_widget_mac.mm` (parche 0021) |
-| Página de Configuración | `chrome/browser/resources/settings/appearance_page/rumba_aspecto.*` (parche 0021) |
+| Página de [Configuración](configuracion.md) | `appearance_page/appearance_page.html.ts` y `rumba/rumba_{paletas,muestra}.*`, en `chrome/browser/resources/settings/` |
 
-Los colores de las paletas están dos veces: en `aspecto.cc` y en `rumba_aspecto.ts`. Al cambiar uno, cambia el otro.
+Los colores de las paletas están dos veces: en `aspecto.cc` y en `rumba/paletas.ts`. Al cambiar uno, cambia el otro.
 
 ## Pendiente
 

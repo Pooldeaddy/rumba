@@ -1,8 +1,26 @@
 diff --git a/chrome/browser/ui/webui/settings/settings_ui.cc b/chrome/browser/ui/webui/settings/settings_ui.cc
-index 114ac1d7df..26cff854ef 100644
+index 114ac1d7df..78a7b5f98f 100644
 --- a/chrome/browser/ui/webui/settings/settings_ui.cc
 +++ b/chrome/browser/ui/webui/settings/settings_ui.cc
-@@ -762,9 +762,10 @@ SettingsUI::SettingsUI(content::WebUI* web_ui)
+@@ -4,6 +4,8 @@
+ 
+ #include "chrome/browser/ui/webui/settings/settings_ui.h"
+ 
++#include "rumba/ajustes/estado.h"  // Rumba
++
+ #include <stddef.h>
+ 
+ #include <memory>
+@@ -264,6 +266,8 @@ SettingsUI::SettingsUI(content::WebUI* web_ui)
+       "worker-src blob: chrome://resources 'self';");
+ 
+   AddSettingsPageUIHandler(std::make_unique<AppearanceHandler>(web_ui));
++  // Rumba: la portada de Configuración.
++  AddSettingsPageUIHandler(std::make_unique<rumba::EstadoAjustes>());
+ 
+ #if BUILDFLAG(IS_CHROMEOS)
+   AddSettingsPageUIHandler(std::make_unique<LanguagesHandler>(profile));
+@@ -762,9 +766,10 @@ SettingsUI::SettingsUI(content::WebUI* web_ui)
    // Within the AI subpage are separate sections for Glic, for GEIC, and for all
    // other AI features. The visibility of these is separately controlled, but
    // we want to show the subpage if any of them are enabled.
@@ -16,7 +34,7 @@ index 114ac1d7df..26cff854ef 100644
    html_source->AddBoolean("showAiPageAiFeatureSection",
                            show_ai_features_section);
  
-@@ -1035,9 +1036,7 @@ void SettingsUI::UpdateAiSettingsSection() {
+@@ -1035,9 +1040,7 @@ void SettingsUI::UpdateAiSettingsSection() {
    base::DictValue update;
    update.Set("aiSettingsSection", ai_settings_section);
    update.Set("glicDisallowedByAdmin", enablement.DisallowedByAdmin());
