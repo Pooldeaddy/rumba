@@ -194,7 +194,7 @@ La respuesta de la prueba está en `core/actualizador/prueba_cup.h`. Si cambia l
 Son dos pasos, iguales en los dos equipos:
 
 1. **Prepararla**, con el guion de cada sistema (abajo) y sin indicar servidor. Los paquetes quedan en `publicaciones/descargas/` y sus datos en `publicaciones/publicaciones.json`.
-2. **Subirla**: `python scripts/subir.py` (en Mac, `python3`). Con `--ver` dice qué subiría sin conectarse.
+2. **Subirla**: `python scripts/subir.py` (en Mac, `python3`). Con `--ver` dice qué subiría sin conectarse. Con `--solo-datos` no sube los paquetes, si ya están en el servidor.
 
 `subir.py` va por una sola conexión SSH y la contraseña la pide `ssh` en la terminal: no se guarda. El usuario y el servidor se preguntan la primera vez y quedan en `claves/servidor.txt`, que no va a git. Sirve el usuario del sistema del dominio (con acceso SSH en `/bin/bash`) o `root`; con `root`, los archivos quedan a nombre del dueño de la carpeta.
 
@@ -207,6 +207,8 @@ En el servidor guarda los paquetes, comprueba su huella y solo al final los anun
 ```bash
 python3 scripts/mac/publicar.py --canal beta --revision 1
 ```
+
+En Mac, Rumba pregunta como `com.codingvibe.rumba`, no con el identificador de Windows: el guion la apunta con los dos, porque el botón de la web usa el otro. Si falta, «Acerca de» da el error `-10006` (aplicación desconocida).
 
 Tras un `git pull` que cambie `parches/`, ejecuta antes `scripts/mac/aplicar-parches.sh`: este guion solo copia `core/`. La firma la busca en el llavero, y para notarizar usa las credenciales `rumba-notario`.
 
@@ -256,6 +258,7 @@ Los cambios en archivos de Chromium que no indican parche están en [0017](../pa
 ## Pendiente
 
 - [ ] **Probar el ciclo completo**: instalar una versión, publicar otra mayor y ver que Rumba se actualiza solo y desde «Acerca de». El 16 de diciembre de 2026 se comprobó en local todo menos la instalación: `publicar.ps1` con la revisión 1, los dos paquetes firmados con la clave de Rumba y el servidor ofreciendo la `160.0.8195.1901` a quien tiene la `160.0.8195.19`, con la respuesta firmada.
+- [ ] **Que el actualizador se renueve a sí mismo.** Antes de activarse, uno nuevo se prueba actualizando una aplicación de mentira (`qualification_appid`, en `branding.gni`) que el servidor no ofrece. Hasta entonces sigue activo el que ya había, que actualiza Rumba igual. Leído en el código (`update_service_internal_impl_qualifying.cc`), sin probar.
 - [ ] **Firma de código en Windows.** Sin ella el actualizador funciona, pero SmartScreen avisa al instalar. Con ella, además, la web puede ofrecer un instalador pequeño que descarga la última versión: `UpdaterSetup.exe` etiquetado con `tag.exe`, porque la etiqueta va dentro de la firma.
 - [ ] **La web**: con la primera Estable publicada, los botones de descarga pueden ir a `https://actualizaciones.rumbabrowser.com/descargar/windows` y `/descargar/mac` ([web.md](web.md)).
 - [ ] **Listas de los escudos** por el actualizador de componentes, con este mismo servidor, para actualizarlas sin publicar una versión de Rumba.

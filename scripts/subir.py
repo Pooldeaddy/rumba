@@ -8,6 +8,7 @@ publicaciones/publicaciones.json (docs/actualizaciones.md).
 
   python scripts/subir.py            # sube lo de este sistema
   python scripts/subir.py --ver      # dice qué subiría, sin conectarse
+  python scripts/subir.py --solo-datos   # los paquetes ya están en el servidor
 
 Va todo por una sola conexión SSH, así que la contraseña se pide una vez. La
 pide ssh, no este guion: ni se ve ni se guarda. El usuario y el servidor se
@@ -270,9 +271,13 @@ def main():
     opciones.add_argument("--carpeta-remota", default=CARPETA)
     opciones.add_argument("--plataforma", choices=sorted(PLATAFORMAS.values()),
                           default=PLATAFORMAS.get(sys.platform))
+    opciones.add_argument("--solo-datos", action="store_true",
+                          help="no sube los paquetes: tienen que estar ya allí")
     o = opciones.parse_args()
 
     nuevo, resumen = preparar(o.plataforma)
+    if o.solo_datos:
+        nuevo["huellas"] = {}
     print("Se va a publicar:", *resumen, "Archivos:", sep="\n")
     for nombre in nuevo["huellas"]:
         megas = os.path.getsize(os.path.join(DESCARGAS, nombre)) / 1e6

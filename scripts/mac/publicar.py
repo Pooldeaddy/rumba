@@ -43,6 +43,10 @@ DESCARGAS = os.path.join(PUBLICACIONES, "descargas")
 DATOS = os.path.join(PUBLICACIONES, "publicaciones.json")
 # Identificadores de chrome/updater/branding.gni.
 APP_RUMBA = "{7f77bd1d-90b5-4d44-a3b8-c3b989d72d3c}"
+# En Mac, Rumba pregunta con su identificador de aplicación (GetAppId(), en
+# browser_updater_client_mac.mm). Con el de arriba se apunta también, para el
+# botón de la web (/descargar/mac).
+APP_RUMBA_MAC = "com.codingvibe.rumba"
 APP_ACTUALIZADOR = "{b724f876-1b2b-412d-ab8e-b251329a3b1e}"
 PLATAFORMA = "mac-arm64"
 OBJETIVOS = [
@@ -264,9 +268,11 @@ def main():
     shutil.copyfile(dmg, os.path.join(DESCARGAS, instalador))
 
     hoy = datetime.date.today().isoformat()
-    poner(datos, APP_RUMBA, "Rumba", o.canal, dict(
+    paquete = dict(
         datos_de(crx_rumba), version=version, ejecutar="Rumba.dmg", argumentos="",
-        publicada=hoy, instalador=instalador))
+        publicada=hoy, instalador=instalador)
+    poner(datos, APP_RUMBA_MAC, "Rumba para Mac", o.canal, paquete)
+    poner(datos, APP_RUMBA, "Rumba", o.canal, paquete)
     poner(datos, APP_ACTUALIZADOR, "Actualizador de Rumba", o.canal, dict(
         datos_de(crx_act), version=version_act, ejecutar="RumbaUpdater.app",
         argumentos="--update", argumentos_sistema="--update --system",
