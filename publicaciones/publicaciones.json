@@ -78,6 +78,35 @@
           }
         }
       }
+    },
+    "com.codingvibe.rumba": {
+      "nombre": "Rumba para Mac",
+      "canales": {
+        "beta": {
+          "mac-arm64": {
+            "archivo": "rumba-160.0.8195.1911-mac-arm64.crx",
+            "sha256": "0b7dc0d52052eee5fc919e26fe4430c5ba9fe6860d72f27a34c5e1948f33baa2",
+            "tamano": 133900322,
+            "version": "160.0.8195.1911",
+            "ejecutar": "Rumba.dmg",
+            "argumentos": "",
+            "publicada": "2026-12-23",
+            "instalador": "Rumba-160.0.8195.1911.dmg"
+          }
+        },
+        "estable": {
+          "mac-arm64": {
+            "archivo": "rumba-160.0.8195.1912-mac-arm64.crx",
+            "sha256": "aa618e977a8da5cd1e4beb015576ee65a5280818b912db23a31874fe1e594ad2",
+            "tamano": 133895207,
+            "version": "160.0.8195.1912",
+            "ejecutar": "Rumba.dmg",
+            "argumentos": "",
+            "publicada": "2026-12-24",
+            "instalador": "Rumba-160.0.8195.1912.dmg"
+          }
+        }
+      }
     }
   }
 }
