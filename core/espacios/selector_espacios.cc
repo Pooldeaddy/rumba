@@ -264,14 +264,15 @@ SelectorEspacios::SelectorEspacios(BrowserWindowInterface* browser)
 
   // La barra de comandos exporta e importa los espacios a través de aviso.h.
   importar_arc::RegistrarArchivo(&importar_arc::ExportarEspacios,
-                                 &importar_arc::ImportarEspacios);
+                                 &importar_arc::ImportarEspacios,
+                                 &importar_arc::RecuperarEspacios);
   importar_arc::RegistrarMarcadores(&importar_arc::MarcadoresEnCarpetas);
   importar_arc::RegistrarZen(&importar_arc::EspaciosDeZen);
   sincro::RegistrarLateral({.hacer = &sincro::lateral::Hacer,
-                            .ventanas = &sincro::lateral::Ventanas,
                             .aplicar = &sincro::lateral::Aplicar,
                             .instalada = &sincro::extensiones::Instalada,
-                            .recibir = &sincro::pestanas::Recibir});
+                            .recibir = &sincro::pestanas::Recibir,
+                            .copiar = &importar_arc::CopiarEspacios});
 
   if (!Disponibles() || !modelo_ || !modelo_->SupportsTabGroups()) {
     SetVisible(false);

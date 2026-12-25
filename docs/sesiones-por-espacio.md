@@ -6,7 +6,7 @@ Un espacio puede tener sus propias cookies e inicios de sesión. Sirve para tene
 
 - Biblioteca → Ajustes → «Sesión separada por espacio» → interruptor del espacio. O Ctrl+T → «Sesión separada para este espacio».
 - Al encenderla, sus pestañas se recargan sin ninguna cuenta abierta. Al apagarla **se borran sus datos** y se recargan con la sesión normal.
-- Los favoritos usan siempre la sesión normal, porque son comunes a todos los espacios.
+- Los pines usan siempre la sesión normal, porque son comunes a todos los espacios.
 - Una pestaña que se arrastra a otro espacio toma la sesión de ese espacio y se recarga.
 - Son comunes a todos: historial, marcadores, contraseñas guardadas, permisos de las webs, escudos y extensiones.
 - «Borrar datos de navegación» borra también los de estas sesiones.
@@ -36,7 +36,7 @@ En Configuración → **Al iniciar** se elige qué abre Rumba:
 | Opción | Qué hace |
 | --- | --- |
 | **Continuar donde lo dejaste** (de serie) | Todo como estaba: espacios, carpetas y pestañas. |
-| **Abrir la página Nueva pestaña** | Vuelven los espacios, las carpetas, las webs fijadas y los favoritos. Las demás pestañas pasan a «Pestañas archivadas» (se recuperan con un clic) y se abre una pestaña nueva en el espacio activo. |
+| **Abrir la página Nueva pestaña** | Vuelven los espacios, las carpetas, los favoritos y los pines. Las demás pestañas pasan a «Pestañas archivadas» (se recuperan con un clic) y se abre una pestaña nueva en el espacio activo. |
 | **Abrir una página o un conjunto de páginas** | Igual, pero se abren esas páginas en vez de la pestaña nueva. |
 
 Los espacios son grupos de pestañas y se perderían si no se restaurase la sesión. Por eso, con las dos últimas opciones, Rumba restaura igual y después archiva: lo hace el selector de espacios cuando termina la restauración (`core/sesiones/al_abrir.cc`, `SelectorEspacios::DespuesDeRestaurar`, y el arranque de Chromium en `startup_browser_creator.cc`). Como en «Limpiar», cada espacio conserva al menos una pestaña, y tampoco se archivan las que están en una vista dividida. Antes de archivar espera a que cargue el servicio de grupos guardados de Chromium: al unir cada espacio restaurado con su copia guardada repone las pestañas que falten y desharía el archivado. Si en el espacio ya queda una pestaña nueva, va a ella en vez de abrir otra. Solo se aplica con el lateral de Rumba (sin `--rumba-barra-clasica`).

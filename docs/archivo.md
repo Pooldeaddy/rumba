@@ -5,9 +5,9 @@ Las pestañas que llevan un tiempo sin usarse se cierran solas y quedan guardada
 ## Cómo se usa
 
 - **De serie, al día sin usarlas.** Se cambia en Biblioteca → Archivo: 12 horas, un día, una semana, un mes o nunca.
-- **Nunca se archivan** los favoritos, las [webs fijadas y las de las carpetas](carpetas.md), las que están en vista dividida, la que tienes delante, la última que usaste en cada espacio, la única de un espacio, las que suenan, reproducen vídeo o comparten pantalla, ni las que avisarían al cerrarse por tener algo sin guardar.
+- **Nunca se archivan** los pines, los [favoritos, con o sin carpeta](carpetas.md), las que están en vista dividida, la que tienes delante, la última que usaste en cada espacio, la única de un espacio, las que suenan, reproducen vídeo o comparten pantalla, ni las que avisarían al cerrarse por tener algo sin guardar.
 - **Recuperar una**: clic en ella en la lista. Vuelve a su espacio, si sigue existiendo.
-- **Archivar de golpe**: clic derecho en el botón de la [Biblioteca](biblioteca.md), abajo a la izquierda → «Archivar las demás pestañas del espacio», menos las fijadas.
+- **Archivar de golpe**: clic derecho en el botón de la [Biblioteca](biblioteca.md), abajo a la izquierda → «Archivar las demás pestañas del espacio», menos los favoritos.
 - La lista también se abre desde Ctrl+T → «Pestañas archivadas». Guarda las 1000 últimas. Las páginas internas (`rumba://`) se cierran igual, pero no se apuntan.
 
 «Borrar datos de navegación» con el historial marcado borra también las archivadas de ese periodo. En incógnito no se archiva nada y el botón no sale.

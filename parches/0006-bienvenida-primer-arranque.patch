@@ -1,5 +1,5 @@
 diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
-index b2a20a729e..056cb4ee22 100644
+index b2a20a729e..e4ffcdcc01 100644
 --- a/chrome/browser/BUILD.gn
 +++ b/chrome/browser/BUILD.gn
 @@ -510,6 +510,9 @@ if (!is_android) {
@@ -20,6 +20,15 @@ index b2a20a729e..056cb4ee22 100644
      "//chrome/browser/content_settings",
      "//chrome/browser/content_settings:content_settings_factory",
      "//chrome/browser/context_hub",
+@@ -1836,6 +1840,8 @@ source_set("core") {
+     ]
+ 
+     deps += [
++      "//rumba/aspecto",  # Rumba
++      "//rumba/icono_mac",  # Rumba
+       ":app_controller_mac",
+       ":chrome_browser_application_mac",
+       ":chrome_browser_main_mac",
 diff --git a/chrome/browser/chrome_browser_interface_binders_webui_parts_desktop.cc b/chrome/browser/chrome_browser_interface_binders_webui_parts_desktop.cc
 index 439abdc682..b8085ddc6d 100644
 --- a/chrome/browser/chrome_browser_interface_binders_webui_parts_desktop.cc

@@ -14,7 +14,7 @@ Los separadores se arrastran: con tres hay dos, cada uno entre dos paneles; con 
 
 - **Arrastrando**: lleva una pestaña del lateral sobre la web. Se ve enseguida dónde quedará (izquierda, derecha o abajo) y al soltar se divide. Si vuelves al lateral o pulsas Esc, no cambia nada. Fuera de la ventana, la pestaña se va a una suya, como siempre.
   - Se junta con la web que estabas viendo. Si arrastras justo esa, se junta con la última que usaste antes.
-  - Si la web que ves está fijada o en una carpeta, la nueva entra con ella. Si es un favorito, las dos quedan como favorito.
+  - Si la web que ves es un favorito, suelto o en una carpeta, la nueva entra con ella. Si es un pin, las dos quedan como pin.
   - Si ya estás viendo una vista dividida de dos o tres, la pestaña entra como una más: soltándola a la izquierda (o arriba) va la primera; si no, la última. Con cuatro ya no caben más y la pestaña sale a una ventana nueva.
 - **Desde la barra lateral**: clic derecho en otra pestaña → la opción de vista dividida, que la junta con la pestaña activa. Si la activa ya está dividida, «Añadir a la vista dividida» la mete como una más (hasta cuatro), y la opción de Chromium sirve para cambiar una de las que hay.
 - **Ctrl+Alt+N**: vista dividida con una pestaña nueva al lado.
@@ -59,7 +59,7 @@ Chromium saca la pestaña a otra ventana y solo divide si se para un segundo en 
 
 ## Comprobado
 
-El 16 de diciembre de 2026, con ratón simulado: soltar a la izquierda, a la derecha y abajo; arrastrar la pestaña activa; volver al lateral; Esc; con una web fijada, con un favorito y arrastrando un favorito; con la página ya dividida; y las cuatro acciones de la barra de comandos.
+El 16 de diciembre de 2026, con ratón simulado: soltar a la izquierda, a la derecha y abajo; arrastrar la pestaña activa; volver al lateral; Esc; con un favorito, con un pin y arrastrando un pin; con la página ya dividida; y las cuatro acciones de la barra de comandos.
 
 El 21 de diciembre de 2026, con tres y cuatro paneles: añadir con la barra de comandos y con «Añadir a la vista dividida» del menú del lateral; tres columnas y rejilla de 2×2; «Intercambiar los lados»; salir a otra pestaña y volver; cerrar un panel (por CDP y con Ctrl+W, que cierra solo el activo) y que las demás sigan divididas; cerrar Rumba y volver a abrirlo con la vista de cuatro entera; el lateral en filas de dos.
 

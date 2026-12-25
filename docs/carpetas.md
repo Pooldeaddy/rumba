@@ -1,17 +1,18 @@
-# Webs fijadas y carpetas
+# Favoritos y carpetas
 
 Como en Arc, cada espacio tiene en el lateral, de arriba abajo:
 
-1. los **favoritos**, en cuadrícula, que son los mismos en todos los espacios;
+1. los **pines**, en cuadrícula, que son los mismos en todos los espacios;
 2. el **nombre del espacio**, en pequeño;
-3. sus **webs fijadas y carpetas**, que se quedan hasta que las quites;
+3. sus **favoritos y carpetas**, que se quedan hasta que los quites;
 4. una línea y, debajo, las **pestañas del día**, que se archivan solas (ver [archivo.md](archivo.md)).
 
 ## Cómo se usa
 
-- **Fijar una web**: arrástrala por encima de la línea, o clic derecho en la pestaña → «Fijar en el espacio». También con Ctrl+T → «Fijar esta pestaña». «Dejar de fijar» la devuelve a las del día.
-- **Añadir a favoritos**: clic derecho → «Añadir a favoritos», o arrástrala por encima del nombre del espacio: la zona de favoritos se ilumina y enseña el hueco donde va a caer, aunque aún no haya ninguno. Un favorito se saca igual, arrastrándolo hacia abajo: el nombre del espacio dice dónde va a caer.
-  - Si estaba en una carpeta o fijada en el espacio, **sigue también ahí**, en el mismo sitio: arriba queda la pestaña abierta y abajo otra igual, apagada, que se carga al pulsarla. Son independientes: quitar una no quita la otra. Si ya hay un favorito con esa página, no se repite.
+- **Añadir a favoritos**: arrastra la pestaña por encima de la línea, o clic derecho en ella → «Añadir a favoritos». También con Ctrl+T → «Añadir esta pestaña a favoritos». «Quitar de favoritos» la devuelve a las del día.
+- **Dos nombres para no confundirlos**: *favoritos* son las webs de cada espacio, con sus carpetas; *pines*, los iconos grandes de arriba. En el código se quedaron los nombres de antes: `Favorito` es un pin y `fijada`, un favorito.
+- **Añadir a pines**: clic derecho → «Añadir a pines», o arrástrala por encima del nombre del espacio: la zona de pines se ilumina y enseña el hueco donde va a caer, aunque aún no haya ninguno. Un pin se saca igual, arrastrándolo hacia abajo: el nombre del espacio dice dónde va a caer.
+  - Si estaba entre los favoritos del espacio, suelta o en una carpeta, **sigue también ahí**, en el mismo sitio: arriba queda la pestaña abierta y abajo otra igual, apagada, que se carga al pulsarla. Son independientes: quitar una no quita la otra. Si ya hay un pin con esa página, no se repite.
   - Una pestaña del día sí se mueve: deja de estar abajo.
 - **Crear una carpeta**: clic derecho en un sitio vacío del lateral o en el nombre del espacio → «Nueva carpeta». El nombre se escribe en el propio lateral. También desde el menú de una pestaña («Mover a una carpeta» → «Nueva carpeta») y con Ctrl+T → «Nueva carpeta».
 - **Carpetas dentro de carpetas**: clic derecho en una carpeta → «Nueva carpeta dentro», o arrastra una sobre otra.
@@ -25,21 +26,21 @@ Como en Arc, cada espacio tiene en el lateral, de arriba abajo:
 
 ### Cambiar el nombre de una pestaña
 
-Vale para cualquiera: del día, fijada, en una carpeta o favorita.
+Vale para cualquiera: del día, favorito (suelto o en una carpeta) o pin.
 
 - **Doble clic** en ella, o clic derecho → «Cambiar el nombre», y se escribe en su sitio. También F2 si el teclado está en el lateral (dentro de una web, F2 es de la web). Intro o pulsar fuera lo guarda; Esc lo deja como estaba.
-- En los favoritos no cabe la casilla: con clic derecho sale un cuadro al lado. Ahí el doble clic no hace nada, que se pulsan dos veces sin querer. Con el lateral en iconos, se escribe en la fila al desplegarse con el ratón encima.
+- En los pines no cabe la casilla: con clic derecho sale un cuadro al lado. Ahí el doble clic no hace nada, que se pulsan dos veces sin querer. Con el lateral en iconos, se escribe en la fila al desplegarse con el ratón encima.
 - El nombre se queda aunque la web cambie de título o se navegue a otra página, y vuelve al abrir Rumba. Se usa también en el título de la ventana, en el archivo, en los recordatorios y al buscar entre las pestañas abiertas. El número de mensajes sin leer se sigue viendo.
 - Para quitarlo: «Volver al nombre de la web», en su menú, o dejar la casilla vacía.
 - Viaja con la sincronización y en el archivo de espacios, y viene de Arc y de Zen.
 
-### Cerrar una web fijada
+### Cerrar un favorito
 
-La ×, Ctrl+W o la rueda del ratón en una web fijada o en un favorito **no la quitan**: vuelve a la página con la que se fijó y se apaga, sin gastar memoria, hasta que la pulses. Si ya estaba apagada, entonces sí se quita. «Cerrar y quitar», en su menú, la quita siempre.
+La ×, Ctrl+W o la rueda del ratón en un favorito o en un pin **no lo quitan**: vuelve a su página y se apaga, sin gastar memoria, hasta que lo pulses. Si ya estaba apagado, entonces sí se quita. «Cerrar y quitar», en su menú, lo quita siempre.
 
 Si la web avisaría al cerrarse por tener algo sin guardar, no se apaga: solo se pasa a otra pestaña.
 
-Si has navegado a otra página dentro de una web fijada, su menú tiene «Volver a la página fijada» y «Cambiar la página fijada por esta».
+Si has navegado a otra página dentro de un favorito, su menú tiene «Volver a su página» y «Cambiar su página por esta».
 
 ### Lo que hay que saber
 
@@ -62,7 +63,7 @@ Hecho en `core/carpetas/ordenar.cc` (la pregunta y las carpetas) y `cabecera_esp
 
 ## Cómo está hecho
 
-Los espacios ya usan los grupos de pestañas de Chromium, y un grupo no puede llevar otro dentro. Por eso la zona fijada no es un objeto de Chromium: es **un árbol por espacio**, con sus webs fijadas y sus carpetas.
+Los espacios ya usan los grupos de pestañas de Chromium, y un grupo no puede llevar otro dentro. Por eso la zona fijada no es un objeto de Chromium: es **un árbol por espacio**, con sus favoritos y sus carpetas.
 
 - **El árbol** (`arbol.h`) no sabe nada de la interfaz y tiene sus pruebas. Dice el orden, y las pestañas de Chromium se ponen de acuerdo con él: primero las fijadas, en el orden del árbol; detrás, las del día.
 - **La sesión**: cada pestaña guarda si está fijada, con qué página y en qué carpetas (clave `rumba_carpeta` de los datos extra de la pestaña, en JSON). La primera pestaña de cada espacio lleva además la lista de todas sus carpetas (`rumba_arbol`): es lo que hace que vuelvan las vacías.
@@ -70,8 +71,8 @@ Los espacios ya usan los grupos de pestañas de Chromium, y un grupo no puede ll
 - **Orden**: `Normalizar()` corrige lo que no pasa por nuestras funciones, como una pestaña que cambia de espacio.
 - **Dibujo**: `CarpetasEnGrupo` da a la vista del grupo (`TabGroupView`) la lista de filas, con el nombre del espacio, las carpetas y la línea. Cada nivel se mete 14 px hacia dentro, hasta seis niveles. Con el lateral en iconos no hay sangría: detrás de cada carpeta abierta y lo suyo va un `FondoCarpeta`, que coloca `tab_group_view_vertical_layout.cc`.
 - **Arrastrar**: `ElegirDestino()` decide dónde cae, con un margen para que no parpadee. Chromium solo mueve la pestaña delante de la que se le dice.
-- **Entre favoritos y espacio**: Chromium no deja que una pestaña cruce mientras se arrastra. `TabDragHandler` mira por dónde va el ratón y el cambio se hace al soltar (`HacerFavoritas()` o `Llevar()`). Mientras se arrastra, la pestaña ya sale de su carpeta: `OrigenesDe()` apunta al empezar dónde estaba, para dejar allí la copia (`DejarCopia()`).
-- **Favoritos**: cada casilla lleva un fondo blanco translúcido y un borde (`ColorCasillaFavorito()`), para que se distinga sobre cualquier color de ventana. Al llevar una pestaña hacia ellos, `TabDragHandler` enciende `ZonaFavoritos`, que se pinta detrás, y el reparto abre sitio para una casilla más.
+- **Entre pines y espacio**: Chromium no deja que una pestaña cruce mientras se arrastra. `TabDragHandler` mira por dónde va el ratón y el cambio se hace al soltar (`HacerFavoritas()` o `Llevar()`). Mientras se arrastra, la pestaña ya sale de su carpeta: `OrigenesDe()` apunta al empezar dónde estaba, para dejar allí la copia (`DejarCopia()`).
+- **Pines**: cada casilla lleva un fondo blanco translúcido y un borde (`ColorCasillaFavorito()`), para que se distinga sobre cualquier color de ventana. Al llevar una pestaña hacia ellos, `TabDragHandler` enciende `ZonaFavoritos`, que se pinta detrás, y el reparto abre sitio para una casilla más.
 - **Sacar del lateral y volver**: al salir, la pestaña va en su propia ventana. Mientras dura el arrastre no se crea ningún espacio en ella (`SelectorEspacios::Asegurar()` espera). Antes se creaba «Personal», la pestaña volvía metida en su grupo y Chromium se cerraba al poner un grupo dentro de otro. Ahora `MoveTabsToIndexImpl()` tampoco mete nunca un grupo en otro.
 - **La única pestaña**: si se va la última pestaña de un espacio, el espacio se queda con una pestaña nueva, que desaparece si la otra vuelve (`RumbaKeepSpace()`). Si es la única de la ventana, la ventana no se mueve hasta salir del lateral.
 - **Apagar**: se cambia el contenido de la pestaña por otro sin cargar que solo tiene su página, como hace Chromium al descartar una pestaña para ahorrar memoria.
@@ -81,12 +82,12 @@ Los espacios ya usan los grupos de pestañas de Chromium, y un grupo no puede ll
 | El árbol y dónde cae lo que se arrastra | `core/carpetas/arbol.cc`, con pruebas en `arbol_unittest.cc` |
 | Qué sabe cada pestaña y cómo se guarda | `core/carpetas/datos_carpeta.cc` |
 | Fijar, crear, mover, deshacer, normalizar | `core/carpetas/carpetas.cc` |
-| Cerrar una web fijada y volver a su página | `core/carpetas/cerrar_fijada.cc` |
+| Cerrar un favorito y volver a su página | `core/carpetas/cerrar_fijada.cc` |
 | Submenú de la pestaña; menú del lateral | `core/carpetas/menu_carpetas.cc`; `menu_lateral.cc` |
 | Cabecera de carpeta; nombre del espacio y línea | `core/carpetas/cabecera_carpeta.cc`; `cabecera_espacio.cc` |
 | Casilla y cuadro para el nombre de una pestaña | `core/carpetas/casilla_nombre.cc` |
 | Filas de un espacio y arrastre | `core/carpetas/carpetas_en_grupo.cc` |
-| Fondo de los favoritos y zona que se ilumina | `core/carpetas/zona_favoritos.cc` |
+| Fondo de los pines y zona que se ilumina | `core/carpetas/zona_favoritos.cc` |
 | Enganches: reparto, arrastre, cierre, menús y sesión | parches 0022 y 0025 |
 
 ```powershell

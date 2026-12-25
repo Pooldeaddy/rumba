@@ -15,7 +15,7 @@ Antes de empezar: cierra Rumba si está abierto y ejecuta `mini_installer.exe` (
 Para verla: cierra Rumba y ábrelo una vez con `rumba.exe --user-data-dir=%TEMP%\rumba-nuevo`.
 
 4. La bienvenida sale en español; elige buscador (DuckDuckGo marcado) y ofrece «Usar Rumba» como predeterminado.
-5. Si Arc está instalado: «¿Vienes de Arc?» con el resumen. «Traer mis espacios» crea los espacios con sus pestañas, favoritos e historial.
+5. Si Arc está instalado: «¿Vienes de Arc?» con el resumen. «Traer mis espacios» crea los espacios con sus pestañas, pines e historial.
 6. Ctrl+T → «importar»: aparecen Arc, Chrome, Edge, Brave, Vivaldi, Opera, Firefox y Zen (los que estén instalados). Importar uno trae sus marcadores e historial. Con Zen (cerrado) vienen además sus espacios, esenciales, fijadas y carpetas.
 
 ## 3. Barra lateral, espacios y barra de comandos
@@ -32,14 +32,14 @@ Para verla: cierra Rumba y ábrelo una vez con `rumba.exe --user-data-dir=%TEMP%
 
 10a. Clic derecho en un sitio vacío del lateral → «Nueva carpeta»: aparece con el nombre listo para escribir. Clic derecho en ella → «Nueva carpeta dentro». Un clic la cierra y la abre.
 10b. Arrastra pestañas dentro y fuera de las carpetas, y unas carpetas dentro de otras. Para un momento sobre una carpeta cerrada: se abre.
-10b2. Clic derecho en una pestaña → «Fijar en el espacio»: sube por encima de la línea. Navega a otra página dentro de ella y ciérrala con la ×: sigue ahí, apagada, y al pulsarla vuelve a la página con la que la fijaste.
-10b3. Arrastra una web por encima del nombre del espacio: pasa a favoritos. Arrastra un favorito hacia abajo, hasta una carpeta: entra en ella.
-10b3a. Añade a favoritos una web que esté dentro de una carpeta, con el menú y arrastrándola: sale arriba y sigue en su carpeta, en el mismo sitio. Al reiniciar Rumba siguen las dos.
-10b3b. Al llevar una pestaña hacia los favoritos, toda la zona se ilumina, con un «+» donde va a caer. Si vuelves al espacio sin soltar, se apaga. El nombre del espacio no cambia. Los cuadros de los favoritos se distinguen del fondo con cualquier paleta, en claro y en oscuro.
-10b3c. Los favoritos llenan siempre el ancho: con 1, 2, 3 y 4 no queda hueco, y con 5 se reparten en 3 y 2. Al anclar o quitar uno, los demás se recolocan con un rebote suave.
-10b4. Arrastra la única pestaña de un espacio a favoritos, y otra hasta el borde de arriba de la ventana: las dos pasan a favoritos y el espacio sigue ahí con una pestaña nueva.
+10b2. Clic derecho en una pestaña → «Añadir a favoritos»: sube por encima de la línea. Navega a otra página dentro de ella y ciérrala con la ×: sigue ahí, apagada, y al pulsarla vuelve a su página.
+10b3. Arrastra una web por encima del nombre del espacio: pasa a pines. Arrastra un pin hacia abajo, hasta una carpeta: entra en ella.
+10b3a. Añade a pines una web que esté dentro de una carpeta, con el menú y arrastrándola: sale arriba y sigue en su carpeta, en el mismo sitio. Al reiniciar Rumba siguen las dos.
+10b3b. Al llevar una pestaña hacia los pines, toda la zona se ilumina, con un «+» donde va a caer. Si vuelves al espacio sin soltar, se apaga. El nombre del espacio no cambia. Los cuadros de los pines se distinguen del fondo con cualquier paleta, en claro y en oscuro.
+10b3c. Los pines llenan siempre el ancho: con 1, 2, 3 y 4 no queda hueco, y con 5 se reparten en 3 y 2. Al anclar o quitar uno, los demás se recolocan con un rebote suave.
+10b4. Arrastra la única pestaña de un espacio a pines, y otra hasta el borde de arriba de la ventana: las dos pasan a pines y el espacio sigue ahí con una pestaña nueva.
 10b5. Coge una pestaña, sácala del lateral y, sin soltar, vuelve a entrar y suéltala: se queda en el espacio y Rumba no se cierra. Repítelo soltándola fuera: se queda en su propia ventana.
-10c. Cierra Rumba y ábrelo: las webs fijadas y las carpetas siguen igual, también las vacías.
+10c. Cierra Rumba y ábrelo: los favoritos y las carpetas siguen igual, también las vacías.
 10c2. Apaga Rumba a lo bruto (Administrador de tareas → finalizar tarea) y ábrelo: vuelve todo sin preguntar.
 10d. Configuración → Aspecto: cambia paleta e intensidad. La ventana cambia al momento, en claro y en oscuro.
 
@@ -47,7 +47,7 @@ Para verla: cierra Rumba y ábrelo una vez con `rumba.exe --user-data-dir=%TEMP%
 
 10f. Arrastra despacio los botones de arriba para ordenarlos: el que coges crece, los demás se apartan deslizándose y al soltar vuelve a su hueco con un rebote. No sale el menú de mantener pulsado ni se queda ninguno encima de otro. El de cambiar el modo del lateral, el de espacios y grupos y el de buscar pestañas están arriba, y el lateral ya no tiene su fila de botones.
 10g. Configuración → Aspecto: quita «Barra de direcciones centrada en la web» y se centra en toda la ventana; pon «Botones con fondo y sombra» y los botones de arriba se ven en relieve, más al pasar el ratón.
-10g bis. Configuración → Aspecto → «Barra de direcciones en el lateral»: pasa encima de los favoritos. Escribe algo: las sugerencias salen por encima de la web, más anchas que el lateral. Estrecha el lateral arrastrando su borde: la dirección encoge con él. Con Ctrl+Mayús+L (iconos y oculto) y con F11 vuelve arriba, y al desplegarlo baja otra vez.
+10g bis. Configuración → Aspecto → «Barra de direcciones en el lateral»: pasa encima de los pines. Escribe algo: las sugerencias salen por encima de la web, más anchas que el lateral. Estrecha el lateral arrastrando su borde: la dirección encoge con él. Con Ctrl+Mayús+L (iconos y oculto) y con F11 vuelve arriba, y al desplegarlo baja otra vez.
 10h. Con el lateral oculto, lleva el ratón al borde izquierdo: sale flotando, separado de los bordes, más bajo y redondeado por las cuatro esquinas. Entra en él y recorre sus pestañas: sigue abierto hasta que vas hacia la web.
 10i. Clic derecho en el lateral, en una pestaña o en una carpeta: el menú baja desde arriba. El de una pestaña es corto y con iconos.
 10j. Las carpetas son de colores y algo más altas; al abrirlas y cerrarlas se mueve la tapa. Clic derecho → «Color» cambia el de cada una, y se queda al cerrar Rumba.
@@ -55,7 +55,7 @@ Para verla: cierra Rumba y ábrelo una vez con `rumba.exe --user-data-dir=%TEMP%
 10l. Configuración → Tú y Rumba → Personalizar perfil → «Usar una foto tuya…»: elige una foto y pasa a ser la imagen del perfil arriba a la derecha. Sigue al cerrar y abrir Rumba.
 10m. El «+» abre un cuadro más pequeño, con las webs que más usas y acciones con iconos. Escribe «you»: se completa en el cuadro con una web que ya hayas visitado e Intro la abre.
 10n. Abre y cierra una carpeta con varias webs: lo de dentro aparece y se recoge deslizándose, sin saltos.
-10o. Configuración → Al iniciar: con «Abrir la página Nueva pestaña», cierra Rumba con varias pestañas sueltas y ábrelo: los espacios, carpetas, fijadas y favoritos siguen; las sueltas están en «Pestañas archivadas» y estás en una pestaña nueva. Con «Abrir una página específica…» se abren esas páginas. Con «Continuar por donde lo dejaste» vuelve todo como estaba.
+10o. Configuración → Al iniciar: con «Abrir la página Nueva pestaña», cierra Rumba con varias pestañas sueltas y ábrelo: los espacios, carpetas, favoritos y pines siguen; las sueltas están en «Pestañas archivadas» y estás en una pestaña nueva. Con «Abrir una página específica…» se abren esas páginas. Con «Continuar por donde lo dejaste» vuelve todo como estaba.
 10p. Configuración, el gestor de contraseñas, el historial y las descargas usan los colores de Rumba (violeta si no has elegido otro) y esquinas redondeadas.
 10q. Clic derecho en una pestaña del lateral: sale su menú y Rumba no se cierra. «Copiar el enlace» copia su dirección.
 
@@ -64,7 +64,7 @@ Para verla: cierra Rumba y ábrelo una vez con `rumba.exe --user-data-dir=%TEMP%
 A0. **Biblioteca**: el botón de los libros, abajo a la izquierda, la abre en Inicio; otro clic desde otra pestaña vuelve a ella. Menú arriba; ensancha y estrecha la ventana: todo se recoloca sin cortarse.
 A0b. En Inicio, escribe «llamar a Ana mañana a las 5» en «Recuérdame…»: sale en «Más adelante» y con un punto en el día.
 A0c. «Buscar en todo»: escribe parte de una nota o de una pestaña archivada y sale; Esc vuelve a donde estabas.
-A1. Clic derecho en ese botón → «Archivar las demás pestañas del espacio», menos las fijadas. En Biblioteca → Archivo, un clic en una pestaña la recupera en su espacio.
+A1. Clic derecho en ese botón → «Archivar las demás pestañas del espacio», menos los favoritos. En Biblioteca → Archivo, un clic en una pestaña la recupera en su espacio.
 A2. En Archivo, «Archivar las pestañas que no uses» está en «Al día». Mañana, las que no hayas tocado estarán allí.
 A3. Ctrl+T → «Notas»: crea una, cierra Rumba y ábrelo: sigue ahí. «Guardar como archivo» la baja.
 A4. Biblioteca → Ajustes → «Sesión separada por espacio»: enciende la sesión propia de un espacio y entra con **otra cuenta** de una web que ya uses (correo, redes). Las dos cuentas quedan abiertas a la vez, cada una en su espacio, también al cerrar y abrir Rumba.
@@ -82,7 +82,7 @@ A10. En una ventana de incógnito no está ni la chispa ni el botón de la Bibli
 ## 3 quater. Sincronización (con el relevo ya en el VPS)
 
 S1. En un equipo: Biblioteca → Ajustes → Sincronización → «Empezar en este dispositivo». «Ver el código» lo enseña.
-S2. En otro equipo (o en otro perfil): «Unirme» con ese código. En unos segundos pone «Sincronizada con 1 dispositivo» y aparecen los espacios, carpetas (con su color), fijadas y favoritos del primero. Su «Personal» se junta con el del otro: no sale repetido.
+S2. En otro equipo (o en otro perfil): «Unirme» con ese código. En unos segundos pone «Sincronizada con 1 dispositivo» y aparecen los espacios, carpetas (con su color), favoritos y pines del primero. Su «Personal» se junta con el del otro: no sale repetido.
 S3. Crea, renombra y borra un marcador en uno: en el otro pasa lo mismo en unos segundos. Igual con una contraseña guardada.
 S4. Cambia «Botones con fondo y sombra» en uno: cambia en el otro.
 S5. Instala una extensión de la tienda en uno: en el otro sale en «Extensiones de tus otros dispositivos» con su botón «Instalar».
@@ -100,7 +100,7 @@ S10. «Quitar» el otro desde uno: desaparece de la lista y el quitado vuelve a 
 ## 5. Vista dividida, vista previa y modo oscuro
 
 11a. Arrastra una pestaña del lateral sobre la web: se ve al momento dónde quedará (izquierda, derecha o abajo) y la pestaña va junto al puntero. Suelta: se divide. Repítelo volviendo al lateral sin soltar, y con Esc: todo queda como estaba.
-11b. Lo mismo con una web fijada delante: la que sueltas entra con ella, por encima de la línea.
+11b. Lo mismo con un favorito delante: la que sueltas entra con él, por encima de la línea.
 12. Ctrl+Alt+N: vista dividida con una pestaña nueva. Desde Ctrl+T: «Vista dividida con la pestaña siguiente», «Intercambiar los lados», «Separar».
 12a. Con una vista dividida delante, arrastra otra pestaña sobre la web: entra como tercera (tres columnas). Otra más: cuatro en rejilla de 2×2. Con cuatro ya no entra ninguna.
 12b. Con tres o cuatro: mueve los separadores, clic derecho en otra pestaña → «Añadir a la vista dividida», «Intercambiar los lados» (les da la vuelta) y cierra una: las demás siguen divididas. En el lateral se ven en filas de dos.
@@ -163,7 +163,7 @@ Las de IA necesitan una IA en este equipo (Ollama, preparado desde el asistente)
 27q. **Recordatorios**: Ctrl+T → «recuérdame probar Rumba en 2 minutos» → Intro. A los 2 minutos sale la notificación de Windows con «Posponer 10 min» y «Hecho». Clic derecho en una pestaña → «Recuérdamela…» → «Dentro de una hora»: se cierra y abajo sale «Te la recuerdo…» con «Deshacer».
 27r. **Calendario**: Biblioteca → Calendario. Pulsa «Tus calendarios» y pega la dirección secreta iCal de tu Google Calendar u Outlook: salen tus citas en el mes. Desde 15 minutos antes de una reunión con Meet, Teams o Zoom, abajo en el lateral sale su tarjeta con «Unirse».
 27s. **Notas con casillas**: en una nota, escribe `[] ` al empezar la línea: se vuelve casilla; Ctrl+Intro la marca. En una web, Ctrl+T → «Nota de esta web»: la nota queda unida a esa web y su tarjeta sale en el lateral mientras estás en ella.
-27t. **Avisos sin leer**: fija Gmail u Outlook como favorito: con correo sin leer, su casilla lleva la píldora con el número.
+27t. **Avisos sin leer**: añade a pines Gmail u Outlook: con correo sin leer, su casilla lleva la píldora con el número.
 27u. **Espacio con candado**: Ctrl+T → «Candado en este espacio»; luego «Bloquear ahora»: la web y las pestañas se tapan. «Desbloquear con Windows Hello» pide cara, huella o PIN y vuelve todo.
 27v. **Buscar en webs con Tab**: en la dirección escribe `rae`, Tab, `rumba`, Intro: abre la definición en la RAE. Prueba también `wikipedia`, `amazon`, `boe`, `idealista`, `youtube`, `github` y `reddit`.
 27w. **Nueva ventana**: el menú principal (logo de Rumba) tiene «Nueva ventana» y abre una ventana vacía.
@@ -171,7 +171,7 @@ Las de IA necesitan una IA en este equipo (Ollama, preparado desde el asistente)
 27y. **Barra superior por zonas**: arrastra un botón (por ejemplo, recargar) a la derecha de la barra de direcciones: mientras arrastras se ven las cinco zonas; al soltar queda pegado a la dirección. Llévalo también al borde derecho. Nunca quedan dos botones montados, y al soltarlo el botón no se queda resaltado.
 27z. **Sincronización**: con dos equipos unidos, una nota o un recordatorio nuevos en uno aparecen en el otro.
 28a. **Ocultar botones**: clic derecho en el botón de grupos o en el de buscar pestañas → «Ocultar este botón»: desaparece al momento. Vuelve en Configuración → Aspecto. Con el de buscar oculto, Ctrl+Mayús+A sigue funcionando.
-28b. **Personalizar la barra**: clic derecho en la barra superior → «Personalizar la barra de herramientas…»: al encender «Marcadores», «Imprimir» o «Inicio» salen al momento junto a las flechas, y al apagarlos se van.
+28b. **Personalizar la barra** (Windows y Mac): clic derecho en un hueco de la barra superior → «Personalizar la barra…»: sale un panel con un interruptor por botón. Apaga «Escudos» y «Recargar» y enciende «Descargas» e «Imprimir»: cambian al momento, sin cerrarse el panel. Un clic fuera lo cierra. Reinicia Rumba: siguen igual.
 28c. **Menús de cristal**: clic derecho en la barra superior y en un hueco del lateral: los dos llevan iconos y dejan ver, desenfocado, lo de detrás. En el primero, prueba Mover y Tamaño con las flechas del teclado.
 28d. **Cristal**: el lateral, la barra superior y los menús se ven igual: lo de detrás, desenfocado. Pruébalo con una web de colores detrás del lateral en iconos (al pasar el ratón) y oculto (al llevarlo al borde), y con otra ventana detrás de Rumba. En Configuración → Aspecto ya no se elige material ni transparencia.
 28e. **Carpetas con el lateral en iconos**: Ctrl+Mayús+L: las carpetas siguen ahí con su icono. Un clic las abre y salen los iconos de sus webs sobre un fondo de su color; otro las cierra. Arrastra una pestaña dentro y fuera de una carpeta, y una carpeta entera.
@@ -179,7 +179,7 @@ Las de IA necesitan una IA en este equipo (Ollama, preparado desde el asistente)
 28g. **Segunda fila en Mac**: con el lateral desplegado, los iconos van debajo del semáforo. Arrastra uno de esa fila a la zona de las flechas y de vuelta; arrastra la ventana desde un hueco de la fila; entra y sal de pantalla completa: todo vuelve a su sitio. En Configuración › Aspecto, «Iconos debajo del semáforo» los sube y los baja al momento.
 28h. **Dirección en el lateral** (Windows y Mac): queda separada de lo de arriba. En la sincronización, «Copiar» dice «Copiado» un momento.
 28i. **Panel de «»»** (Windows y Mac): arrastrar una fila arriba y abajo la cambia de sitio; arrastrarla a la barra (sobre el lateral, junto a la dirección, a la derecha) la saca, y el panel sigue abierto. Un botón de la barra soltado sobre «»» se guarda dentro. Un clic en una fila abre lo suyo.
-28j. **Cambiar el nombre de una pestaña** (Windows y Mac): doble clic en una del día y en una de una carpeta, escribe y pulsa Intro; Esc no cambia nada. En un favorito, clic derecho → «Cambiar el nombre» abre un cuadro al lado. Navega a otra página y reinicia Rumba: siguen con su nombre. «Volver al nombre de la web» lo quita. Con dos equipos unidos (los dos en la 1913), el nombre llega al otro.
+28j. **Cambiar el nombre de una pestaña** (Windows y Mac): doble clic en una del día y en una de una carpeta, escribe y pulsa Intro; Esc no cambia nada. En un pin, clic derecho → «Cambiar el nombre» abre un cuadro al lado. Navega a otra página y reinicia Rumba: siguen con su nombre. «Volver al nombre de la web» lo quita. Con dos equipos unidos (los dos en la 1913), el nombre llega al otro.
 28k. **«Recuérdamela…»** vuelve a salir en el menú de una pestaña.
 28l. **Extensiones sueltas** (Windows y Mac): con dos o más extensiones fijadas, arrastra una a otra zona de la barra: las demás y el botón de las extensiones se quedan donde estaban. Llévala también a «»» y sácala. Un clic abre su ventana debajo de ella. Reinicia Rumba: siguen en su sitio.
 28m. **Ocultar el botón de extensiones**: clic derecho en él → «Ocultar este botón»: se va y las fijadas se quedan. Vuelve en Configuración → Aspecto. Fija otra desde `rumba://extensions` → Detalles: sale junto a donde estaba el botón.
@@ -189,6 +189,11 @@ Las de IA necesitan una IA en este equipo (Ollama, preparado desde el asistente)
 28q. **Configuración nueva** (Windows y Mac): recorre los ocho apartados de la barra de arriba. En Aspecto, la ventana de muestra cambia con los ajustes. Busca «zoom» y «cookies». Entra en Privacidad → «Todos los permisos y cada web» y vuelve. Prueba con otra paleta, en oscuro y con la ventana estrecha.
 28r. **Extensiones**: `rumba://extensions` lleva la misma barra; enciende y apaga una, entra en «Detalles» y en «Combinaciones de teclas», y vuelve.
 28s. **Un enlace con Rumba cerrada** (Windows y Mac, con Rumba de navegador predeterminado): cierra Rumba y pulsa un enlace en el correo o en un chat. Se abre Rumba con lo que había y ese enlace delante. Repite con Configuración → Navegación → Al iniciar → «Abrir la página Nueva pestaña»: sale el enlace, y no una pestaña nueva.
+28t. **Leídos en un panel** (Windows y Mac): con un mensaje de WhatsApp sin leer, abre su panel y entra en el chat: se va su burbuja y el número del icono.
+28u. **Favoritos y pines**: el menú de una pestaña dice «Añadir a favoritos» (con estrella: va a la zona de arriba de la línea) y «Añadir a pines» (con chincheta: va a los iconos grandes). Cambia el nombre de un favorito dentro de una carpeta con doble clic.
+28v. **Copias de los espacios**: Ctrl+T → «Recuperar espacios de una copia»: se abre la carpeta con las copias, con su fecha. Elige una: completa lo que falte y no quita nada.
+28w. **Sincronización sin pérdidas**: con dos equipos en la 1914, une los dos: se suman los espacios de ambos. Pasados dos minutos, quita un favorito en uno: se va del otro. Cierra Rumba en uno: el otro no pierde nada.
+28x. **Icono de Rumba** (Mac): Configuración → Aspecto → «Icono de Rumba en el Dock»: prueba los cuatro. Con «Automático», cambia macOS entre claro y oscuro.
 
 ## 10. Desinstalar (opcional, al final)
 

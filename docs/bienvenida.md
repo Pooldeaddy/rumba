@@ -5,7 +5,7 @@ La primera vez que se abre Rumba con un perfil nuevo aparece la bienvenida de Ru
 ## Pantallas
 
 1. **Saludo.** Logotipo, «Hola, esto es Rumba» y, al pie, «Hecho en Málaga, Andalucía, con amor para el mundo».
-2. **¿Vienes de Arc?** Solo aparece si Rumba encuentra Arc en el equipo. Resume lo que hay (espacios, favoritos, pestañas, historial y carpetas) y «Traer mis espacios» los importa al abrir el navegador. Ver [importar-arc.md](importar-arc.md).
+2. **¿Vienes de Arc?** Solo aparece si Rumba encuentra Arc en el equipo. Resume lo que hay (espacios, pines, pestañas, historial y carpetas) y «Traer mis espacios» los importa al abrir el navegador. Ver [importar-arc.md](importar-arc.md).
 3. **Buscador.** La lista oficial de buscadores de Chromium para el país, en orden aleatorio en la Unión Europea. Hay que elegir uno para seguir. La elección se registra igual que en la pantalla de Chromium, así que después no vuelve a preguntarse dentro del navegador. Si una política o una extensión fijan el buscador, esta pantalla no aparece.
 4. **Apariencia.** Como el sistema, claro u oscuro. Se aplica al momento.
 5. **Navegador predeterminado.** Solo aparece si Rumba aún no lo es y Windows lo permite. En Windows 10 y 11 abre la Configuración de Windows para confirmarlo; la bienvenida sigue sin esperar.

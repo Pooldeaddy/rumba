@@ -4,7 +4,7 @@ Configuración → «Importar marcadores y configuración» (o «Importar desde 
 
 | Navegador | Qué se trae | Quién lo hace |
 | --- | --- | --- |
-| Arc | Espacios, favoritos, pestañas, carpetas, vistas divididas, historial y extensiones | Rumba ([importar-arc.md](importar-arc.md)) |
+| Arc | Espacios, pines, pestañas, carpetas, vistas divididas, historial y extensiones | Rumba ([importar-arc.md](importar-arc.md)) |
 | Google Chrome, Microsoft Edge, Brave, Vivaldi, Opera, Chromium | Marcadores, historial y extensiones | Rumba |
 | Firefox | Marcadores, historial, contraseñas y buscadores | Chromium |
 | Zen | Espacios, esenciales, pestañas, carpetas, vistas divididas, marcadores, historial y datos de formularios | Rumba los espacios; Chromium lo demás |
@@ -15,7 +15,7 @@ Configuración → «Importar marcadores y configuración» (o «Importar desde 
 
 Chromium no sabe importar de otros navegadores basados en Chromium, así que lo hace Rumba (`core/importar_navegadores/`).
 
-- **Marcadores**: como en Arc, van **al lateral**: una carpeta cerrada «Importado de Google Chrome (Perfil)», con sus subcarpetas, en las webs fijadas del espacio que estés usando (ver [carpetas.md](carpetas.md)). Cada web es una pestaña sin cargar hasta que la abres. Lo que ya estaba fijado en el espacio no se repite, y los enlaces de las extensiones no pasan. Como cada una es una pestaña, pasan las primeras 600; el resto sigue en Marcadores. Además, se guardan también en Otros marcadores → «Importado de Google Chrome (Perfil)», con la misma estructura (para buscarlos y para la barra de comandos). Los de su barra de marcadores, directamente; «Otros marcadores» y los del móvil, en carpetas propias. Si se importa otra vez, no se repiten.
+- **Marcadores**: como en Arc, van **al lateral**: una carpeta cerrada «Importado de Google Chrome (Perfil)», con sus subcarpetas, en los favoritos del espacio que estés usando (ver [carpetas.md](carpetas.md)). Cada web es una pestaña sin cargar hasta que la abres. Lo que ya estaba fijado en el espacio no se repite, y los enlaces de las extensiones no pasan. Como cada una es una pestaña, pasan las primeras 600; el resto sigue en Marcadores. Además, se guardan también en Otros marcadores → «Importado de Google Chrome (Perfil)», con la misma estructura (para buscarlos y para la barra de comandos). Los de su barra de marcadores, directamente; «Otros marcadores» y los del móvil, en carpetas propias. Si se importa otra vez, no se repiten.
 - **Historial**: hasta 50 000 páginas, las más recientes. Se lee una copia del archivo, porque el navegador puede estar abierto.
 - **Extensiones**: las de la Chrome Web Store salen en la carpeta «Extensiones» de esos marcadores, con el enlace a la tienda para reinstalarlas con un clic.
 - **Contraseñas, cookies y tarjetas: no.** Están cifradas por el otro navegador, y Rumba no descifra datos de otros programas. Para las contraseñas: exportarlas a CSV desde ese navegador e importarlas en Configuración → Contraseñas.
@@ -56,7 +56,7 @@ Guardan los datos igual que Firefox, pero en su propia carpeta, y Chromium solo 
 Al importar los marcadores de Zen vienen también sus espacios (`core/importar_arc/lector_zen.{h,cc}`). El lector devuelve lo mismo que el de Arc, así que los pone el mismo código (ver [importar-arc.md](importar-arc.md)): un espacio con el mismo nombre se completa, y lo que ya está no se repite.
 
 - Salen de `zen-sessions.jsonlz4` (JSON con la compresión de Mozilla) o, si no sirve, de sus copias en `zen-sessions-backup`. Lo tiene Zen desde que guarda ahí la sesión; con versiones más viejas solo vienen los marcadores.
-- **Esenciales** → favoritos. **Fijadas** → webs fijadas del espacio, con la página que se fijó, no la última que se vio, y con el nombre que se les puso hasta que se cargan (después, el de la página). **Las demás** → pestañas del espacio, sin cargar.
+- **Esenciales** → pines. **Fijadas** → favoritos del espacio, con la página que se fijó, no la última que se vio, y con el nombre que se les puso hasta que se cargan (después, el de la página). **Las demás** → pestañas del espacio, sin cargar.
 - **Carpetas**, unas dentro de otras, abiertas o cerradas como estaban. **Vistas divididas**, hasta cuatro pestañas.
 - **Nombre, emoji y color** del espacio. Los iconos que son dibujos de Zen no pasan.
 - **Contenedores**: el espacio llega, pero sin su sesión aparte; para eso, ver [sesiones-por-espacio.md](sesiones-por-espacio.md). Sus esenciales van al principio de su espacio.

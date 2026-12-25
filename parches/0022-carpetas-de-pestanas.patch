@@ -145,7 +145,7 @@ index 359b914e32..3e7b1db755 100644
    contextual_tasks::ContextualTasksTabRestoreData::RestoreFromExtraData(
        web_contents.get(), extra_data);
 diff --git a/chrome/browser/ui/tabs/tab_menu_model.cc b/chrome/browser/ui/tabs/tab_menu_model.cc
-index 7dcdbcfdbf..ceba5750e2 100644
+index 7dcdbcfdbf..d76922eca2 100644
 --- a/chrome/browser/ui/tabs/tab_menu_model.cc
 +++ b/chrome/browser/ui/tabs/tab_menu_model.cc
 @@ -4,9 +4,21 @@
@@ -192,7 +192,7 @@ index 7dcdbcfdbf..ceba5750e2 100644
      } else {
        AddItemWithStringIdAndIcon(
            TabStripModel::CommandAddToSplit,
-@@ -382,7 +409,62 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
+@@ -382,7 +409,63 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
      SetElementIdentifierAt(GetItemCount() - 1, kArrangeSplitTabsMenuItem);
    }
  
@@ -202,14 +202,14 @@ index 7dcdbcfdbf..ceba5750e2 100644
 +  const bool rumba_espacios =
 +      showing_vertical_tabs && rumba::BarraLateralActiva();
 +  if (rumba_espacios) {
-+    const bool es = rumba::carpetas::EnEspanol();
 +    if (tabs.size() == 1 &&
 +        rumba::carpetas::EstaEnOtraPagina(tab_strip_, context_tab)) {
 +      AddItem(TabStripModel::CommandRumbaVolverAFijada,
-+              es ? u"Volver a la página fijada" : u"Go back to pinned page");
++              rumba::idioma::Texto(u"Volver a su página",
++                                   u"Go back to its page"));
 +      AddItem(TabStripModel::CommandRumbaFijarEstaPagina,
-+              es ? u"Cambiar la página fijada por esta"
-+                 : u"Replace pinned page with this one");
++              rumba::idioma::Texto(u"Cambiar su página por esta",
++                                   u"Replace its page with this one"));
 +      AddSeparator(ui::NORMAL_SEPARATOR);
 +    }
 +    if (tabs.size() == 1) {
@@ -228,11 +228,12 @@ index 7dcdbcfdbf..ceba5750e2 100644
 +          tab_strip_, tab_strip_->GetIndexOfTab(context_tab));
 +      AddItemWithIcon(
 +          TabStripModel::CommandRumbaFijar,
-+          fijada ? (es ? u"Dejar de fijar" : u"Unpin")
-+                 : (es ? u"Fijar en el espacio" : u"Pin to space"),
-+          ui::ImageModel::FromVectorIcon(
-+              fijada ? views::kUnpinOldIcon : views::kPinOldIcon,
-+              ui::kColorMenuIcon, kTabMenuIconSize));
++          fijada ? rumba::idioma::Texto(u"Quitar de favoritos",
++                                        u"Remove from favorites")
++                 : rumba::idioma::Texto(u"Añadir a favoritos",
++                                        u"Add to favorites"),
++          ui::ImageModel::FromVectorIcon(kStarIcon, ui::kColorMenuIcon,
++                                         kTabMenuIconSize));
 +      AddSubMenuWithIcon(
 +          TabStripModel::CommandRumbaCarpeta, rumba::MenuCarpetas::Titulo(),
 +          rumba_carpetas_submenu_.get(),
@@ -256,7 +257,7 @@ index 7dcdbcfdbf..ceba5750e2 100644
        base::FeatureList::IsEnabled(features::kTabGroupsFocusing) &&
        std::ranges::none_of(tabs, [](tabs::TabHandle tab) {
          tabs::TabInterface* t = tab.Get();
-@@ -466,13 +548,27 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
+@@ -466,13 +549,27 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
                ui::kColorMenuIcon, ui::SimpleMenuModel::kDefaultIconSize));
      }
    }
@@ -285,22 +286,22 @@ index 7dcdbcfdbf..ceba5750e2 100644
          AddItemWithStringId(TabStripModel::CommandRemoveFromGroup,
                              IDS_TAB_CXMENU_REMOVE_TAB_FROM_GROUP);
          break;
-@@ -521,6 +617,14 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
+@@ -521,6 +618,14 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
    AddItemWithStringId(
        TabStripModel::CommandTogglePinned,
        will_pin ? IDS_TAB_CXMENU_PIN_TAB : IDS_TAB_CXMENU_UNPIN_TAB);
 +  if (rumba_espacios) {
 +    // Rumba: arriba del todo del lateral, en todos los espacios.
-+    const bool es = rumba::carpetas::EnEspanol();
 +    SetLabel(GetItemCount() - 1,
-+             will_pin ? (es ? u"Añadir a favoritos" : u"Add to favorites")
-+                      : (es ? u"Quitar de favoritos"
-+                            : u"Remove from favorites"));
++             will_pin
++                 ? rumba::idioma::Texto(u"Añadir a pines", u"Add to pins")
++                 : rumba::idioma::Texto(u"Quitar de pines",
++                                        u"Remove from pins"));
 +  }
  
    if (features::IsMenuSimplificationEnabled()) {
      SetIconForCommandId(
-@@ -700,6 +804,12 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
+@@ -700,6 +805,12 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
    // Separator Close Tab items
    AddSeparator(ui::NORMAL_SEPARATOR);
    AddItemWithStringId(TabStripModel::CommandCloseTab, IDS_TAB_CXMENU_CLOSETAB);
@@ -313,7 +314,7 @@ index 7dcdbcfdbf..ceba5750e2 100644
    AddItemWithStringId(TabStripModel::CommandCloseOtherTabs,
                        IDS_TAB_CXMENU_CLOSEOTHERTABS);
  
-@@ -714,6 +824,100 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
+@@ -714,6 +825,100 @@ void TabMenuModel::Build(tabs::TabHandle context_tab) {
    SetEnabledAt(GetItemCount() - 1,
                 tab_strip_->IsContextMenuCommandEnabled(
                     context_tab, TabStripModel::CommandCloseTabsToRight));
@@ -356,7 +357,7 @@ index 7dcdbcfdbf..ceba5750e2 100644
 +      // Lo de la web.
 +      {{TabStripModel::CommandRumbaVolverAFijada,
 +        raw_ref(vector_icons::kUndoIcon)},
-+       {TabStripModel::CommandRumbaFijarEstaPagina, raw_ref(kKeepIcon)},
++       {TabStripModel::CommandRumbaFijarEstaPagina, raw_ref(kStarIcon)},
 +       {TabStripModel::CommandCopyURL, raw_ref(vector_icons::kLinkIcon)},
 +       {TabStripModel::CommandReload, raw_ref(vector_icons::kRefreshIcon)},
 +       {TabStripModel::CommandDuplicate,
@@ -367,8 +368,8 @@ index 7dcdbcfdbf..ceba5750e2 100644
 +      {{TabStripModel::CommandRumbaNombre, raw_ref(vector_icons::kEditIcon)},
 +       {TabStripModel::CommandRumbaQuitarNombre,
 +        raw_ref(vector_icons::kUndoIcon)},
-+       {TabStripModel::CommandTogglePinned, raw_ref(kStarIcon)},
-+       {TabStripModel::CommandRumbaFijar, raw_ref(kKeepIcon)},
++       {TabStripModel::CommandTogglePinned, raw_ref(kKeepIcon)},
++       {TabStripModel::CommandRumbaFijar, raw_ref(kStarIcon)},
 +       {TabStripModel::CommandRumbaCarpeta,
 +        raw_ref(vector_icons::kFolderOpenIcon)},
 +       {TabStripModel::CommandAddToExistingGroup, raw_ref(kGridViewIcon)},
