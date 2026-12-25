@@ -1,5 +1,5 @@
-# Páginas de la biblioteca (archivo, notas, espacios) y del asistente: HTML,
-# CSS y TypeScript empaquetados en rumba_paginas_resources.pak (parche 0025).
+# Páginas de la biblioteca (archivo, notas, espacios), del asistente y de las
+# novedades: HTML, CSS y TypeScript empaquetados en rumba_paginas_resources.pak (parche 0025).
 
 import("//ui/webui/resources/tools/build_webui.gni")
 
@@ -14,6 +14,9 @@ build_webui("build") {
     "biblioteca.html",
     "biblioteca.svg",
     "comun.css",
+    "novedades.css",
+    "novedades.html",
+    "novedades.svg",
   ]
 
   ts_files = [
@@ -22,6 +25,8 @@ build_webui("build") {
     "comun.ts",
     "formato.ts",
     "motores.ts",
+    "novedades.ts",
+    "novedades_datos.ts",
     "ollama.ts",
     "traducciones.ts",
   ]

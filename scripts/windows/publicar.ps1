@@ -92,6 +92,11 @@ if (Test-Path $datosJson) {
         Fallo "En $Canal ya está la $($canalAnterior.version). Sube la revisión."
     }
 }
+# Lo que se enseña al actualizar (docs/novedades.md). Antes de compilar: va dentro.
+if (-not $SinCompilar) {
+    & python -X utf8 (Join-Path $Ruta 'scripts\novedades.py') --publicar $version
+    if ($LASTEXITCODE -ne 0) { Fallo 'Faltan las novedades de esta versión (docs/novedades.md).' }
+}
 
 # 2. Compilar -----------------------------------------------------------------------------------------
 if (-not $SinCompilar) {

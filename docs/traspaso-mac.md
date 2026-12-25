@@ -76,6 +76,7 @@ spctl --assess -vv /Volumes/Rumba/Rumba.app    # tiene que decir «source=Notari
 | **Iconos nuevos** ([aspecto.md](aspecto.md)) | `core/icono_mac/` está escrito en Windows: **nunca se ha compilado**. Primero, `scripts/mac/generar-assets-car.sh` y subir `Assets.car`: el de git lleva aún el icono de antes. Después, Configuración → Aspecto → «Icono de Rumba en el Dock»: los cuatro valores cambian el Dock al momento y siguen al reabrir |
 | Sincronización de la 1914 ([sincronizacion.md](sincronizacion.md)) y copias ([exportar-importar.md](exportar-importar.md)) | Con dos perfiles y el relevo en el propio Mac (`--rumba-relevo`), antes que con el equipo de Windows |
 | «Personalizar la barra…» ([barra-lateral.md](barra-lateral.md)) | El clic derecho en un hueco de la barra: va el primero del menú y abre el panel junto a la barra |
+| [Novedades al actualizar](novedades.md) | La ventanita sale abajo a la derecha y sigue a la ventana; la página, en una pestaña detrás, con lo de Mac y sin lo de Windows. Para verla otra vez, `rumba.novedades.vistas` con una versión anterior |
 | Leídos en los [paneles web](paneles.md) | Entrar en un chat de WhatsApp quita su burbuja y el número del icono |
 | Descargas en la [Biblioteca](biblioteca.md) | ⌘⇧J las abre; «Ver en su carpeta» enseña el archivo en Finder |
 | [Vídeo](codecs.md) | H.264 y AAC. Widevine necesita la firma VMP de castLabs |

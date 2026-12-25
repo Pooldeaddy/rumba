@@ -24,6 +24,9 @@ inline constexpr char kEspaciosConCandado[] = "rumba.espacios.candado";
 // Ya se añadieron las búsquedas en webs con Tab (rumba/buscadores_web).
 inline constexpr char kBuscadoresWebPuestos[] = "rumba.buscadores_web.puestos";
 
+// La última versión cuyas novedades se han enseñado (rumba/novedades).
+inline constexpr char kNovedadesVistas[] = "rumba.novedades.vistas";
+
 // Orden de los botones de la barra superior, por zonas (listas de claves; ver
 // rumba/barra_lateral/barra_superior.h). Sobre el lateral:
 inline constexpr char kOrdenBotonesBarraSuperior[] =

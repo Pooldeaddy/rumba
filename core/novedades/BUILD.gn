@@ -1,0 +1,58 @@
+# Novedades al actualizar. Ver docs/novedades.md. La ventanita (ventana.cc) se
+# compila con el marco de la ventana: chrome/browser/ui/views/frame/BUILD.gn.
+
+import("//testing/test.gni")
+
+source_set("versiones") {
+  sources = [
+    "datos.cc",
+    "versiones.cc",
+    "versiones.h",
+  ]
+  public_deps = [ "//base" ]
+}
+
+# Abrir la página desde cualquier sitio.
+source_set("abrir") {
+  sources = [
+    "abrir.cc",
+    "abrir.h",
+  ]
+  deps = [
+    "//base",
+    "//chrome/browser/ui:browser_window_header",
+    "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/navigator",
+    "//chrome/browser/ui/tabs:tab_strip",
+    "//content/public/browser",
+    "//ui/base",
+    "//url",
+  ]
+}
+
+source_set("novedades") {
+  sources = [
+    "novedades_ui.cc",
+    "novedades_ui.h",
+  ]
+  public_deps = [ "//content/public/browser" ]
+  deps = [
+    ":abrir",
+    ":versiones",
+    "//components/version_info",
+    "//content/public/common",
+    "//rumba/paginas:resources",
+    "//ui/webui",
+  ]
+}
+
+# autoninja -C out\Default rumba_novedades_unittests
+test("rumba_novedades_unittests") {
+  sources = [ "versiones_unittest.cc" ]
+  deps = [
+    ":versiones",
+    "//base",
+    "//base/test:run_all_unittests",
+    "//testing/gtest",
+  ]
+}

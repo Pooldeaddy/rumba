@@ -191,6 +191,8 @@ La respuesta de la prueba está en `core/actualizador/prueba_cup.h`. Si cambia l
 
 ## Publicar una versión
 
+Antes, escribe lo que trae en `core/novedades/novedades.json` ([novedades.md](novedades.md)): los guiones se paran si falta.
+
 Son dos pasos, iguales en los dos equipos:
 
 1. **Prepararla**, con el guion de cada sistema (abajo) y sin indicar servidor. Los paquetes quedan en `publicaciones/descargas/` y sus datos en `publicaciones/publicaciones.json`.

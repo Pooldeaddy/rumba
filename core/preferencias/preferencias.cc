@@ -1,5 +1,6 @@
 #include "rumba/preferencias/preferencias.h"
 
+#include <string>
 #include <string_view>
 #include <utility>
 
@@ -48,6 +49,7 @@ void RegistrarPreferenciasDePerfil(PrefRegistrySimple* registry) {
   registry->RegisterListPref(kEnlacesCalendario);
   registry->RegisterListPref(kEspaciosConCandado);
   registry->RegisterIntegerPref(kBuscadoresWebPuestos, 0);
+  registry->RegisterStringPref(kNovedadesVistas, std::string());
   registry->RegisterListPref(kOrdenBotonesEncimaDeLaWeb);
   registry->RegisterListPref(kOrdenBotonesAntesDireccion);
   registry->RegisterListPref(kOrdenBotonesTrasDireccion);

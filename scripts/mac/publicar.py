@@ -230,6 +230,9 @@ def main():
     if o.sin_compilar:
         paso("[2/5] Compilar y firmar: no (--sin-compilar)")
     else:
+        # Lo que se enseña al actualizar, que va dentro (docs/novedades.md).
+        ejecutar(sys.executable, os.path.join(RAIZ, "scripts", "novedades.py"),
+                 "--publicar", version)
         paso("[2/5] Compilar")
         aqui = os.path.join(RAIZ, "scripts", "mac")
         ejecutar(os.path.join(aqui, "sincronizar-core.sh"))

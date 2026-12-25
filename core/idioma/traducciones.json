@@ -2766,5 +2766,57 @@
  "Buscar en la tienda": {
   "pt": "Procurar na loja",
   "fr": "Chercher dans la boutique"
+ },
+ "Rumba se ha actualizado": {
+  "pt": "O Rumba foi atualizado",
+  "fr": "Rumba a été mis à jour"
+ },
+ "Versión $1": {
+  "pt": "Versão $1",
+  "fr": "Version $1"
+ },
+ "Versión ${corta(ultima.version)}": {
+  "pt": "Versão ${corta(ultima.version)}",
+  "fr": "Version ${corta(ultima.version)}"
+ },
+ "Cerrar": {
+  "pt": "Fechar",
+  "fr": "Fermer"
+ },
+ "Ver todo": {
+  "pt": "Ver tudo",
+  "fr": "Tout voir"
+ },
+ "Y un cambio más": {
+  "pt": "E mais uma alteração",
+  "fr": "Et un autre changement"
+ },
+ "Y $1 cambios más": {
+  "pt": "E mais $1 alterações",
+  "fr": "Et $1 autres changements"
+ },
+ "Y una corrección": {
+  "pt": "E uma correção",
+  "fr": "Et une correction"
+ },
+ "Y $1 correcciones": {
+  "pt": "E $1 correções",
+  "fr": "Et $1 corrections"
+ },
+ "Novedades de Rumba": {
+  "pt": "Novidades do Rumba",
+  "fr": "Nouveautés de Rumba"
+ },
+ "Versiones anteriores": {
+  "pt": "Versões anteriores",
+  "fr": "Versions précédentes"
+ },
+ "Nuevo": {
+  "pt": "Novo",
+  "fr": "Nouveau"
+ },
+ "Corregido": {
+  "pt": "Corrigido",
+  "fr": "Corrigé"
  }
 }

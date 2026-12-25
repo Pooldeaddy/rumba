@@ -180,20 +180,21 @@ index 06b913e947..7ef859fb00 100644
            IsProfileInSearchEngineChoiceRegion(profile_))) {
      if (base::FeatureList::IsEnabled(switches::kFirstRunDesktopRevampSound)) {
 diff --git a/chrome/browser/ui/webui/BUILD.gn b/chrome/browser/ui/webui/BUILD.gn
-index 18acd1f5e5..b5651f3306 100644
+index 18acd1f5e5..5dd91dc15b 100644
 --- a/chrome/browser/ui/webui/BUILD.gn
 +++ b/chrome/browser/ui/webui/BUILD.gn
-@@ -147,6 +147,9 @@ source_set("configs") {
+@@ -147,6 +147,10 @@ source_set("configs") {
        "//chrome/browser/ui/webui/password_manager:password_manager_ui",
        "//chrome/browser/ui/webui/profile_internals",
        "//chrome/browser/ui/webui/search_engine_choice",
 +      "//rumba/asistente",  # Rumba
 +      "//rumba/biblioteca",  # Rumba
 +      "//rumba/bienvenida",  # Rumba
++      "//rumba/novedades",  # Rumba
        "//chrome/browser/ui/webui/side_panel/bookmarks",
        "//chrome/browser/ui/webui/side_panel/comments",
        "//chrome/browser/ui/webui/side_panel/history",
-@@ -471,6 +474,7 @@ source_set("theme_source") {
+@@ -471,6 +475,7 @@ source_set("theme_source") {
    ]
    deps = [
      ":current_channel_logo",
@@ -202,26 +203,28 @@ index 18acd1f5e5..b5651f3306 100644
      "//chrome/browser:resources_util",
      "//chrome/browser/profiles:profile",
 diff --git a/chrome/browser/ui/webui/chrome_web_ui_configs.cc b/chrome/browser/ui/webui/chrome_web_ui_configs.cc
-index 85d248f624..4f6be9a331 100644
+index 85d248f624..768fd9fcfa 100644
 --- a/chrome/browser/ui/webui/chrome_web_ui_configs.cc
 +++ b/chrome/browser/ui/webui/chrome_web_ui_configs.cc
-@@ -131,6 +131,9 @@
+@@ -131,6 +131,10 @@
  #include "chrome/browser/ui/webui/password_manager/password_manager_ui.h"
  #include "chrome/browser/ui/webui/profile_internals/profile_internals_ui.h"
  #include "chrome/browser/ui/webui/search_engine_choice/search_engine_choice_ui.h"
 +#include "rumba/asistente/asistente_ui.h"  // Rumba
 +#include "rumba/biblioteca/biblioteca_ui.h"  // Rumba
 +#include "rumba/bienvenida/bienvenida_ui.h"  // Rumba
++#include "rumba/novedades/novedades_ui.h"  // Rumba
  #include "chrome/browser/ui/webui/settings/settings_ui.h"
  #include "chrome/browser/ui/webui/side_panel/bookmarks/bookmarks_side_panel_ui.h"
  #include "chrome/browser/ui/webui/side_panel/comments/comments_side_panel_ui.h"
-@@ -404,6 +407,9 @@ void RegisterChromeWebUIConfigs() {
+@@ -404,6 +408,10 @@ void RegisterChromeWebUIConfigs() {
    map.AddWebUIConfig(std::make_unique<ProfileInternalsUIConfig>());
    map.AddWebUIConfig(std::make_unique<ReadingListUIConfig>());
    map.AddWebUIConfig(std::make_unique<SearchEngineChoiceUIConfig>());
 +  map.AddWebUIConfig(std::make_unique<rumba::BienvenidaUIConfig>());  // Rumba
 +  map.AddWebUIConfig(std::make_unique<rumba::BibliotecaUIConfig>());  // Rumba
 +  map.AddWebUIConfig(std::make_unique<rumba::AsistenteUIConfig>());   // Rumba
++  map.AddWebUIConfig(std::make_unique<rumba::NovedadesUIConfig>());   // Rumba
    map.AddWebUIConfig(std::make_unique<settings::SettingsUIConfig>());
    map.AddWebUIConfig(std::make_unique<ShoppingInsightsSidePanelUIConfig>());
    map.AddWebUIConfig(std::make_unique<SupportToolUIConfig>());

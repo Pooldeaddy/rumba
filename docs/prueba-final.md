@@ -196,6 +196,7 @@ Las de IA necesitan una IA en este equipo (Ollama, preparado desde el asistente)
 28x. **Icono de Rumba** (Mac): Configuración → Aspecto → «Icono de Rumba en el Dock»: prueba los cuatro. Con «Automático», cambia macOS entre claro y oscuro.
 28y. **Cada icono de arriba, por separado** (Windows y Mac): con descargas, historial e incógnito en la barra, arrastra solo uno a otra zona: los otros no se mueven. Mételo en «»» y sácalo. Cierra y abre Rumba: siguen donde los dejaste. Baja un archivo: el aviso sale de su botón, esté donde esté.
 28z. **Icono en Windows**, con el instalador nuevo: Configuración de Windows → Aplicaciones predeterminadas → Rumba: las webs y los PDF salen con la ola, no con el logo azul de Chromium. Windows guarda los iconos: si sigue el viejo, cierra la sesión y vuelve a entrar.
+28aa. **[Novedades](novedades.md)**, al actualizar desde la 1914 con el instalador nuevo: a los tres segundos sale la ventanita abajo a la derecha, con la versión 1915, y la pestaña «Novedades de Rumba» detrás. «Ver todo» la abre. Al cerrar y abrir Rumba no vuelve a salir. En un perfil nuevo no sale.
 
 ## 10. Desinstalar (opcional, al final)
 

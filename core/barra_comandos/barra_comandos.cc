@@ -76,6 +76,7 @@
 #include "rumba/escudos/excepciones.h"
 #include "rumba/importar_arc/aviso.h"
 #include "rumba/notas/notas.h"
+#include "rumba/novedades/abrir.h"
 #include "rumba/espacios/candado.h"
 #include "rumba/recordatorios/avisos.h"
 #include "rumba/recordatorios/interpretar.h"
@@ -276,6 +277,7 @@ constexpr Accion kAcciones[] = {
      kImportarEspacios, &kIconoImportar},
     {u"Recuperar espacios de una copia", u"Restore spaces from a backup",
      kRecuperarEspacios, &kIconoImportar},
+    {u"Novedades de Rumba", u"What’s new in Rumba", kNovedades, &kIconoChispa},
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
     {u"Recibir las versiones beta de Rumba", u"Get Rumba beta versions",
      kCanalBeta, &kSpeedIcon},
@@ -1204,6 +1206,8 @@ void EjecutarAccion(BrowserWindowInterface* browser, int comando) {
     importar_arc::ImportarArchivo(browser);
   } else if (comando == kRecuperarEspacios) {
     importar_arc::RecuperarArchivo(browser);
+  } else if (comando == kNovedades) {
+    novedades::Abrir(browser);
 #if BUILDFLAG(IS_WIN)
   } else if (comando == kCanalBeta || comando == kCanalEstable) {
     // El actualizador lee el canal del registro en cada comprobación. La

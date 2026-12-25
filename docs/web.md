@@ -8,6 +8,7 @@ En cinco idiomas: español, inglés, portugués, francés y alemán. Cada idioma
 | --- | --- |
 | `web/fuente/plantilla.html` | La página, con marcas `{{clave}}` donde va cada texto |
 | `web/fuente/textos.py` | Los textos de cada idioma, con las mismas claves |
+| `core/novedades/novedades.json` | Los textos de `/<idioma>/novedades/`, los mismos que enseña Rumba al actualizarse ([novedades.md](novedades.md)) |
 | `web/estilos.css` | Estilos, con modo claro y oscuro según el sistema |
 | `web/marca/` | Logos copiados de `core/marca/` |
 | `web/.htaccess` | El salto de la portada a cada idioma |
@@ -15,6 +16,8 @@ En cinco idiomas: español, inglés, portugués, francés y alemán. Cada idioma
 | `web/publicar.sh` | Construye y deja el resultado en la rama `web-publicada`, la que despliega Plesk |
 
 Para cambiar un texto: edítalo en `textos.py` **en los cinco idiomas** y ejecuta `python web/construir.py`. Si falta o sobra alguna clave en un idioma, avisa y no construye.
+
+La página de novedades sale de la misma plantilla: misma cabecera y mismo pie, con la lista de versiones publicadas en medio. **Al publicar una versión**, construye y sube la web para que aparezca.
 
 - Los botones de descarga de arriba bajan a la sección **Descarga**, para que se lea el aviso de versión de prueba. Los dos de esa sección, Windows y Mac, van a `https://actualizaciones.rumbabrowser.com/descargar/windows` y `/descargar/mac` (`DESCARGA` y `DESCARGA_MAC` en `construir.py`), que lleva al instalador de la última versión **Estable** publicada ([actualizaciones.md](actualizaciones.md)). Mientras no haya ninguna Estable de Windows, da 404.
 - **Cuando se haya visto actualizarse una Rumba instalada**: quita de `descarga_aviso` que no se actualiza sola y vuelve a decir en `nota` y `f12_p` que se actualiza sola. **Cuando esté firmada**, quita el resto del aviso.

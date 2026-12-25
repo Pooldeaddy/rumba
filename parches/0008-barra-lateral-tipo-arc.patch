@@ -559,7 +559,7 @@ index 02afcf24ad..1e139cc5aa 100644
  BASE_FEATURE_PARAM(bool, kTabGroupsFocusFreezing, &kTabGroupsFocusing, true);
  
 diff --git a/chrome/browser/ui/views/frame/BUILD.gn b/chrome/browser/ui/views/frame/BUILD.gn
-index c5d86ed076..c5134467c8 100644
+index c5d86ed076..a7d6a0b3d1 100644
 --- a/chrome/browser/ui/views/frame/BUILD.gn
 +++ b/chrome/browser/ui/views/frame/BUILD.gn
 @@ -534,6 +534,7 @@ source_set("vertical_tab_strip_region_view") {
@@ -578,7 +578,7 @@ index c5d86ed076..c5134467c8 100644
      ":safe_invoke",
      "//base",
      "//chrome/browser:browser_process",
-@@ -756,9 +758,63 @@ source_set("browser_view_header") {
+@@ -756,9 +758,67 @@ source_set("browser_view_header") {
  }
  
  source_set("browser_view") {
@@ -604,6 +604,8 @@ index c5d86ed076..c5134467c8 100644
 +    "//rumba/espacios/candado.h",
 +    "//rumba/buscadores_web/buscadores_web.cc",
 +    "//rumba/buscadores_web/buscadores_web.h",
++    "//rumba/novedades/ventana.cc",
++    "//rumba/novedades/ventana.h",
 +  ]
    public_deps = [ ":browser_view_header" ]
    deps = [
@@ -614,6 +616,8 @@ index c5d86ed076..c5134467c8 100644
 +    "//rumba/barra_comandos:calculadora",  # Rumba
 +    "//rumba/biblioteca:abrir",  # Rumba
 +    "//rumba/notas",  # Rumba
++    "//rumba/novedades:abrir",  # Rumba
++    "//rumba/novedades:versiones",  # Rumba
 +    "//rumba/recordatorios",  # Rumba
 +    "//rumba/recordatorios:menu",  # Rumba
 +    "//rumba/espacios:modelo",  # Rumba
@@ -643,7 +647,7 @@ index c5d86ed076..c5134467c8 100644
      ":app_menu_button",
      ":browser_frame_view",
      ":browser_native_widget",
-@@ -1242,11 +1298,15 @@ source_set("themed_background_impl") {
+@@ -1242,11 +1302,15 @@ source_set("themed_background_impl") {
    deps = [
      ":top_container_view",
      "//base",
@@ -659,7 +663,7 @@ index c5d86ed076..c5134467c8 100644
      "//ui/base",
      "//ui/color",
      "//ui/gfx",
-@@ -1299,6 +1359,9 @@ if (is_win) {
+@@ -1299,6 +1363,9 @@ if (is_win) {
      sources = [ "browser_desktop_window_tree_host_win.cc" ]
      public_deps = [ ":browser_desktop_window_tree_host_win" ]
      deps = [
@@ -669,7 +673,7 @@ index c5d86ed076..c5134467c8 100644
        ":browser_frame_view",
        ":browser_frame_view_win",
        ":browser_widget",
-@@ -1464,8 +1527,10 @@ source_set("multi_contents_view_drop_target_controller") {
+@@ -1464,8 +1531,10 @@ source_set("multi_contents_view_drop_target_controller") {
      "//chrome/browser/ui/tabs",
      "//chrome/browser/ui/tabs:features",
      "//chrome/browser/ui/views/tabs/dragging",
@@ -680,7 +684,7 @@ index c5d86ed076..c5134467c8 100644
      "//ui/base",
      "//ui/base/dragdrop:types",
      "//ui/compositor",
-@@ -1493,6 +1558,7 @@ source_set("multi_contents_view_delegate") {
+@@ -1493,6 +1562,7 @@ source_set("multi_contents_view_delegate") {
      "//components/tabs:public",
      "//content/public/browser",
      "//content/public/common",
@@ -688,7 +692,7 @@ index c5d86ed076..c5134467c8 100644
      "//ui/base",
      "//url",
    ]
-@@ -1791,6 +1857,8 @@ if (is_win) {
+@@ -1791,6 +1861,8 @@ if (is_win) {
      public_deps = [ ":browser_frame_view_win" ]
  
      deps = [
@@ -697,7 +701,7 @@ index c5d86ed076..c5134467c8 100644
        ":browser_caption_button_container_win",
        ":browser_view_header",
        ":frame",
-@@ -1937,6 +2005,8 @@ if (is_mac) {
+@@ -1937,6 +2009,8 @@ if (is_mac) {
        "//ui/gfx/geometry",
      ]
      deps = [
@@ -706,7 +710,7 @@ index c5d86ed076..c5134467c8 100644
        ":browser_native_widget",
        ":browser_view_header",
        ":browser_widget",
-@@ -1994,6 +2064,10 @@ if (is_mac) {
+@@ -1994,6 +2068,10 @@ if (is_mac) {
      sources = [ "browser_native_widget_mac.mm" ]
      public_deps = [ ":browser_native_widget_mac" ]
      deps = [
@@ -717,7 +721,7 @@ index c5d86ed076..c5134467c8 100644
        ":browser_frame_view",
        ":browser_widget",
        ":glass_frame_service",
-@@ -3122,6 +3196,8 @@ source_set("browser_view_tabbed_layout_impl") {
+@@ -3122,6 +3200,8 @@ source_set("browser_view_tabbed_layout_impl") {
      "//base",
      "//build:buildflag_header_h",
      "//chrome/browser/ui:layout_constants",
@@ -726,7 +730,7 @@ index c5d86ed076..c5134467c8 100644
      "//chrome/browser/ui:ui_features",
      "//chrome/browser/ui/browser_window",
      "//chrome/browser/ui/color:color_headers",
-@@ -3370,6 +3446,7 @@ source_set("top_container_view_impl") {
+@@ -3370,6 +3450,7 @@ source_set("top_container_view_impl") {
  source_set("browser_widget") {
    public = [ "browser_widget.h" ]
    public_deps = [
@@ -734,7 +738,7 @@ index c5d86ed076..c5134467c8 100644
      "//base",
      "//build:buildflag_header_h",
      "//content/public/browser",
-@@ -3383,6 +3460,10 @@ source_set("browser_widget_impl") {
+@@ -3383,6 +3464,10 @@ source_set("browser_widget_impl") {
    sources = [ "browser_widget.cc" ]
    public_deps = [ ":browser_widget" ]
    deps = [
@@ -798,10 +802,10 @@ index 8bcc77c6b9..e86d3efd77 100644
    caption_button_container_->SetBounds(width() - preferred_size.width(),
                                         WindowTopY(), preferred_size.width(),
 diff --git a/chrome/browser/ui/views/frame/browser_view.cc b/chrome/browser/ui/views/frame/browser_view.cc
-index 12c6d09eab..5e90d2d616 100644
+index 12c6d09eab..4cbbcb516b 100644
 --- a/chrome/browser/ui/views/frame/browser_view.cc
 +++ b/chrome/browser/ui/views/frame/browser_view.cc
-@@ -4,6 +4,15 @@
+@@ -4,6 +4,16 @@
  
  #include "chrome/browser/ui/views/frame/browser_view.h"
  
@@ -809,6 +813,7 @@ index 12c6d09eab..5e90d2d616 100644
 +#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
 +#include "rumba/barra_comandos/acciones.h"  // Rumba
 +#include "rumba/recordatorios/avisos.h"  // Rumba
++#include "rumba/novedades/ventana.h"  // Rumba
 +#include "rumba/espacios/candado.h"  // Rumba
 +#include "rumba/buscadores_web/buscadores_web.h"  // Rumba
 +#include "rumba/descargas/renombrar.h"  // Rumba
@@ -817,7 +822,7 @@ index 12c6d09eab..5e90d2d616 100644
  #include <stdint.h>
  
  #include <algorithm>
-@@ -898,6 +907,12 @@ BrowserView::~BrowserView() {
+@@ -898,6 +908,12 @@ BrowserView::~BrowserView() {
  
    tab_search_bubble_host_.reset();
  
@@ -830,7 +835,7 @@ index 12c6d09eab..5e90d2d616 100644
    global_error_observation_.Reset();
  
    // Destroy the top controls slide controller first as it depends on the
-@@ -1859,7 +1874,13 @@ void BrowserView::OnActiveTabChanged(content::WebContents* old_contents,
+@@ -1859,7 +1875,13 @@ void BrowserView::OnActiveTabChanged(content::WebContents* old_contents,
        GetWidget()->GetFocusManager()->ClearFocus();
      }
  
@@ -845,7 +850,7 @@ index 12c6d09eab..5e90d2d616 100644
      active_contents_view->SetWebContents(nullptr);
    }
  
-@@ -2023,7 +2044,9 @@ void BrowserView::SetContentsSize(const gfx::Size& size) {
+@@ -2023,7 +2045,9 @@ void BrowserView::SetContentsSize(const gfx::Size& size) {
  
    // If in split view, the size diff needs to be scaled by the split ratio to
    // account for the combined width of both contents views.
@@ -856,7 +861,7 @@ index 12c6d09eab..5e90d2d616 100644
      const double split_ratio = multi_contents_view_->GetSplitRatio();
      CHECK(split_ratio > 0.0 && split_ratio < 1.0);
      const double divider = multi_contents_view_->GetActiveIndex() == 0
-@@ -2242,6 +2265,10 @@ void BrowserView::UpdateReloadStopState(bool is_loading, bool force) {
+@@ -2242,6 +2266,10 @@ void BrowserView::UpdateReloadStopState(bool is_loading, bool force) {
    if (reload_button) {
      reload_button->ChangeMode(mode, force);
    }
@@ -867,7 +872,7 @@ index 12c6d09eab..5e90d2d616 100644
  }
  
  void BrowserView::UpdateToolbar(content::WebContents* contents) {
-@@ -2374,7 +2401,9 @@ TabDragTarget* BrowserView::GetTabDragTarget(
+@@ -2374,7 +2402,9 @@ TabDragTarget* BrowserView::GetTabDragTarget(
        return target;
      }
    }
@@ -878,7 +883,7 @@ index 12c6d09eab..5e90d2d616 100644
        !multi_contents_view_->IsDragAndDropEnabled()) {
      return nullptr;
    }
-@@ -3098,6 +3127,39 @@ void BrowserView::ShowAppMenu() {
+@@ -3098,6 +3128,39 @@ void BrowserView::ShowAppMenu() {
  
  content::KeyboardEventProcessingResult BrowserView::PreHandleKeyboardEvent(
      const NativeWebKeyboardEvent& event) {
@@ -918,7 +923,7 @@ index 12c6d09eab..5e90d2d616 100644
    if ((event.GetType() != blink::WebInputEvent::Type::kRawKeyDown) &&
        (event.GetType() != blink::WebInputEvent::Type::kKeyUp)) {
      return content::KeyboardEventProcessingResult::NOT_HANDLED;
-@@ -3406,7 +3468,16 @@ void BrowserView::OnSplitTabChanged(const SplitTabChange& change) {
+@@ -3406,7 +3469,16 @@ void BrowserView::OnSplitTabChanged(const SplitTabChange& change) {
            browser_->GetTabStripModel()->GetActiveTab();
  
        if (active_tab->GetSplit() == change.split_id) {
@@ -936,7 +941,7 @@ index 12c6d09eab..5e90d2d616 100644
        }
        break;
      }
-@@ -4209,6 +4280,12 @@ void BrowserView::UpdateTabSearchBubbleHost() {
+@@ -4209,6 +4281,12 @@ void BrowserView::UpdateTabSearchBubbleHost() {
        tabs::VerticalTabStripStateController::From(browser_);
    if (vertical_tab_strip_state_controller &&
        vertical_tab_strip_state_controller->ShouldDisplayVerticalTabs()) {
@@ -949,7 +954,7 @@ index 12c6d09eab..5e90d2d616 100644
      auto* combo_button =
          vertical_tab_strip_region_view_->GetTopContainer()->GetComboButton();
      tab_search_bubble_host_ = std::make_unique<TabSearchBubbleHost>(
-@@ -4236,9 +4313,13 @@ void BrowserView::ShowSplitView(bool focus_active_view) {
+@@ -4236,9 +4314,13 @@ void BrowserView::ShowSplitView(bool focus_active_view) {
  
    std::vector<tabs::TabInterface*> split_tabs = split_data->ListTabs();
  
@@ -965,7 +970,7 @@ index 12c6d09eab..5e90d2d616 100644
    const int first_split_tab_index =
        browser_->GetTabStripModel()->GetIndexOfTab(split_tabs[0]);
    const int relative_active_position = active_index - first_split_tab_index;
-@@ -4284,19 +4365,36 @@ void BrowserView::UpdateActiveTabInSplitView() {
+@@ -4284,19 +4366,36 @@ void BrowserView::UpdateActiveTabInSplitView() {
    // When active tab changes inside a split, it's generally due to focus change.
    // However, there are cases where inactive tab can be activated without a
    // focus change e.g. using tab shortcuts and in these cases update focus.
@@ -1010,7 +1015,7 @@ index 12c6d09eab..5e90d2d616 100644
  }
  
  void BrowserView::UpdateTabModalDialogHost() {
-@@ -4344,10 +4442,15 @@ void BrowserView::MaybeUpdateStoredFocusForWebContents(
+@@ -4344,10 +4443,15 @@ void BrowserView::MaybeUpdateStoredFocusForWebContents(
  std::vector<ContentsWebView*> BrowserView::GetAllVisibleContentsWebViews() {
    std::vector<ContentsWebView*> contents_views;
    contents_views.push_back(multi_contents_view_->GetActiveContentsView());
@@ -1029,7 +1034,7 @@ index 12c6d09eab..5e90d2d616 100644
    }
    return contents_views;
  }
-@@ -4894,6 +4997,17 @@ void BrowserView::AddedToWidget() {
+@@ -4894,6 +4998,19 @@ void BrowserView::AddedToWidget() {
  
    views::ClientView::AddedToWidget();
  
@@ -1043,11 +1048,13 @@ index 12c6d09eab..5e90d2d616 100644
 +  rumba::candado::Vigilar(this);
 +  // Rumba: buscar dentro de webs con Tab («wikipedia» + Tab).
 +  rumba::buscadores_web::Poner(browser_->GetProfile());
++  // Rumba: las novedades, una vez tras cada actualización.
++  rumba::novedades::Vigilar(this);
 +
  #if BUILDFLAG(IS_WIN)
    // Register for screen capture exclusion updates. This is specific to
    // Document PiP windows, which are fully-fledged BrowserViews.
-@@ -5152,6 +5266,25 @@ const views::View* BrowserView::GetViewByElementId(
+@@ -5152,6 +5269,25 @@ const views::View* BrowserView::GetViewByElementId(
  ///////////////////////////////////////////////////////////////////////////////
  // BrowserView, ui::AcceleratorTarget overrides:
  
@@ -1073,7 +1080,7 @@ index 12c6d09eab..5e90d2d616 100644
  bool BrowserView::AcceleratorPressed(const ui::Accelerator& accelerator) {
  #if BUILDFLAG(IS_MAC)
    // Forward accelerators to ExclusiveAccessManager to handle Esc press-and-hold
-@@ -5172,6 +5305,19 @@ bool BrowserView::AcceleratorPressed(const ui::Accelerator& accelerator) {
+@@ -5172,6 +5308,19 @@ bool BrowserView::AcceleratorPressed(const ui::Accelerator& accelerator) {
  
    UpdateAcceleratorMetrics(accelerator, command_id);
  
