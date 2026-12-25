@@ -19,6 +19,7 @@
 #include "ui/base/class_property.h"
 #include "ui/events/event_handler.h"
 #include "ui/gfx/geometry/point.h"
+#include "ui/views/view_class_properties.h"  // std::string*
 #include "ui/views/view_observer.h"
 #include "ui/views/view_tracker.h"
 
@@ -30,8 +31,6 @@ class Button;
 class LayoutManagerBase;
 class View;
 }  // namespace views
-
-DECLARE_UI_CLASS_PROPERTY_TYPE(std::string*)
 
 // Barra superior de Rumba: una fila fina arriba de la ventana, a todo lo
 // ancho. Los botones van en cinco zonas, cada una con su fila de huecos:

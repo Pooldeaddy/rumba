@@ -79,8 +79,6 @@
 #include "ui/views/win/hwnd_util.h"
 #endif
 
-DEFINE_UI_CLASS_PROPERTY_TYPE(std::string*)
-
 namespace rumba {
 
 DEFINE_UI_CLASS_PROPERTY_KEY(int, kAnchoZonaBotones, 0)
