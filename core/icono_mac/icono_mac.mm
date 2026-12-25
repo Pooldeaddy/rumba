@@ -1,0 +1,165 @@
+#include "rumba/icono_mac/icono_mac.h"
+
+#import <AppKit/AppKit.h>
+
+namespace rumba::icono_mac {
+namespace {
+
+Icono g_elegido = Icono::kAutomatico;
+
+// La rejilla de Apple: 824 de 1024 píxeles, con sitio para la sombra. Los
+// dibujos van en unidades de 0 a 100 dentro de ella, como en core/marca.
+constexpr CGFloat kLado = 1024;
+constexpr CGFloat kMargen = 100;
+constexpr CGFloat kEscala = 8.24;
+
+NSColor* Color(int rojo, int verde, int azul) {
+  return [NSColor colorWithSRGBRed:rojo / 255.0
+                             green:verde / 255.0
+                              blue:azul / 255.0
+                             alpha:1];
+}
+
+// En los SVG la vertical crece hacia abajo; aquí, hacia arriba.
+NSPoint Punto(CGFloat x, CGFloat y) {
+  return NSMakePoint(x, 100 - y);
+}
+
+// La mitad violeta de la ola, hasta abajo.
+NSBezierPath* Ola() {
+  NSBezierPath* ola = [NSBezierPath bezierPath];
+  [ola moveToPoint:Punto(0, 56)];
+  [ola curveToPoint:Punto(50, 56)
+      controlPoint1:Punto(17, 40)
+      controlPoint2:Punto(33, 40)];
+  [ola curveToPoint:Punto(100, 56)
+      controlPoint1:Punto(67, 72)
+      controlPoint2:Punto(83, 72)];
+  [ola lineToPoint:Punto(100, 100)];
+  [ola lineToPoint:Punto(0, 100)];
+  [ola closePath];
+  return ola;
+}
+
+NSImage* Dibujar(Icono icono) {
+  NSBitmapImageRep* mapa =
+      [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:nullptr
+                                              pixelsWide:kLado
+                                              pixelsHigh:kLado
+                                           bitsPerSample:8
+                                         samplesPerPixel:4
+                                                hasAlpha:YES
+                                                isPlanar:NO
+                                          colorSpaceName:NSDeviceRGBColorSpace
+                                             bytesPerRow:0
+                                            bitsPerPixel:0];
+  if (!mapa) {
+    return nil;
+  }
+  [NSGraphicsContext saveGraphicsState];
+  NSGraphicsContext.currentContext =
+      [NSGraphicsContext graphicsContextWithBitmapImageRep:mapa];
+
+  NSAffineTransform* rejilla = [NSAffineTransform transform];
+  [rejilla translateXBy:kMargen yBy:kMargen];
+  [rejilla scaleBy:kEscala];
+  [rejilla concat];
+
+  NSBezierPath* forma =
+      [NSBezierPath bezierPathWithRoundedRect:NSMakeRect(0, 0, 100, 100)
+                                      xRadius:22.5
+                                      yRadius:22.5];
+  NSColor* coral = Color(0xFF, 0x6B, 0x57);
+  NSColor* fondo = icono == Icono::kOriginal ? coral
+                   : icono == Icono::kOscuro ? Color(0x1B, 0x19, 0x22)
+                                             : NSColor.whiteColor;
+
+  // La sombra no sigue la escala: va en píxeles.
+  [NSGraphicsContext saveGraphicsState];
+  NSShadow* sombra = [[NSShadow alloc] init];
+  sombra.shadowOffset = NSMakeSize(0, -10);
+  sombra.shadowBlurRadius = 23;
+  sombra.shadowColor = [NSColor colorWithWhite:0 alpha:0.28];
+  [sombra set];
+  [fondo set];
+  [forma fill];
+  [NSGraphicsContext restoreGraphicsState];
+
+  if (icono == Icono::kOriginal) {
+    [forma addClip];
+  } else {
+    // La esfera, centrada: 68 de cada 100.
+    NSAffineTransform* esfera = [NSAffineTransform transform];
+    [esfera translateXBy:16 yBy:16];
+    [esfera scaleBy:0.68];
+    [esfera concat];
+    NSBezierPath* circulo =
+        [NSBezierPath bezierPathWithOvalInRect:NSMakeRect(0, 0, 100, 100)];
+    [circulo addClip];
+    [coral set];
+    [circulo fill];
+  }
+  [Color(0x6E, 0x56, 0xF7) set];
+  [Ola() fill];
+  [NSGraphicsContext restoreGraphicsState];
+
+  NSImage* imagen = [[NSImage alloc] initWithSize:NSMakeSize(512, 512)];
+  mapa.size = imagen.size;
+  [imagen addRepresentation:mapa];
+  return imagen;
+}
+
+void Actualizar() {
+  Icono icono = g_elegido;
+  if (icono == Icono::kAutomatico) {
+    if (@available(macOS 26, *)) {
+      // El sistema ya lo cambia solo, con sus luces.
+      NSApp.applicationIconImage = nil;
+      return;
+    }
+    NSAppearanceName aspecto = [NSApp.effectiveAppearance
+        bestMatchFromAppearancesWithNames:@[
+          NSAppearanceNameAqua, NSAppearanceNameDarkAqua
+        ]];
+    icono = [aspecto isEqualToString:NSAppearanceNameDarkAqua]
+                ? Icono::kOscuro
+                : Icono::kBlanco;
+  }
+  NSApp.applicationIconImage = Dibujar(icono);
+}
+
+}  // namespace
+}  // namespace rumba::icono_mac
+
+// Avisa de que el sistema ha pasado a claro o a oscuro.
+@interface RumbaAspectoDelSistema : NSObject
+@end
+
+@implementation RumbaAspectoDelSistema
+- (void)observeValueForKeyPath:(NSString*)clave
+                      ofObject:(id)objeto
+                        change:(NSDictionary*)cambio
+                       context:(void*)contexto {
+  rumba::icono_mac::Actualizar();
+}
+@end
+
+namespace rumba::icono_mac {
+
+void Poner(int icono) {
+  static RumbaAspectoDelSistema* vigia = nil;
+  if (!vigia) {
+    vigia = [[RumbaAspectoDelSistema alloc] init];
+    [NSApp addObserver:vigia
+            forKeyPath:@"effectiveAppearance"
+               options:0
+               context:nullptr];
+  }
+  g_elegido = icono >= static_cast<int>(Icono::kBlanco) &&
+                      icono <= static_cast<int>(Icono::kOriginal)
+                  ? static_cast<Icono>(icono)
+                  : Icono::kAutomatico;
+  Actualizar();
+}
+
+}  // namespace rumba::icono_mac

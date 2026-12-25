@@ -15,18 +15,34 @@ index d91204a320..367678bfdc 100755
      _RemoveKeys(plist, 'KSChannelID')
      if base_tag != '':
 diff --git a/chrome/browser/app_controller_mac.mm b/chrome/browser/app_controller_mac.mm
-index 448c4bbef8..bd3310b9f7 100644
+index 448c4bbef8..3c2ff70bf0 100644
 --- a/chrome/browser/app_controller_mac.mm
 +++ b/chrome/browser/app_controller_mac.mm
-@@ -108,6 +108,7 @@
+@@ -108,6 +108,9 @@
  #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
  #include "chrome/browser/ui/ui_features.h"
  #include "chrome/browser/ui/views/color_provider_browser_helper.h"
 +#include "chrome/browser/ui/views/frame/browser_view.h"  // Rumba
++#include "rumba/aspecto/aspecto.h"  // Rumba
++#include "rumba/icono_mac/icono_mac.h"  // Rumba
  #include "chrome/browser/ui/waap/window_creation.h"
  #include "chrome/browser/ui/webui/util/webui_util_desktop.h"
  #include "chrome/browser/web_applications/web_app_helpers.h"
-@@ -1754,6 +1755,12 @@ - (void)executeCommand:(id)sender withProfile:(Profile*)profile {
+@@ -1359,6 +1362,13 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
+               commandUpdater->UpdateCommandEnabled(IDC_OPEN_FILE, enabled);
+             },
+             _menuState.get()));
++    // Rumba: el icono del Dock que se haya elegido.
++    rumba::icono_mac::Poner(localState->GetInteger(rumba::kPrefIconoMac));
++    _localPrefRegistrar.Add(
++        rumba::kPrefIconoMac, base::BindRepeating([] {
++          rumba::icono_mac::Poner(g_browser_process->local_state()->GetInteger(
++              rumba::kPrefIconoMac));
++        }));
+   }
+ 
+   _handoffObserver = std::make_unique<HandoffObserver>(self);
+@@ -1754,6 +1764,12 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
        // Create a new tab in an existing browser window (which we activate) if
        // possible.
        if (BrowserWindowInterface* browser = ActivateBrowser(profile)) {
@@ -616,7 +632,7 @@ diff --git a/chrome/browser/ui/cocoa/accelerators_cocoa.mm b/chrome/browser/ui/c
 index f097095ce6..2c9ebcdd40 100644
 --- a/chrome/browser/ui/cocoa/accelerators_cocoa.mm
 +++ b/chrome/browser/ui/cocoa/accelerators_cocoa.mm
-@@ -114,6 +114,9 @@
+@@ -114,6 +114,9 @@ const struct AcceleratorMapping {
       ui::VKEY_I},
  #endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
      {IDC_TAB_SEARCH, ui::EF_COMMAND_DOWN | ui::EF_SHIFT_DOWN, ui::VKEY_A},
@@ -671,7 +687,7 @@ index 5e507eb268..057a076ee8 100644
  
  namespace chrome {
  namespace {
-@@ -293,6 +295,24 @@
+@@ -293,6 +295,24 @@ NSMenuItem* BuildViewMenu(NSApplication* nsapp,
        Item(IDS_VIEW_MENU_MAC)
            .tag(IDC_VIEW_MENU)
            .submenu({
@@ -696,7 +712,7 @@ index 5e507eb268..057a076ee8 100644
                Item(IDS_BOOKMARK_BAR_ALWAYS_SHOW_MAC)
                    .command_id(IDC_SHOW_BOOKMARK_BAR)
                    .remove_if(is_pwa),
-@@ -305,7 +325,8 @@
+@@ -305,7 +325,8 @@ NSMenuItem* BuildViewMenu(NSApplication* nsapp,
                 Item(IDS_AI_MODE_ENTRYPOINT_CONTEXT_MENU_SHOW)
                     .string_format_1(
                         l10n_util::GetStringUTF16(IDS_AI_MODE_ENTRYPOINT_LABEL))
@@ -706,7 +722,7 @@ index 5e507eb268..057a076ee8 100644
                Item(IDS_CONTEXT_MENU_SHOW_SEARCH_TOOLS)
                    .command_id(IDC_SHOW_SEARCH_TOOLS),
                 Item(IDS_SWITCH_TO_VERTICAL_TAB_MAC)
-@@ -676,7 +697,9 @@
+@@ -676,7 +697,9 @@ NSMenuItem* MenuItemBuilder::Build() const {
    }
  
    NSString* title;
@@ -1916,7 +1932,7 @@ index 68df9668f7..848e9ddd46 100644
    // the user drags a link to the edge of the contents view.
    raw_ptr<MultiContentsDropTargetView> drop_target_view_ = nullptr;
 diff --git a/chrome/browser/ui/views/frame/system_menu_model_builder.cc b/chrome/browser/ui/views/frame/system_menu_model_builder.cc
-index 581402036f..540a2bd998 100644
+index 581402036f..5d5c88e872 100644
 --- a/chrome/browser/ui/views/frame/system_menu_model_builder.cc
 +++ b/chrome/browser/ui/views/frame/system_menu_model_builder.cc
 @@ -29,7 +29,11 @@
@@ -1942,7 +1958,7 @@ index 581402036f..540a2bd998 100644
      model->AddSeparator(ui::NORMAL_SEPARATOR);
    }
  #endif  // BUILDFLAG(IS_WIN)
-@@ -120,12 +126,66 @@ void SystemMenuModelBuilder::BuildMenu(ui::SimpleMenuModel* model) {
+@@ -120,12 +126,67 @@ void SystemMenuModelBuilder::BuildMenu(ui::SimpleMenuModel* model) {
    // We add the menu items in reverse order so that insertion_index never needs
    // to change.
    if (browser()->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL) {
@@ -1968,6 +1984,11 @@ index 581402036f..540a2bd998 100644
 +                                       ui::SimpleMenuModel::kDefaultIconSize));
 +  };
 +  const auto texto = [](int id) { return l10n_util::GetStringUTF16(id); };
++  poner(IDC_SHOW_CUSTOMIZE_CHROME_TOOLBAR,
++        rumba::idioma::Texto(u"Personalizar la barra…",
++                             u"Customize the bar…"),
++        kBrushFilledIcon);
++  model->AddSeparator(ui::NORMAL_SEPARATOR);
 +  poner(IDC_RESTORE_WINDOW, texto(IDS_RESTORE_WINDOW_MENU_WIN),
 +        views::kChromeRestoreIcon);
 +  poner(IDC_MOVE_WINDOW, texto(IDS_MOVE_WINDOW_MENU_WIN), rumba::kIconoMover);
@@ -1993,10 +2014,6 @@ index 581402036f..540a2bd998 100644
 +            kDockToRightIcon);
 +    }
 +  }
-+  poner(IDC_SHOW_CUSTOMIZE_CHROME_TOOLBAR,
-+        rumba::idioma::Texto(u"Personalizar la barra de herramientas…",
-+                             u"Customize toolbar…"),
-+        kBrushFilledIcon);
 +  model->AddSeparator(ui::NORMAL_SEPARATOR);
 +  if (chrome::CanOpenTaskManager()) {
 +    poner(IDC_TASK_MANAGER_CONTEXT_MENU, texto(IDS_TASK_MANAGER),
@@ -2009,6 +2026,20 @@ index 581402036f..540a2bd998 100644
  // Capitalization Policy (go/chrome-capitalization):
  // Native right-click context menus on macOS use Title Case (`_MAC` string
  // variants) to follow Apple Human Interface Guidelines (HIG), while other
+@@ -162,6 +223,13 @@ void SystemMenuModelBuilder::BuildSystemMenuForBrowserWindow(
+ #endif  // BUILDFLAG(IS_LINUX)
+ 
+ #if BUILDFLAG(IS_MAC)
++  // Rumba: en Mac el menú es el de Chromium, con esto delante.
++  if (rumba::BarraLateralActiva()) {
++    model->AddItem(IDC_SHOW_CUSTOMIZE_CHROME_TOOLBAR,
++                   rumba::idioma::Texto(u"Personalizar la barra…",
++                                        u"Customize the bar…"));
++    model->AddSeparator(ui::NORMAL_SEPARATOR);
++  }
+   model->AddItemWithStringId(IDC_NEW_TAB, IDS_NEW_TAB_MAC);
+ #else
+   model->AddItemWithStringId(IDC_NEW_TAB, IDS_NEW_TAB);
 diff --git a/chrome/browser/ui/views/frame/system_menu_model_builder.h b/chrome/browser/ui/views/frame/system_menu_model_builder.h
 index ee3e4c2442..4aeb620595 100644
 --- a/chrome/browser/ui/views/frame/system_menu_model_builder.h
@@ -2807,7 +2838,7 @@ index cc092f707b..ffbfd43607 100644
  
  namespace updater {
  
-@@ -34,7 +34,8 @@
+@@ -34,7 +34,8 @@ RegistrationRequest BrowserUpdaterClient::GetRegistrationRequest() {
    req.version = version_info::GetVersionNumber();
    req.version_path = bundle.AppendASCII("Contents").AppendASCII("Info.plist");
    req.version_key = "KSVersion";

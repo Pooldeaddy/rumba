@@ -1,0 +1,9 @@
+# El icono de Rumba en el Dock, a elegir. Solo en Mac. Ver docs/aspecto.md.
+source_set("icono_mac") {
+  sources = [
+    "icono_mac.h",
+    "icono_mac.mm",
+  ]
+  deps = [ "//base" ]
+  frameworks = [ "AppKit.framework" ]
+}

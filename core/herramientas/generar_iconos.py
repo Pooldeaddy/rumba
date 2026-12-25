@@ -8,7 +8,8 @@ parches/archivos/<misma ruta>, de donde lo copia aplicar-parches.ps1.
 En Mac también genera app.icns y el icono de macOS 26 (AppIcon.icon, para Icon Composer). El
 Assets.car que usa el .app solo se puede compilar en un Mac: scripts/mac/generar-assets-car.sh.
 
-Uso:  python3 generar_iconos.py <raíz del proyecto> [ruta a msedge.exe o chrome.exe]
+Uso:  python3 generar_iconos.py <raíz del proyecto> [--mac] [ruta a msedge.exe o chrome.exe]
+      Con --mac, solo los de Mac.
 """
 import os
 import re
@@ -104,19 +105,29 @@ def icono_vectorial(lienzo, margen, color):
 TIPOS_ICNS = [(b'icp4', 16), (b'ic11', 32), (b'icp5', 32), (b'ic12', 64), (b'ic07', 128),
               (b'ic13', 256), (b'ic08', 256), (b'ic14', 512), (b'ic09', 512), (b'ic10', 1024)]
 
-# macOS 26 (Icon Composer): fondo coral y la ola violeta como capa; el sistema pone la forma,
-# las luces y las variantes oscura y tintada.
+# macOS 26 (Icon Composer): fondo blanco (gris oscuro con el sistema en oscuro) y la esfera como
+# capa; el sistema pone la forma, las luces y la variante tintada.
 ICON_COMPOSER = 'chrome/app/theme/chromium/mac/AppIcon.icon'
 ICON_JSON = """{
-  "fill" : {
-    "solid" : "srgb:1.00000,0.41961,0.34118,1.00000"
-  },
+  "fill-specializations" : [
+    {
+      "value" : {
+        "solid" : "srgb:1.00000,1.00000,1.00000,1.00000"
+      }
+    },
+    {
+      "appearance" : "dark",
+      "value" : {
+        "solid" : "srgb:0.10588,0.09804,0.13333,1.00000"
+      }
+    }
+  ],
   "groups" : [
     {
       "layers" : [
         {
-          "image-name" : "ola.svg",
-          "name" : "ola"
+          "image-name" : "esfera.svg",
+          "name" : "esfera"
         }
       ],
       "shadow" : {
@@ -134,8 +145,12 @@ ICON_JSON = """{
   }
 }
 """
-OLA_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <path transform="scale(10.24)" d="M0 56 C17 40 33 40 50 56 S83 72 100 56 V100 H0 Z" fill="#6E56F7"/>
+ESFERA_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs><clipPath id="circulo"><circle cx="50" cy="50" r="50"/></clipPath></defs>
+  <g transform="translate(163.84 163.84) scale(6.9632)" clip-path="url(#circulo)">
+    <rect width="100" height="100" fill="#FF6B57"/>
+    <path d="M0 56 C17 40 33 40 50 56 S83 72 100 56 V100 H0 Z" fill="#6E56F7"/>
+  </g>
 </svg>
 """
 
@@ -210,6 +225,9 @@ def escribir(destino, rel, datos):
 
 
 def main():
+    solo_mac = '--mac' in sys.argv
+    if solo_mac:
+        sys.argv.remove('--mac')
     if len(sys.argv) < 2:
         print(__doc__)
         return 2
@@ -230,7 +248,7 @@ def main():
                 cache[(origen, tam)] = dibujar(navegador, origen, tam, tmp)
             return cache[(origen, tam)]
 
-        for rel in ICONOS:
+        for rel in [] if solo_mac else ICONOS:
             with open(os.path.join(src, rel), 'rb') as f:
                 original = f.read()
             if rel.endswith('.ico'):
@@ -256,16 +274,16 @@ def main():
         print(f'  >>  {ICNS} ({", ".join(str(l) for l in lados)} px)')
         with open(svg, encoding='utf-8') as f:
             logo = f.read()
-        for rel in SVG_LOGOS:
+        for rel in [] if solo_mac else SVG_LOGOS:
             escribir(destino, rel, re.sub(r'width="\d+" height="\d+"', 'width="24" height="24"', logo,
                                           count=1).encode('utf-8'))
             print(f'  >>  {rel} (svg)')
-        for rel, lienzo, margen, color in VECTORIALES:
+        for rel, lienzo, margen, color in [] if solo_mac else VECTORIALES:
             escribir(destino, rel, icono_vectorial(lienzo, margen, color).encode('utf-8'))
             print(f'  >>  {rel} (vectorial{", en color" if color else ""})')
         escribir(destino, ICON_COMPOSER + '/icon.json', ICON_JSON.encode('utf-8'))
-        escribir(destino, ICON_COMPOSER + '/Assets/ola.svg', OLA_SVG.encode('utf-8'))
-        print(f'  >>  {ICON_COMPOSER} (icon.json y Assets/ola.svg)')
+        escribir(destino, ICON_COMPOSER + '/Assets/esfera.svg', ESFERA_SVG.encode('utf-8'))
+        print(f'  >>  {ICON_COMPOSER} (icon.json y Assets/esfera.svg)')
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
     return 0

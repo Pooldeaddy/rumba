@@ -58,6 +58,10 @@ En este orden:
 | [Configuración](configuracion.md) y Extensiones con diseño propio | Que compile el parche nuevo, el 0027, y que se vean igual que en Windows. ⌘, abre el inicio de Configuración |
 | Iconos de extensiones sueltos ([barra-lateral.md](barra-lateral.md)) | Arrastrar cada uno a su sitio, y el clic derecho en una fila de «»»: en Mac el menú sale al pulsar, no al soltar |
 | Escribir en los [paneles web](paneles.md) y minimizarlos | El foco se arregló en Windows: en Mac hay que probarlo aparte |
+| **Iconos nuevos** ([aspecto.md](aspecto.md)) | `core/icono_mac/` está escrito en Windows: **nunca se ha compilado**. Primero, `scripts/mac/generar-assets-car.sh` y subir `Assets.car`: el de git lleva aún el icono de antes. Después, Configuración → Aspecto → «Icono de Rumba en el Dock»: los cuatro valores cambian el Dock al momento y siguen al reabrir |
+| Sincronización de la 1914 ([sincronizacion.md](sincronizacion.md)) y copias ([exportar-importar.md](exportar-importar.md)) | Con dos perfiles y el relevo en el propio Mac (`--rumba-relevo`), antes que con el equipo de Windows |
+| «Personalizar la barra…» ([barra-lateral.md](barra-lateral.md)) | El clic derecho en un hueco de la barra: va el primero del menú y abre el panel junto a la barra |
+| Leídos en los [paneles web](paneles.md) | Entrar en un chat de WhatsApp quita su burbuja y el número del icono |
 | Descargas en la [Biblioteca](biblioteca.md) | ⌘⇧J las abre; «Ver en su carpeta» enseña el archivo en Finder |
 | [Vídeo](codecs.md) | H.264 y AAC. Widevine necesita la firma VMP de castLabs |
 

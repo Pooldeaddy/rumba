@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Rumba · icono de Mac oscuro: la esfera de logo.svg centrada en el cuadrado redondeado de
+       macOS (rejilla de Apple: 824 px de 1024, con 100 px de margen para la sombra). -->
+  <defs>
+    <clipPath id="circulo"><circle cx="50" cy="50" r="50"/></clipPath>
+    <filter id="sombra" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="1.2" stdDeviation="1.4" flood-color="#000" flood-opacity="0.28"/>
+    </filter>
+  </defs>
+  <g transform="translate(100 100) scale(8.24)">
+    <rect width="100" height="100" rx="22.5" fill="#1B1922" filter="url(#sombra)"/>
+    <g transform="translate(16 16) scale(.68)" clip-path="url(#circulo)">
+      <rect width="100" height="100" fill="#FF6B57"/>
+      <path d="M0 56 C17 40 33 40 50 56 S83 72 100 56 V100 H0 Z" fill="#6E56F7"/>
+    </g>
+  </g>
+</svg>

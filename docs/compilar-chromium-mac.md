@@ -81,9 +81,9 @@ Para Intel haría falta otra carpeta con `target_cpu = "x64"`, y para un único 
 Los iconos de Mac se generan desde Windows o Mac con `core/herramientas/generar_iconos.py`, a partir de [`core/marca/logo-mac.svg`](../core/marca/logo-mac.svg) (la ola de Rumba en el cuadrado redondeado de macOS):
 
 - `app.icns` y `Assets.xcassets`: el icono hasta macOS 15.
-- `AppIcon.icon`: el de macOS 26, con capas (fondo coral y la ola), que el sistema ilumina y adapta al modo oscuro y tintado.
+- `AppIcon.icon`: el de macOS 26, con capas (fondo blanco u oscuro y la esfera), que el sistema ilumina y adapta al modo oscuro y tintado.
 
-El `.app` usa un archivo compilado, **`Assets.car`**, que solo se puede crear en un Mac. Hasta que se haga, Rumba en Mac **lleva el icono de Chromium**:
+El `.app` usa un archivo compilado, **`Assets.car`**, que solo se puede crear en un Mac. Hay que volver a hacerlo cada vez que cambian los iconos. **El que hay en git es el de antes del 2026-12-25** (la ola en el cuadrado entero): hasta rehacerlo, Rumba cerrada enseña ese:
 
 ```bash
 scripts/mac/generar-assets-car.sh     # deja Assets.car en parches/archivos/…/mac/

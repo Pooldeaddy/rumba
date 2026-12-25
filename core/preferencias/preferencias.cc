@@ -5,6 +5,7 @@
 
 #include "base/logging.h"
 #include "base/values.h"
+#include "build/build_config.h"
 #include "components/prefs/pref_registry.h"
 #include "components/prefs/pref_registry_simple.h"
 #include "components/prefs/pref_store.h"
@@ -95,7 +96,10 @@ void CambiarPreferenciasDePerfil(PrefRegistry* registry) {
   CambiarPorDefecto(registry, "session.restore_on_startup", base::Value(1));
 }
 
-void CambiarPreferenciasGenerales(PrefRegistry* registry) {
+void CambiarPreferenciasGenerales(PrefRegistrySimple* registry) {
+#if BUILDFLAG(IS_MAC)
+  registry->RegisterIntegerPref(kPrefIconoMac, 0);
+#endif
   // Ahorro de memoria encendido (MemorySaverModeState::kEnabled): descarta
   // las pestañas que no se usan y las recarga al volver a ellas.
   CambiarPorDefecto(registry, "performance_tuning.high_efficiency_mode.state",

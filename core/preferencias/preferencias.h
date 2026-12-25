@@ -53,7 +53,7 @@ void CambiarPreferenciasDePerfil(PrefRegistry* registry);
 
 // Preferencias generales del navegador («Local State»), comunes a todos los
 // perfiles.
-void CambiarPreferenciasGenerales(PrefRegistry* registry);
+void CambiarPreferenciasGenerales(PrefRegistrySimple* registry);
 
 }  // namespace rumba
 
