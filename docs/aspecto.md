@@ -14,7 +14,7 @@ Rumba no usa los temas de Chromium para su ventana. La ventana es de cristal: de
 | **Barra de direcciones en el lateral** | Encima de los pines, como en Arc. Viene quitada. Con el lateral en iconos u oculto, vuelve arriba |
 | **Iconos debajo del semáforo** (solo Mac) | De serie, activado. Con el lateral desplegado, los iconos van en una segunda fila, bajo los botones de la ventana. Si se quita, van a su lado, en la misma fila; caben menos, y el resto pasa a «»» |
 | **Botones con fondo y sombra** | Los botones de arriba, en relieve; más al pasar el ratón |
-| **Icono de Rumba en el Dock** (Mac) | Automático (blanco, u oscuro con el sistema en oscuro), blanco, oscuro u original. Es el mismo en todos los perfiles, y se ve mientras Rumba está abierta: cerrada, el del paquete. Código: `core/icono_mac/`, llamado desde `app_controller_mac.mm` |
+| **Icono de Rumba en el Dock** (Mac) | Automático (blanco, u oscuro con el sistema en oscuro), blanco, oscuro u original. Es el mismo en todos los perfiles, y se ve mientras Rumba está abierta: cerrada, el del paquete. Si está Dock+, se le deja también en `~/Library/Application Support/DockPlus/Iconos/`, porque no puede leer lo que recibe el Dock de Apple. Código: `core/icono_mac/`, llamado desde `app_controller_mac.mm` |
 | **Botón de espacios y grupos guardados**, **Botón de buscar pestañas**, **Botón de extensiones** | Se pueden quitar de la barra superior, también con clic derecho en ellos → «Ocultar este botón». Ctrl+Mayús+A sigue buscando pestañas, y las extensiones fijadas siguen en la barra |
 
 Todo cambia al momento, en todas las ventanas del perfil. Las ventanas de incógnito llevan el cristal, sin color.

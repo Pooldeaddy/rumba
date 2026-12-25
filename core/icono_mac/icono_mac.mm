@@ -109,12 +109,58 @@ NSImage* Dibujar(Icono icono) {
   return imagen;
 }
 
+// `applicationIconImage` solo le llega al Dock de Apple. Dock+, su sustituto,
+// lee el icono de un PNG con el identificador de la app; vale mientras esté
+// abierta. Con nil se borra, y vuelve a enseñar el del paquete. Si Dock+ no
+// está en este Mac, no se escribe nada.
+void CompartirConDockPlus(NSImage* imagen) {
+  static dispatch_queue_t cola = dispatch_queue_create(
+      "com.codingvibe.rumba.icono",
+      dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL,
+                                              QOS_CLASS_UTILITY, 0));
+  NSString* identificador = NSBundle.mainBundle.bundleIdentifier;
+  if (!identificador) {
+    return;
+  }
+  CGImageRef dibujo = [imagen CGImageForProposedRect:nullptr
+                                             context:nil
+                                               hints:nil];
+  NSBitmapImageRep* mapa =
+      dibujo ? [[NSBitmapImageRep alloc] initWithCGImage:dibujo] : nil;
+  dispatch_async(cola, ^{
+    NSFileManager* archivos = NSFileManager.defaultManager;
+    NSURL* soporte = [archivos URLsForDirectory:NSApplicationSupportDirectory
+                                      inDomains:NSUserDomainMask]
+                         .firstObject;
+    NSURL* dock_plus = [soporte URLByAppendingPathComponent:@"DockPlus"];
+    if (![dock_plus checkResourceIsReachableAndReturnError:nil]) {
+      return;
+    }
+    NSURL* carpeta = [dock_plus URLByAppendingPathComponent:@"Iconos"];
+    NSURL* destino = [carpeta
+        URLByAppendingPathComponent:[identificador
+                                        stringByAppendingString:@".png"]];
+    if (!mapa) {
+      [archivos removeItemAtURL:destino error:nil];
+      return;
+    }
+    [archivos createDirectoryAtURL:carpeta
+        withIntermediateDirectories:YES
+                         attributes:nil
+                              error:nil];
+    [[mapa representationUsingType:NSBitmapImageFileTypePNG properties:@{}]
+        writeToURL:destino
+        atomically:YES];
+  });
+}
+
 void Actualizar() {
   Icono icono = g_elegido;
   if (icono == Icono::kAutomatico) {
     if (@available(macOS 26, *)) {
       // El sistema ya lo cambia solo, con sus luces.
       NSApp.applicationIconImage = nil;
+      CompartirConDockPlus(nil);
       return;
     }
     NSAppearanceName aspecto = [NSApp.effectiveAppearance
@@ -125,7 +171,9 @@ void Actualizar() {
                 ? Icono::kOscuro
                 : Icono::kBlanco;
   }
-  NSApp.applicationIconImage = Dibujar(icono);
+  NSImage* imagen = Dibujar(icono);
+  NSApp.applicationIconImage = imagen;
+  CompartirConDockPlus(imagen);
 }
 
 }  // namespace
