@@ -123,9 +123,105 @@
   "pt": "Tela dividida com uma nova guia",
   "fr": "Écran partagé avec un nouvel onglet"
  },
- "Fijar esta pestaña en el espacio (o dejar de fijarla)": {
-  "pt": "Fixar esta guia no espaço (ou desafixá-la)",
-  "fr": "Épingler cet onglet dans l'espace (ou le désépingler)"
+ "Icono de Rumba en el Dock": {
+  "pt": "Ícone do Rumba no Dock",
+  "fr": "Icône de Rumba dans le Dock"
+ },
+ "Mientras Rumba está abierta": {
+  "pt": "Enquanto o Rumba está aberto",
+  "fr": "Tant que Rumba est ouvert"
+ },
+ "Automático: claro u oscuro": {
+  "pt": "Automático: claro ou escuro",
+  "fr": "Automatique : clair ou sombre"
+ },
+ "Blanco": {
+  "pt": "Branco",
+  "fr": "Blanc"
+ },
+ "Oscuro": {
+  "pt": "Escuro",
+  "fr": "Sombre"
+ },
+ "Original": {
+  "pt": "Original",
+  "fr": "Original"
+ },
+ "Personalizar la barra": {
+  "pt": "Personalizar a barra",
+  "fr": "Personnaliser la barre"
+ },
+ "Personalizar la barra…": {
+  "pt": "Personalizar a barra…",
+  "fr": "Personnaliser la barre…"
+ },
+ "Arrastra los iconos en la barra para ordenarlos.": {
+  "pt": "Arraste os ícones na barra para os ordenar.",
+  "fr": "Faites glisser les icônes dans la barre pour les ranger."
+ },
+ "Más en Aspecto…": {
+  "pt": "Mais em Aparência…",
+  "fr": "Plus dans Apparence…"
+ },
+ "Principales": {
+  "pt": "Principais",
+  "fr": "Principaux"
+ },
+ "Barra lateral": {
+  "pt": "Barra lateral",
+  "fr": "Barre latérale"
+ },
+ "Recargar": {
+  "pt": "Recarregar",
+  "fr": "Recharger"
+ },
+ "Adelante": {
+  "pt": "Avançar",
+  "fr": "Suivant"
+ },
+ "Página de inicio": {
+  "pt": "Página inicial",
+  "fr": "Page d'accueil"
+ },
+ "Dividir la vista": {
+  "pt": "Dividir a vista",
+  "fr": "Diviser la vue"
+ },
+ "Espacios y grupos guardados": {
+  "pt": "Espaços e grupos guardados",
+  "fr": "Espaces et groupes enregistrés"
+ },
+ "Buscar pestañas": {
+  "pt": "Procurar separadores",
+  "fr": "Rechercher des onglets"
+ },
+ "Volver a su página": {
+  "pt": "Voltar à sua página",
+  "fr": "Revenir à sa page"
+ },
+ "Cambiar su página por esta": {
+  "pt": "Trocar a sua página por esta",
+  "fr": "Remplacer sa page par celle-ci"
+ },
+ "Añadir a favoritos": {
+  "pt": "Adicionar aos favoritos do espaço",
+  "fr": "Ajouter aux favoris de l'espace"
+ },
+ "Quitar de favoritos": {
+  "pt": "Remover dos favoritos do espaço",
+  "fr": "Retirer des favoris de l'espace"
+ },
+ "Añadir a pines": {
+  "pt": "Adicionar aos pins",
+  "fr": "Ajouter aux épingles"
+ },
+ "Quitar de pines": {
+  "pt": "Remover dos pins",
+  "fr": "Retirer des épingles"
+ },
+ "Añadir esta pestaña a favoritos (o quitarla)": {
+  "pt": "Adicionar esta guia aos favoritos do espaço (ou removê-la)",
+  "fr": "Ajouter cet onglet aux favoris de l'espace (ou le retirer)"
  },
  "Buscar en esta página": {
   "pt": "Procurar nesta página",
@@ -322,6 +418,10 @@
  "Importar espacios de un archivo": {
   "pt": "Importar espaços de um arquivo",
   "fr": "Importer des espaces depuis un fichier"
+ },
+ "Recuperar espacios de una copia": {
+  "pt": "Recuperar espaços de uma cópia",
+  "fr": "Récupérer des espaces depuis une copie"
  },
  "Recibir las versiones beta de Rumba": {
   "pt": "Receber as versões beta do Rumba",
@@ -1471,9 +1571,9 @@
   "pt": "Arquivar as guias que você não usa",
   "fr": "Archiver les onglets inutilisés"
  },
- "Se cierran solas y quedan aquí. Nunca los favoritos, las de carpetas, la que suena ni la última de cada espacio.": {
-  "pt": "Elas se fecham sozinhas e ficam aqui. Nunca os favoritos, as guias de pastas, a que está tocando nem a última de cada espaço.",
-  "fr": "Ils se ferment tout seuls et restent ici. Jamais les favoris, les onglets des dossiers, celui qui joue du son ni le dernier de chaque espace."
+ "Se cierran solas y quedan aquí. Nunca los pines, los favoritos, la que suena ni la última de cada espacio.": {
+  "pt": "Elas se fecham sozinhas e ficam aqui. Nunca os pins, os favoritos do espaço, a que está tocando nem a última de cada espaço.",
+  "fr": "Ils se ferment tout seuls et restent ici. Jamais les épingles, les favoris de l'espace, celui qui joue du son ni le dernier de chaque espace."
  },
  "A las 12 horas": {
   "pt": "Depois de 12 horas",
@@ -1639,9 +1739,9 @@
   "pt": "Ir para a barra lateral com o teclado (depois Tab, setas e Enter)",
   "fr": "Aller à la barre latérale au clavier (puis Tab, flèches et Entrée)"
  },
- "Tus dispositivos se pasan los datos entre ellos, cifrados con una clave que solo tienen ellos. Ningún servidor los guarda: si pierdes todos tus dispositivos, no se pueden recuperar. Viajan tus espacios con sus carpetas y webs fijadas, los favoritos, los marcadores, las contraseñas, las notas, los recordatorios, la lista de extensiones y el aspecto de Rumba.": {
-  "pt": "Seus dispositivos passam os dados entre si, criptografados com uma chave que só eles têm. Nenhum servidor os guarda: se você perder todos os seus dispositivos, não dá para recuperá-los. Viajam seus espaços com pastas e sites fixados, os favoritos, as senhas, as notas, os lembretes, a lista de extensões e a aparência do Rumba.",
-  "fr": "Vos appareils s'échangent les données, chiffrées avec une clé qu'eux seuls possèdent. Aucun serveur ne les conserve : si vous perdez tous vos appareils, elles sont irrécupérables. Voyagent vos espaces avec leurs dossiers et sites épinglés, les favoris, les mots de passe, les notes, les rappels, la liste des extensions et l'apparence de Rumba."
+ "Tus dispositivos se pasan los datos entre ellos, cifrados con una clave que solo tienen ellos. Ningún servidor los guarda: si pierdes todos tus dispositivos, no se pueden recuperar. Viajan tus espacios con sus carpetas y favoritos, los pines, los marcadores, las contraseñas, las notas, los recordatorios, la lista de extensiones y el aspecto de Rumba.": {
+  "pt": "Seus dispositivos passam os dados entre si, criptografados com uma chave que só eles têm. Nenhum servidor os guarda: se você perder todos os seus dispositivos, não dá para recuperá-los. Viajam seus espaços com suas pastas e favoritos, os pins, os marcadores, as senhas, as notas, os lembretes, a lista de extensões e a aparência do Rumba.",
+  "fr": "Vos appareils s'échangent les données, chiffrées avec une clé qu'eux seuls possèdent. Aucun serveur ne les conserve : si vous perdez tous vos appareils, elles sont irrécupérables. Voyagent vos espaces avec leurs dossiers et favoris, les épingles, les marque-pages, les mots de passe, les notes, les rappels, la liste des extensions et l'apparence de Rumba."
  },
  "Recuérdamela…": {
   "pt": "Lembre-me desta…",
@@ -2003,9 +2103,9 @@
   "pt": "Barra de endereços na barra lateral",
   "fr": "Barre d'adresse dans la barre latérale"
  },
- "Encima de los favoritos. Con el lateral en iconos u oculto, vuelve arriba": {
-  "pt": "Acima dos favoritos. Com a barra lateral em ícones ou oculta, volta ao topo",
-  "fr": "Au-dessus des favoris. Barre latérale réduite ou masquée, elle revient en haut"
+ "Encima de los pines. Con el lateral en iconos u oculto, vuelve arriba": {
+  "pt": "Acima dos pins. Com a barra lateral em ícones ou oculta, volta ao topo",
+  "fr": "Au-dessus des épingles. Barre latérale réduite ou masquée, elle revient en haut"
  },
  "Barra de direcciones arriba": {
   "pt": "Barra de endereços no topo",

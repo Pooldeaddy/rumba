@@ -48,9 +48,9 @@ constexpr Texto kTextos[] = {
     {"rumbaDireccionEnLateral", u"Barra de direcciones en el lateral",
      u"Address bar in the sidebar"},
     {"rumbaDireccionEnLateralDetalle",
-     u"Encima de los favoritos. Con el lateral en iconos u oculto, vuelve "
+     u"Encima de los pines. Con el lateral en iconos u oculto, vuelve "
      u"arriba",
-     u"Above your favorites. With the sidebar collapsed or hidden, it goes "
+     u"Above your pins. With the sidebar collapsed or hidden, it goes "
      u"back to the top"},
     {"rumbaElegirFoto", u"Usar una foto tuya…", u"Use your own photo…"},
     {"rumbaElegirFotoDetalle",
@@ -69,6 +69,14 @@ constexpr Texto kTextos[] = {
      u"Con el lateral desplegado. Si lo quitas, van a su lado y caben menos",
      u"With the sidebar expanded. If you turn it off, they go next to them and "
      u"fewer fit"},
+    {"rumbaIconoMac", u"Icono de Rumba en el Dock", u"Rumba icon in the Dock"},
+    {"rumbaIconoMacDetalle",
+     u"Mientras Rumba está abierta", u"While Rumba is open"},
+    {"rumbaIconoAutomatico", u"Automático: claro u oscuro",
+     u"Automatic: light or dark"},
+    {"rumbaIconoBlanco", u"Blanco", u"White"},
+    {"rumbaIconoOscuro", u"Oscuro", u"Dark"},
+    {"rumbaIconoOriginal", u"Original", u"Original"},
     {"rumbaBotonGrupos", u"Botón de espacios y grupos guardados",
      u"Spaces and saved groups button"},
     {"rumbaBotonGruposDetalle",

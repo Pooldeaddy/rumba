@@ -15,6 +15,7 @@
 #include "build/build_config.h"
 #include "rumba/barra_lateral/barra_lateral.h"
 #include "rumba/barra_lateral/indicador_carga.h"
+#include "rumba/barra_lateral/panel_cristal.h"
 #include "rumba/idioma/idioma.h"
 #include "rumba/preferencias/preferencias.h"
 #include "cc/paint/paint_flags.h"
@@ -73,11 +74,6 @@
 #include "ui/views/widget/widget_observer.h"
 #include "ui/views/window/non_client_view.h"
 #include "ui/views/widget/widget.h"
-
-#if BUILDFLAG(IS_WIN)
-#include "rumba/cristal/cristal.h"
-#include "ui/views/win/hwnd_util.h"
-#endif
 
 namespace rumba {
 
@@ -345,14 +341,12 @@ class FilaDelPanel : public views::LabelButton,
 BEGIN_METADATA(FilaDelPanel)
 END_METADATA
 
-// Como los menús (MenuConfig, en menu_config_win.cc).
-constexpr int kRadioPanel = 14;
 // El icono de cada fila del panel.
 constexpr int kIconoFila = 20;
 
 // El contenido del panel de «»».
-class BarraSuperior::Panel : public views::View, public views::WidgetObserver {
-  METADATA_HEADER(Panel, views::View)
+class BarraSuperior::Panel : public PanelDeCristal {
+  METADATA_HEADER(Panel, PanelDeCristal)
 
  public:
   explicit Panel(base::OnceClosure al_cerrar)
@@ -361,40 +355,6 @@ class BarraSuperior::Panel : public views::View, public views::WidgetObserver {
         views::BoxLayout::Orientation::kVertical, gfx::Insets(), kEntreFilas));
   }
   ~Panel() override { std::move(al_cerrar_).Run(); }
-
-  // El mismo cristal que los menús, detrás del panel ya creado y sin enseñar.
-  void PonerCristal(views::BubbleDialogDelegate* delegado) {
-#if BUILDFLAG(IS_WIN)
-    const ui::NativeTheme* const tema = GetNativeTheme();
-    if (tema->prefers_reduced_transparency() ||
-        tema->forced_colors() != ui::ColorProviderKey::ForcedColors::kNone) {
-      return;
-    }
-    cristal_ = Cristal::Crear(views::HWNDForWidget(GetWidget()));
-    if (!cristal_) {
-      return;
-    }
-    delegado->SetBackgroundColor(
-        SkColorSetA(GetColorProvider()->GetColor(ui::kColorMenuBackground),
-                    kOpacidadCristal));
-    ventana_.Observe(GetWidget());
-    ColocarCristal();
-#endif
-  }
-
-  // views::WidgetObserver:
-  void OnWidgetBoundsChanged(views::Widget* widget,
-                             const gfx::Rect& sitio) override {
-#if BUILDFLAG(IS_WIN)
-    ColocarCristal();
-#endif
-  }
-  void OnWidgetDestroying(views::Widget* widget) override {
-    ventana_.Reset();
-#if BUILDFLAG(IS_WIN)
-    cristal_.reset();
-#endif
-  }
 
   void Vaciar() {
     hueco_.reset();
@@ -458,28 +418,6 @@ class BarraSuperior::Panel : public views::View, public views::WidgetObserver {
  private:
   static constexpr int kEntreFilas = 4;
 
-#if BUILDFLAG(IS_WIN)
-  // El panel, sin su sombra, en píxeles de la ventana.
-  void ColocarCristal() {
-    const views::NonClientView* const marco = GetWidget()->non_client_view();
-    if (!cristal_ || !marco || !marco->frame_view() ||
-        !marco->frame_view()->GetBorder()) {
-      return;
-    }
-    // El de la ventana: las vistas pueden no tener el suyo todavía.
-    gfx::RectF sitio(
-        gfx::SizeF(GetWidget()->GetClientAreaBoundsInScreen().size()));
-    sitio.Inset(gfx::InsetsF(marco->frame_view()->GetBorder()->GetInsets()));
-    const float escala = GetWidget()->GetCompositor()->device_scale_factor();
-    sitio.Scale(escala);
-    sitio.Inset(0.5f);
-    cristal_->Colocar(sitio, kRadioPanel * escala - 0.5f);
-  }
-
-  std::unique_ptr<Cristal> cristal_;
-#endif
-
-  base::ScopedObservation<views::Widget, views::WidgetObserver> ventana_{this};
   std::vector<raw_ptr<FilaDelPanel>> filas_;
   std::optional<size_t> hueco_;
   base::OnceClosure al_cerrar_;
@@ -1064,7 +1002,7 @@ void BarraSuperior::MostrarDesborde() {
     panel_.SetView(nullptr);
     return;
   }
-  delegado->set_corner_radius(kRadioPanel);
+  delegado->set_corner_radius(PanelDeCristal::kRadio);
   views::BubbleDialogDelegate* const burbuja = delegado.get();
   views::Widget* const ventana =
       views::BubbleDialogDelegate::CreateBubbleDeprecated(

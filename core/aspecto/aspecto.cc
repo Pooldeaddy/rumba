@@ -101,6 +101,10 @@ void RegistrarPreferenciasAspecto(PrefRegistrySimple* registry) {
   registry->RegisterBooleanPref(kPrefBotonGrupos, true);
   registry->RegisterBooleanPref(kPrefBotonBuscar, true);
   registry->RegisterBooleanPref(kPrefBotonExtensiones, true);
+  registry->RegisterBooleanPref(kPrefBotonLateral, true);
+  registry->RegisterBooleanPref(kPrefBotonRecargar, true);
+  registry->RegisterBooleanPref(kPrefBotonOscuro, true);
+  registry->RegisterBooleanPref(kPrefBotonEscudos, true);
 }
 
 std::string PaletaCss(const PrefService* prefs) {

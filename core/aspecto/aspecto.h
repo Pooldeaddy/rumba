@@ -44,6 +44,9 @@ inline constexpr char kPrefDireccionEnLateral[] =
 // Los botones de la barra superior con un fondo redondo y una sombra suave,
 // como si tuvieran el ratón encima; con el ratón, más marcado.
 inline constexpr char kPrefSombraIconos[] = "rumba.aspecto.sombra_iconos";
+// El icono de Rumba en el Dock (Mac, común a todos los perfiles):
+// rumba::icono_mac::Icono.
+inline constexpr char kPrefIconoMac[] = "rumba.icono_mac";
 // En Mac, con el lateral desplegado: los botones de encima del lateral debajo de
 // los de la ventana (el semáforo), en vez de a su lado.
 inline constexpr char kPrefIconosBajoSemaforo[] =
@@ -55,6 +58,12 @@ inline constexpr char kPrefBotonGrupos[] = "rumba.aspecto.boton_grupos";
 inline constexpr char kPrefBotonBuscar[] = "rumba.aspecto.boton_buscar";
 inline constexpr char kPrefBotonExtensiones[] =
     "rumba.aspecto.boton_extensiones";
+// Y los demás de «Personalizar la barra»: el del lateral, recargar, el modo
+// oscuro de la web y los escudos (que protegen igual sin el botón).
+inline constexpr char kPrefBotonLateral[] = "rumba.aspecto.boton_lateral";
+inline constexpr char kPrefBotonRecargar[] = "rumba.aspecto.boton_recargar";
+inline constexpr char kPrefBotonOscuro[] = "rumba.aspecto.boton_oscuro";
+inline constexpr char kPrefBotonEscudos[] = "rumba.aspecto.boton_escudos";
 
 struct Paleta {
   // Color de botones, selección y enlaces.

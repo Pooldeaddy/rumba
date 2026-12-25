@@ -17,6 +17,10 @@ source_set("barra_lateral") {
     "indicador_carga.h",
     "no_leidos.cc",
     "no_leidos.h",
+    "panel_cristal.cc",
+    "panel_cristal.h",
+    "personalizar.cc",
+    "personalizar.h",
   ]
   public_deps = [
     "//skia",
@@ -37,6 +41,7 @@ source_set("barra_lateral") {
     "//ui/base/mojom",
     "//ui/color",
     "//ui/compositor",
+    "//ui/display",
     "//ui/gfx",
     "//ui/native_theme",
   ]
@@ -52,6 +57,8 @@ test("rumba_barra_superior_unittests") {
     "barra_superior_unittest.cc",
     "indicador_carga.cc",
     "indicador_carga.h",
+    "panel_cristal.cc",
+    "panel_cristal.h",
   ]
   deps = [
     "//base",

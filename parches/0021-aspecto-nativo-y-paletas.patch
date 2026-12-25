@@ -11,7 +11,7 @@ index ca433ca419..32438cc818 100644
      "//chrome/app:command_ids",
      "//chrome/app/theme:chrome_unscaled_resources",
 diff --git a/chrome/browser/extensions/api/settings_private/prefs_util.cc b/chrome/browser/extensions/api/settings_private/prefs_util.cc
-index 728f1ed501..ec1d7db68d 100644
+index 728f1ed501..f9ddd45362 100644
 --- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
 +++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
 @@ -120,6 +120,7 @@
@@ -22,7 +22,7 @@ index 728f1ed501..ec1d7db68d 100644
  #endif
  
  namespace {
-@@ -266,6 +267,24 @@ const PrefsUtil::TypedPrefMap& PrefsUtil::GetAllowlistedKeys() {
+@@ -266,6 +267,27 @@ const PrefsUtil::TypedPrefMap& PrefsUtil::GetAllowlistedKeys() {
        settings_api::PrefType::kBoolean;
    (*s_allowlist)[autofill::prefs::kAutofillGmailOtpFillingEnabled] =
        settings_api::PrefType::kBoolean;
@@ -40,6 +40,9 @@ index 728f1ed501..ec1d7db68d 100644
 +  (*s_allowlist)[rumba::kPrefSombraIconos] = settings_api::PrefType::kBoolean;
 +  (*s_allowlist)[rumba::kPrefIconosBajoSemaforo] =
 +      settings_api::PrefType::kBoolean;
++#if BUILDFLAG(IS_MAC)
++  (*s_allowlist)[rumba::kPrefIconoMac] = settings_api::PrefType::kNumber;
++#endif
 +  (*s_allowlist)[rumba::kPrefBotonGrupos] = settings_api::PrefType::kBoolean;
 +  (*s_allowlist)[rumba::kPrefBotonBuscar] = settings_api::PrefType::kBoolean;
 +  (*s_allowlist)[rumba::kPrefBotonExtensiones] =
@@ -89,7 +92,7 @@ index f5de261917..fe7e289a63 100644
      "people_page/signout_dialog.css",
      "people_page/sync_account_control.css",
 diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
-index 8755288ddf..a489ec1fa1 100644
+index 8755288ddf..07b62428ad 100644
 --- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
 +++ b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
 @@ -8,10 +8,30 @@ import type {SettingsAppearancePageElement} from './appearance_page.js';
@@ -125,7 +128,7 @@ index 8755288ddf..a489ec1fa1 100644
        <cr-link-row id="openTheme" class="first"
            ?hidden="${!this.pageVisibility_.setTheme}" label="$i18n{themes}"
            sub-label="${this.themeSublabel_}" @click="${this.onThemeClick_}"
-@@ -48,6 +68,41 @@ export function getHtml(this: SettingsAppearancePageElement) {
+@@ -48,6 +68,51 @@ export function getHtml(this: SettingsAppearancePageElement) {
        </div>
  </if>
      </div>
@@ -154,6 +157,16 @@ index 8755288ddf..a489ec1fa1 100644
 +    <settings-toggle-button pref-key="rumba.aspecto.iconos_bajo_semaforo"
 +        label="$i18n{rumbaIconosBajoSemaforo}" sub-label="$i18n{rumbaIconosBajoSemaforoDetalle}">
 +    </settings-toggle-button>
++    <div class="cr-row">
++      <div class="flex cr-padded-text" aria-hidden="true">
++        $i18n{rumbaIconoMac}
++        <div class="secondary">$i18n{rumbaIconoMacDetalle}</div>
++      </div>
++      <settings-dropdown-menu id="rumbaIconoMac"
++          label="$i18n{rumbaIconoMac}" pref-key="rumba.icono_mac"
++          .menuOptions="${this.iconosRumba_}">
++      </settings-dropdown-menu>
++    </div>
 +</if>
 +    <settings-toggle-button pref-key="rumba.aspecto.boton_grupos"
 +        label="$i18n{rumbaBotonGrupos}" sub-label="$i18n{rumbaBotonGruposDetalle}">
@@ -167,7 +180,7 @@ index 8755288ddf..a489ec1fa1 100644
      <div id="toolbarRow" class="settings-row">
        <cr-link-row id="customizeToolbar" label="$i18n{customizeToolbar}"
            @click="${this.onCustomizeToolbarClick_}" external>
-@@ -61,23 +116,12 @@ export function getHtml(this: SettingsAppearancePageElement) {
+@@ -61,23 +126,12 @@ export function getHtml(this: SettingsAppearancePageElement) {
          </cr-button>
        ` : ''}
      </div>
@@ -197,7 +210,7 @@ index 8755288ddf..a489ec1fa1 100644
      <div class="hr"
          ?hidden="${!this.showHr_(
              this.pageVisibility_.setTheme, this.pageVisibility_.homeButton)}">
-@@ -301,6 +345,38 @@ export function getHtml(this: SettingsAppearancePageElement) {
+@@ -301,6 +355,38 @@ export function getHtml(this: SettingsAppearancePageElement) {
          label="$i18n{showWindowDecorations}" inverted>
      </settings-toggle-button>
  </if>
@@ -236,7 +249,7 @@ index 8755288ddf..a489ec1fa1 100644
      <div class="cr-row">
        <div class="flex cr-padded-text" aria-hidden="true">
          $i18n{fontSize}
-@@ -329,18 +405,11 @@ export function getHtml(this: SettingsAppearancePageElement) {
+@@ -329,18 +415,11 @@ export function getHtml(this: SettingsAppearancePageElement) {
        </select>
      </div>
  <if expr="is_macosx">
@@ -257,7 +270,7 @@ index 8755288ddf..a489ec1fa1 100644
  ${this.showManagedThemeDialog_ ? html`
    <managed-dialog @close="${this.onManagedDialogClose_}"
 diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
-index 0b7edd52cc..acbf0fe8fb 100644
+index 0b7edd52cc..76d8f7d243 100644
 --- a/chrome/browser/resources/settings/appearance_page/appearance_page.ts
 +++ b/chrome/browser/resources/settings/appearance_page/appearance_page.ts
 @@ -11,6 +11,8 @@ import '../controls/settings_radio_group.js';
@@ -277,7 +290,15 @@ index 0b7edd52cc..acbf0fe8fb 100644
  
        defaultFontSizePref_: {type: Object},
        homepageIsNewTabPagePref_: {type: Object},
-@@ -188,6 +191,10 @@ export class SettingsAppearancePageElement extends
+@@ -173,6 +176,7 @@ export class SettingsAppearancePageElement extends
+       showManagedThemeDialog_: {type: Boolean},
+       // <if expr="is_macosx">
+       glassEffectOptions_: {type: Array},
++      iconosRumba_: {type: Array},  // Rumba
+       // </if>
+       tabStripOptions_: {type: Array},
+       bookmarksBarOptions_: {type: Array},
+@@ -188,6 +192,10 @@ export class SettingsAppearancePageElement extends
    protected accessor pageVisibility_: AppearancePageVisibility =
        normalizePageVisibility(pageVisibility?.appearance);
    protected accessor defaultZoom_: number = 1.0;
@@ -288,7 +309,22 @@ index 0b7edd52cc..acbf0fe8fb 100644
  
    // Mirrored prefs.
    private accessor defaultFontSizePref_: PrefObject<number>|undefined =
-@@ -345,6 +352,7 @@ export class SettingsAppearancePageElement extends
+@@ -260,6 +268,14 @@ export class SettingsAppearancePageElement extends
+     {value: 'false', name: loadTimeData.getString('glassEffectClassic')},
+     {value: 'true', name: loadTimeData.getString('glassEffectModern')},
+   ];
++
++  // Rumba: el icono del Dock (rumba/icono_mac/icono_mac.h).
++  protected accessor iconosRumba_: DropdownMenuOptionList = [
++    {value: 0, name: loadTimeData.getString('rumbaIconoAutomatico')},
++    {value: 1, name: loadTimeData.getString('rumbaIconoBlanco')},
++    {value: 2, name: loadTimeData.getString('rumbaIconoOscuro')},
++    {value: 3, name: loadTimeData.getString('rumbaIconoOriginal')},
++  ];
+   // </if>
+ 
+   protected accessor tabStripOptions_: DropdownMenuOptionList = [
+@@ -345,6 +361,7 @@ export class SettingsAppearancePageElement extends
        // </if>
        'homepage': 'homepagePref_',
        'homepage_is_newtabpage': 'homepageIsNewTabPagePref_',
@@ -296,7 +332,7 @@ index 0b7edd52cc..acbf0fe8fb 100644
        'side_panel.alignment_overrides': 'sidePanelAlignmentOverridesPref_',
        'side_panel.is_right_aligned': 'sidePanelIsRightAlignedPref_',
        'toolbar.pinned_actions': 'pinnedActionsPref_',
-@@ -474,6 +482,12 @@ export class SettingsAppearancePageElement extends
+@@ -474,6 +491,12 @@ export class SettingsAppearancePageElement extends
          this.defaultFontSizePref_!.value - SIZE_DIFFERENCE_FIXED_STANDARD);
    }
  
@@ -1019,7 +1055,7 @@ index 0a99f10090..fe878284fd 100644
  
  #include <algorithm>
  #include <vector>
-@@ -513,6 +515,13 @@ FullscreenToolbarStyle GetUserPreferredToolbarStyle(bool always_show) {
+@@ -513,6 +515,13 @@ void BrowserFrameViewMac::OnPaint(gfx::Canvas* canvas) {
      return;
    }
  
@@ -1094,7 +1130,7 @@ index bb9776e4a8..8249d2a524 100644
  #include "components/web_distiller/content/browser/distillable_page_utils.h"
  #include "components/web_distiller/core/url_utils.h"
  #include "components/web_modal/web_contents_modal_dialog_host.h"
-@@ -166,6 +172,16 @@ - (NSView*)hitTest:(NSPoint)point {
+@@ -166,6 +172,16 @@ API_AVAILABLE(macos(26.0))
  }
  @end
  
@@ -1111,7 +1147,7 @@ index bb9776e4a8..8249d2a524 100644
  @interface OpaqueFrameBackgroundView : NSView
  @end
  
-@@ -289,6 +305,10 @@ - (NSTouchBar*)makeTouchBar {
+@@ -289,6 +305,10 @@ void BrowserNativeWidgetMac::GetWindowFrameTitlebarHeight(
      if (!browser_view_->ShouldDrawTabStrip()) {
        *titlebar_height += kWebAppMenuMargin * 2;
      }
@@ -1122,7 +1158,7 @@ index bb9776e4a8..8249d2a524 100644
    } else {
      *override_titlebar_height = false;
      *titlebar_height = 0;
-@@ -365,6 +385,67 @@ - (NSTouchBar*)makeTouchBar {
+@@ -365,6 +385,67 @@ void BrowserNativeWidgetMac::OnWindowFullscreenTransitionComplete() {
    if (browser_view_) {
      browser_view_->FullscreenStateChanged();
    }
@@ -1190,7 +1226,7 @@ index bb9776e4a8..8249d2a524 100644
  }
  
  void BrowserNativeWidgetMac::OnWindowWillStartLiveResize() {
-@@ -414,6 +495,15 @@ - (NSTouchBar*)makeTouchBar {
+@@ -414,6 +495,15 @@ void BrowserNativeWidgetMac::ValidateUserInterfaceItem(
      remote_cocoa::mojom::ValidateUserInterfaceItemResult* result) {
    BrowserWindowInterface* const browser =
        browser_view_ ? browser_view_->browser() : nullptr;
@@ -1206,7 +1242,7 @@ index bb9776e4a8..8249d2a524 100644
    if (!browser || !chrome::SupportsCommand(browser, tag)) {
      result->enable = false;
      return;
-@@ -680,6 +770,26 @@ - (NSTouchBar*)makeTouchBar {
+@@ -680,6 +770,26 @@ bool BrowserNativeWidgetMac::ExecuteCommand(
      menu_controller->Cancel(views::MenuController::ExitType::kAll);
    }
  
@@ -1233,7 +1269,7 @@ index bb9776e4a8..8249d2a524 100644
    BrowserWindowInterface* browser = browser_view_->browser();
  
    if (command == IDC_TOGGLE_VERTICAL_TABS) {
-@@ -813,6 +923,7 @@ - (NSTouchBar*)makeTouchBar {
+@@ -813,6 +923,7 @@ void BrowserNativeWidgetMac::OnWidgetInitDone() {
        GetWidget()->RegisterPaintAsActiveChangedCallback(
            base::BindRepeating(&BrowserNativeWidgetMac::UpdateBackgroundColor,
                                base::Unretained(this)));
@@ -1241,7 +1277,7 @@ index bb9776e4a8..8249d2a524 100644
    // GlassFrameService is only available if glass frame is enabled.
    if (auto* const glass_frame_service = GlassFrameService::GetInstance()) {
      glass_eligibility_subscription_ =
-@@ -872,6 +983,7 @@ - (NSTouchBar*)makeTouchBar {
+@@ -872,6 +983,7 @@ void BrowserNativeWidgetMac::EndInputContextDeferral() {
  
  void BrowserNativeWidgetMac::OnWidgetThemeChanged(views::Widget* widget) {
    NativeWidgetMac::OnWidgetThemeChanged(widget);

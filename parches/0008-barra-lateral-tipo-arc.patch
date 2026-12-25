@@ -240,10 +240,18 @@ index 9598e87ed0..dac274e101 100644
    E(kActionCloseTabGroup, IDC_CLOSE_TAB_GROUP) \
    E(kActionGroupUngroupedTabs, IDC_GROUP_UNGROUPED_TABS) \
 diff --git a/chrome/browser/ui/browser_actions.cc b/chrome/browser/ui/browser_actions.cc
-index 120fdf2b9c..41365280d5 100644
+index 120fdf2b9c..dfb36ae0e0 100644
 --- a/chrome/browser/ui/browser_actions.cc
 +++ b/chrome/browser/ui/browser_actions.cc
-@@ -207,6 +207,8 @@
+@@ -179,6 +179,7 @@
+ #include "chrome/browser/ui/views/contextual_tasks/contextual_tasks_ephemeral_button_utils.h"
+ #include "chrome/browser/ui/views/file_system_access/file_system_access_bubble_controller.h"
+ #include "chrome/browser/ui/views/frame/browser_view.h"
++#include "chrome/browser/ui/views/toolbar/toolbar_view.h"  // Rumba
+ #include "chrome/browser/ui/views/frame/toolbar_button_provider.h"
+ #include "chrome/browser/ui/views/js_optimization/js_optimizations_page_action_controller.h"
+ #include "chrome/browser/ui/views/location_bar/cookie_controls/cookie_controls_page_action_controller.h"
+@@ -207,6 +208,8 @@
  #include "chrome/grit/generated_resources.h"
  #include "chrome/grit/theme_resources.h"
  #include "components/autofill/core/common/autofill_features.h"
@@ -252,7 +260,7 @@ index 120fdf2b9c..41365280d5 100644
  #include "components/autofill/core/common/autofill_payments_features.h"
  #include "components/bookmarks/common/bookmark_bar_visibility_state.h"
  #include "components/bookmarks/common/bookmark_pref_names.h"
-@@ -588,6 +590,11 @@ void BrowserActions::InitializeSidePanelActions() {
+@@ -588,6 +591,11 @@ void BrowserActions::InitializeSidePanelActions() {
              .Build());
    }
  
@@ -264,7 +272,7 @@ index 120fdf2b9c..41365280d5 100644
    ui::Accelerator reading_mode_accelerator;
    std::u16string reading_mode_shortcut;
    if (GetAcceleratorForCommandId(IDC_SHOW_READING_MODE_KEYBOARD,
-@@ -1329,6 +1336,10 @@ void BrowserActions::InitializeChromeMenuActions() {
+@@ -1329,6 +1337,10 @@ void BrowserActions::InitializeChromeMenuActions() {
                    // The controller is only instantiated for normal browsers.
                    return;
                  }
@@ -275,7 +283,21 @@ index 120fdf2b9c..41365280d5 100644
                  bool collapse = controller->GetCollapseState() ==
                                  tabs::VerticalTabStripCollapseState::kExpanded;
                  controller->RequestCollapse(collapse);
-@@ -3586,6 +3597,38 @@ void BrowserActions::InitializeToolbarAndMiscActions() {
+@@ -2378,6 +2390,13 @@ void BrowserActions::InitializeToolbarAndMiscActions() {
+           base::BindRepeating(
+               [](BrowserWindowInterface* bwi, actions::ActionItem* item,
+                  actions::ActionInvocationContext context) {
++                // Rumba: un panel junto a la barra, no el lateral de Chromium.
++                if (BrowserView* const ventana =
++                        BrowserView::GetBrowserViewForBrowser(bwi);
++                    ventana && ventana->toolbar() &&
++                    ventana->toolbar()->RumbaPersonalizar()) {
++                  return;
++                }
+                 chrome::BrowserCommandController::From(bwi)
+                     ->ShowCustomizeChromeSidePanel(
+                         SidePanelOpenTrigger::kAppMenu,
+@@ -3586,6 +3605,38 @@ void BrowserActions::InitializeToolbarAndMiscActions() {
            .SetAccelerator(GetAcceleratorForCommandId(IDC_CREATE_NEW_TAB_GROUP))
            .Build());
  
@@ -2293,10 +2315,10 @@ index 613d9b9633..2c5ef144ec 100644
      browser_view_->browser_widget()->SetUserColorOverride(color);
    }
 diff --git a/chrome/browser/ui/views/tabs/vertical/BUILD.gn b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
-index f641b90561..7208b2575f 100644
+index f641b90561..65af31cb8e 100644
 --- a/chrome/browser/ui/views/tabs/vertical/BUILD.gn
 +++ b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
-@@ -36,6 +36,28 @@ source_set("vertical") {
+@@ -36,6 +36,29 @@ source_set("vertical") {
  
  source_set("impl") {
    sources = [
@@ -2311,6 +2333,7 @@ index f641b90561..7208b2575f 100644
 +    "//rumba/tarjetas/tarjetas.h",
 +    # Rumba: importar desde Arc, lo llama el selector de espacios.
 +    "//rumba/importar_arc/archivo.cc",
++    "//rumba/importar_arc/copias.cc",
 +    "//rumba/importar_arc/importar_arc.cc",
 +    "//rumba/importar_arc/importar_arc.h",
 +    # Rumba: sincronización del lateral, la registra el selector de espacios.
@@ -2325,7 +2348,7 @@ index f641b90561..7208b2575f 100644
      "top_container_button.cc",
      "vertical_tab_strip_bottom_container.cc",
      "vertical_tab_strip_expand_on_hover_lock.cc",
-@@ -45,6 +67,32 @@ source_set("impl") {
+@@ -45,6 +68,32 @@ source_set("impl") {
    ]
  
    deps = [
@@ -2358,7 +2381,7 @@ index f641b90561..7208b2575f 100644
      "//chrome/browser:primitives",
      "//chrome/browser/glic",
      "//chrome/browser/glic/browser_ui:glow",
-@@ -78,6 +126,8 @@ source_set("impl") {
+@@ -78,6 +127,8 @@ source_set("impl") {
      "//components/contextual_tasks/public:feature_list",
      "//components/performance_manager",
      "//components/tab_groups",
@@ -2531,10 +2554,10 @@ index babf845b41..3a94ac0f6b 100644
      "//cc/paint",
      "//chrome/app:branded_strings",
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-index 6c8c3d3fb1..5da6118360 100644
+index 6c8c3d3fb1..a3732b85dc 100644
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-@@ -4,6 +4,38 @@
+@@ -4,6 +4,42 @@
  
  #include "chrome/browser/ui/views/toolbar/toolbar_view.h"
  
@@ -2554,6 +2577,10 @@ index 6c8c3d3fb1..5da6118360 100644
 +#include "rumba/asistente/abrir.h"  // Rumba
 +#include "rumba/asistente/ajustes.h"  // Rumba
 +#include "rumba/barra_lateral/iconos.h"  // Rumba
++#include "rumba/barra_lateral/personalizar.h"  // Rumba
++#include "chrome/browser/ui/browser_actions.h"  // Rumba
++#include "chrome/browser/ui/toolbar/pinned_toolbar/pinned_toolbar_actions_model.h"  // Rumba
++#include "ui/actions/actions.h"  // Rumba
 +#include "rumba/barra_lateral/indicador_carga.h"  // Rumba
 +#include "rumba/enlaces/boton_mini.h"  // Rumba
 +#include "rumba/idioma/idioma.h"  // Rumba
@@ -2573,7 +2600,7 @@ index 6c8c3d3fb1..5da6118360 100644
  #include <algorithm>
  #include <memory>
  #include <utility>
-@@ -135,6 +167,7 @@
+@@ -135,6 +171,7 @@
  #include "components/strings/grit/components_strings.h"
  #include "content/public/browser/render_view_host.h"
  #include "content/public/browser/web_contents.h"
@@ -2581,7 +2608,7 @@ index 6c8c3d3fb1..5da6118360 100644
  #include "third_party/skia/include/core/SkPath.h"
  #include "third_party/skia/include/core/SkPathBuilder.h"
  #include "ui/accessibility/ax_node_data.h"
-@@ -147,6 +180,7 @@
+@@ -147,6 +184,7 @@
  #include "ui/base/window_open_disposition_utils.h"
  #include "ui/color/color_id.h"
  #include "ui/color/color_provider.h"
@@ -2589,7 +2616,7 @@ index 6c8c3d3fb1..5da6118360 100644
  #include "ui/compositor/layer.h"
  #include "ui/gfx/canvas.h"
  #include "ui/gfx/geometry/insets.h"
-@@ -159,6 +193,9 @@
+@@ -159,6 +197,9 @@
  #include "ui/views/cascading_property.h"
  #include "ui/views/controls/button/label_button.h"
  #include "ui/views/controls/separator.h"
@@ -2599,7 +2626,7 @@ index 6c8c3d3fb1..5da6118360 100644
  #include "ui/views/layout/fill_layout.h"
  #include "ui/views/layout/flex_layout.h"
  #include "ui/views/layout/flex_layout_view.h"
-@@ -188,6 +225,438 @@ DEFINE_UI_CLASS_PROPERTY_KEY(ActionItemEngagedIndicatorStyle,
+@@ -188,6 +229,438 @@ DEFINE_UI_CLASS_PROPERTY_KEY(ActionItemEngagedIndicatorStyle,
  
  namespace {
  
@@ -2961,9 +2988,9 @@ index 6c8c3d3fb1..5da6118360 100644
 +                                       ui::kColorMenuIcon,
 +                                       ui::SimpleMenuModel::kDefaultIconSize));
 +    menu_->AddItemWithIcon(
-+        kAspecto,
-+        rumba::idioma::Texto(u"Personalizar en Aspecto…",
-+                             u"Customize in Appearance…"),
++        kPersonalizar,
++        rumba::idioma::Texto(u"Personalizar la barra…",
++                             u"Customize the bar…"),
 +        ui::ImageModel::FromVectorIcon(kBrushFilledIcon, ui::kColorMenuIcon,
 +                                       ui::SimpleMenuModel::kDefaultIconSize));
 +    ejecutor_ = std::make_unique<views::MenuRunner>(
@@ -2979,12 +3006,12 @@ index 6c8c3d3fb1..5da6118360 100644
 +    if (id == kOcultar) {
 +      browser_->GetProfile()->GetPrefs()->SetBoolean(preferencia_, false);
 +    } else {
-+      chrome::ShowSettingsSubPage(browser_, chrome::kAppearanceSubPage);
++      chrome::ExecuteCommand(browser_, IDC_SHOW_CUSTOMIZE_CHROME_TOOLBAR);
 +    }
 +  }
 +
 + private:
-+  enum Orden { kOcultar = 1, kAspecto };
++  enum Orden { kOcultar = 1, kPersonalizar };
 +
 +  raw_ptr<BrowserWindowInterface> browser_;
 +  const char* const preferencia_;
@@ -3038,7 +3065,7 @@ index 6c8c3d3fb1..5da6118360 100644
  // Gets the display mode for a given browser.
  ToolbarView::DisplayMode GetDisplayMode(BrowserWindowInterface* browser) {
    // Checked in this order because even tabbed PWAs use the CUSTOM_TAB
-@@ -304,6 +773,16 @@ ToolbarView::ToolbarView(BrowserWindowInterface* browser,
+@@ -304,6 +777,16 @@ ToolbarView::ToolbarView(BrowserWindowInterface* browser,
  }
  
  ToolbarView::~ToolbarView() {
@@ -3055,7 +3082,7 @@ index 6c8c3d3fb1..5da6118360 100644
    if (glic_split_button_controller_) {
      glic_split_button_controller_->SetVerticalTabsDelegate(nullptr);
    }
-@@ -338,6 +817,9 @@ void ToolbarView::Init() {
+@@ -338,6 +821,9 @@ void ToolbarView::Init() {
    aura::WindowOcclusionTracker::ScopedPause pause_occlusion;
  #endif
  
@@ -3065,7 +3092,7 @@ index 6c8c3d3fb1..5da6118360 100644
    std::unique_ptr<LocationBarView> location_bar_view;
    std::unique_ptr<WebUILocationBar> webui_location_bar;
    if (features::IsWebUILocationBarEnabled() &&
-@@ -381,7 +863,11 @@ void ToolbarView::Init() {
+@@ -381,7 +867,11 @@ void ToolbarView::Init() {
      pinned_toolbar_actions_container_ = AddChildView(
          std::make_unique<PinnedToolbarActionsContainer>(browser_view_, this));
      pinned_toolbar_actions_ = pinned_toolbar_actions_container_;
@@ -3078,14 +3105,16 @@ index 6c8c3d3fb1..5da6118360 100644
      SetLayoutManager(std::make_unique<views::FlexLayout>())
          ->SetOrientation(views::LayoutOrientation::kHorizontal)
          .SetCrossAxisAlignment(views::LayoutAlignment::kCenter)
-@@ -475,6 +961,108 @@ void ToolbarView::Init() {
+@@ -475,6 +965,122 @@ void ToolbarView::Init() {
      location_bar_ = toolbar_webview_->GetLocationBar();
    }
  
 +  // Rumba: botón de modo oscuro para la web actual, junto a la barra de
 +  // direcciones.
 +  if (rumba::BarraLateralActiva()) {
-+    auto oscuro = std::make_unique<ToolbarButton>(
++    auto oscuro = std::make_unique<BotonOcultable>(
++        browser_, rumba::kPrefBotonOscuro);
++    oscuro->SetCallback(
 +        base::BindRepeating(callback, browser_, IDC_RUMBA_MODO_OSCURO));
 +    oscuro->SetVectorIcons(rumba::kIconoLuna, rumba::kIconoLuna);
 +    const std::u16string texto =
@@ -3096,6 +3125,7 @@ index 6c8c3d3fb1..5da6118360 100644
 +    oscuro->GetViewAccessibility().SetName(texto);
 +    // Un identificador propio, para guardar su sitio en la barra superior.
 +    oscuro->SetID(kIdRumbaOscuro);
++    oscuro->Seguir(&rumba_ver_oscuro_);
 +    rumba_oscuro_ = AddChildView(std::move(oscuro));
 +
 +    auto escudos = std::make_unique<BotonEscudos>(
@@ -3138,6 +3168,17 @@ index 6c8c3d3fb1..5da6118360 100644
 +                                               : u"Sidebar");
 +    lateral->SetID(kIdRumbaLateral);
 +    rumba_lateral_ = AddChildView(std::move(lateral));
++    // Los que se quitan en «Personalizar la barra»: se enseñan o no al
++    // colocarla.
++    const auto seguir = [this](BooleanPrefMember& miembro, const char* cual) {
++      miembro.Init(cual, browser_->GetProfile()->GetPrefs(),
++                   base::BindRepeating(
++                       [](ToolbarView* barra) { barra->InvalidateLayout(); },
++                       base::Unretained(this)));
++    };
++    seguir(rumba_ver_lateral_, rumba::kPrefBotonLateral);
++    seguir(rumba_ver_recargar_, rumba::kPrefBotonRecargar);
++    seguir(rumba_ver_escudos_, rumba::kPrefBotonEscudos);
 +
 +    if (browser_->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL) {
 +      if (!browser_->GetProfile()->IsOffTheRecord()) {
@@ -3187,7 +3228,7 @@ index 6c8c3d3fb1..5da6118360 100644
    if (features::IsWebUIGlicButtonEnabled() && toolbar_webview_ &&
        glic::GlicEnabling::IsProfileEligible(browser_view_->GetProfile()) &&
        base::FeatureList::IsEnabled(features::kGlicActorUi) &&
-@@ -686,6 +1274,84 @@ void ToolbarView::Init() {
+@@ -686,6 +1292,84 @@ void ToolbarView::Init() {
  
    InitLayout();
  
@@ -3272,7 +3313,7 @@ index 6c8c3d3fb1..5da6118360 100644
    for (auto* button : std::array<views::Button*, 5>{back_, forward_, reload_,
                                                      home_, avatar_}) {
      if (button) {
-@@ -1275,6 +1941,11 @@ void ToolbarView::Update(WebContents* tab) {
+@@ -1275,6 +1959,11 @@ void ToolbarView::Update(WebContents* tab) {
      location_bar_->Update(tab);
    }
  
@@ -3284,7 +3325,7 @@ index 6c8c3d3fb1..5da6118360 100644
    if (custom_tab_bar_) {
      custom_tab_bar_->UpdateContents();
    }
-@@ -1482,6 +2153,14 @@ gfx::Size ToolbarView::CalculatePreferredSize(
+@@ -1482,6 +2171,14 @@ gfx::Size ToolbarView::CalculatePreferredSize(
        size = location_bar_->PreferredSize();
        break;
      case DisplayMode::kNormal:
@@ -3299,11 +3340,135 @@ index 6c8c3d3fb1..5da6118360 100644
        size = AccessiblePaneView::CalculatePreferredSize(available_size);
        // Because there are odd cases where something causes one of the views in
        // the toolbar to report an unreasonable height (see crbug.com/41471763),
-@@ -1538,6 +2217,64 @@ gfx::Size ToolbarView::GetMinimumSize() const {
+@@ -1538,6 +2235,188 @@ gfx::Size ToolbarView::GetMinimumSize() const {
    return size;
  }
  
 +// static
++bool ToolbarView::RumbaPersonalizar() {
++  if (!rumba_barra_ || !GetProperty(rumba::kBarraEnLateral)) {
++    return false;
++  }
++  using rumba::idioma::Texto;
++  PrefService* const prefs = browser_->GetProfile()->GetPrefs();
++  const auto icono = [](const gfx::VectorIcon& dibujo) {
++    return ui::ImageModel::FromVectorIcon(dibujo, ui::kColorIcon, 18);
++  };
++  rumba::ColumnaPersonalizable principales{
++      Texto(u"Principales", u"Main"), {}};
++  const auto ajuste = [&](std::u16string nombre, const gfx::VectorIcon& dibujo,
++                          const char* cual) {
++    if (prefs->IsManagedPreference(cual)) {
++      return;
++    }
++    principales.botones.push_back(
++        {std::move(nombre), icono(dibujo), prefs->GetBoolean(cual),
++         base::BindRepeating(
++             [](PrefService* prefs, const char* cual, bool puesto) {
++               prefs->SetBoolean(cual, puesto);
++             },
++             base::Unretained(prefs), base::Unretained(cual))});
++  };
++  ajuste(Texto(u"Barra lateral", u"Sidebar"), kDockToRightIcon,
++         rumba::kPrefBotonLateral);
++  if (reload_) {
++    ajuste(Texto(u"Recargar", u"Reload"), vector_icons::kRefreshIcon,
++           rumba::kPrefBotonRecargar);
++  }
++  ajuste(Texto(u"Adelante", u"Forward"), vector_icons::kArrowForwardIcon,
++         prefs::kShowForwardButton);
++  ajuste(Texto(u"Página de inicio", u"Home page"), kHomeIcon,
++         prefs::kShowHomeButton);
++  ajuste(Texto(u"Dividir la vista", u"Split view"), kSplitSceneIcon,
++         prefs::kPinSplitTabButton);
++  if (rumba_grupos_) {
++    ajuste(Texto(u"Espacios y grupos guardados", u"Spaces and saved groups"),
++           kGridViewIcon, rumba::kPrefBotonGrupos);
++  }
++  if (rumba_buscar_) {
++    ajuste(Texto(u"Buscar pestañas", u"Search tabs"), kManageSearchIcon,
++           rumba::kPrefBotonBuscar);
++  }
++  ajuste(Texto(u"Modo oscuro para esta web", u"Dark mode for this website"),
++         rumba::kIconoLuna, rumba::kPrefBotonOscuro);
++  ajuste(Texto(u"Escudos", u"Shields"), rumba::kIconoEscudoContorno,
++         rumba::kPrefBotonEscudos);
++  if (rumba_asistente_) {
++    ajuste(Texto(u"Asistente", u"Assistant"), rumba::kIconoChispa,
++           rumba::asistente::kPrefBoton);
++  }
++  if (extensions_container_) {
++    ajuste(Texto(u"Extensiones", u"Extensions"),
++           vector_icons::kExtensionFilledIcon,
++           rumba::kPrefBotonExtensiones);
++  }
++
++  // Los que Chromium deja añadir a la barra: los tres primeros, con los
++  // principales, para que las dos columnas queden parejas.
++  constexpr size_t kPrimeraColumna = 14;
++  rumba::ColumnaPersonalizable otros{Texto(u"Más botones", u"More buttons"),
++                                     {}};
++  PinnedToolbarActionsModel* const modelo =
++      PinnedToolbarActionsModel::Get(browser_->GetProfile());
++  actions::ActionItem* const raiz =
++      BrowserActions::From(browser_)->root_action_item();
++  if (modelo && modelo->CanUpdate()) {
++    for (const actions::ActionId id : std::to_array<actions::ActionId>(
++             {kActionShowDownloads, kActionSidePanelShowHistoryCluster,
++              kActionSidePanelShowBookmarks, kActionSidePanelShowReadingList,
++              kActionShowPasswordsBubbleOrPage, kActionShowPaymentsBubbleOrPage,
++              kActionShowAddressesBubbleOrPage, kActionNewIncognitoWindow,
++              kActionPrint, kActionCopyUrl, kActionShowTranslate,
++              kActionQrCodeGenerator, kActionRouteMedia,
++              kActionSidePanelShowReadAnything, kActionClearBrowsingData,
++              kActionTaskManager, kActionDevTools})) {
++      actions::ActionItem* const accion =
++          actions::ActionManager::Get().FindAction(id, raiz);
++      if (!accion || !accion->GetVisible() ||
++          static_cast<actions::ActionPinnableState>(
++              accion->GetProperty(actions::kActionItemPinnableKey)) !=
++              actions::ActionPinnableState::kPinnable) {
++        continue;
++      }
++      const ui::ImageModel& suyo = accion->GetImage();
++      auto& columna = principales.botones.size() < kPrimeraColumna &&
++                              otros.botones.empty()
++                          ? principales
++                          : otros;
++      columna.botones.push_back(
++          {std::u16string(accion->GetText()),
++           suyo.IsVectorIcon() ? icono(*suyo.GetVectorIcon().vector_icon())
++                               : suyo,
++           modelo->Contains(id),
++           base::BindRepeating(
++               [](base::WeakPtr<ToolbarView> barra, actions::ActionId id,
++                  bool puesto) {
++                 if (barra) {
++                   PinnedToolbarActionsModel::Get(barra->browser_->GetProfile())
++                       ->UpdatePinnedState(id, puesto);
++                 }
++               },
++               rumba_direccion_weak_ptr_factory_.GetWeakPtr(), id)});
++    }
++  }
++  std::vector<rumba::ColumnaPersonalizable> columnas;
++  columnas.push_back(std::move(principales));
++  if (!otros.botones.empty()) {
++    columnas.push_back(std::move(otros));
++  }
++  rumba::AbrirPersonalizar(
++      this, std::move(columnas),
++      base::BindOnce(
++          [](base::WeakPtr<ToolbarView> barra) {
++            if (barra) {
++              chrome::ShowSettingsSubPage(barra->browser_,
++                                          chrome::kAppearanceSubPage);
++            }
++          },
++          rumba_direccion_weak_ptr_factory_.GetWeakPtr()));
++  return true;
++}
++
 +void ToolbarView::RumbaRegistrarMenuGrupos(RumbaCrearMenuGrupos crear) {
 +  g_rumba_crear_menu_grupos = crear;
 +}
@@ -3364,7 +3529,7 @@ index 6c8c3d3fb1..5da6118360 100644
  void ToolbarView::Layout(PassKey) {
    // If we have not been initialized yet just do nothing.
    if (!initialized_) {
-@@ -1557,13 +2294,36 @@ void ToolbarView::Layout(PassKey) {
+@@ -1557,13 +2436,44 @@ void ToolbarView::Layout(PassKey) {
      LayoutCommon();
    }
  
@@ -3382,7 +3547,15 @@ index 6c8c3d3fb1..5da6118360 100644
 +        boton->SetVisible(en_lateral && querido);
 +      }
 +    };
-+    mostrar(rumba_lateral_, true);
++    mostrar(rumba_lateral_, rumba_ver_lateral_.GetValue());
++    // Estos están también en la barra de Chromium.
++    const auto quitar = [en_lateral](views::View* boton, bool querido) {
++      if (boton && boton->GetVisible() != (!en_lateral || querido)) {
++        boton->SetVisible(!en_lateral || querido);
++      }
++    };
++    quitar(reload_, rumba_ver_recargar_.GetValue());
++    quitar(rumba_escudos_, rumba_ver_escudos_.GetValue());
 +    if (rumba_grupos_) {
 +      mostrar(rumba_grupos_, rumba_ver_grupos_.GetValue());
 +    }
@@ -3402,7 +3575,7 @@ index 6c8c3d3fb1..5da6118360 100644
      if (was_overflow_button_visible != show_overflow_button) {
        views::ManualLayoutUtil(layout_manager_)
            .SetViewHidden(toolbar_controller_->overflow_button(),
-@@ -1574,6 +2334,13 @@ void ToolbarView::Layout(PassKey) {
+@@ -1574,6 +2484,13 @@ void ToolbarView::Layout(PassKey) {
      }
    }
  
@@ -3417,7 +3590,7 @@ index 6c8c3d3fb1..5da6118360 100644
    // happen.
    LayoutSuperclass<AccessiblePaneView>(this);
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.h b/chrome/browser/ui/views/toolbar/toolbar_view.h
-index 53351cbd5d..d6bb7f09bb 100644
+index 53351cbd5d..bc340e71e7 100644
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.h
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.h
 @@ -34,6 +34,7 @@
@@ -3444,7 +3617,7 @@ index 53351cbd5d..d6bb7f09bb 100644
  namespace glic {
  class ToolbarGlicButton;
  class ToolbarGlicButtonInterface;
-@@ -136,6 +144,24 @@ class ToolbarView : public views::AccessiblePaneView,
+@@ -136,6 +144,28 @@ class ToolbarView : public views::AccessiblePaneView,
    // as well.
    void Update(content::WebContents* tab);
  
@@ -3463,13 +3636,17 @@ index 53351cbd5d..d6bb7f09bb 100644
 +      views::MenuButtonController* controlador,
 +      BrowserWindowInterface* browser);
 +  static void RumbaRegistrarMenuGrupos(RumbaCrearMenuGrupos crear);
++
++  // Rumba: el panel para poner y quitar botones. Falso si esta barra no es la
++  // de Rumba.
++  bool RumbaPersonalizar();
 +  // El de buscar pestañas, para colgar de él la burbuja; nulo si no hay.
 +  views::Button* rumba_buscar() { return rumba_buscar_; }
 +
    // Updates the toolbar's visible security state if the state has changed
    // since the last update. Returns true if the toolbar was updated.
    bool UpdateSecurityState();
-@@ -255,6 +281,7 @@ class ToolbarView : public views::AccessiblePaneView,
+@@ -255,6 +285,7 @@ class ToolbarView : public views::AccessiblePaneView,
    gfx::Size GetMinimumSize() const override;
    void Layout(PassKey) override;
    void OnThemeChanged() override;
@@ -3477,7 +3654,7 @@ index 53351cbd5d..d6bb7f09bb 100644
    bool AcceleratorPressed(const ui::Accelerator& acc) override;
    void ChildPreferredSizeChanged(views::View* child) override;
    void ChildVisibilityChanged(View* child) override;
-@@ -403,6 +430,38 @@ class ToolbarView : public views::AccessiblePaneView,
+@@ -403,6 +434,43 @@ class ToolbarView : public views::AccessiblePaneView,
    raw_ptr<ReloadButton> reload_ = nullptr;
    raw_ptr<WebUIToolbarWebView> toolbar_webview_ = nullptr;
    raw_ptr<HomeButton> home_ = nullptr;
@@ -3503,6 +3680,11 @@ index 53351cbd5d..d6bb7f09bb 100644
 +  // Rumba: lo mismo con el de los grupos y el de buscar pestañas.
 +  BooleanPrefMember rumba_ver_grupos_;
 +  BooleanPrefMember rumba_ver_buscar_;
++  // Rumba: y con los demás de «Personalizar la barra».
++  BooleanPrefMember rumba_ver_lateral_;
++  BooleanPrefMember rumba_ver_recargar_;
++  BooleanPrefMember rumba_ver_oscuro_;
++  BooleanPrefMember rumba_ver_escudos_;
 +  // Rumba: si se ve el botón de las extensiones, y su menú del clic derecho.
 +  BooleanPrefMember rumba_ver_extensiones_;
 +  std::unique_ptr<ui::SimpleMenuModel::Delegate> rumba_menu_extensiones_;
@@ -3516,7 +3698,7 @@ index 53351cbd5d..d6bb7f09bb 100644
    raw_ptr<SplitTabsToolbarButton> split_tabs_ = nullptr;
    raw_ptr<CustomTabBarView> custom_tab_bar_ = nullptr;
    raw_ptr<LocationBarView> location_bar_view_ = nullptr;
-@@ -499,6 +558,9 @@ class ToolbarView : public views::AccessiblePaneView,
+@@ -499,6 +567,9 @@ class ToolbarView : public views::AccessiblePaneView,
  
    bool was_mouse_down_ = false;
  
