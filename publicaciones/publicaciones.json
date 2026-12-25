@@ -28,14 +28,14 @@
             "instalador": "Rumba-160.0.8195.1914-instalador.exe"
           },
           "mac-arm64": {
-            "archivo": "rumba-160.0.8195.1913-mac-arm64.crx",
-            "sha256": "32db27baeeaa416ced298c90d520d1d349d36d6ed9773f6f77e080ba8843a9ea",
-            "tamano": 134002863,
-            "version": "160.0.8195.1913",
+            "archivo": "rumba-160.0.8195.1914-mac-arm64.crx",
+            "sha256": "1bb3b7bbd28e9460b6ee0f07e0b555a3e7abbce553c92384fd9f74ade7770544",
+            "tamano": 133526450,
+            "version": "160.0.8195.1914",
             "ejecutar": "Rumba.dmg",
             "argumentos": "",
             "publicada": "2026-12-25",
-            "instalador": "Rumba-160.0.8195.1913.dmg"
+            "instalador": "Rumba-160.0.8195.1914.dmg"
           }
         }
       }
@@ -67,10 +67,10 @@
             "publicada": "2026-12-25"
           },
           "mac-arm64": {
-            "archivo": "actualizador-160.0.8195.1913-mac-arm64.crx",
-            "sha256": "b9cac3ada838ead7c1c771dba34a009abbcc3b29966110803ca0f4f39ee18a82",
-            "tamano": 4737891,
-            "version": "160.0.8195.1913",
+            "archivo": "actualizador-160.0.8195.1914-mac-arm64.crx",
+            "sha256": "71a9c795367f8a8a9901a954f7add3d1031581c743f07dcfd8d8f056d9bf6723",
+            "tamano": 4756730,
+            "version": "160.0.8195.1914",
             "ejecutar": "RumbaUpdater.app",
             "argumentos": "--update",
             "argumentos_sistema": "--update --system",
@@ -96,14 +96,14 @@
         },
         "estable": {
           "mac-arm64": {
-            "archivo": "rumba-160.0.8195.1913-mac-arm64.crx",
-            "sha256": "32db27baeeaa416ced298c90d520d1d349d36d6ed9773f6f77e080ba8843a9ea",
-            "tamano": 134002863,
-            "version": "160.0.8195.1913",
+            "archivo": "rumba-160.0.8195.1914-mac-arm64.crx",
+            "sha256": "1bb3b7bbd28e9460b6ee0f07e0b555a3e7abbce553c92384fd9f74ade7770544",
+            "tamano": 133526450,
+            "version": "160.0.8195.1914",
             "ejecutar": "Rumba.dmg",
             "argumentos": "",
             "publicada": "2026-12-25",
-            "instalador": "Rumba-160.0.8195.1913.dmg"
+            "instalador": "Rumba-160.0.8195.1914.dmg"
           }
         }
       }
