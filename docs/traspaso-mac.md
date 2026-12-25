@@ -37,6 +37,20 @@ En este orden:
 4. **Hecho: teclas de Mac en los textos** (`teclas()`, en `core/paginas/comun.ts`).
 5. **Hecho: `Assets.car`** (el icono) y el `.dmg` sin firmar. Falta instalarlo en `/Applications` y usarlo a diario. El actualizador ya se instala y se registra solo (le faltaban las claves `KS…` de `Info.plist`; sin ellas daba el error 9). «Información de Rumba» da ahora `-1003`, que es que el servidor de actualizaciones aún no existe (`docs/actualizaciones.md`). Para quitarlo de un Mac de pruebas: `RumbaUpdater --uninstall`, con el de `~/Library/Application Support/Codingvibe/RumbaUpdater/<versión>/`. El `.dmg` firmado y notarizado está hecho (22 de diciembre de 2026). La firma y la notarización van al final y necesitan la cuenta de Apple.
 
+## El `.dmg`, por revisar (apuntado el 25 de diciembre de 2026)
+
+- [ ] **Sale con un icono blanco en vez del de Rumba.** Causa vista en el código, sin probar en Mac: en `chrome/installer/mac/signing/pipeline.py`, `_package_dmg` solo pasa `--icon` a `pkg-dmg` si es el Chrome oficial (`is_chrome_branded()`), y la rama de Rumba no lo hace.
+  - Arreglo propuesto: añadir en esa rama `--icon` con `chrome/app/theme/chromium/mac/app.icns`, copiado antes a `Rumba Packaging` (lista `copies` de `chrome/installer/mac/BUILD.gn`). Tiene que ir ahí, antes de firmar: cambiar el `.dmg` después rompe la firma y la notarización. El `.dmg` sin firmar de `empaquetar.sh` (`hdiutil`) tampoco lleva icono.
+  - Eso pone el icono al disco montado. El del propio archivo `.dmg` en Finder es aparte: se guarda fuera del contenido y se pierde al descargarlo, así que ahí es normal ver el genérico de macOS.
+  - Mira también que `Rumba.app` salga con su icono dentro de la ventana del disco y en Aplicaciones. Si el blanco es ese, el fallo es otro: `Assets.car` o `app.icns`.
+- [ ] **Notarización, para poder distribuirlo.** Desde Windows se ha leído la firma del `.dmg` de la 1914 publicado: lleva «Developer ID Application» y el sello de notarización de Apple grapado. Falta que lo confirme macOS, mejor en un Mac que no haya tenido Rumba y con el `.dmg` bajado de la web:
+
+```bash
+xcrun stapler validate Rumba-160.0.8195.1914.dmg
+hdiutil attach Rumba-160.0.8195.1914.dmg
+spctl --assess -vv /Volumes/Rumba/Rumba.app    # tiene que decir «source=Notarized Developer ID»
+```
+
 ## Lo de diciembre, por revisar en Mac
 
 | Función | Qué mirar |
