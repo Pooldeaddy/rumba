@@ -81,6 +81,7 @@ class BarraSuperiorTest : public views::ViewsTestBase,
     auto* raiz = ventana_->SetContentsView(std::make_unique<views::View>());
     vista_ = raiz->AddChildView(std::make_unique<BarraDePrueba>());
     auto* direccion = vista_->AddChildView(std::make_unique<views::View>());
+    direccion->SetID(102);
     direccion->SetPreferredSize(gfx::Size(300, 28));
     views::View* const menu = Boton(100);
     desborde_ = Boton(101);
@@ -438,6 +439,36 @@ TEST_P(BarraSuperiorTest, UnaExtensionSeMueveSola) {
   EXPECT_EQ("71", Guardado(kOrdenBotonesEncimaDeLaWeb));
   EXPECT_EQ("Extension:8",
             preferencias_.GetList(kOrdenBotonesBarraSuperior)[0].GetString());
+}
+
+// Descargas, historial, incógnito…: salen de una caja vacía que va con la web, y
+// cada uno se mueve solo.
+TEST_P(BarraSuperiorTest, LosDeUnaCajaSeMuevenSueltos) {
+  views::View* const caja = vista_->AddChildView(std::make_unique<views::View>());
+  caja->SetID(9);
+  vista_->RemovePreTargetHandler(vista_->barra.get());
+  vista_->barra.reset();
+  vista_->barra = std::make_unique<BarraSuperior>(
+      vista_, vista_->GetViewByID(102), vista_->GetViewByID(100), desborde_,
+      nullptr, std::vector<views::View*>{caja},
+      std::vector<views::View*>(), nullptr, &preferencias_);
+  vista_->AddPreTargetHandler(vista_->barra.get());
+  vista_->barra->SetActiva(true);
+  Extension(7, caja);
+  views::View* const medio = Extension(8, caja);
+  Extension(9, caja);
+  // Sin haber movido nada, los tres con la web, en su orden.
+  EXPECT_EQ("1234789", SeVen());
+  // El de en medio, solo, al principio del lateral.
+  Arrastrar(ventana_.get(), Centro(medio),
+            EnBarra(botones_[0]->x() + 4, CentroFila()));
+  EXPECT_EQ("812379", SeVen());
+  EXPECT_EQ("Extension:8",
+            preferencias_.GetList(kOrdenBotonesBarraSuperior)[0].GetString());
+  // Uno nuevo sale donde los demás de la caja, no en el lateral.
+  views::LabelButton* const nuevo = Extension(5, caja);
+  nuevo->SetProperty(kClaveBoton, std::make_unique<std::string>("Extension:n"));
+  EXPECT_EQ("8123795", SeVen());
 }
 
 // Quitar una extensión mientras se arrastra su botón.

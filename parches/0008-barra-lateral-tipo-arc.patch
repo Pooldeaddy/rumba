@@ -2554,7 +2554,7 @@ index babf845b41..3a94ac0f6b 100644
      "//cc/paint",
      "//chrome/app:branded_strings",
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_view.cc b/chrome/browser/ui/views/toolbar/toolbar_view.cc
-index 6c8c3d3fb1..a3732b85dc 100644
+index 6c8c3d3fb1..952528f7fb 100644
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
 @@ -4,6 +4,42 @@
@@ -3065,12 +3065,14 @@ index 6c8c3d3fb1..a3732b85dc 100644
  // Gets the display mode for a given browser.
  ToolbarView::DisplayMode GetDisplayMode(BrowserWindowInterface* browser) {
    // Checked in this order because even tabbed PWAs use the CUSTOM_TAB
-@@ -304,6 +777,16 @@ ToolbarView::ToolbarView(BrowserWindowInterface* browser,
+@@ -304,6 +777,18 @@ ToolbarView::ToolbarView(BrowserWindowInterface* browser,
  }
  
  ToolbarView::~ToolbarView() {
-+  // Rumba: los iconos sueltos de las extensiones se van antes que lo que los
-+  // maneja.
++  // Rumba: los botones sueltos se van antes que lo que los maneja.
++  if (pinned_toolbar_actions_container_) {
++    pinned_toolbar_actions_container_->RumbaBorrarBotones();
++  }
 +  if (extensions_container_) {
 +    extensions_container_->RumbaBorrarIconos();
 +    extensions_container_->GetExtensionsButton()->set_context_menu_controller(
@@ -3082,7 +3084,7 @@ index 6c8c3d3fb1..a3732b85dc 100644
    if (glic_split_button_controller_) {
      glic_split_button_controller_->SetVerticalTabsDelegate(nullptr);
    }
-@@ -338,6 +821,9 @@ void ToolbarView::Init() {
+@@ -338,6 +823,9 @@ void ToolbarView::Init() {
    aura::WindowOcclusionTracker::ScopedPause pause_occlusion;
  #endif
  
@@ -3092,7 +3094,7 @@ index 6c8c3d3fb1..a3732b85dc 100644
    std::unique_ptr<LocationBarView> location_bar_view;
    std::unique_ptr<WebUILocationBar> webui_location_bar;
    if (features::IsWebUILocationBarEnabled() &&
-@@ -381,7 +867,11 @@ void ToolbarView::Init() {
+@@ -381,7 +869,11 @@ void ToolbarView::Init() {
      pinned_toolbar_actions_container_ = AddChildView(
          std::make_unique<PinnedToolbarActionsContainer>(browser_view_, this));
      pinned_toolbar_actions_ = pinned_toolbar_actions_container_;
@@ -3105,7 +3107,7 @@ index 6c8c3d3fb1..a3732b85dc 100644
      SetLayoutManager(std::make_unique<views::FlexLayout>())
          ->SetOrientation(views::LayoutOrientation::kHorizontal)
          .SetCrossAxisAlignment(views::LayoutAlignment::kCenter)
-@@ -475,6 +965,122 @@ void ToolbarView::Init() {
+@@ -475,6 +967,122 @@ void ToolbarView::Init() {
      location_bar_ = toolbar_webview_->GetLocationBar();
    }
  
@@ -3228,7 +3230,7 @@ index 6c8c3d3fb1..a3732b85dc 100644
    if (features::IsWebUIGlicButtonEnabled() && toolbar_webview_ &&
        glic::GlicEnabling::IsProfileEligible(browser_view_->GetProfile()) &&
        base::FeatureList::IsEnabled(features::kGlicActorUi) &&
-@@ -686,6 +1292,84 @@ void ToolbarView::Init() {
+@@ -686,6 +1294,88 @@ void ToolbarView::Init() {
  
    InitLayout();
  
@@ -3282,6 +3284,10 @@ index 6c8c3d3fb1..a3732b85dc 100644
 +                     ? iconos->GetAnimatingLayoutManager()->CanBeVisible(boton)
 +                     : boton->GetVisible();
 +        }));
++    // Descargas, historial, incógnito y demás: cada uno, un botón más.
++    if (pinned_toolbar_actions_container_) {
++      pinned_toolbar_actions_container_->RumbaSoltarBotones();
++    }
 +    // Cada extensión fijada es un botón más, y el de las extensiones, otro que
 +    // se puede ocultar.
 +    if (extensions_container_) {
@@ -3313,7 +3319,7 @@ index 6c8c3d3fb1..a3732b85dc 100644
    for (auto* button : std::array<views::Button*, 5>{back_, forward_, reload_,
                                                      home_, avatar_}) {
      if (button) {
-@@ -1275,6 +1959,11 @@ void ToolbarView::Update(WebContents* tab) {
+@@ -1275,6 +1965,11 @@ void ToolbarView::Update(WebContents* tab) {
      location_bar_->Update(tab);
    }
  
@@ -3325,7 +3331,7 @@ index 6c8c3d3fb1..a3732b85dc 100644
    if (custom_tab_bar_) {
      custom_tab_bar_->UpdateContents();
    }
-@@ -1482,6 +2171,14 @@ gfx::Size ToolbarView::CalculatePreferredSize(
+@@ -1482,6 +2177,14 @@ gfx::Size ToolbarView::CalculatePreferredSize(
        size = location_bar_->PreferredSize();
        break;
      case DisplayMode::kNormal:
@@ -3340,7 +3346,7 @@ index 6c8c3d3fb1..a3732b85dc 100644
        size = AccessiblePaneView::CalculatePreferredSize(available_size);
        // Because there are odd cases where something causes one of the views in
        // the toolbar to report an unreasonable height (see crbug.com/41471763),
-@@ -1538,6 +2235,188 @@ gfx::Size ToolbarView::GetMinimumSize() const {
+@@ -1538,6 +2241,188 @@ gfx::Size ToolbarView::GetMinimumSize() const {
    return size;
  }
  
@@ -3529,7 +3535,7 @@ index 6c8c3d3fb1..a3732b85dc 100644
  void ToolbarView::Layout(PassKey) {
    // If we have not been initialized yet just do nothing.
    if (!initialized_) {
-@@ -1557,13 +2436,44 @@ void ToolbarView::Layout(PassKey) {
+@@ -1557,13 +2442,44 @@ void ToolbarView::Layout(PassKey) {
      LayoutCommon();
    }
  
@@ -3575,7 +3581,7 @@ index 6c8c3d3fb1..a3732b85dc 100644
      if (was_overflow_button_visible != show_overflow_button) {
        views::ManualLayoutUtil(layout_manager_)
            .SetViewHidden(toolbar_controller_->overflow_button(),
-@@ -1574,6 +2484,13 @@ void ToolbarView::Layout(PassKey) {
+@@ -1574,6 +2490,13 @@ void ToolbarView::Layout(PassKey) {
      }
    }
  

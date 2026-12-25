@@ -3368,18 +3368,27 @@ index e0a1557cae..6829c33d2f 100644
            ? features::IsRoundedIconsEnabled() ? kMoreVertIcon
                                                : kBrowserToolsTouchOldIcon
 diff --git a/chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.cc b/chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.cc
-index 1d4a7dfa23..3ded9bb578 100644
+index 1d4a7dfa23..f01a67f93f 100644
 --- a/chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.cc
 +++ b/chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.cc
-@@ -36,6 +36,7 @@
+@@ -16,6 +16,7 @@
+ #include "base/metrics/histogram_functions.h"
+ #include "base/metrics/user_metrics.h"
+ #include "base/scoped_observation.h"
++#include "base/strings/string_number_conversions.h"  // Rumba
+ #include "base/task/single_thread_task_runner.h"
+ #include "base/time/time.h"
+ #include "chrome/browser/profiles/profile.h"
+@@ -36,6 +37,8 @@
  #include "chrome/browser/ui/views/toolbar/toolbar_view.h"
  #include "chrome/browser/ui/web_applications/app_browser_controller.h"
  #include "chrome/grit/generated_resources.h"
 +#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
++#include "rumba/barra_lateral/barra_superior.h"  // Rumba
  #include "components/feature_engagement/public/feature_constants.h"
  #include "ui/actions/action_id.h"
  #include "ui/base/dragdrop/drag_drop_types.h"
-@@ -172,6 +173,9 @@ PinnedToolbarActionsContainer::PinnedToolbarActionsContainer(
+@@ -172,6 +175,9 @@ PinnedToolbarActionsContainer::PinnedToolbarActionsContainer(
                GetLayoutConstant(LayoutConstant::kToolbarIconDefaultMargin),
            0, GetLayoutConstant(LayoutConstant::kToolbarDividerSpacing)));
    toolbar_divider_ = AddChildView(std::move(toolbar_divider));
@@ -3389,7 +3398,96 @@ index 1d4a7dfa23..3ded9bb578 100644
  
    // Initialize the pinned action buttons.
    action_view_controller_ = std::make_unique<views::ActionViewController>();
-@@ -215,6 +219,10 @@ void PinnedToolbarActionsContainer::UpdateActionState(actions::ActionId id,
+@@ -208,6 +214,88 @@ gfx::Size PinnedToolbarActionsContainer::DefaultFlexRule(
+ 
+ PinnedToolbarActionsContainer::~PinnedToolbarActionsContainer() = default;
+ 
++void PinnedToolbarActionsContainer::RumbaSoltarBotones() {
++  CHECK(parent());
++  rumba_sueltos_ = true;
++  for (const auto& botones : {pinned_buttons_, popped_out_buttons_}) {
++    for (PinnedActionToolbarButton* const boton : botones) {
++      // Mientras estaba aquí dentro, el reparto de esta vista pudo ocultarlo
++      // por falta de sitio.
++      const bool se_ve =
++          GetAnimatingLayoutManager()->target_layout_manager()->CanBeVisible(
++              boton);
++      RumbaPoner(RemoveChildViewT(boton))->SetVisible(se_ve);
++    }
++  }
++  // Que el animador olvide dónde estaban: lo calculó al sacar cada uno, cuando
++  // aún contaba como hijo de esta vista.
++  InvalidateLayout();
++  GetAnimatingLayoutManager()->ResetLayout();
++  ReorderViews();
++}
++
++void PinnedToolbarActionsContainer::RumbaBorrarBotones() {
++  if (!rumba_sueltos_) {
++    return;
++  }
++  // Fuera de las listas antes de borrarlos: al irse, alguno vuelve a mirarlas.
++  std::vector<raw_ptr<PinnedActionToolbarButton>> botones;
++  std::swap(botones, pinned_buttons_);
++  botones.insert(botones.end(), popped_out_buttons_.begin(),
++                 popped_out_buttons_.end());
++  popped_out_buttons_.clear();
++  while (!botones.empty()) {
++    PinnedActionToolbarButton* const boton = botones.back();
++    botones.pop_back();
++    boton->parent()->RemoveChildViewT(boton);
++  }
++}
++
++PinnedActionToolbarButton* PinnedToolbarActionsContainer::RumbaPoner(
++    std::unique_ptr<PinnedActionToolbarButton> button) {
++  if (!rumba_sueltos_) {
++    return AddChildView(std::move(button));
++  }
++  const actions::ActionId id = button->GetActionId();
++  button->SetProperty(
++      rumba::kClaveBoton,
++      std::make_unique<std::string>(
++          "Accion:" + actions::ActionIdMap::ActionIdToString(id).value_or(
++                          base::NumberToString(id))));
++  button->SetProperty(rumba::kClaveVecino,
++                      std::make_unique<std::string>(
++                          rumba::BarraSuperior::Clave(this)));
++  // Con las pestañas arriba manda el reparto de Chromium: que se oculten,
++  // como aquí dentro, si la ventana se estrecha.
++  button->SetProperty(
++      views::kFlexBehaviorKey,
++      views::FlexSpecification(views::LayoutOrientation::kHorizontal,
++                               views::MinimumFlexSizeRule::kPreferredSnapToZero,
++                               views::MaximumFlexSizeRule::kPreferred)
++          .WithWeight(0)
++          .WithOrder(GetProperty(views::kFlexBehaviorKey)
++                         ? GetProperty(views::kFlexBehaviorKey)->order()
++                         : 1));
++  return parent()->AddChildViewAt(std::move(button),
++                                  parent()->GetIndexOf(this).value());
++}
++
++void PinnedToolbarActionsContainer::RumbaRetirar(
++    PinnedActionToolbarButton* button) {
++  if (rumba_sueltos_) {
++    // Puede que esté atendiendo a un clic: se va después.
++    button->SetVisible(false);
++    base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
++        FROM_HERE, base::BindOnce(&PinnedToolbarActionsContainer::RemoveButton,
++                                  weak_ptr_factory_.GetWeakPtr(), button));
++    return;
++  }
++  GetAnimatingLayoutManager()->FadeOut(button);
++  GetAnimatingLayoutManager()->PostOrQueueAction(
++      base::BindOnce(&PinnedToolbarActionsContainer::RemoveButton,
++                     weak_ptr_factory_.GetWeakPtr(), button));
++}
++
+ void PinnedToolbarActionsContainer::UpdateActionState(actions::ActionId id,
+                                                       bool is_active) {
+   auto* button = GetPinnedButtonFor(id);
+@@ -215,6 +303,10 @@ void PinnedToolbarActionsContainer::UpdateActionState(actions::ActionId id,
  
    // Get or create popped out button if not pinned.
    if (!pinned) {
@@ -3400,12 +3498,191 @@ index 1d4a7dfa23..3ded9bb578 100644
      button = GetPoppedOutButtonFor(id);
      if (!button && is_active) {
        button = AddPoppedOutButtonFor(id);
-@@ -417,6 +425,7 @@ void PinnedToolbarActionsContainer::OnActionRemovedLocally(
+@@ -417,6 +509,7 @@ void PinnedToolbarActionsContainer::OnActionRemovedLocally(
  
  void PinnedToolbarActionsContainer::OnActionsChanged() {
    UpdateViews();
 +  InvalidateLayout();  // Rumba: que la barra le dé el sitio nuevo.
    drop_weak_ptr_factory_.InvalidateWeakPtrs();
+ }
+ 
+@@ -457,6 +550,10 @@ bool PinnedToolbarActionsContainer::CanStartDragForView(
+   // We don't allow dragging buttons that aren't pinned, or if
+   // the profile is incognito (to avoid changing state from an incognito
+   // window).
++  // Rumba: los sueltos los arrastra BarraSuperior.
++  if (rumba_sueltos_) {
++    return false;
++  }
+   const auto iter = std::ranges::find(pinned_buttons_, sender);
+   return iter != pinned_buttons_.end() &&
+          !browser_view_->GetProfile()->IsOffTheRecord();
+@@ -476,7 +573,7 @@ PinnedActionToolbarButton* PinnedToolbarActionsContainer::AddPoppedOutButtonFor(
+   CHECK(GetActionItemFor(id));
+   auto popped_out_button = CreateOrGetButtonForAction(id);
+   auto* button = popped_out_button.get();
+-  popped_out_buttons_.push_back(AddChildView(std::move(popped_out_button)));
++  popped_out_buttons_.push_back(RumbaPoner(std::move(popped_out_button)));
+   // If the added button was previously a cached permanent button then the icon
+   // may not be correct for the current state (i.e. touch ui).
+   if (button->IsPermanent()) {
+@@ -495,11 +592,9 @@ void PinnedToolbarActionsContainer::MaybeRemovePoppedOutButtonFor(
+       ShouldRemainPoppedOutInToolbar(*iter)) {
+     return;
+   }
+-  GetAnimatingLayoutManager()->FadeOut(*iter);
+-  GetAnimatingLayoutManager()->PostOrQueueAction(
+-      base::BindOnce(&PinnedToolbarActionsContainer::RemoveButton,
+-                     weak_ptr_factory_.GetWeakPtr(), *iter));
++  PinnedActionToolbarButton* const button = *iter;
+   popped_out_buttons_.erase(iter);
++  RumbaRetirar(button);
+   ReorderViews();
+ }
+ 
+@@ -559,7 +654,7 @@ void PinnedToolbarActionsContainer::AddPinnedActionButtonFor(
+     auto pinned_button = CreateOrGetButtonForAction(id);
+     auto* button = pinned_button.get();
+     pinned_button->SetPinned(true);
+-    pinned_buttons_.push_back(AddChildView(std::move(pinned_button)));
++    pinned_buttons_.push_back(RumbaPoner(std::move(pinned_button)));
+     // If the added button was previously a cached permanent button then the
+     // icon may not be correct for the current state (i.e. touch ui).
+     if (button->IsPermanent()) {
+@@ -576,16 +671,14 @@ void PinnedToolbarActionsContainer::RemovePinnedActionButtonFor(
+   if (iter == pinned_buttons_.end()) {
+     return;
+   }
+-  if (!ShouldRemainPoppedOutInToolbar(*iter)) {
+-    GetAnimatingLayoutManager()->FadeOut(*iter);
+-    GetAnimatingLayoutManager()->PostOrQueueAction(
+-        base::BindOnce(&PinnedToolbarActionsContainer::RemoveButton,
+-                       weak_ptr_factory_.GetWeakPtr(), *iter));
++  PinnedActionToolbarButton* const button = *iter;
++  pinned_buttons_.erase(iter);
++  if (!ShouldRemainPoppedOutInToolbar(button)) {
++    RumbaRetirar(button);
+   } else {
+-    (*iter)->SetPinned(false);
+-    popped_out_buttons_.push_back(*iter);
++    button->SetPinned(false);
++    popped_out_buttons_.push_back(button);
+   }
+-  pinned_buttons_.erase(iter);
+ }
+ 
+ PinnedActionToolbarButton* PinnedToolbarActionsContainer::GetPinnedButtonFor(
+@@ -626,7 +719,7 @@ void PinnedToolbarActionsContainer::RemoveButton(
+     // Defer deletion of the view to allow the pressed event handler
+     // that triggers its removal to run to completion.
+     base::SingleThreadTaskRunner::GetCurrentDefault()->DeleteSoon(
+-        FROM_HERE, RemoveChildViewT(button));
++        FROM_HERE, button->parent()->RemoveChildViewT(button));  // Rumba
+     base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
+         FROM_HERE,
+         base::BindOnce(&PinnedToolbarActionsContainer::InvalidateLayout,
+@@ -635,7 +728,7 @@ void PinnedToolbarActionsContainer::RemoveButton(
+                        // mid-layout so the value passed here doesn't matter.
+                        /*avoid_propagate_during_layout=*/false));
+   } else {
+-    auto removed_button = RemoveChildViewT(button);
++    auto removed_button = button->parent()->RemoveChildViewT(button);  // Rumba
+     if (removed_button->IsPermanent()) {
+       permanent_buttons_.push_back(std::move(removed_button));
+     }
+@@ -645,6 +738,13 @@ void PinnedToolbarActionsContainer::RemoveButton(
+ 
+ bool PinnedToolbarActionsContainer::IsOverflowed(actions::ActionId id) {
+   const auto* const button = GetButtonFor(id);
++  // Rumba: los sueltos los coloca la barra; los oculta solo el reparto de
++  // Chromium, con las pestañas arriba.
++  if (rumba_sueltos_) {
++    return button && !button->GetVisible() &&
++           static_cast<views::LayoutManagerBase*>(parent()->GetLayoutManager())
++               ->CanBeVisible(button);
++  }
+   // TODO(crbug.com/40949386): If this container is not visible treat the
+   // elements inside as overflowed.
+ 
+@@ -663,6 +763,19 @@ views::View* PinnedToolbarActionsContainer::GetContainerView() {
+ 
+ bool PinnedToolbarActionsContainer::ShouldAnyButtonsOverflow(
+     gfx::Size available_size) const {
++  // Rumba: los sueltos, según el reparto de la vista en la que están.
++  if (rumba_sueltos_) {
++    const auto* const reparto =
++        static_cast<views::LayoutManagerBase*>(parent()->GetLayoutManager());
++    const views::ProposedLayout sitios =
++        reparto->GetProposedLayout(parent()->size());
++    const auto no_cabe = [&](PinnedActionToolbarButton* boton) {
++      const views::ChildLayout* const sitio = sitios.GetLayoutFor(boton);
++      return reparto->CanBeVisible(boton) && sitio && !sitio->visible;
++    };
++    return std::ranges::any_of(pinned_buttons_, no_cabe) ||
++           std::ranges::any_of(popped_out_buttons_, no_cabe);
++  }
+   const views::ProposedLayout& proposed_layout =
+       GetAnimatingLayoutManager()->is_animating()
+           ? GetAnimatingLayoutManager()->target_layout()
+@@ -706,6 +819,12 @@ bool PinnedToolbarActionsContainer::IsActionHighlighted(actions::ActionId id) {
+ }
+ 
+ void PinnedToolbarActionsContainer::ReorderViews() {
++  // Rumba: los sueltos, en el mismo orden, justo delante de esta vista.
++  const auto delante = [this](PinnedActionToolbarButton* boton) {
++    const size_t suyo = parent()->GetIndexOf(boton).value();
++    const size_t este = parent()->GetIndexOf(this).value();
++    parent()->ReorderChildView(boton, suyo < este ? este - 1 : este);
++  };
+   size_t index = 0;
+   // Pinned buttons appear first. Use the model's ordering of pinned ActionIds
+   // because |pinned_buttons_| ordering is not updated on changes from the model
+@@ -713,6 +832,10 @@ void PinnedToolbarActionsContainer::ReorderViews() {
+   const auto ordered_pinned_ids = model_->PinnedActionIds();
+   for (auto id : ordered_pinned_ids) {
+     if (auto* button = GetPinnedButtonFor(id)) {
++      if (rumba_sueltos_) {
++        delante(button);
++        continue;
++      }
+       ReorderChildView(button, index);
+       index++;
+     }
+@@ -745,6 +868,10 @@ void PinnedToolbarActionsContainer::ReorderViews() {
+ 
+   // Popped out buttons appear last.
+   for (PinnedActionToolbarButton* popped_out_button : popped_out_buttons_) {
++    if (rumba_sueltos_) {
++      delante(popped_out_button);
++      continue;
++    }
+     ReorderChildView(popped_out_button, index);
+     index++;
+   }
+@@ -891,6 +1018,25 @@ PinnedToolbarActionsContainer::CreateOrGetButtonForAction(
+ 
+ void PinnedToolbarActionsContainer::PostOrQueueActionAfterAnimation(
+     base::OnceClosure action) {
++  // Rumba: los sueltos no los anima esta vista, pero lo que se abra sale de su
++  // botón: que ya esté en su sitio.
++  if (rumba_sueltos_) {
++    base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
++        FROM_HERE,
++        base::BindOnce(
++            [](base::WeakPtr<PinnedToolbarActionsContainer> container,
++               base::OnceClosure action) {
++              if (!container) {
++                return;
++              }
++              if (container->GetWidget()) {
++                container->GetWidget()->LayoutRootViewIfNecessary();
++              }
++              std::move(action).Run();
++            },
++            weak_ptr_factory_.GetWeakPtr(), std::move(action)));
++    return;
++  }
+   GetAnimatingLayoutManager()->PostOrQueueAction(std::move(action));
  }
  
 diff --git a/components/omnibox/browser/builtin_provider.cc b/components/omnibox/browser/builtin_provider.cc

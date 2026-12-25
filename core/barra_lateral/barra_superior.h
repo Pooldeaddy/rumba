@@ -59,7 +59,8 @@ extern const ui::ClassProperty<bool>* const kCabeDireccionEnLateral;
 extern const ui::ClassProperty<bool>* const kDireccionEnLateral;
 
 // En un botón de la barra que no se distingue de otros por su clase ni por su
-// número (los de las extensiones): el nombre con el que se guarda su sitio.
+// número (los de las extensiones, descargas, historial…): el nombre con el que
+// se guarda su sitio.
 extern const ui::ClassProperty<std::string*>* const kClaveBoton;
 // Y el nombre de otro: mientras el usuario no lo haya puesto en ningún sitio, va
 // justo delante de ese, se vea o no.

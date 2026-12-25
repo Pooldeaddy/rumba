@@ -194,6 +194,8 @@ Las de IA necesitan una IA en este equipo (Ollama, preparado desde el asistente)
 28v. **Copias de los espacios**: Ctrl+T → «Recuperar espacios de una copia»: se abre la carpeta con las copias, con su fecha. Elige una: completa lo que falte y no quita nada.
 28w. **Sincronización sin pérdidas**: con dos equipos en la 1914, une los dos: se suman los espacios de ambos. Pasados dos minutos, quita un favorito en uno: se va del otro. Cierra Rumba en uno: el otro no pierde nada.
 28x. **Icono de Rumba** (Mac): Configuración → Aspecto → «Icono de Rumba en el Dock»: prueba los cuatro. Con «Automático», cambia macOS entre claro y oscuro.
+28y. **Cada icono de arriba, por separado** (Windows y Mac): con descargas, historial e incógnito en la barra, arrastra solo uno a otra zona: los otros no se mueven. Mételo en «»» y sácalo. Cierra y abre Rumba: siguen donde los dejaste. Baja un archivo: el aviso sale de su botón, esté donde esté.
+28z. **Icono en Windows**, con el instalador nuevo: Configuración de Windows → Aplicaciones predeterminadas → Rumba: las webs y los PDF salen con la ola, no con el logo azul de Chromium. Windows guarda los iconos: si sigue el viejo, cierra la sesión y vuelve a entrar.
 
 ## 10. Desinstalar (opcional, al final)
 

@@ -646,12 +646,27 @@ BarraSuperior::Zonas BarraSuperior::Repartir() const {
       }
     }
   };
+  // Uno de los que van con la web y, justo delante, los que lo tienen de vecino
+  // y el usuario no ha puesto en ningún sitio.
+  const auto con_la_web = [&](views::View* junto) {
+    if (!junto) {
+      return;
+    }
+    for (views::View* vista : unidades) {
+      const std::string* const vecino = vista->GetProperty(kClaveVecino);
+      if (vecino && *vecino == Clave(junto) && !puesta(vista) &&
+          !(preferencias_ && con_sitio(vista))) {
+        zonas[kWeb].push_back(vista);
+      }
+    }
+    if (std::ranges::contains(unidades, junto) && !puesta(junto)) {
+      zonas[kWeb].push_back(junto);
+    }
+  };
   if (!preferencias_ ||
       !preferencias_->HasPrefPath(kOrdenBotonesEncimaDeLaWeb)) {
     for (views::View* vista : encima_de_la_web_) {
-      if (std::ranges::contains(unidades, vista)) {
-        zonas[kWeb].push_back(vista);
-      }
+      con_la_web(vista);
     }
   } else {
     desde_lista(kOrdenBotonesEncimaDeLaWeb, kWeb);
@@ -664,12 +679,9 @@ BarraSuperior::Zonas BarraSuperior::Repartir() const {
   // Los que van con la web y el usuario no ha puesto en ningún sitio (acaba de
   // añadirlos al personalizar la barra): ahí caben; en el lateral, no.
   if (preferencias_) {
-    const base::ListValue& lateral =
-        preferencias_->GetList(kOrdenBotonesBarraSuperior);
     for (views::View* vista : encima_de_la_web_) {
-      if (std::ranges::contains(unidades, vista) && !puesta(vista) &&
-          !lateral.contains(Clave(vista))) {
-        zonas[kWeb].push_back(vista);
+      if (vista && !con_sitio(vista)) {
+        con_la_web(vista);
       }
     }
   }
@@ -1026,7 +1038,12 @@ void BarraSuperior::RellenarPanel() {
       return;
     }
     std::u16string nombre(boton->GetViewAccessibility().GetCachedName());
-    if (nombre.empty()) {
+    // El nombre de una acción fijada dice también que lo está («Descargas:
+    // fijada»): aquí sobra.
+    const std::string* const clave = boton->GetProperty(kClaveBoton);
+    if (nombre.empty() ||
+        (clave && clave->starts_with("Accion:") &&
+         !boton->GetTooltipText().empty())) {
       nombre = boton->GetTooltipText();
     }
     if (nombre.empty()) {

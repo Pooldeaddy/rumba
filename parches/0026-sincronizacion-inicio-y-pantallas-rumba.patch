@@ -2501,6 +2501,47 @@ index 05f5ffe42f..ff23dd300e 100644
        }
    }
  }
+diff --git a/chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.h b/chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.h
+index 3646599078..04aa303f8e 100644
+--- a/chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.h
++++ b/chrome/browser/ui/views/toolbar/pinned_toolbar_actions_container.h
+@@ -122,6 +122,14 @@ class PinnedToolbarActionsContainer
+ 
+   gfx::Size GetDefaultButtonSize() const;
+ 
++  // Rumba: saca los botones de aquí y los deja sueltos en la vista que contiene
++  // a esta, para que cada uno tenga su sitio en la barra superior. Los que
++  // lleguen después, también.
++  void RumbaSoltarBotones();
++  // Rumba: borra los botones sueltos. Tienen que irse antes que este, y él ya
++  // no los usa.
++  void RumbaBorrarBotones();
++
+   const std::vector<actions::ActionId>& PinnedActionIds() const override;
+ 
+   base::WeakPtr<PinnedToolbarActionsContainer> GetWeakPtrForTesting() {
+@@ -155,6 +163,11 @@ class PinnedToolbarActionsContainer
+   void UpdateViews();
+ 
+   void RemoveButton(PinnedActionToolbarButton* button);
++  // Rumba: lo añade aquí o, si van sueltos, justo delante de esta vista.
++  PinnedActionToolbarButton* RumbaPoner(
++      std::unique_ptr<PinnedActionToolbarButton> button);
++  // Rumba: lo quita de aquí al terminar la animación o, si va suelto, ya.
++  void RumbaRetirar(PinnedActionToolbarButton* button);
+   void SetActionButtonIconVisibility(actions::ActionId id, bool visible);
+ 
+   // Moves the dragged action `action_id`.
+@@ -198,6 +211,9 @@ class PinnedToolbarActionsContainer
+   // there is none.
+   std::unique_ptr<DropInfo> drop_info_;
+ 
++  // Rumba: los botones van sueltos en la vista que contiene a esta.
++  bool rumba_sueltos_ = false;
++
+   base::WeakPtrFactory<PinnedToolbarActionsContainer> weak_ptr_factory_{this};
+ 
+   base::WeakPtrFactory<PinnedToolbarActionsContainer> drop_weak_ptr_factory_{
 diff --git a/chrome/browser/ui/views/toolbar/toolbar_icon_container_view.cc b/chrome/browser/ui/views/toolbar/toolbar_icon_container_view.cc
 index f34c716881..c3a951c349 100644
 --- a/chrome/browser/ui/views/toolbar/toolbar_icon_container_view.cc

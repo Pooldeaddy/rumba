@@ -71,6 +71,7 @@ spctl --assess -vv /Volumes/Rumba/Rumba.app    # tiene que decir «source=Notari
 | [Biblioteca](biblioteca.md) y dirección en el lateral ([aspecto.md](aspecto.md)) | Que se vean igual que en Windows |
 | [Configuración](configuracion.md) y Extensiones con diseño propio | Que compile el parche nuevo, el 0027, y que se vean igual que en Windows. ⌘, abre el inicio de Configuración |
 | Iconos de extensiones sueltos ([barra-lateral.md](barra-lateral.md)) | Arrastrar cada uno a su sitio, y el clic derecho en una fila de «»»: en Mac el menú sale al pulsar, no al soltar |
+| Descargas, historial, incógnito… sueltos en la barra ([barra-lateral.md](barra-lateral.md)) | Arrastrar cada uno a otra zona sin llevarse a los demás, meterlo en «»» y sacarlo, y que siga ahí al reabrir. Probado en Windows |
 | Escribir en los [paneles web](paneles.md) y minimizarlos | El foco se arregló en Windows: en Mac hay que probarlo aparte |
 | **Iconos nuevos** ([aspecto.md](aspecto.md)) | `core/icono_mac/` está escrito en Windows: **nunca se ha compilado**. Primero, `scripts/mac/generar-assets-car.sh` y subir `Assets.car`: el de git lleva aún el icono de antes. Después, Configuración → Aspecto → «Icono de Rumba en el Dock»: los cuatro valores cambian el Dock al momento y siguen al reabrir |
 | Sincronización de la 1914 ([sincronizacion.md](sincronizacion.md)) y copias ([exportar-importar.md](exportar-importar.md)) | Con dos perfiles y el relevo en el propio Mac (`--rumba-relevo`), antes que con el equipo de Windows |
