@@ -391,7 +391,7 @@ TEXTOS = {
   f7_h='Schutzschilde', f7_p='Blockiert Werbung und Tracker auf allen Seiten und lehnt Cookie-Hinweise für dich ab. Zeigt, wie viele gestoppt wurden. Ohne Erweiterungen.',
   f8_h='Warnung vor gefährlichen Seiten', f8_p='Bevor du eine bekannte Malware- oder Phishing-Seite öffnest, warnt dich Rumba. Mit öffentlichen Listen, ohne jemandem zu verraten, was du besuchst.',
   f9_h='Dunkelmodus für jede Seite', f9_p='Ein Klick auf den Mond verdunkelt die offene Seite, auch ohne eigenen Dunkelmodus. Rumba merkt es sich fürs nächste Mal.',
-  f10_h='Dein Stil', f10_p='Ein Fenster aus Glas, mit deinen Farben und deinem Profilfoto. Per Rechtsklick wählst du die Knöpfe oben aus und ordnest sie an, verschiebe die Adressleiste in die Seitenleiste und lege eigene Tastenkürzel fest. In den Einstellungen siehst du beim Ändern, wie es wirkt.',
+  f10_h='Dein Stil', f10_p='Ein Fenster aus Glas, mit deinen Farben und deinem Profilfoto. Wähle und ordne die Knöpfe oben per Rechtsklick, verschiebe die Adressleiste in die Seitenleiste und lege eigene Tastenkürzel fest. In den Einstellungen siehst du beim Ändern, wie es wirkt.',
   f11_h='Deine Chrome-Erweiterungen', f11_p='Installiere, was du schon nutzt, aus dem Chrome Web Store: Passwortmanager, Übersetzer, was du willst.',
   f12_h='Leicht', f12_p='Schickt ungenutzte Tabs schlafen, um Speicher zu sparen, und weckt sie, sobald du zurückkommst.',
   demo_tarjeta='Meeting · in 8 Min.',
