@@ -44,7 +44,7 @@
     <div class="acciones">
       <a class="boton principal" href="#descarga">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
-        {{descargar_windows}}
+        {{descargar}}
       </a>
       <a class="boton secundario" href="#arc">{{vienes_arc}}</a>
     </div>
@@ -237,10 +237,16 @@
       <img src="/marca/logo.svg" alt="">
       <h2>{{descarga_h2}}</h2>
       <p class="intro">{{descarga_intro}}</p>
-      <a class="boton principal" href="{{descarga}}">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
-        {{descargar_windows}}
-      </a>
+      <div class="acciones">
+        <a class="boton principal" href="{{descarga}}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
+          {{descargar_windows}}
+        </a>
+        <a class="boton principal" href="{{descarga_mac}}">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>
+          {{descargar_mac}}
+        </a>
+      </div>
       <p class="aviso">{{descarga_aviso}}</p>
     </div>
   </section>

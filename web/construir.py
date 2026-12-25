@@ -21,6 +21,7 @@ DOMINIO = 'https://rumbabrowser.com'
 # El servidor de actualizaciones lleva al instalador de la última Estable
 # (docs/actualizaciones.md): al publicar una versión no hay que tocar la web.
 DESCARGA = 'https://actualizaciones.rumbabrowser.com/descargar/windows'
+DESCARGA_MAC = 'https://actualizaciones.rumbabrowser.com/descargar/mac'
 SALIDA = os.path.join(AQUI, 'publicar')
 
 
@@ -46,14 +47,15 @@ def construir():
     base = set(TEXTOS['es'])
     for idioma in IDIOMAS:
         textos = dict(TEXTOS[idioma])
-        faltan = (claves - {'lang', 'descarga', 'alternativas', 'menu_idiomas', 'nombre_idioma'}) - set(textos)
+        faltan = (claves - {'lang', 'descarga', 'descarga_mac', 'alternativas', 'menu_idiomas', 'nombre_idioma'}) - set(textos)
         sobran = set(textos) - base
         if faltan or sobran:
             sys.exit(f'{idioma}: faltan {sorted(faltan)}, sobran {sorted(sobran)}')
         # Los títulos van también en atributos: sin comillas sueltas.
         for clave in ('titulo', 'descripcion', 'og_descripcion', 'inicio', 'idioma'):
             textos[clave] = html.escape(textos[clave], quote=True)
-        textos.update(lang=idioma, descarga=DESCARGA, alternativas=alternativas(),
+        textos.update(lang=idioma, descarga=DESCARGA, descarga_mac=DESCARGA_MAC,
+                      alternativas=alternativas(),
                       menu_idiomas=menu_idiomas(idioma), nombre_idioma=NOMBRES[idioma])
         pagina = re.sub(r'\{\{(\w+)\}\}', lambda m: textos[m.group(1)], plantilla)
         carpeta = os.path.join(SALIDA, idioma)

@@ -16,7 +16,7 @@ En cinco idiomas: español, inglés, portugués, francés y alemán. Cada idioma
 
 Para cambiar un texto: edítalo en `textos.py` **en los cinco idiomas** y ejecuta `python web/construir.py`. Si falta o sobra alguna clave en un idioma, avisa y no construye.
 
-- Los botones de descarga de arriba bajan a la sección **Descarga**, para que se lea el aviso de versión de prueba. El de esa sección va a `https://actualizaciones.rumbabrowser.com/descargar/windows` (`DESCARGA` en `construir.py`), que lleva al instalador de la última versión **Estable** publicada ([actualizaciones.md](actualizaciones.md)). Mientras no haya ninguna Estable de Windows, da 404.
+- Los botones de descarga de arriba bajan a la sección **Descarga**, para que se lea el aviso de versión de prueba. Los dos de esa sección, Windows y Mac, van a `https://actualizaciones.rumbabrowser.com/descargar/windows` y `/descargar/mac` (`DESCARGA` y `DESCARGA_MAC` en `construir.py`), que lleva al instalador de la última versión **Estable** publicada ([actualizaciones.md](actualizaciones.md)). Mientras no haya ninguna Estable de Windows, da 404.
 - **Cuando se haya visto actualizarse una Rumba instalada**: quita de `descarga_aviso` que no se actualiza sola y vuelve a decir en `nota` y `f12_p` que se actualiza sola. **Cuando esté firmada**, quita el resto del aviso.
 - El navegador de la portada y los dispositivos de la sincronización están dibujados con CSS (no hay capturas): no se quedan viejos cuando cambia la interfaz.
 - **Funciones**: la rejilla de arriba lleva lo principal, y «Y para el día a día» las funciones pequeñas en cuatro grupos (`g1_` a `g4_`: `g1_1b` es el nombre y `g1_1s` la frase). Al terminar una función que se note, añádela aquí. Solo va lo que ya funciona en Windows, y se dice lo que necesita (las de `g4_` piden una IA en el equipo).
@@ -60,6 +60,5 @@ Para verla en local: `python -m http.server 8770` dentro de `web/publicar/` (o l
 ## Pendiente
 
 - Capturas o un vídeo corto de Rumba de verdad, cuando la interfaz esté cerrada.
-- La página de Mac cuando haya versión para Mac.
 - La página de ayuda (`/ayuda`, la enlaza el instalador: `rumba_web_ayuda` en `core/actualizador/actualizador.gni`).
 - Firma de código y AAC del sistema (`docs/codecs.md`), también para la versión de prueba.
