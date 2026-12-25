@@ -15,6 +15,10 @@
 
 class PrefService;
 
+namespace content {
+class WebContents;
+}
+
 namespace rumba::sesiones {
 
 enum class AlAbrir {
@@ -36,6 +40,12 @@ AlAbrir VerPendiente(PrefService* preferencias);
 
 // Las páginas elegidas en «Abrir páginas concretas».
 std::vector<GURL> PaginasAlAbrir(PrefService* preferencias);
+
+// Las pestañas que no son de la sesión: el enlace que se pulsó en otra
+// aplicación con Rumba cerrado. Ni se archivan ni se abre nada en su lugar. Lo
+// marca el arranque de Chromium (session_restore.cc).
+void MarcarEnlace(content::WebContents* contenido);
+bool EsEnlace(content::WebContents* contenido);
 
 }  // namespace rumba::sesiones
 

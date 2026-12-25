@@ -327,9 +327,14 @@ void SelectorEspacios::AbrirLoElegido() {
   // Las pestañas sueltas de todos los espacios, al archivo (se recuperan desde
   // «Pestañas archivadas»). Se quedan los favoritos, las webs fijadas y las de
   // carpetas, las vistas divididas y, como en «Limpiar», una por espacio.
+  bool con_enlace = false;
   for (int i = modelo_->count() - 1; i >= 0; --i) {
     const std::optional<tab_groups::TabGroupId> grupo =
         modelo_->GetTabGroupForTab(i);
+    if (sesiones::EsEnlace(modelo_->GetWebContentsAt(i))) {
+      con_enlace = true;
+      continue;
+    }
     if (modelo_->IsTabPinned(i) || carpetas::FijadaEn(modelo_, i) ||
         modelo_->GetTabAtIndex(i)->IsSplit() ||
         (grupo &&
@@ -340,6 +345,9 @@ void SelectorEspacios::AbrirLoElegido() {
   }
   // Solo la primera ventana abre lo elegido.
   const sesiones::AlAbrir eleccion = sesiones::TomarPendiente(preferencias);
+  if (con_enlace) {
+    return;  // Se abrió para verlo: manda sobre lo elegido.
+  }
   const std::optional<tab_groups::TabGroupId> espacio =
       modelo_->GetFocusedGroup();
   std::vector<GURL> paginas;

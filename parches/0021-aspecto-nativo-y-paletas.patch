@@ -1019,7 +1019,7 @@ index 0a99f10090..fe878284fd 100644
  
  #include <algorithm>
  #include <vector>
-@@ -513,6 +515,13 @@ void BrowserFrameViewMac::OnPaint(gfx::Canvas* canvas) {
+@@ -513,6 +515,13 @@ FullscreenToolbarStyle GetUserPreferredToolbarStyle(bool always_show) {
      return;
    }
  
@@ -1094,7 +1094,7 @@ index bb9776e4a8..8249d2a524 100644
  #include "components/web_distiller/content/browser/distillable_page_utils.h"
  #include "components/web_distiller/core/url_utils.h"
  #include "components/web_modal/web_contents_modal_dialog_host.h"
-@@ -166,6 +172,16 @@ API_AVAILABLE(macos(26.0))
+@@ -166,6 +172,16 @@ - (NSView*)hitTest:(NSPoint)point {
  }
  @end
  
@@ -1111,7 +1111,7 @@ index bb9776e4a8..8249d2a524 100644
  @interface OpaqueFrameBackgroundView : NSView
  @end
  
-@@ -289,6 +305,10 @@ void BrowserNativeWidgetMac::GetWindowFrameTitlebarHeight(
+@@ -289,6 +305,10 @@ - (NSTouchBar*)makeTouchBar {
      if (!browser_view_->ShouldDrawTabStrip()) {
        *titlebar_height += kWebAppMenuMargin * 2;
      }
@@ -1122,7 +1122,7 @@ index bb9776e4a8..8249d2a524 100644
    } else {
      *override_titlebar_height = false;
      *titlebar_height = 0;
-@@ -365,6 +385,67 @@ void BrowserNativeWidgetMac::OnWindowFullscreenTransitionComplete() {
+@@ -365,6 +385,67 @@ - (NSTouchBar*)makeTouchBar {
    if (browser_view_) {
      browser_view_->FullscreenStateChanged();
    }
@@ -1190,7 +1190,7 @@ index bb9776e4a8..8249d2a524 100644
  }
  
  void BrowserNativeWidgetMac::OnWindowWillStartLiveResize() {
-@@ -414,6 +495,15 @@ void BrowserNativeWidgetMac::ValidateUserInterfaceItem(
+@@ -414,6 +495,15 @@ - (NSTouchBar*)makeTouchBar {
      remote_cocoa::mojom::ValidateUserInterfaceItemResult* result) {
    BrowserWindowInterface* const browser =
        browser_view_ ? browser_view_->browser() : nullptr;
@@ -1206,7 +1206,7 @@ index bb9776e4a8..8249d2a524 100644
    if (!browser || !chrome::SupportsCommand(browser, tag)) {
      result->enable = false;
      return;
-@@ -680,6 +770,26 @@ bool BrowserNativeWidgetMac::ExecuteCommand(
+@@ -680,6 +770,26 @@ - (NSTouchBar*)makeTouchBar {
      menu_controller->Cancel(views::MenuController::ExitType::kAll);
    }
  
@@ -1233,7 +1233,7 @@ index bb9776e4a8..8249d2a524 100644
    BrowserWindowInterface* browser = browser_view_->browser();
  
    if (command == IDC_TOGGLE_VERTICAL_TABS) {
-@@ -813,6 +923,7 @@ void BrowserNativeWidgetMac::OnWidgetInitDone() {
+@@ -813,6 +923,7 @@ - (NSTouchBar*)makeTouchBar {
        GetWidget()->RegisterPaintAsActiveChangedCallback(
            base::BindRepeating(&BrowserNativeWidgetMac::UpdateBackgroundColor,
                                base::Unretained(this)));
@@ -1241,7 +1241,7 @@ index bb9776e4a8..8249d2a524 100644
    // GlassFrameService is only available if glass frame is enabled.
    if (auto* const glass_frame_service = GlassFrameService::GetInstance()) {
      glass_eligibility_subscription_ =
-@@ -872,6 +983,7 @@ void BrowserNativeWidgetMac::EndInputContextDeferral() {
+@@ -872,6 +983,7 @@ - (NSTouchBar*)makeTouchBar {
  
  void BrowserNativeWidgetMac::OnWidgetThemeChanged(views::Widget* widget) {
    NativeWidgetMac::OnWidgetThemeChanged(widget);

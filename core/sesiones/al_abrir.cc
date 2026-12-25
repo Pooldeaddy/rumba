@@ -1,14 +1,19 @@
 #include "rumba/sesiones/al_abrir.h"
 
 #include <map>
+#include <memory>
 
 #include "base/command_line.h"
 #include "base/no_destructor.h"
+#include "base/supports_user_data.h"
 #include "base/values.h"
 #include "components/prefs/pref_service.h"
+#include "content/public/browser/web_contents.h"
 
 namespace rumba::sesiones {
 namespace {
+
+constexpr char kClaveEnlace[] = "rumba_enlace_al_abrir";
 
 std::map<const PrefService*, AlAbrir>& Pendientes() {
   static base::NoDestructor<std::map<const PrefService*, AlAbrir>> pendientes;
@@ -56,6 +61,15 @@ std::vector<GURL> PaginasAlAbrir(PrefService* preferencias) {
     }
   }
   return paginas;
+}
+
+void MarcarEnlace(content::WebContents* contenido) {
+  contenido->SetUserData(kClaveEnlace,
+                         std::make_unique<base::SupportsUserData::Data>());
+}
+
+bool EsEnlace(content::WebContents* contenido) {
+  return contenido->GetUserData(kClaveEnlace) != nullptr;
 }
 
 }  // namespace rumba::sesiones

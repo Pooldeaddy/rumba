@@ -19,9 +19,12 @@ Un enlace de otra aplicación (el correo, un chat) se abre en una ventana peque�
 
 Los archivos que se abren desde el Explorador y los accesos directos van a una pestaña, como siempre. La ventana pequeña necesita que Rumba sea el navegador predeterminado y que ya esté abierto.
 
+Con Rumba cerrada, el enlace la abre y sale en una pestaña del espacio activo, junto a lo que hubiera. Hasta la 1912 se perdía: al conectar cada espacio con su copia guardada, Chromium cerraba las pestañas que no estaban en ella. Ahora se añaden a la copia. Con «Abrir la página Nueva pestaña» o unas páginas concretas al iniciar, el enlace tampoco se archiva, y sale en vez de ellas.
+
 | Qué | Dónde |
 | --- | --- |
 | Reglas y sus pruebas (`rumba_enlaces_unittests`) | `core/enlaces/reglas.cc` |
 | Enlaces de otras aplicaciones | `core/enlaces/externos.cc` |
+| Que no se cierre el enlace que abre Rumba | `RumbaGuardarLasDeMas` en `tab_group_sync_delegate_desktop.cc` y `MarcarEnlace` en `core/sesiones/al_abrir.cc` |
 | Botón «Abrir en…» | `core/enlaces/boton_mini.cc` |
 | Enganches: navegación, arranque y barra de herramientas | parches 0024 y 0025 |

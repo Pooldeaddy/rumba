@@ -188,6 +188,7 @@ Las de IA necesitan una IA en este equipo (Ollama, preparado desde el asistente)
 28p. **Descargas en la Biblioteca**: Ctrl+J abre Biblioteca → Descargas. Descarga algo grande: sale arriba con su avance; páusalo y síguelo. Baja por el histórico, filtra por tipo y abre una carpeta.
 28q. **Configuración nueva** (Windows y Mac): recorre los ocho apartados de la barra de arriba. En Aspecto, la ventana de muestra cambia con los ajustes. Busca «zoom» y «cookies». Entra en Privacidad → «Todos los permisos y cada web» y vuelve. Prueba con otra paleta, en oscuro y con la ventana estrecha.
 28r. **Extensiones**: `rumba://extensions` lleva la misma barra; enciende y apaga una, entra en «Detalles» y en «Combinaciones de teclas», y vuelve.
+28s. **Un enlace con Rumba cerrada** (Windows y Mac, con Rumba de navegador predeterminado): cierra Rumba y pulsa un enlace en el correo o en un chat. Se abre Rumba con lo que había y ese enlace delante. Repite con Configuración → Navegación → Al iniciar → «Abrir la página Nueva pestaña»: sale el enlace, y no una pestaña nueva.
 
 ## 10. Desinstalar (opcional, al final)
 
