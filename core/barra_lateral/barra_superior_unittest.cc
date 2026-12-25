@@ -272,6 +272,21 @@ TEST_P(BarraSuperiorTest, SeSacaUnoALaBarra) {
   EXPECT_EQ("46", EnPanel(panel));
 }
 
+TEST_P(BarraSuperiorTest, ElSacadoSeVe) {
+  // Como el icono de un botón de verdad, que pinta en su propia capa.
+  auto* const dentro =
+      botones_[4]->AddChildView(std::make_unique<views::View>());
+  dentro->SetPaintToLayer();
+  vista_->DeprecatedLayoutImmediately();
+  EXPECT_EQ(0.0f, dentro->layer()->opacity());
+  views::Widget* panel = AbrirPanel();
+  ASSERT_TRUE(panel);
+  Arrastrar(panel, Centro(Filas(panel)[0]),
+            EnBarra(botones_[1]->x() + 4, CentroFila()));
+  EXPECT_EQ("1523", SeVen());
+  EXPECT_EQ(1.0f, dentro->layer()->opacity());
+}
+
 TEST_P(BarraSuperiorTest, JustoAntesDeLaFlechaTambienSale) {
   views::Widget* panel = AbrirPanel();
   ASSERT_TRUE(panel);

@@ -451,6 +451,10 @@ input.interruptor {
   text-align: end;
 }
 
+.descarga .quitar:disabled {
+  visibility: hidden;
+}
+
 .descarga.apagada .abrir {
   opacity: 0.6;
 }

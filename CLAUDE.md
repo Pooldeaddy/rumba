@@ -38,7 +38,8 @@ Las herramientas están en `chromium/rumba-pruebas/` (solo en el equipo de Windo
 
 - `node cdp.js <trozo-url> "<js>"` ejecuta JavaScript en una página; `node cerrar.js` cierra la ventana.
 - `python vent.py lista` da las ventanas; las acciones (`izq:x,y`, `der:x,y`, `txt:`, `tec:`, `ata:ctrl+T`) aceptan `#n` para elegir una. Los menús y la barra de comandos son ventanas aparte.
-- `vent.py` no mueve el ratón real, así que no sirve para arrastrar pestañas ni separadores. Eso se deja apuntado para que lo pruebe el usuario.
+- `vent.py coge:x1,y1,x2,y2` arrastra sin mover el ratón real: sirve para los botones de la barra, el panel de «»» y el borde de los paneles web. Las pestañas no (las arrastra Windows): eso se deja apuntado para que lo pruebe el usuario.
+- `python oculto.py [urls]` abre la ventana de prueba (`perfil-nuevo`, puerto 9444) en un escritorio aparte, sin quitarle el foco al usuario; las órdenes de `vent.py` van con `ESCRITORIO=RumbaPrueba` delante.
 - En una ventana tapada o minimizada no hay fotogramas: las capturas salen viejas y los `<dialog>` no se cierran. No es un fallo de Rumba.
 
 ## Gastar menos

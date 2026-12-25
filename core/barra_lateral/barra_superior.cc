@@ -102,11 +102,12 @@ gfx::Rect SitioDireccionEnLateral(int ancho, int margen) {
 
 namespace {
 
-// Opacidad de las capas propias de `vista` y de lo que lleva dentro.
+// Opacidad de las capas propias de `vista` y de lo que lleva dentro. De todas:
+// al arrastrarlo, el botón pasa a tener una capa suya, y si solo se cambiara
+// esa, las de dentro se quedarían transparentes al sacarlo de «»».
 void Opacidad(views::View* vista, float opacidad) {
   if (vista->layer()) {
     vista->layer()->SetOpacity(opacidad);
-    return;
   }
   for (views::View* hijo : vista->children()) {
     Opacidad(hijo, opacidad);

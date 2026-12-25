@@ -288,8 +288,10 @@ function filaDescarga(d: Descarga, corta = false): HTMLElement {
   const fila = el(
       'div', {className: 'web descarga'}, abrir, ...botones,
       el('time', {}, corta ? fechaCorta(d.fecha) : horaDe(d.fecha)),
-      !corta && !enMarcha(d) && !retenida && el('button', {
+      // Sin nada que quitar todavía, guarda el sitio: las horas, en columna.
+      !corta && el('button', {
         className: 'quitar',
+        disabled: enMarcha(d) || retenida,
         title: quitar,
         ariaLabel: quitar,
         onclick: hacer(AccionDescarga.kQuitar),
