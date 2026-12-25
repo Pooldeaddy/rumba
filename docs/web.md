@@ -57,6 +57,28 @@ El `.htaccess` lo lee Apache. Si el dominio va solo con nginx (modo proxy apagad
 
 Para verla en local: `python -m http.server 8770` dentro de `web/publicar/` (o la configuración `web` de `.claude/launch.json`) y abrir `http://127.0.0.1:8770/es/` (en local no hay redirección por idioma ni descarga).
 
+## Seguridad
+
+Revisado el 25 de diciembre de 2026. La web no tiene scripts, formularios, cookies ni nada de terceros: hay muy poco que atacar.
+
+- **Bien**: solo TLS 1.2 y 1.3, HTTP pasa a HTTPS, no se listan carpetas y `.git` y `.htaccess` no se pueden leer.
+- **Faltaban las cabeceras**: nginx sirve las páginas sin pasar por Apache, así que el `.htaccess` solo actúa en la portada. Lo que se puede va ahora dentro de cada página (`Content-Security-Policy` y `referrer`, en `plantilla.html` y `construir.py`). Por eso no valen los `style="…"` en la plantilla: los colores van en `estilos.css`.
+- **En Plesk**, dominio `rumbabrowser.com` → «Configuración de Apache y nginx» → «Directivas adicionales de nginx»:
+
+```nginx
+add_header Strict-Transport-Security "max-age=31536000" always;
+add_header X-Content-Type-Options "nosniff" always;
+add_header X-Frame-Options "DENY" always;
+add_header Referrer-Policy "no-referrer" always;
+add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()" always;
+add_header Content-Security-Policy "default-src 'none'; img-src 'self' data:; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'" always;
+```
+
+  HSTS va sin `includeSubDomains` mientras `www` no tenga su certificado. Si un día la web carga algo de fuera, hay que añadirlo a las tres copias de la política: las páginas, el `.htaccess` y Plesk.
+- **Por arreglar en Plesk o en el dominio**: el certificado no incluye `www`; `sincro.rumbabrowser.com/` enseña la página de muestra de Plesk; no hay registro CAA (`0 issue "letsencrypt.org"`) ni DNSSEC.
+
+Para comprobarlo: `curl -sI https://rumbabrowser.com/es/`.
+
 ## Pendiente
 
 - Capturas o un vídeo corto de Rumba de verdad, cuando la interfaz esté cerrada.

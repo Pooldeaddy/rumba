@@ -2,6 +2,8 @@
 <html lang="{{lang}}">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{titulo}}</title>
   <meta name="description" content="{{descripcion}}">
@@ -56,11 +58,11 @@
         <div class="fijadas"><span></span><span></span><span></span></div>
         <div class="carpeta"><i></i>{{demo_carpeta}}</div>
         <div class="pestana activa"><i></i>{{demo_p1}}</div>
-        <div class="pestana"><i style="--c: var(--violeta)"></i>{{demo_p2}}</div>
+        <div class="pestana"><i class="c2"></i>{{demo_p2}}</div>
         <div class="separador"></div>
-        <div class="pestana"><i style="--c: #f5b041"></i>{{demo_p3}}</div>
-        <div class="pestana"><i style="--c: #48c9b0"></i>{{demo_p4}}</div>
-        <div class="pestana"><i style="--c: #5dade2"></i>{{demo_p5}}</div>
+        <div class="pestana"><i class="c3"></i>{{demo_p3}}</div>
+        <div class="pestana"><i class="c4"></i>{{demo_p4}}</div>
+        <div class="pestana"><i class="c5"></i>{{demo_p5}}</div>
         <div class="tarjeta"><i></i>{{demo_tarjeta}}</div>
         <div class="espacios"><span></span><span></span><span></span></div>
       </div>

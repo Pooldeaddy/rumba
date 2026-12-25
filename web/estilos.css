@@ -227,6 +227,10 @@ h1 .ola {
   flex: none;
   background: var(--c, var(--coral));
 }
+.c2 { --c: var(--violeta); }
+.c3 { --c: #f5b041; }
+.c4 { --c: #48c9b0; }
+.c5 { --c: #5dade2; }
 .pestana.activa { background: rgb(255 255 255 / 75%); }
 @media (prefers-color-scheme: dark) {
   .pestana.activa { background: rgb(255 255 255 / 14%); }

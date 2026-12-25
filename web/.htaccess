@@ -9,5 +9,12 @@
 </IfModule>
 <IfModule mod_headers.c>
   Header always merge Vary "Accept-Language"
+  # Solo para lo que sirva Apache: en Plesk, nginx sirve las páginas y necesita
+  # las mismas cabeceras en sus directivas (docs/web.md, «Seguridad»).
+  Header always set Strict-Transport-Security "max-age=31536000"
   Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "no-referrer"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+  Header always set Content-Security-Policy "default-src 'none'; img-src 'self' data:; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
 </IfModule>
