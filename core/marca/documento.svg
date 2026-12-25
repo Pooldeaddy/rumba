@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Rumba · icono de las páginas guardadas (.html) en Windows -->
+  <defs><clipPath id="circulo"><circle cx="50" cy="50" r="50"/></clipPath></defs>
+  <path d="M54 8 H154 L218 72 V232 A16 16 0 0 1 202 248 H54 A16 16 0 0 1 38 232 V24 A16 16 0 0 1 54 8 Z"
+        fill="#FFFFFF" stroke="#C9C5DC" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M154 8 V56 A16 16 0 0 0 170 72 H218 Z" fill="#E4E1F2" stroke="#C9C5DC" stroke-width="6" stroke-linejoin="round"/>
+  <g transform="translate(72 102) scale(1.12)" clip-path="url(#circulo)">
+    <rect width="100" height="100" fill="#FF6B57"/>
+    <path d="M0 56 C17 40 33 40 50 56 S83 72 100 56 V100 H0 Z" fill="#6E56F7"/>
+  </g>
+</svg>

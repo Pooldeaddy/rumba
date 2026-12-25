@@ -42,6 +42,7 @@ Lo que lo hace «Rumba» y no «Chromium» está en estos parches:
 - [0001](../parches/0001-marca-nombre-del-producto.patch): nombre, editor y versión del producto (archivo `BRANDING`).
 - [0002](../parches/0002-marca-perfil-y-registro-windows.patch): carpeta `Rumba`, claves del registro e identificadores propios (GUID y CLSID), para no chocar con un Chromium instalado.
 - [0012](../parches/0012-ejecutable-rumba-e-instalador.patch): el ejecutable se llama `rumba.exe`; el instalador empaqueta la lista de escudos y el manifiesto del mosaico.
+- Iconos de los archivos `.html` y `.pdf`, que también salen en «Aplicaciones predeterminadas»: `chromium_doc.ico` y `chromium_pdf.ico` (`core/marca/documento.svg` y `documento-pdf.svg`). Hasta la 1914 eran los de Chromium.
 - Icono del instalador: `chrome/installer/mini_installer/mini_installer.ico`, generado por `core/herramientas/generar_iconos.py`.
 
 ## 3. Probarlo

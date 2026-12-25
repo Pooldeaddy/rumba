@@ -3,6 +3,7 @@
 | Archivo | Uso |
 |---|---|
 | `logo.svg` | Icono de la aplicación: la ola. De aquí salen todos los iconos (`core/herramientas/generar_iconos.py`) |
+| `documento.svg`, `documento-pdf.svg` | Los archivos `.html` y `.pdf` en Windows: el Explorador y «Aplicaciones predeterminadas». Para rehacer solo estos: `python core/herramientas/generar_iconos.py . --documentos` |
 | `logo-mac.svg`, `logo-mac-oscuro.svg`, `logo-mac-original.svg` | Los tres iconos de Mac (ver abajo) |
 | `logo-r.svg` | Marca secundaria, la ola con la «r»: web, redes, materiales |
 | `nombre-oscuro.svg`, `nombre-blanco.svg` | El nombre solo, para fondos claros y oscuros |

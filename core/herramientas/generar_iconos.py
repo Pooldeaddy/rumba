@@ -8,8 +8,8 @@ parches/archivos/<misma ruta>, de donde lo copia aplicar-parches.ps1.
 En Mac también genera app.icns y el icono de macOS 26 (AppIcon.icon, para Icon Composer). El
 Assets.car que usa el .app solo se puede compilar en un Mac: scripts/mac/generar-assets-car.sh.
 
-Uso:  python3 generar_iconos.py <raíz del proyecto> [--mac] [ruta a msedge.exe o chrome.exe]
-      Con --mac, solo los de Mac.
+Uso:  python3 generar_iconos.py <raíz del proyecto> [--mac | --documentos] [ruta a msedge.exe o chrome.exe]
+      Con --mac, solo los de Mac; con --documentos, solo los de .html y .pdf en Windows.
 """
 import os
 import re
@@ -42,6 +42,13 @@ ICONOS = [
     'chrome/app/theme/chromium/win/tiles/SmallLogo.png',
     # Icono del instalador (mini_installer.exe)
     'chrome/installer/mini_installer/mini_installer.ico',
+]
+
+# Windows: los archivos que abre Rumba (.html y .pdf), en el Explorador y en «Aplicaciones
+# predeterminadas». (ruta, dibujo de core/marca)
+DOCUMENTOS = [
+    ('chrome/app/theme/chromium/win/chromium_doc.ico', 'documento.svg'),
+    ('chrome/app/theme/chromium/win/chromium_pdf.ico', 'documento-pdf.svg'),
 ]
 
 # Mac: el logotipo dentro del cuadrado redondeado de macOS (logo-mac.svg).
@@ -228,6 +235,9 @@ def main():
     solo_mac = '--mac' in sys.argv
     if solo_mac:
         sys.argv.remove('--mac')
+    solo_documentos = '--documentos' in sys.argv
+    if solo_documentos:
+        sys.argv.remove('--documentos')
     if len(sys.argv) < 2:
         print(__doc__)
         return 2
@@ -247,6 +257,15 @@ def main():
             if (origen, tam) not in cache:
                 cache[(origen, tam)] = dibujar(navegador, origen, tam, tmp)
             return cache[(origen, tam)]
+
+        for rel, dibujo in [] if solo_mac else DOCUMENTOS:
+            with open(os.path.join(src, rel), 'rb') as f:
+                tams = [w for w, h in tams_ico(f.read()) if w == h]
+            origen = os.path.join(raiz, 'core', 'marca', dibujo)
+            escribir(destino, rel, hacer_ico([(t, png(t, origen)) for t in tams]))
+            print(f'  >>  {rel} ({", ".join(str(t) for t in tams)} px)')
+        if solo_documentos:
+            return 0
 
         for rel in [] if solo_mac else ICONOS:
             with open(os.path.join(src, rel), 'rb') as f:
