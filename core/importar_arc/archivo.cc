@@ -35,7 +35,7 @@ namespace {
 // Pide un archivo y se borra al terminar.
 class Dialogo : public ui::SelectFileDialogListener {
  public:
-  enum class Modo { kExportar, kImportar };
+  enum class Modo { kExportar, kImportar, kRecuperar };
 
   static void Abrir(BrowserWindowInterface* ventana, Modo modo) {
     // Se borra a sí mismo cuando el diálogo termina.
@@ -54,7 +54,7 @@ class Dialogo : public ui::SelectFileDialogListener {
                 base::WriteFile(ruta, contenido);
               },
               ruta, std::move(contenido)));
-    } else if (modo_ == Modo::kImportar) {
+    } else if (modo_ != Modo::kExportar) {
       base::ThreadPool::PostTaskAndReplyWithResult(
           FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
           base::BindOnce(
@@ -94,7 +94,7 @@ class Dialogo : public ui::SelectFileDialogListener {
                   pestana ? pestana->GetContents() : nullptr));
     ui::SelectFileDialog::FileTypeInfo tipos;
     tipos.extensions = {{FILE_PATH_LITERAL("json")}};
-    tipos.include_all_files = modo_ == Modo::kImportar;
+    tipos.include_all_files = modo_ != Modo::kExportar;
 
     base::FilePath inicio =
         DownloadPrefs::FromBrowserContext(ventana_->GetProfile())
@@ -105,6 +105,9 @@ class Dialogo : public ui::SelectFileDialogListener {
       inicio = inicio.AppendASCII(base::StringPrintf(
           "Rumba - espacios - %04d-%02d-%02d.json", hoy.year, hoy.month,
           hoy.day_of_month));
+    }
+    if (modo_ == Modo::kRecuperar) {
+      inicio = CarpetaDeCopias(ventana_->GetProfile());
     }
     dialogo_->SelectFile(modo_ == Modo::kExportar
                              ? ui::SelectFileDialog::SELECT_SAVEAS_FILE
@@ -127,6 +130,10 @@ void ExportarEspacios(BrowserWindowInterface* ventana) {
 
 void ImportarEspacios(BrowserWindowInterface* ventana) {
   Dialogo::Abrir(ventana, Dialogo::Modo::kImportar);
+}
+
+void RecuperarEspacios(BrowserWindowInterface* ventana) {
+  Dialogo::Abrir(ventana, Dialogo::Modo::kRecuperar);
 }
 
 }  // namespace rumba::importar_arc

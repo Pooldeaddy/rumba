@@ -1,5 +1,8 @@
 #include "rumba/importar_arc/lector_arc.h"
 
+#include <algorithm>
+
+#include "base/strings/string_number_conversions.h"
 #include <string>
 
 #include "testing/gtest/include/gtest/gtest.h"
@@ -231,6 +234,28 @@ TEST(LectorArcTest, ArchivoDeRumbaRechazaOtrosFormatos) {
         {"url": "https://bien.example/"}]}]})json");
   ASSERT_TRUE(datos);
   ASSERT_EQ(datos->espacios[0].abiertas.size(), 1u);
+}
+
+TEST(CopiasTest, SeQuedanLasUltimasYLaMejorDeCadaDia) {
+  std::vector<CopiaGuardada> copias;
+  // Un día malo: la copia buena, por la mañana, y luego muchas casi vacías.
+  copias.push_back({"2026-12-25 090000.json", 9000});
+  for (int i = 10; i < 30; ++i) {
+    copias.push_back({"2026-12-25 1000" + base::NumberToString(i) + ".json",
+                      100});
+  }
+  copias.push_back({"2026-12-24 080000.json", 5000});
+  copias.push_back({"2026-12-24 200000.json", 8000});
+  const std::vector<std::string> sobran = CopiasQueSobran(copias);
+  EXPECT_EQ(sobran.size(), 11u);
+  auto sobra = [&](const char* nombre) {
+    return std::ranges::contains(sobran, std::string(nombre));
+  };
+  EXPECT_FALSE(sobra("2026-12-25 090000.json"));
+  EXPECT_FALSE(sobra("2026-12-25 100029.json"));
+  EXPECT_TRUE(sobra("2026-12-25 100010.json"));
+  EXPECT_TRUE(sobra("2026-12-24 080000.json"));
+  EXPECT_FALSE(sobra("2026-12-24 200000.json"));
 }
 
 }  // namespace

@@ -1022,6 +1022,10 @@ void PonerArrastre(bool en_curso) {
   arrastre_en_curso = en_curso;
 }
 
+bool Arrastrando() {
+  return arrastre_en_curso;
+}
+
 void PedirNombre(const std::string& id) {
   NombrePedido() = id;
 }

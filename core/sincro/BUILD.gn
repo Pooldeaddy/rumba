@@ -10,6 +10,8 @@ source_set("nucleo") {
     "almacen.h",
     "cadena.cc",
     "cadena.h",
+    "vigia.cc",
+    "vigia.h",
   ]
   public_deps = [ "//base" ]
   deps = [ "//crypto" ]
@@ -74,7 +76,10 @@ source_set("servicio") {
 
 # autoninja -C out\Default rumba_sincro_unittests
 test("rumba_sincro_unittests") {
-  sources = [ "sincro_unittest.cc" ]
+  sources = [
+    "sincro_unittest.cc",
+    "vigia_unittest.cc",
+  ]
   deps = [
     ":nucleo",
     "//base",

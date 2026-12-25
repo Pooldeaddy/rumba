@@ -13,33 +13,42 @@
 #include <vector>
 
 #include "rumba/sincro/almacen.h"
+#include "rumba/sincro/vigia.h"
 
 class Profile;
 
 namespace rumba::sincro::lateral {
 
-inline constexpr char kTipoEspacio[] = "espacio";
-inline constexpr char kTipoFavoritos[] = "favoritos";
-inline constexpr char kIdFavoritos[] = "favoritos";
-
-// (tipo, id) → valor, como texto JSON.
+// (tipo, id) → valor, como texto JSON: marcadores, extensiones y contraseñas.
 using Foto = std::map<std::pair<std::string, std::string>, std::string>;
 
 // Espacios sincronizados que se conocen: identificador y nombre.
 using Conocidos = std::vector<std::pair<std::string, std::u16string>>;
 
-// Cómo está ahora el lateral de las ventanas del perfil. Sin valor si no se
-// puede saber todavía (se está abriendo Rumba). Da identificador a los
-// espacios que aún no tienen: el de un espacio conocido con el mismo nombre
-// que no esté abierto o, si no hay, uno nuevo.
-std::optional<Foto> Hacer(Profile* perfil, const Conocidos& conocidos);
+struct Vista {
+  Vista();
+  Vista(Vista&&);
+  Vista& operator=(Vista&&);
+  ~Vista();
 
-// Cuántas ventanas normales tiene abiertas el perfil.
-int Ventanas(Profile* perfil);
+  Retrato lateral;
+  Foto resto;
+};
 
-// Lleva al lateral lo que ha llegado de otros dispositivos. False si no hay
-// ninguna ventana donde ponerlo (se vuelve a intentar al abrirse una).
-bool Aplicar(Profile* perfil, const std::vector<Registro>& registros);
+// Cómo están ahora las ventanas del perfil. Sin valor si no se puede saber
+// (Rumba se está abriendo o se está cerrando una ventana). Con `conocidos`, da
+// identificador a los espacios que aún no tienen: el de uno conocido con el
+// mismo nombre que no esté abierto o, si no hay, uno nuevo. Sin él, los deja
+// fuera.
+std::optional<Vista> Hacer(Profile* perfil, const Conocidos* conocidos);
+
+// Lleva al lateral lo que ha llegado de otros dispositivos. False si ahora no
+// se puede (no hay ventana, o se está arrastrando): se vuelve a intentar. Con
+// `juntar` (recién unido a una cadena) no se cierra nada de lo de aquí: se
+// suma a lo que llega.
+bool Aplicar(Profile* perfil,
+             const std::vector<Registro>& registros,
+             bool juntar);
 
 }  // namespace rumba::sincro::lateral
 

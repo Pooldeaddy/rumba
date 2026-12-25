@@ -184,6 +184,7 @@ void RenombrarPestana(content::WebContents* contenido, std::u16string nombre);
 
 // Mientras se arrastran pestañas, Normalizar() no hace nada.
 void PonerArrastre(bool en_curso);
+bool Arrastrando();
 
 // La siguiente vez que el lateral dibuje esa carpeta, se abre para escribir
 // su nombre.

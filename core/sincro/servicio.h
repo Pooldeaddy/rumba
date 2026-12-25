@@ -66,14 +66,16 @@ void RegistrarPreferenciasSincro(PrefRegistrySimple* registry);
 // La parte del lateral (lateral.h) se compila con la interfaz, que no puede
 // ser dependencia de este servicio: la registra el selector de espacios.
 struct FuncionesLateral {
-  std::optional<lateral::Foto> (*hacer)(Profile*, const lateral::Conocidos&) =
+  std::optional<lateral::Vista> (*hacer)(Profile*,
+                                         const lateral::Conocidos*) = nullptr;
+  bool (*aplicar)(Profile*, const std::vector<Registro>&, bool juntar) =
       nullptr;
-  int (*ventanas)(Profile*) = nullptr;
-  bool (*aplicar)(Profile*, const std::vector<Registro>&) = nullptr;
   bool (*instalada)(Profile*, const std::string&) = nullptr;
   // Abre una pestaña llegada de otro dispositivo. False si no hay ventana.
   bool (*recibir)(Profile*, const GURL&, const std::string& titulo,
                   const std::string& de) = nullptr;
+  // Guarda una copia de los espacios (importar_arc/copias.cc).
+  void (*copiar)(Profile*, bool ya) = nullptr;
 };
 void RegistrarLateral(const FuncionesLateral& funciones);
 
@@ -194,6 +196,9 @@ class Servicio : public KeyedService {
   // Mira si el lateral ha cambiado y lo manda; aplica lo que haya llegado.
   void RevisarLateral();
   void AplicarLateral();
+  // Lo pone en las ventanas, con una copia antes. False si ahora no se puede.
+  bool PonerEnLateral(const std::vector<Registro>& registros, bool juntar);
+  void Copiar();
 
   void CargarAlmacen();
   void AlCargarAlmacen(std::optional<std::string> contenido);
@@ -218,10 +223,17 @@ class Servicio : public KeyedService {
   base::OneShotTimer guardado_;
   base::RepeatingTimer lateral_;
   base::OneShotTimer aplicar_lateral_;
+  base::OneShotTimer primera_copia_;
+  base::RepeatingTimer copias_;
   const base::TimeTicks inicio_ = base::TimeTicks::Now();
-  // Lo que se vio la última vez, y con cuántas ventanas.
+  // Los espacios y los favoritos: qué se manda y qué se repone.
+  lateral::Vigia vigia_;
+  // Lo demás (marcadores, extensiones y contraseñas), como se vio la última
+  // vez.
   std::optional<lateral::Foto> ultima_foto_;
-  int ventanas_ = 0;
+  // Hasta entonces, recién unido a una cadena, lo que llega se suma a lo de
+  // aquí en vez de sustituirlo.
+  base::TimeTicks juntar_hasta_;
   // Lo que ha llegado y aún no se ha podido poner.
   std::vector<Registro> pendientes_;
   // Pestañas llegadas sin ventana donde abrirlas.

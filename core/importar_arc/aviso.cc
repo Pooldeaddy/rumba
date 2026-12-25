@@ -18,14 +18,18 @@ base::RepeatingClosureList& Avisos() {
 
 AccionVentana g_exportar = nullptr;
 AccionVentana g_importar = nullptr;
+AccionVentana g_recuperar = nullptr;
 AccionMarcadores g_marcadores = nullptr;
 AccionZen g_zen = nullptr;
 
 }  // namespace
 
-void RegistrarArchivo(AccionVentana exportar, AccionVentana importar) {
+void RegistrarArchivo(AccionVentana exportar,
+                      AccionVentana importar,
+                      AccionVentana recuperar) {
   g_exportar = exportar;
   g_importar = importar;
+  g_recuperar = recuperar;
 }
 
 void ExportarArchivo(BrowserWindowInterface* ventana) {
@@ -37,6 +41,12 @@ void ExportarArchivo(BrowserWindowInterface* ventana) {
 void ImportarArchivo(BrowserWindowInterface* ventana) {
   if (g_importar) {
     g_importar(ventana);
+  }
+}
+
+void RecuperarArchivo(BrowserWindowInterface* ventana) {
+  if (g_recuperar) {
+    g_recuperar(ventana);
   }
 }
 

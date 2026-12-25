@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <functional>
 #include <map>
 #include <set>
 #include <utility>
@@ -810,6 +811,38 @@ std::optional<Datos> LeerArchivoRumba(std::string_view contenido) {
     return std::nullopt;
   }
   return datos;
+}
+
+std::vector<std::string> CopiasQueSobran(std::vector<CopiaGuardada> copias) {
+  constexpr size_t kUltimas = 10;
+  constexpr size_t kDias = 30;
+  // De la más nueva a la más vieja.
+  std::ranges::sort(copias, std::greater<>(), &CopiaGuardada::nombre);
+  std::map<std::string, const CopiaGuardada*, std::greater<>> mejor_del_dia;
+  for (const CopiaGuardada& copia : copias) {
+    const CopiaGuardada*& mejor = mejor_del_dia[copia.nombre.substr(0, 10)];
+    if (!mejor || copia.bytes > mejor->bytes) {
+      mejor = &copia;
+    }
+  }
+  std::set<std::string> guardar;
+  for (size_t i = 0; i < std::min(kUltimas, copias.size()); ++i) {
+    guardar.insert(copias[i].nombre);
+  }
+  size_t dias = 0;
+  for (const auto& [dia, copia] : mejor_del_dia) {
+    if (++dias > kDias) {
+      break;
+    }
+    guardar.insert(copia->nombre);
+  }
+  std::vector<std::string> sobran;
+  for (const CopiaGuardada& copia : copias) {
+    if (!guardar.contains(copia.nombre)) {
+      sobran.push_back(copia.nombre);
+    }
+  }
+  return sobran;
 }
 
 }  // namespace rumba::arc

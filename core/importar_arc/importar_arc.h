@@ -15,6 +15,10 @@
 class BrowserWindowInterface;
 class Profile;
 
+namespace base {
+class FilePath;
+}
+
 namespace rumba::importar_arc {
 
 // Lee Arc en segundo plano y, si hay datos, los añade a `ventana`. Las
@@ -33,6 +37,13 @@ arc::Datos DatosDeVentana(BrowserWindowInterface* ventana);
 // `ventana` (archivo.cc). Ver docs/exportar-importar.md.
 void ExportarEspacios(BrowserWindowInterface* ventana);
 void ImportarEspacios(BrowserWindowInterface* ventana);
+
+// Las copias automáticas (copias.cc). Guarda en el perfil los espacios de sus
+// ventanas si han cambiado desde la última copia; sin `ya`, solo si esta tiene
+// unas horas. Con «Recuperar» se elige una y se importa.
+void CopiarEspacios(Profile* perfil, bool ya);
+base::FilePath CarpetaDeCopias(Profile* perfil);
+void RecuperarEspacios(BrowserWindowInterface* ventana);
 
 // Ver aviso.h: MarcadoresACarpetas.
 void MarcadoresEnCarpetas(Profile* perfil, int64_t carpeta);

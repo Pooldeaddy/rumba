@@ -33,9 +33,13 @@ base::CallbackListSubscription AlPedir(base::RepeatingClosure aviso);
 // archivo.cc, que se compila con el selector de espacios; este lo registra al
 // crearse, y así la barra de comandos puede pedirlo sin depender de él.
 using AccionVentana = void (*)(BrowserWindowInterface*);
-void RegistrarArchivo(AccionVentana exportar, AccionVentana importar);
+void RegistrarArchivo(AccionVentana exportar,
+                      AccionVentana importar,
+                      AccionVentana recuperar);
 void ExportarArchivo(BrowserWindowInterface* ventana);
 void ImportarArchivo(BrowserWindowInterface* ventana);
+// Como importar, pero el diálogo se abre en las copias automáticas del perfil.
+void RecuperarArchivo(BrowserWindowInterface* ventana);
 
 // Los marcadores importados de otro navegador pasan también al lateral, como
 // en Arc: la carpeta de marcadores `carpeta` (su id) se copia como carpeta

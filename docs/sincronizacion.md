@@ -1,6 +1,6 @@
 # Sincronización sin nube (diseño)
 
-> Estado (2026-12-17): diseño aprobado en lo esencial. Hecho: el relevo (`servidor/sincro/relevo.py`, probado con `prueba_relevo.py`) y, en el navegador, `core/sincro/` (cadena, almacén con sus pruebas, conexión y servicio) con la pantalla **Biblioteca → Ajustes → Sincronización**. Viajan los ajustes de aspecto, los espacios (nombre, color, orden, carpetas y webs fijadas), los favoritos, los marcadores, las contraseñas y la lista de extensiones (que en los demás se instalan con un clic, no solas). Va antes del lanzamiento.
+> Estado (2026-12-17): diseño aprobado en lo esencial. Hecho: el relevo (`servidor/sincro/relevo.py`, probado con `prueba_relevo.py`) y, en el navegador, `core/sincro/` (cadena, almacén con sus pruebas, conexión y servicio) con la pantalla **Biblioteca → Ajustes → Sincronización**. Viajan los ajustes de aspecto, los espacios (nombre, color, orden, carpetas y favoritos), los pines, los marcadores, las contraseñas y la lista de extensiones (que en los demás se instalan con un clic, no solas). Va antes del lanzamiento.
 
 ## En el código
 
@@ -10,7 +10,8 @@
 | Registros, reloj de Lamport, mezcla, lápidas | `core/sincro/almacen.{h,cc}` (`rumba_sincro_unittests`) |
 | WebSocket al relevo, sin cookies | `core/sincro/tubo.{h,cc}` |
 | Servicio por perfil (no en incógnito ni invitado) | `core/sincro/servicio.{h,cc}`; se crea en `chrome_browser_main_extra_parts_profiles.cc` |
-| Espacios, carpetas, fijadas y favoritos | `core/sincro/lateral.{h,cc}` (se compila con el lateral y se registra desde el selector de espacios) y `carpetas::Retratar`/`Igualar` en `core/carpetas/carpetas.cc` |
+| Espacios, carpetas, favoritos y pines | `core/sincro/lateral.{h,cc}` (se compila con el lateral y se registra desde el selector de espacios) y `carpetas::Retratar`/`Igualar` en `core/carpetas/carpetas.cc` |
+| Qué se manda y qué se repone del lateral | `core/sincro/vigia.{h,cc}`, sin navegador (`vigia_unittest.cc`) |
 | Marcadores | `core/sincro/marcadores.{h,cc}`: un registro por marcador y por carpeta, con su uuid de Chromium; las carpetas fijas (barra, otros, móvil) tienen el mismo uuid en todas partes |
 | Extensiones | `core/sincro/extensiones.{h,cc}`: solo las de la tienda instaladas a mano; en los demás aparecen en Biblioteca → Ajustes → Sincronización con «Instalar» |
 | Contraseñas | `core/sincro/contrasenas.{h,cc}`: un registro por contraseña; el identificador es el SHA-256 de su clave única (web, campos y usuario). No viajan las de «nunca guardar» ni las de inicio con otra cuenta |
@@ -19,7 +20,16 @@
 
 - El código de la cadena se guarda en `rumba.sincro.cadena`, cifrado con el cifrado del sistema (DPAPI en Windows, Llavero en Mac).
 - Lo sincronizado se guarda en `Rumba sincro.json` dentro del perfil, cifrado con el cifrado del sistema (como la cadena); se escribe dos segundos después del último cambio y al cerrar.
-- **El lateral**: cada espacio es un registro con todo su contenido (`{"n","c","o","f":[…]}`), y los favoritos otro. Cada 4 segundos se compara el lateral con lo último visto y se manda lo que ha cambiado; lo que llega se aplica reaprovechando las pestañas que ya están (por su dirección), abriendo sin cargar las que faltan y cerrando las que sobran. Un espacio solo se borra en los demás si se cierra con su ventana abierta: cerrar una ventana o Rumba no borra nada. El identificador de cada espacio se guarda con la sesión, junto a sus carpetas; si no se puede leer, se recupera por el nombre.
+- **El lateral**: cada espacio es un registro con todo su contenido (`{"n","c","o","f":[…]}`), y los pines otro. Cada 4 segundos se compara el lateral con lo último visto y se manda lo que ha cambiado; lo que llega se aplica reaprovechando las pestañas que ya están (por su dirección), abriendo sin cargar las que faltan y cerrando las que sobran. El identificador de cada espacio se guarda con la sesión, junto a sus carpetas; si no se puede leer, se recupera por el nombre.
+- **Que algo no se vea no quiere decir que se haya borrado** (`Vigia`). Hasta la 1913, una ventana en blanco podía ocupar el sitio de la que tenía los espacios, y su vacío se mandaba a los demás equipos: así se perdió un lateral entero el 2026-12-25. Desde la 1914:
+  - Un espacio, una web o un pin solo cuentan como borrados si desaparecen de una ventana que **sigue abierta**. Cerrar una ventana, o que la sesión no se recupere, no borra nada.
+  - Un espacio que acaba de aparecer se compara con lo guardado, y si le faltan webs **se le reponen** antes de mandar nada.
+  - Si no queda a la vista ninguno de los espacios guardados, se reponen todos, con los pines.
+  - Los pines son de cada ventana: se manda el cambio que se ha hecho en una, no su lista entera.
+  - Al unirse a una cadena se **suma** lo de los dos lados durante los primeros dos minutos: no se cierra ni se borra nada.
+  - Los archivos del equipo (`file:`) que haya entre los favoritos no viajan, y lo que llega no los cierra.
+  - Antes de aplicar lo que llega se guarda una [copia de los espacios](exportar-importar.md#copias-automáticas).
+  - Las versiones anteriores siguen mandando borrados de más: pon todos los equipos en la 1914 **antes** de unirlos.
 - Cada web va como `{"u","t"}` y, si se le cambió el nombre, `"n"`. Las versiones anteriores a la 1913 no conocen `"n"`: si una de ellas cambia ese espacio, los nombres de sus pestañas se pierden. Conviene tener todos los equipos al día.
 - Dos cambios al mismo espacio a la vez en dos dispositivos: gana el último entero (los espacios no se mezclan por dentro todavía). Con una sola persona es raro; si molesta, se pasa a un registro por carpeta y por web.
 - Para probar en un equipo: `python servidor/sincro/relevo.py` y dos perfiles con `--rumba-relevo=ws://127.0.0.1:8090/sala/`.
@@ -111,7 +121,7 @@ Consecuencias, explicadas así a quien lo use:
 
 ## Cómo casan los cambios
 
-- **Cosa a cosa**: cada ajuste, espacio, carpeta, web fijada, favorito y contraseña es un registro aparte. Cambiar cosas distintas en dos equipos no choca nunca.
+- **Cosa a cosa**: cada ajuste, espacio, carpeta, favorito, pin y contraseña es un registro aparte. Cambiar cosas distintas en dos equipos no choca nunca.
 - **Gana el más reciente**, con un reloj lógico (Lamport: contador + identificador del dispositivo) en vez de la hora del equipo. Así un equipo con la hora mal no manda sobre los demás.
 - **Listas y árboles** (espacios, carpetas, fijadas): cada elemento guarda su padre y su posición (índice fraccionario). Mover, añadir o renombrar son cambios de un solo registro, así que se mezclan sin perder nada.
 - **Borrados**: dejan una lápida (registro «borrado») durante 90 días, para que otro equipo no resucite lo borrado.
@@ -130,7 +140,7 @@ Consecuencias, explicadas así a quien lo use:
 
 | Fase | Qué | De dónde sale |
 | --- | --- | --- |
-| 1 | Espacios (nombre, emoji, color, orden), webs fijadas, carpetas (con su color), favoritos | `core/espacios`, `core/carpetas` |
+| 1 | Espacios (nombre, emoji, color, orden), favoritos, carpetas (con su color), pines | `core/espacios`, `core/carpetas` |
 | 1 | Ajustes de aspecto y de Rumba (lista cerrada de preferencias) | `core/aspecto`, `core/preferencias` |
 | 2 | Marcadores | `BookmarkModel` |
 | 2 | Lista de extensiones (se instalan desde la tienda en el otro equipo) | `ExtensionRegistry` |

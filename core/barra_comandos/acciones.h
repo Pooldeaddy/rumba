@@ -51,6 +51,7 @@ constexpr int kBloquearAhora = -37;
 constexpr int kDireccionAlLateral = -38;
 constexpr int kDireccionArriba = -39;
 constexpr int kBiblioteca = -40;
+constexpr int kRecuperarEspacios = -43;
 
 // Hace una de las de arriba o un comando IDC_.
 void EjecutarAccion(BrowserWindowInterface* browser, int accion);

@@ -146,8 +146,8 @@ constexpr Accion kAcciones[] = {
      &kHistoryIcon},
     {u"Vista dividida con una pestaña nueva", u"Split view with a new tab",
      IDC_NEW_SPLIT_TAB, &kSplitSceneIcon},
-    {u"Fijar esta pestaña en el espacio (o dejar de fijarla)",
-     u"Pin this tab to the space (or unpin it)", kFijar, &kKeepIcon},
+    {u"Añadir esta pestaña a favoritos (o quitarla)",
+     u"Add this tab to favorites (or remove it)", kFijar, &kKeepIcon},
     {u"Buscar en esta página", u"Find in this page", IDC_FIND,
      &kFindInPageIcon},
     {u"Buscar entre las pestañas abiertas", u"Search open tabs",
@@ -274,6 +274,8 @@ constexpr Accion kAcciones[] = {
      kExportarEspacios, &kFileSaveIcon},
     {u"Importar espacios de un archivo", u"Import spaces from a file",
      kImportarEspacios, &kIconoImportar},
+    {u"Recuperar espacios de una copia", u"Restore spaces from a backup",
+     kRecuperarEspacios, &kIconoImportar},
 #if BUILDFLAG(IS_WIN) || BUILDFLAG(IS_MAC)
     {u"Recibir las versiones beta de Rumba", u"Get Rumba beta versions",
      kCanalBeta, &kSpeedIcon},
@@ -1200,6 +1202,8 @@ void EjecutarAccion(BrowserWindowInterface* browser, int comando) {
     importar_arc::ExportarArchivo(browser);
   } else if (comando == kImportarEspacios) {
     importar_arc::ImportarArchivo(browser);
+  } else if (comando == kRecuperarEspacios) {
+    importar_arc::RecuperarArchivo(browser);
 #if BUILDFLAG(IS_WIN)
   } else if (comando == kCanalBeta || comando == kCanalEstable) {
     // El actualizador lee el canal del registro en cada comprobación. La

@@ -47,9 +47,9 @@ Lo escribe Swift, así que los diccionarios son **listas que alternan clave y va
 
 | Arc | Rumba |
 | --- | --- |
-| Favoritos (arriba, en cuadrícula) | Favoritos de Rumba, en el mismo orden. También se ven en cuadrícula. |
+| Favoritos (arriba, en cuadrícula) | Pines de Rumba, en el mismo orden. También se ven en cuadrícula. |
 | Espacio | Espacio de Rumba (grupo de pestañas), con su nombre y su emoji delante («😁 Espacio 3»). Al color de Arc (`midTone`) se le asigna el más parecido de los 9 colores de grupo de Chromium; sin tema propio, el siguiente libre. |
-| Pestañas fijadas del espacio | Webs fijadas del espacio, en el mismo orden (ver [carpetas.md](carpetas.md)). |
+| Pestañas fijadas del espacio | Favoritos del espacio, en el mismo orden (ver [carpetas.md](carpetas.md)). |
 | Pestañas con el nombre cambiado | Lo conservan ([carpetas.md](carpetas.md)). |
 | Carpetas | Iguales, con su nombre, cerradas, unas dentro de otras y también las vacías. Si se importa otra vez, las que ya están con el mismo nombre en el mismo sitio se completan. |
 | Vista dividida | Vista dividida de Rumba con hasta cuatro pestañas ([vista-dividida.md](vista-dividida.md)); si Arc tenía más, las demás quedan detrás, sueltas. |
@@ -58,7 +58,7 @@ Lo escribe Swift, así que los diccionarios son **listas que alternan clave y va
 | Historial (`User Data/<perfil>/History`, SQLite de Chromium) | Historial de Rumba, hasta 50 000 páginas http y https entre todos los perfiles, las más recientes, con `HistoryService::AddPagesWithDetails`. Chromium no tiene un origen «importado» genérico; se usa el de Safari. |
 | Contraseñas | No se leen. La bienvenida explica cómo exportarlas desde Arc a CSV e importarlas en Configuración → Contraseñas. Así Rumba nunca toca el cifrado de otro programa. |
 | Extensiones (`User Data/<perfil>/Extensions/<id>/<versión>/manifest.json`) | Solo las de la Chrome Web Store (su `update_url`). Van a Marcadores → «Arc» → «Extensiones», cada una con el enlace a su página de la tienda para reinstalarla con un clic. La bienvenida dice cuántas hay. Rumba no copia los archivos de las extensiones ni sus datos. |
-| Perfiles de Arc con espacios propios | Sus espacios vienen a la misma ventana, con su nombre. Sus favoritos, al principio de su primer espacio (los favoritos de Rumba son los del perfil por defecto). Su historial y sus extensiones, junto a los del perfil por defecto. La carpeta del perfil sale de `directoryBasename` dentro de la descripción del perfil. |
+| Perfiles de Arc con espacios propios | Sus espacios vienen a la misma ventana, con su nombre. Sus favoritos, al principio de su primer espacio (los pines de Rumba son los favoritos del perfil por defecto). Su historial y sus extensiones, junto a los del perfil por defecto. La carpeta del perfil sale de `directoryBasename` dentro de la descripción del perfil. |
 
 Solo se traen direcciones http, https y file; las internas de Arc (`arc://`, notas y dibujos) no tienen equivalente.
 

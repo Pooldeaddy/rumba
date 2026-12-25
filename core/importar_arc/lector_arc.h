@@ -7,6 +7,7 @@
 #ifndef RUMBA_IMPORTAR_ARC_LECTOR_ARC_H_
 #define RUMBA_IMPORTAR_ARC_LECTOR_ARC_H_
 
+#include <cstdint>
 #include <map>
 #include <optional>
 #include <string>
@@ -132,6 +133,15 @@ std::optional<Datos> Leer(const base::FilePath& carpeta);
 std::string EscribirArchivoRumba(const Datos& datos);
 // Sin espacios o con otro formato, nullopt.
 std::optional<Datos> LeerArchivoRumba(std::string_view contenido);
+
+// Las copias automáticas se llaman por su fecha («2026-12-25 143421.json»). De
+// todas, las que se pueden borrar: se quedan las diez últimas y, de cada uno de
+// los treinta últimos días con copia, la más grande (la de antes de perder algo).
+struct CopiaGuardada {
+  std::string nombre;
+  int64_t bytes = 0;
+};
+std::vector<std::string> CopiasQueSobran(std::vector<CopiaGuardada> copias);
 
 // Carpetas de los perfiles de Arc dentro de «User Data» que se importan:
 // «Default» y las de los otros perfiles que salen en `datos` y existen.

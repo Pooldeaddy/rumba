@@ -115,7 +115,16 @@ base::ListValue CopiaAValor(const std::vector<Copia>& copia) {
   return lista;
 }
 
-std::vector<Copia> CopiaDeValor(const base::ListValue& lista, int nivel = 0) {
+// Lo que llega de otro dispositivo trae solo webs normales: nada de direcciones
+// internas, ni de programas, ni de archivos. Con `de_aqui`, ya está mezclado
+// con lo de este equipo, que sí puede tener archivos.
+bool Vale(const GURL& url, bool de_aqui) {
+  return url.SchemeIsHTTPOrHTTPS() || (de_aqui && url.SchemeIsFile());
+}
+
+std::vector<Copia> CopiaDeValor(const base::ListValue& lista,
+                                bool de_aqui,
+                                int nivel = 0) {
   std::vector<Copia> copia;
   if (nivel > 16) {
     return copia;
@@ -132,18 +141,41 @@ std::vector<Copia> CopiaDeValor(const base::ListValue& lista, int nivel = 0) {
       rama.nombre = nombre ? base::UTF8ToUTF16(*nombre) : std::u16string();
       rama.color = dict->FindInt("c").value_or(-1);
       if (const base::ListValue* hijos = dict->FindList("h")) {
-        rama.hijos = CopiaDeValor(*hijos, nivel + 1);
+        rama.hijos = CopiaDeValor(*hijos, de_aqui, nivel + 1);
       }
     } else {
       rama.pagina = PaginaDeValor(*dict);
-      // Solo webs normales: nada de direcciones internas ni de programas.
-      if (!rama.pagina.url.SchemeIsHTTPOrHTTPS()) {
+      if (!Vale(rama.pagina.url, de_aqui)) {
         continue;
       }
     }
     copia.push_back(std::move(rama));
   }
   return copia;
+}
+
+// Los archivos de este equipo que hay fijados, en sus carpetas.
+std::vector<Copia> SoloArchivos(std::vector<Copia> copia) {
+  std::erase_if(copia, [](Copia& rama) {
+    if (rama.carpeta.empty()) {
+      return !rama.pagina.url.SchemeIsFile();
+    }
+    rama.hijos = SoloArchivos(std::move(rama.hijos));
+    return rama.hijos.empty();
+  });
+  return copia;
+}
+
+// Lo que ha llegado, con lo de aquí que no se puede cerrar por eso: los
+// archivos, que no viajan, o todo si se están juntando.
+base::ListValue Mezclar(const base::ListValue& llegada,
+                        std::vector<Copia> aqui,
+                        bool juntar) {
+  if (!juntar) {
+    aqui = SoloArchivos(std::move(aqui));
+  }
+  return Unir(CopiaAValor(CopiaDeValor(llegada, /*de_aqui=*/false)),
+              CopiaAValor(aqui), /*todo=*/true);
 }
 
 std::string Escribir(const base::Value& valor) {
@@ -268,7 +300,6 @@ void PonerAspecto(TabStripModel* modelo,
   }
 }
 
-// Un espacio que llega de otro dispositivo.
 // Un espacio de aquí sin identificador de sincronización y con ese nombre.
 std::optional<std::pair<BrowserWindowInterface*, tab_groups::TabGroupId>>
 SinIdConNombre(Profile* perfil, const std::u16string& nombre) {
@@ -287,10 +318,12 @@ SinIdConNombre(Profile* perfil, const std::u16string& nombre) {
   return std::nullopt;
 }
 
+// Un espacio que llega de otro dispositivo.
 void AplicarEspacio(Profile* perfil,
                     BrowserWindowInterface* principal,
                     const std::string& id,
-                    const base::DictValue& valor) {
+                    const base::DictValue& valor,
+                    bool juntar) {
   const std::string* nombre = valor.FindString("n");
   const int color = std::clamp(
       valor.FindInt("c").value_or(0), 0,
@@ -298,9 +331,9 @@ void AplicarEspacio(Profile* perfil,
   const tab_groups::TabGroupVisualData aspecto(
       nombre ? base::UTF8ToUTF16(*nombre) : std::u16string(),
       static_cast<tab_groups::TabGroupColorId>(color));
-  std::vector<Copia> copia;
+  base::ListValue llegada;
   if (const base::ListValue* fijadas = valor.FindList("f")) {
-    copia = CopiaDeValor(*fijadas);
+    llegada = fijadas->Clone();
   }
 
   BrowserWindowInterface* ventana = principal;
@@ -315,6 +348,8 @@ void AplicarEspacio(Profile* perfil,
     ventana = suyo->first;
     espacio = suyo->second;
     carpetas::PonerIdSincro(*espacio, id);
+    // Lo que tenga se conserva.
+    juntar = true;
   } else {
     // Un espacio nuevo: su primera web, o una pestaña nueva si no tiene.
     nuevo = true;
@@ -332,7 +367,7 @@ void AplicarEspacio(Profile* perfil,
         }
       }
     };
-    buscar(buscar, copia);
+    buscar(buscar, CopiaDeValor(llegada, /*de_aqui=*/false));
     if (!AbrirPestana(ventana, primera.value_or(Pagina{GURL("chrome://newtab/"),
                                                         std::u16string()}),
                       espacio)) {
@@ -345,26 +380,49 @@ void AplicarEspacio(Profile* perfil,
     return;
   }
   PonerAspecto(modelo, *espacio, aspecto, nuevo);
+  const base::ListValue mezcla =
+      Mezclar(llegada, carpetas::Retratar(modelo, *espacio), juntar);
   carpetas::Igualar(
-      modelo, *espacio, copia,
+      modelo, *espacio, CopiaDeValor(mezcla, /*de_aqui=*/true),
       base::BindRepeating(&AbrirPestana, base::Unretained(ventana)));
 }
 
 }  // namespace
 
-int Ventanas(Profile* perfil) {
-  return static_cast<int>(VentanasDe(perfil).size());
-}
+Vista::Vista() = default;
+Vista::Vista(Vista&&) = default;
+Vista& Vista::operator=(Vista&&) = default;
+Vista::~Vista() = default;
 
-std::optional<Foto> Hacer(Profile* perfil, const Conocidos& conocidos) {
-  if (SessionRestore::IsRestoring(perfil) || !marcadores::Listos(perfil)) {
+std::optional<Vista> Hacer(Profile* perfil, const Conocidos* conocidos) {
+  if (SessionRestore::IsRestoring(perfil) || !marcadores::Listos(perfil) ||
+      carpetas::Arrastrando()) {
     return std::nullopt;
   }
-  const std::vector<BrowserWindowInterface*> ventanas = VentanasDe(perfil);
-  if (ventanas.empty()) {
+  std::vector<BrowserWindowInterface*> ventanas = VentanasDe(perfil);
+  // Una ventana que se está cerrando pierde sus pestañas una a una.
+  if (ventanas.empty() ||
+      std::ranges::any_of(ventanas, [](BrowserWindowInterface* ventana) {
+        return ventana->GetTabStripModel()->closing_all();
+      })) {
     return std::nullopt;
   }
-  Foto foto;
+  Vista vista;
+  for (BrowserWindowInterface* ventana : ventanas) {
+    const int numero = ventana->GetSessionID().id();
+    vista.lateral.ventanas.push_back(numero);
+    base::ListValue pines;
+    for (const Pagina& pagina :
+         carpetas::RetratarFavoritos(ventana->GetTabStripModel())) {
+      pines.Append(PaginaAValor(pagina));
+    }
+    vista.lateral.pines[numero] = std::move(pines);
+  }
+  // Siempre en el mismo orden: si no, pasar de una ventana a otra cambiaría el
+  // de los espacios.
+  std::ranges::sort(ventanas, {}, [](BrowserWindowInterface* ventana) {
+    return ventana->GetSessionID().id();
+  });
   int orden = 0;
   for (BrowserWindowInterface* ventana : ventanas) {
     TabStripModel* const modelo = ventana->GetTabStripModel();
@@ -376,16 +434,31 @@ std::optional<Foto> Hacer(Profile* perfil, const Conocidos& conocidos) {
       }
       const tab_groups::TabGroupVisualData* aspecto =
           modelo->group_model()->GetTabGroup(espacio)->visual_data();
+      const std::vector<Copia> copia = carpetas::Retratar(modelo, espacio);
       std::string id = carpetas::IdSincroDe(espacio);
+      bool adoptado = false;
       if (id.empty()) {
+        if (!conocidos) {
+          continue;
+        }
         // Si no se ha podido leer de la sesión, el que tenía con su nombre.
-        for (const auto& [suyo, nombre] : conocidos) {
-          if (nombre == aspecto->title() && !Encontrar(perfil, suyo)) {
+        bool repetido = false;
+        for (const auto& [suyo, nombre] : *conocidos) {
+          if (nombre != aspecto->title()) {
+            continue;
+          }
+          if (!Encontrar(perfil, suyo)) {
             id = suyo;
+            adoptado = true;
             break;
           }
+          repetido = true;
         }
         if (id.empty()) {
+          if (repetido && copia.empty()) {
+            // El «Personal» en blanco de otra ventana: no es uno más.
+            continue;
+          }
           id = NuevoId();
         }
         carpetas::PonerIdSincro(espacio, id);
@@ -395,30 +468,28 @@ std::optional<Foto> Hacer(Profile* perfil, const Conocidos& conocidos) {
       valor.Set("n", base::UTF16ToUTF8(aspecto->title()));
       valor.Set("c", static_cast<int>(aspecto->color()));
       valor.Set("o", orden++);
-      valor.Set("f", CopiaAValor(carpetas::Retratar(modelo, espacio)));
-      foto[{kTipoEspacio, id}] = Escribir(base::Value(std::move(valor)));
+      valor.Set("f", CopiaAValor(copia));
+      vista.lateral.espacios[id] = {
+          .valor = Escribir(base::Value(std::move(valor))),
+          .ventana = ventana->GetSessionID().id(),
+          .adoptado = adoptado};
     }
     // Para que el identificador nuevo se guarde con la sesión.
     if (nuevos) {
       carpetas::Normalizar(modelo);
     }
   }
-  // Los favoritos, los de la última ventana usada.
-  base::ListValue favoritos;
-  for (const Pagina& pagina :
-       carpetas::RetratarFavoritos(ventanas.front()->GetTabStripModel())) {
-    favoritos.Append(PaginaAValor(pagina));
-  }
-  foto[{kTipoFavoritos, kIdFavoritos}] =
-      Escribir(base::Value(std::move(favoritos)));
-  marcadores::Hacer(perfil, foto);
-  extensiones::Hacer(perfil, foto);
-  return foto;
+  marcadores::Hacer(perfil, vista.resto);
+  extensiones::Hacer(perfil, vista.resto);
+  return vista;
 }
 
-bool Aplicar(Profile* perfil, const std::vector<Registro>& registros) {
+bool Aplicar(Profile* perfil,
+             const std::vector<Registro>& registros,
+             bool juntar) {
   BrowserWindowInterface* const principal = espacios::UltimaVentana(perfil);
-  if (!principal || SessionRestore::IsRestoring(perfil)) {
+  if (!principal || SessionRestore::IsRestoring(perfil) ||
+      carpetas::Arrastrando()) {
     return false;
   }
   marcadores::Aplicar(perfil, registros);
@@ -436,7 +507,7 @@ bool Aplicar(Profile* perfil, const std::vector<Registro>& registros) {
       if (!valor) {
         continue;
       }
-      AplicarEspacio(perfil, principal, registro.id, *valor);
+      AplicarEspacio(perfil, principal, registro.id, *valor, juntar);
       orden.emplace_back(valor->FindInt("o").value_or(0), registro.id);
     } else if (registro.tipo == kTipoFavoritos && !registro.borrado()) {
       std::optional<base::ListValue> lista = base::JSONReader::ReadList(
@@ -444,13 +515,16 @@ bool Aplicar(Profile* perfil, const std::vector<Registro>& registros) {
       if (!lista) {
         continue;
       }
+      std::vector<Copia> aqui;
+      for (Pagina& pagina :
+           carpetas::RetratarFavoritos(principal->GetTabStripModel())) {
+        aqui.emplace_back().pagina = std::move(pagina);
+      }
       std::vector<Pagina> paginas;
-      for (const base::Value& valor : *lista) {
-        if (const base::DictValue* dict = valor.GetIfDict()) {
-          Pagina pagina = PaginaDeValor(*dict);
-          if (pagina.url.SchemeIsHTTPOrHTTPS()) {
-            paginas.push_back(std::move(pagina));
-          }
+      for (Copia& copia : CopiaDeValor(
+               Mezclar(*lista, std::move(aqui), juntar), /*de_aqui=*/true)) {
+        if (copia.carpeta.empty()) {
+          paginas.push_back(std::move(copia.pagina));
         }
       }
       carpetas::IgualarFavoritos(
