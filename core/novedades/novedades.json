@@ -1,6 +1,41 @@
 {
   "versiones": [
     {
+      "version": "160.0.8195.1917",
+      "fecha": "2026-12-26",
+      "nuevo": [
+        {
+          "solo": "mac",
+          "titulo": {
+            "es": "Icono a la medida de macOS",
+            "en": "An icon that fits macOS",
+            "pt": "Ícone à medida do macOS",
+            "fr": "Une icône aux mesures de macOS",
+            "de": "Ein Symbol passend zu macOS"
+          },
+          "texto": {
+            "es": "Un solo icono blanco, con los mismos márgenes y esquinas que los del sistema.",
+            "en": "A single white icon, with the same margins and corners as the system ones.",
+            "pt": "Um único ícone branco, com as mesmas margens e cantos que os do sistema.",
+            "fr": "Une seule icône blanche, avec les mêmes marges et coins que celles du système.",
+            "de": "Ein einziges weißes Symbol mit denselben Rändern und Ecken wie die des Systems."
+          }
+        }
+      ],
+      "corregido": [
+        {
+          "solo": "mac",
+          "texto": {
+            "es": "En los paneles web, como WhatsApp, no se podía escribir.",
+            "en": "In web panels such as WhatsApp, you could not type.",
+            "pt": "Nos painéis web, como o WhatsApp, não era possível escrever.",
+            "fr": "Dans les panneaux web, comme WhatsApp, on ne pouvait pas écrire.",
+            "de": "In Web-Panels wie WhatsApp konnte man nicht schreiben."
+          }
+        }
+      ]
+    },
+    {
       "version": "160.0.8195.1916",
       "fecha": "2026-12-26",
       "nuevo": [

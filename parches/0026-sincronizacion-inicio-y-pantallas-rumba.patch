@@ -15,7 +15,7 @@ index d91204a320..367678bfdc 100755
      _RemoveKeys(plist, 'KSChannelID')
      if base_tag != '':
 diff --git a/chrome/browser/app_controller_mac.mm b/chrome/browser/app_controller_mac.mm
-index 448c4bbef8..d6bd9288b7 100644
+index 448c4bbef8..a9f803f4e2 100644
 --- a/chrome/browser/app_controller_mac.mm
 +++ b/chrome/browser/app_controller_mac.mm
 @@ -108,6 +108,9 @@
@@ -28,11 +28,15 @@ index 448c4bbef8..d6bd9288b7 100644
  #include "chrome/browser/ui/waap/window_creation.h"
  #include "chrome/browser/ui/webui/util/webui_util_desktop.h"
  #include "chrome/browser/web_applications/web_app_helpers.h"
-@@ -1359,6 +1362,13 @@ - (void)applicationDidFinishLaunching:(NSNotification*)notify {
+@@ -1359,6 +1362,17 @@ - (void)applicationDidFinishLaunching:(NSNotification*)notify {
                commandUpdater->UpdateCommandEnabled(IDC_OPEN_FILE, enabled);
              },
              _menuState.get()));
 +    // Rumba: el icono del Dock que se haya elegido.
++    // El 4 era el blanco con la ola grande, que ya no está.
++    if (localState->GetInteger(rumba::kPrefIconoMac) == 4) {
++      localState->SetInteger(rumba::kPrefIconoMac, 1);
++    }
 +    rumba::icono_mac::Poner(localState->GetInteger(rumba::kPrefIconoMac));
 +    _localPrefRegistrar.Add(
 +        rumba::kPrefIconoMac, base::BindRepeating([] {
@@ -42,7 +46,7 @@ index 448c4bbef8..d6bd9288b7 100644
    }
  
    _handoffObserver = std::make_unique<HandoffObserver>(self);
-@@ -1754,6 +1764,12 @@ - (void)executeCommand:(id)sender withProfile:(Profile*)profile {
+@@ -1754,6 +1768,12 @@ - (void)executeCommand:(id)sender withProfile:(Profile*)profile {
        // Create a new tab in an existing browser window (which we activate) if
        // possible.
        if (BrowserWindowInterface* browser = ActivateBrowser(profile)) {
@@ -55,7 +59,7 @@ index 448c4bbef8..d6bd9288b7 100644
          chrome::ExecuteCommand(browser, IDC_NEW_TAB);
          break;
        }
-@@ -2326,7 +2342,8 @@ - (void)setLastProfile:(Profile*)profile {
+@@ -2326,7 +2346,8 @@ - (void)setLastProfile:(Profile*)profile {
    _bookmarkMenuBridge = entry.get();
  
    // No need to |BuildMenu| here.  It is done lazily upon menu access.
@@ -554,14 +558,14 @@ index 77963e8bab..d358ac12ff 100644
    entry->SetIsManaged(signin::Tribool::kFalse);
    entry->SetIsGlicEligible(false);
 diff --git a/chrome/browser/renderer_host/chrome_render_widget_host_view_mac_delegate.mm b/chrome/browser/renderer_host/chrome_render_widget_host_view_mac_delegate.mm
-index 81f1af0aa8..072f1d7308 100644
+index 81f1af0aa8..81872e7ecf 100644
 --- a/chrome/browser/renderer_host/chrome_render_widget_host_view_mac_delegate.mm
 +++ b/chrome/browser/renderer_host/chrome_render_widget_host_view_mac_delegate.mm
 @@ -411,6 +411,14 @@ - (AcceptMouseEvents)acceptsMouseEventsOption {
      }
    }
  
-+  // Rumba: los paneles web y el vistazo son ventanas hijas de la del navegador.
++  // Rumba: los paneles web son ventanas hijas de la del navegador.
 +  // Sin esto, el primer clic solo las activaba y la web no lo recibía: hacían
 +  // falta dos. Tampoco respondía al pasar el ratón por encima.
 +  if (!tabs::TabInterface::MaybeGetFromContents(webContents) &&

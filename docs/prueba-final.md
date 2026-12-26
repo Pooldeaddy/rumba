@@ -203,7 +203,7 @@ Las de IA necesitan una IA en este equipo (Ollama, preparado desde el asistente)
 28ae. **Sin barra de marcadores**: Ctrl+Mayús+B no hace nada; la estrella y Ctrl+D añaden al lateral y quitan.
 28af. **Exportar favoritos**: Biblioteca → Ajustes → «Tus favoritos y espacios»: el HTML se importa en otro navegador con sus carpetas.
 28ag. **La web principal, primero**: escribe el principio de una que uses mucho: sale la primera, con su portada. Con la dirección entera y Tab, se busca dentro de ella.
-28ah. **Un solo clic en un panel web** (Mac): abre WhatsApp en su panel, con otra parte de Rumba activa, y pulsa un botón suyo: responde a la primera. Igual en el vistazo.
+28ah. **Un solo clic en un panel web** (Mac): abre WhatsApp en su panel, con otra parte de Rumba activa, y pulsa un botón suyo: responde a la primera. Escribe un mensaje, pulsa en la página de detrás, escribe allí y vuelve al panel: cada letra va donde has pulsado. El borde derecho cambia el ancho.
 28ai. **La configuración viaja**: cambia en un equipo el color, los botones de arriba y su orden: en el otro quedan igual en unos segundos.
 
 ## 10. Desinstalar (opcional, al final)

@@ -75,8 +75,6 @@ constexpr Texto kTextos[] = {
     {"rumbaIconoAutomatico", u"Automático: claro u oscuro",
      u"Automatic: light or dark"},
     {"rumbaIconoBlanco", u"Blanco", u"White"},
-    {"rumbaIconoBlancoGrande", u"Blanco con la ola grande",
-     u"White with a large wave"},
     {"rumbaIconoOscuro", u"Oscuro", u"Dark"},
     {"rumbaIconoOriginal", u"Original", u"Original"},
     {"rumbaBotonGrupos", u"Botón de espacios y grupos guardados",

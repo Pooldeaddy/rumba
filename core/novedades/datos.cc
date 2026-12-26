@@ -7,6 +7,30 @@
 namespace rumba::novedades {
 namespace {
 
+constexpr Punto kNuevo_160_0_8195_1917[] = {
+    {Solo::kMac,
+     {u"Icono a la medida de macOS",
+      u"An icon that fits macOS",
+      u"Ícone à medida do macOS",
+      u"Une icône aux mesures de macOS"},
+     {u"Un solo icono blanco, con los mismos márgenes y esquinas que los del sistema.",
+      u"A single white icon, with the same margins and corners as the system ones.",
+      u"Um único ícone branco, com as mesmas margens e cantos que os do sistema.",
+      u"Une seule icône blanche, avec les mêmes marges et coins que celles du système."}},
+};
+
+constexpr Punto kCorregido_160_0_8195_1917[] = {
+    {Solo::kMac,
+     {u"",
+      u"",
+      u"",
+      u""},
+     {u"En los paneles web, como WhatsApp, no se podía escribir.",
+      u"In web panels such as WhatsApp, you could not type.",
+      u"Nos painéis web, como o WhatsApp, não era possível escrever.",
+      u"Dans les panneaux web, comme WhatsApp, on ne pouvait pas écrire."}},
+};
+
 constexpr Punto kNuevo_160_0_8195_1916[] = {
     {Solo::kTodos,
      {u"Todos los favoritos, en el lateral",
@@ -258,6 +282,7 @@ constexpr Punto kCorregido_160_0_8195_1913[] = {
 
 // De la más nueva a la más vieja.
 constexpr Version kVersiones[] = {
+    {"160.0.8195.1917", kNuevo_160_0_8195_1917, kCorregido_160_0_8195_1917},
     {"160.0.8195.1916", kNuevo_160_0_8195_1916, kCorregido_160_0_8195_1916},
     {"160.0.8195.1915", kNuevo_160_0_8195_1915, kCorregido_160_0_8195_1915},
     {"160.0.8195.1914", kNuevo_160_0_8195_1914, kCorregido_160_0_8195_1914},

@@ -18,6 +18,8 @@ Todos los textos están en `core/novedades/novedades.json`, en español, inglés
 - `solo`: `"windows"` o `"mac"`, si es de un solo sistema. Sin él, sale en los dos.
 - `fecha`: vacía. La pone el guion de publicar.
 
+Si una versión solo trae cambios de un sistema, en el otro no sale la ventanita, y la página lo dice y despliega la anterior.
+
 Después, `python scripts/novedades.py` rehace `core/novedades/datos.cc` y `core/paginas/novedades_datos.ts` y avisa si falta un idioma.
 
 **Hazlo antes de publicar**: `publicar.ps1` y `publicar.py` se paran si la versión no tiene novedades. Al terminar, guarda en git los tres archivos (llevan la fecha) y vuelve a construir la web.

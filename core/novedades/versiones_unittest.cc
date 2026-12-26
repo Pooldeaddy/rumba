@@ -1,5 +1,7 @@
 #include "rumba/novedades/versiones.h"
 
+#include "base/version.h"
+#include "build/build_config.h"
 #include "testing/gtest/include/gtest/gtest.h"
 
 namespace rumba::novedades {
@@ -76,11 +78,38 @@ TEST(NovedadesTest, SoloLoDeEsteSistema) {
   EXPECT_EQ(1u, Resumir({&version}).puntos.size());
 }
 
+TEST(NovedadesTest, UnaVersionSoloDelOtroSistemaNoSale) {
+#if BUILDFLAG(IS_MAC)
+  static constexpr Punto kDelOtro[] = {{Solo::kWindows, kTexto, kTexto}};
+#else
+  static constexpr Punto kDelOtro[] = {{Solo::kMac, kTexto, kTexto}};
+#endif
+  static constexpr Version kConOtra[] = {
+      {"160.0.8195.1917", kDelOtro, kDelOtro},
+      {"160.0.8195.1916", kDos, kDelOtro},
+  };
+  EXPECT_TRUE(Pendientes(kConOtra, "160.0.8195.1916", "1.0.0.0",
+                         "160.0.8195.1917")
+                  .empty());
+  const std::vector<const Version*> desde_antes = Pendientes(
+      kConOtra, "160.0.8195.1915", "1.0.0.0", "160.0.8195.1917");
+  ASSERT_EQ(1u, desde_antes.size());
+  EXPECT_STREQ("160.0.8195.1916", desde_antes[0]->version);
+  EXPECT_EQ(1u,
+            Pendientes(kConOtra, "", "1.0.0.0", "160.0.8195.1917").size());
+}
+
 TEST(NovedadesTest, LosTextosDeVerdadEstanEnOrden) {
   ASSERT_FALSE(Todas().empty());
-  const std::string ultima = Todas().front().version;
-  EXPECT_EQ(Todas().size(),
-            Pendientes(Todas(), "1.0.0.0", "", ultima).size());
+  base::Version anterior;
+  for (const Version& v : Todas()) {
+    const base::Version version(v.version);
+    ASSERT_TRUE(version.IsValid()) << v.version;
+    if (anterior.IsValid()) {
+      EXPECT_GT(anterior, version);
+    }
+    anterior = version;
+  }
 }
 
 }  // namespace

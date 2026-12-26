@@ -8,6 +8,7 @@
 #include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/task/sequenced_task_runner.h"
+#include "build/build_config.h"
 #include "chrome/app/vector_icons/vector_icons.h"
 #include "chrome/browser/browser_process.h"
 #include "chrome/browser/content_settings/host_content_settings_map_factory.h"
@@ -76,6 +77,14 @@ constexpr int kAnchoMinimo = 320;
 // Franja del borde derecho que se arrastra para cambiar el ancho.
 constexpr int kAgarre = 5;
 constexpr int kMargen = 8;
+#if BUILDFLAG(IS_MAC)
+// Con su propio gestor de foco, como los globos de Chromium. Una TYPE_CONTROL
+// usa el de la ventana del navegador, que en Mac le quita el teclado al panel
+// en cuanto lo gana: se podía pulsar en la web, pero no escribir.
+constexpr auto kTipo = views::Widget::InitParams::TYPE_WINDOW_FRAMELESS;
+#else
+constexpr auto kTipo = views::Widget::InitParams::TYPE_CONTROL;
+#endif
 constexpr int kIcono = 18;
 // Lo que se espera al abrir la ventana antes de cargar las webs que avisan,
 // para no estorbar al arranque.
@@ -451,9 +460,9 @@ void PanelesWeb::Abrir(const GURL& url) {
   }
   panel_ = std::make_unique<views::Widget>();
   views::Widget::InitParams params(
-      views::Widget::InitParams::CLIENT_OWNS_WIDGET,
-      views::Widget::InitParams::TYPE_CONTROL);
+      views::Widget::InitParams::CLIENT_OWNS_WIDGET, kTipo);
   params.name = "RumbaPanelWeb";
+  params.shadow_type = views::Widget::InitParams::ShadowType::kNone;
   params.parent = ventana->GetWidget()->GetNativeView();
   params.opacity = views::Widget::InitParams::WindowOpacity::kTranslucent;
   // Una ventana hija no admite el foco si no se pide, y sin él a la web no le
@@ -519,7 +528,12 @@ void PanelesWeb::Colocar() {
     return;
   }
   views::View* web = ventana->multi_contents_view();
+#if BUILDFLAG(IS_MAC)
+  // Las que no son TYPE_CONTROL se colocan en coordenadas de la pantalla.
+  const gfx::Rect zona = web->GetBoundsInScreen();
+#else
   const gfx::Rect zona = web->ConvertRectToWidget(web->GetLocalBounds());
+#endif
   const int ancho = std::max(
       kAnchoMinimo,
       paneles::Ancho(browser_->GetProfile()->GetPrefs(), abierto_));

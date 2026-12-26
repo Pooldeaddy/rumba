@@ -41,6 +41,53 @@ NSBezierPath* Ola() {
   return ola;
 }
 
+// El cuadrado redondeado. Desde macOS 26 las esquinas son más abiertas y su
+// curva entra poco a poco en los lados: con un arco normal, el icono se ve más
+// cuadrado que los del sistema. Medido sobre el de Safari.
+NSBezierPath* Forma() {
+  if (@available(macOS 26, *)) {
+    constexpr CGFloat kRadio = 26.335;
+    NSBezierPath* forma = [NSBezierPath bezierPath];
+    // Las cuatro esquinas, girando un cuarto de vuelta cada vez.
+    for (int esquina = 0; esquina < 4; ++esquina) {
+      // A `a` radios de la esquina por un lado y `b` por el siguiente.
+      auto punto = [esquina](CGFloat a, CGFloat b) {
+        const CGFloat x = 100 - a * kRadio;
+        const CGFloat y = 100 - b * kRadio;
+        switch (esquina) {
+          case 0:
+            return NSMakePoint(x, y);
+          case 1:
+            return NSMakePoint(y, 100 - x);
+          case 2:
+            return NSMakePoint(100 - x, 100 - y);
+          default:
+            return NSMakePoint(100 - y, x);
+        }
+      };
+      if (esquina == 0) {
+        [forma moveToPoint:punto(1.52866, 0)];
+      } else {
+        [forma lineToPoint:punto(1.52866, 0)];
+      }
+      [forma curveToPoint:punto(0.63149, 0.07491)
+            controlPoint1:punto(1.08849, 0)
+            controlPoint2:punto(0.86841, 0)];
+      [forma curveToPoint:punto(0.07491, 0.63149)
+            controlPoint1:punto(0.37282, 0.16906)
+            controlPoint2:punto(0.16906, 0.37282)];
+      [forma curveToPoint:punto(0, 1.52866)
+            controlPoint1:punto(0, 0.86841)
+            controlPoint2:punto(0, 1.08849)];
+    }
+    [forma closePath];
+    return forma;
+  }
+  return [NSBezierPath bezierPathWithRoundedRect:NSMakeRect(0, 0, 100, 100)
+                                         xRadius:22.5
+                                         yRadius:22.5];
+}
+
 NSImage* Dibujar(Icono icono) {
   NSBitmapImageRep* mapa =
       [[NSBitmapImageRep alloc] initWithBitmapDataPlanes:nullptr
@@ -65,10 +112,7 @@ NSImage* Dibujar(Icono icono) {
   [rejilla scaleBy:kEscala];
   [rejilla concat];
 
-  NSBezierPath* forma =
-      [NSBezierPath bezierPathWithRoundedRect:NSMakeRect(0, 0, 100, 100)
-                                      xRadius:22.5
-                                      yRadius:22.5];
+  NSBezierPath* forma = Forma();
   NSColor* coral = Color(0xFF, 0x6B, 0x57);
   NSColor* fondo = icono == Icono::kOriginal ? coral
                    : icono == Icono::kOscuro ? Color(0x1B, 0x19, 0x22)
@@ -88,8 +132,8 @@ NSImage* Dibujar(Icono icono) {
   if (icono == Icono::kOriginal) {
     [forma addClip];
   } else {
-    // La esfera, centrada: 68 de cada 100, u 86 en el de la ola grande.
-    const CGFloat lado = icono == Icono::kBlancoGrande ? 86 : 68;
+    // La esfera, centrada: 80 de cada 100, como la brújula de Safari.
+    constexpr CGFloat lado = 80;
     NSAffineTransform* esfera = [NSAffineTransform transform];
     [esfera translateXBy:(100 - lado) / 2 yBy:(100 - lado) / 2];
     [esfera scaleBy:lado / 100];
@@ -205,9 +249,10 @@ void Poner(int icono) {
                context:nullptr];
   }
   g_elegido = icono >= static_cast<int>(Icono::kBlanco) &&
-                      icono <= static_cast<int>(Icono::kBlancoGrande)
+                      icono <= static_cast<int>(Icono::kOriginal)
                   ? static_cast<Icono>(icono)
-                  : Icono::kAutomatico;
+              : icono == 4 ? Icono::kBlanco
+                           : Icono::kAutomatico;
   Actualizar();
 }
 

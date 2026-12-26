@@ -44,7 +44,8 @@ base::span<const Version> Todas();
 std::string VersionActual(base::span<const Version> todas,
                           std::string_view este);
 
-// Las que no ha visto quien pasa a `actual`, de la más nueva a la más vieja.
+// Las que no ha visto quien pasa a `actual`, de la más nueva a la más vieja, sin
+// las que no traen nada para este sistema.
 // `ultima`: la última que vio, o vacía si nunca ha visto ninguna. Entonces
 // solo se le enseña la más nueva, y nada si estrena el perfil (`creado`, la
 // versión que lo creó, es la actual).
