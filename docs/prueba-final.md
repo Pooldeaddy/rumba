@@ -197,6 +197,14 @@ Las de IA necesitan una IA en este equipo (Ollama, preparado desde el asistente)
 28y. **Cada icono de arriba, por separado** (Windows y Mac): con descargas, historial e incógnito en la barra, arrastra solo uno a otra zona: los otros no se mueven. Mételo en «»» y sácalo. Cierra y abre Rumba: siguen donde los dejaste. Baja un archivo: el aviso sale de su botón, esté donde esté.
 28z. **Icono en Windows**, con el instalador nuevo: Configuración de Windows → Aplicaciones predeterminadas → Rumba: las webs y los PDF salen con la ola, no con el logo azul de Chromium. Windows guarda los iconos: si sigue el viejo, cierra la sesión y vuelve a entrar.
 28aa. **[Novedades](novedades.md)**, al actualizar desde la 1914 con el instalador nuevo: a los tres segundos sale la ventanita abajo a la derecha, con la versión 1915, y la pestaña «Novedades de Rumba» detrás. «Ver todo» la abre. Al cerrar y abrir Rumba no vuelve a salir. En un perfil nuevo no sale.
+28ab. **Sincronización de la 1916**, con todos los equipos en ella: crea una carpeta en uno y, a la vez, quita una web del mismo espacio en el otro: quedan los dos cambios. Apaga uno, cambia cosas en los dos y enciéndelo: se juntan. Une un equipo nuevo: a los pocos segundos tiene los mismos colores, botones (en su sitio), paneles, atajos y buscadores.
+28ac. **Soltar en una carpeta**: arrastra una pestaña encima de una carpeta cerrada: se ilumina y entra. Igual con un enlace de una página.
+28ad. **Carpetas nuevas**: por cualquier vía, el nombre sale marcado para escribir encima.
+28ae. **Sin barra de marcadores**: Ctrl+Mayús+B no hace nada; la estrella y Ctrl+D añaden al lateral y quitan.
+28af. **Exportar favoritos**: Biblioteca → Ajustes → «Tus favoritos y espacios»: el HTML se importa en otro navegador con sus carpetas.
+28ag. **La web principal, primero**: escribe el principio de una que uses mucho: sale la primera, con su portada. Con la dirección entera y Tab, se busca dentro de ella.
+28ah. **Un solo clic en un panel web** (Mac): abre WhatsApp en su panel, con otra parte de Rumba activa, y pulsa un botón suyo: responde a la primera. Igual en el vistazo.
+28ai. **La configuración viaja**: cambia en un equipo el color, los botones de arriba y su orden: en el otro quedan igual en unos segundos.
 
 ## 10. Desinstalar (opcional, al final)
 

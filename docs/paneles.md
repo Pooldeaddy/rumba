@@ -32,6 +32,7 @@ La lista está en la preferencia `rumba.paneles.webs` (dirección y nombre), y l
 
 ## Límites
 
+- En Mac, el primer clic en la web de un panel (o del vistazo) ya vale. Son ventanas hijas, y macOS gastaba el primero en activarlas: se cambia en `acceptsMouseEventsOption` (`chrome_render_widget_host_view_mac_delegate.mm`). Comprobado el 2026-12-26 en un panel con una página de prueba.
 - La web de un panel no es una pestaña: no tiene las extensiones que actúan sobre la pestaña activa.
 - No se guardan entre sesiones: al abrir el navegador, cada panel carga su web de nuevo.
 

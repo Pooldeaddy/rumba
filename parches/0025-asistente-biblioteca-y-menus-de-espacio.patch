@@ -591,10 +591,18 @@ index 97e7fef48c..c6f1d4d3c1 100644
    base::OneShotTimer expand_on_hover_iph_startup_timer_;
    base::OneShotTimer expand_on_hover_iph_collapse_timer_;
 diff --git a/chrome/browser/ui/toolbar/app_menu_model.cc b/chrome/browser/ui/toolbar/app_menu_model.cc
-index 5948689e73..451a4c4489 100644
+index 5948689e73..539a0d0f5c 100644
 --- a/chrome/browser/ui/toolbar/app_menu_model.cc
 +++ b/chrome/browser/ui/toolbar/app_menu_model.cc
-@@ -178,6 +178,13 @@
+@@ -91,6 +91,7 @@
+ #include "chrome/browser/ui/tabs/vertical_tab_strip_state_controller.h"
+ #include "chrome/browser/ui/toolbar/app_menu_icon_controller.h"
+ #include "chrome/browser/ui/toolbar/bookmark_sub_menu_model.h"
++#include "chrome/browser/ui/toolbar/reading_list_sub_menu_model.h"  // Rumba
+ #include "chrome/browser/ui/toolbar/chrome_labs/chrome_labs_prefs.h"
+ #include "chrome/browser/ui/toolbar/chrome_labs/chrome_labs_utils.h"
+ #include "chrome/browser/ui/ui_features.h"
+@@ -178,6 +179,13 @@
  #include "ui/gfx/paint_vector_icon.h"
  #include "ui/gfx/text_elider.h"
  #include "ui/menus/simple_menu_model.h"
@@ -608,7 +616,7 @@ index 5948689e73..451a4c4489 100644
  
  #if BUILDFLAG(GOOGLE_CHROME_BRANDING) || BUILDFLAG(IS_CHROMEOS)
  #include "base/feature_list.h"
-@@ -941,6 +948,18 @@ SaveAndShareSubMenuModel::SaveAndShareSubMenuModel(
+@@ -941,6 +949,18 @@ SaveAndShareSubMenuModel::SaveAndShareSubMenuModel(
    }
  }
  
@@ -627,7 +635,7 @@ index 5948689e73..451a4c4489 100644
  bool ArePromotionsEnabled() {
    PrefService* local_state = g_browser_process->local_state();
    return local_state && local_state->GetBoolean(prefs::kPromotionsEnabled);
-@@ -1310,6 +1329,28 @@ bool AppMenuModel::DoesCommandIdDismissMenu(int command_id) const {
+@@ -1310,6 +1330,28 @@ bool AppMenuModel::DoesCommandIdDismissMenu(int command_id) const {
  }
  
  void AppMenuModel::ExecuteCommand(int command_id, int event_flags) {
@@ -656,7 +664,7 @@ index 5948689e73..451a4c4489 100644
    GlobalError* error =
        GlobalErrorServiceFactory::GetForProfile(browser_->GetProfile())
            ->GetGlobalErrorByMenuItemCommandID(command_id);
-@@ -2093,6 +2134,11 @@ bool AppMenuModel::IsCommandIdChecked(int command_id) const {
+@@ -2093,6 +2135,11 @@ bool AppMenuModel::IsCommandIdChecked(int command_id) const {
  }
  
  bool AppMenuModel::IsCommandIdEnabled(int command_id) const {
@@ -668,7 +676,7 @@ index 5948689e73..451a4c4489 100644
    GlobalError* error =
        GlobalErrorServiceFactory::GetForProfile(browser_->GetProfile())
            ->GetGlobalErrorByMenuItemCommandID(command_id);
-@@ -2188,6 +2234,12 @@ void AppMenuModel::Build() {
+@@ -2188,6 +2235,12 @@ void AppMenuModel::Build() {
      }
    }
  
@@ -681,7 +689,7 @@ index 5948689e73..451a4c4489 100644
    if (AddSafetyHubMenuItem() || AddGlobalErrorMenuItems() ||
        AddDefaultBrowserMenuItems() || has_scheduled_restart_item) {
      AddSeparator(ui::NORMAL_SEPARATOR);
-@@ -2576,6 +2628,288 @@ void AppMenuModel::Build() {
+@@ -2576,6 +2629,302 @@ void AppMenuModel::Build() {
    uma_action_recorded_ = false;
  }
  
@@ -808,9 +816,13 @@ index 5948689e73..451a4c4489 100644
 +      icono(kSplitSceneIcon));
 +  if (normal) {
 +    pestanas->AddItemWithIcon(
-+        accion(rumba::kFijar),
-+        texto(u"Fijar en el espacio o dejar de fijar", u"Pin or unpin in space"),
-+        icono(kKeepIcon));
++        IDC_BOOKMARK_THIS_TAB,
++        texto(u"Añadir a favoritos o quitar", u"Add to or remove from favorites"),
++        icono(kStarIcon));
++    pestanas->AddItemWithIcon(
++        IDC_BOOKMARK_ALL_TABS,
++        texto(u"Carpeta con las pestañas del día", u"Folder with today’s tabs"),
++        icono(vector_icons::kFolderOpenIcon));
 +    pestanas->AddItemWithIcon(accion(rumba::kArchivo),
 +                              texto(u"Pestañas archivadas", u"Archived tabs"),
 +                              icono(kContractIcon));
@@ -845,11 +857,21 @@ index 5948689e73..451a4c4489 100644
 +                              texto(u"Descargas", u"Downloads"),
 +                              icono(kDownloadIcon));
 +  if (!perfil->IsGuestSession()) {
-+    bookmark_sub_menu_model_ =
-+        std::make_unique<BookmarkSubMenuModel>(this, browser_);
++    // Los favoritos son los del lateral. Los marcadores que hubiera siguen en
++    // su administrador.
++    if (normal) {
++      biblioteca->AddItemWithIcon(
++          accion(rumba::kExportarFavoritos),
++          texto(u"Exportar mis favoritos…", u"Export my favorites…"),
++          icono(kFileSaveIcon));
++    }
++    biblioteca->AddItemWithIcon(IDC_SHOW_BOOKMARK_MANAGER,
++                                texto(u"Marcadores antiguos", u"Old bookmarks"),
++                                icono(kBookmarkManagerIcon));
++    sub_menus_.push_back(std::make_unique<ReadingListSubMenuModel>(this));
 +    biblioteca->AddSubMenuWithIcon(
-+        kBookmarksMenuPlaceholder, texto(u"Marcadores", u"Bookmarks"),
-+        bookmark_sub_menu_model_.get(), icono(kStarIcon));
++        kReadingListMenuPlaceholder, texto(u"Lista de lectura", u"Reading list"),
++        sub_menus_.back().get(), icono(kListAltIcon));
 +    sub_menus_.push_back(
 +        std::make_unique<PasswordsAndAutofillSubMenuModel>(this));
 +    biblioteca->AddSubMenuWithIcon(
@@ -1426,20 +1448,21 @@ index 46ebbbe673..c4d18d35d3 100644
                                              : IDS_COLLAPSE_VERTICAL_TABS;
        break;
 diff --git a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
-index 26693c7a06..7079dca60a 100644
+index 26693c7a06..81a0cc03d1 100644
 --- a/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
 +++ b/chrome/browser/ui/views/frame/vertical_tab_strip_region_view.cc
-@@ -63,6 +63,9 @@
+@@ -63,6 +63,10 @@
  #include "chrome/grit/generated_resources.h"
  #include "components/tabs/public/tab_group.h"
  #include "components/tabs/public/tab_interface.h"
 +#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
 +#include "rumba/barra_lateral/barra_superior.h"  // Rumba
++#include "rumba/carpetas/carpetas_en_grupo.h"  // Rumba
 +#include "rumba/barra_lateral/indicador_carga.h"  // Rumba
  #include "ui/base/dragdrop/os_exchange_data.h"
  #include "ui/base/interaction/element_tracker.h"
  #include "ui/base/l10n/l10n_util.h"
-@@ -249,6 +252,8 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
+@@ -249,6 +253,8 @@ VerticalTabStripRegionView::VerticalTabStripRegionView(
    top_button_separator->SetColorId(kColorTabDividerFrameActive);
    top_button_separator->SetInactiveColorId(kColorTabDividerFrameInactive);
    top_button_separator_ = top_button_separator;
@@ -1448,7 +1471,7 @@ index 26693c7a06..7079dca60a 100644
  
    bottom_button_container_ = content_area_view_->AddChildView(
        std::make_unique<VerticalTabStripBottomContainer>(
-@@ -358,6 +363,9 @@ void VerticalTabStripRegionView::OnAnimationProgressed(
+@@ -358,6 +364,9 @@ void VerticalTabStripRegionView::OnAnimationProgressed(
        if (motion == TabStripAnimations::kCollapse) {
          update_state_controller_collapsed_callback_.Run(true);
        }
@@ -1458,7 +1481,7 @@ index 26693c7a06..7079dca60a 100644
        InvalidateLayout();
        break;
      }
-@@ -391,7 +399,8 @@ bool VerticalTabStripRegionView::IsPositionInWindowCaption(
+@@ -391,7 +400,8 @@ bool VerticalTabStripRegionView::IsPositionInWindowCaption(
      return false;
    }
  
@@ -1468,7 +1491,7 @@ index 26693c7a06..7079dca60a 100644
      gfx::Point point_in_child = point;
      views::View::ConvertPointToTarget(this, top_button_container_,
                                        &point_in_child);
-@@ -519,8 +528,18 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
+@@ -519,8 +529,18 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
      button_available_size.set_width(button_available_size.width() -
                                      2 * horizontal_padding);
    }
@@ -1488,7 +1511,7 @@ index 26693c7a06..7079dca60a 100644
    const gfx::Size tab_strip_size =
        tab_strip_view() ? tab_strip_view()->GetPreferredSize() : gfx::Size();
    const gfx::Size organizer_panel_size =
-@@ -545,7 +564,7 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
+@@ -545,7 +565,7 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
    // Lay out the top button container.
    layout.child_layouts.push_back(
        {.child_view = top_button_container_.get(),
@@ -1497,7 +1520,7 @@ index 26693c7a06..7079dca60a 100644
         .bounds = gfx::Rect(
             horizontal_padding, 0,
             blending_with_organizer_tray
-@@ -554,6 +573,22 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
+@@ -554,6 +574,22 @@ views::ProposedLayout VerticalTabStripRegionView::CalculateProposedLayout(
             button_size.height())});
    available.Inset(gfx::Insets::TLBR(button_size.height(), 0, 0, 0));
  
@@ -1520,7 +1543,7 @@ index 26693c7a06..7079dca60a 100644
    // Just so that there's never a zero-size tabstrip.
    available.set_height(std::max(1, available.height()));
  
-@@ -741,6 +776,16 @@ bool VerticalTabStripRegionView::ShouldTrapFocusForOrganizerPanel() const {
+@@ -741,6 +777,16 @@ bool VerticalTabStripRegionView::ShouldTrapFocusForOrganizerPanel() const {
  }
  
  void VerticalTabStripRegionView::HandleMouseExited() {
@@ -1537,7 +1560,39 @@ index 26693c7a06..7079dca60a 100644
    // On Windows, we get mouse exit events when moving between the caption area
    // and client as well as when we transition between web contents area
    // underneath the expanded on hover overlay to outside it.
-@@ -806,7 +851,7 @@ gfx::Point VerticalTabStripRegionView::GetLinkDropArrowPosition(
+@@ -765,6 +811,9 @@ VerticalTabStripRegionView::GetExpandOnHoverLock(
+ 
+ void VerticalTabStripRegionView::HandleDragUpdate(
+     const std::optional<BrowserRootView::DropIndex>& index) {
++  if (!index || !index->rumba_espacio) {
++    rumba::CarpetasEnGrupo::PararEnlace();  // Rumba
++  }
+   SetLinkDropArrow(index);
+   UpdateExpandOnHoverState(true);
+   if (is_expanded_on_hover_ && !link_drag_lock_) {
+@@ -774,6 +823,7 @@ void VerticalTabStripRegionView::HandleDragUpdate(
+ }
+ 
+ void VerticalTabStripRegionView::HandleDragExited() {
++  rumba::CarpetasEnGrupo::PararEnlace();  // Rumba
+   SetLinkDropArrow(std::nullopt);
+   link_drag_lock_.reset();
+   UpdateExpandOnHoverState(false);
+@@ -790,6 +840,13 @@ gfx::Point VerticalTabStripRegionView::GetLinkDropArrowPosition(
+   *direction = base::i18n::IsRTL() ? DropArrow::Direction::kLeft
+                                    : DropArrow::Direction::kRight;
+ 
++  // Rumba: la zona fijada dice a dónde apunta.
++  if (drop_index.rumba_espacio) {
++    return gfx::Point(
++        base::i18n::IsRTL() ? target_x + GetBoundsInScreen().width() : target_x,
++        drop_index.rumba_y);
++  }
++
+   const bool replace_index =
+       drop_index.relative_to_index ==
+       BrowserRootView::DropIndex::RelativeToIndex::kReplaceIndex;
+@@ -806,7 +863,7 @@ gfx::Point VerticalTabStripRegionView::GetLinkDropArrowPosition(
      // down at the tab. We don't support dropping a tab in the middle of a
      // split view.
      if ((tab->IsPinned() || (tab->IsSplit() && replace_index)) &&
@@ -1546,7 +1601,7 @@ index 26693c7a06..7079dca60a 100644
        if (replace_index) {
          target_x = target_view->GetBoundsInScreen().CenterPoint().x();
        } else {
-@@ -924,6 +969,9 @@ bool VerticalTabStripRegionView::IsCollapsing() {
+@@ -924,6 +981,9 @@ bool VerticalTabStripRegionView::IsCollapsing() {
  }
  
  void VerticalTabStripRegionView::RequestCollapse(bool collapse) {
@@ -1556,7 +1611,7 @@ index 26693c7a06..7079dca60a 100644
    target_collapse_state_.collapsed = collapse;
    if (collapse) {
      suppress_expand_on_hover_ = IsCollapseButtonHovered();
-@@ -959,7 +1007,47 @@ void VerticalTabStripRegionView::UpdatePanelClipAndOpacity() {
+@@ -959,7 +1019,47 @@ void VerticalTabStripRegionView::UpdatePanelClipAndOpacity() {
      bg->ClipViewToBackground(organizer_panel_view_);
      organizer_panel_view_->layer()->SetOpacity(organizer_panel_show_percent_);
    }
@@ -1605,7 +1660,7 @@ index 26693c7a06..7079dca60a 100644
  }
  
  VerticalTabStripRegionView::RegionViewFocusListener::RegionViewFocusListener(
-@@ -1082,13 +1170,23 @@ gfx::Rect VerticalTabStripRegionView::GetTabStripDraggableBounds() const {
+@@ -1082,13 +1182,23 @@ gfx::Rect VerticalTabStripRegionView::GetTabStripDraggableBounds() const {
        GetLayoutConstant(
            LayoutConstant::kVerticalTabStripUncollapsedVerticalPadding) -
        tab_strip_draggable_bounds.y());
@@ -1630,7 +1685,7 @@ index 26693c7a06..7079dca60a 100644
      return false;
    }
    const bool collapsed = state_controller_->GetCollapseState() !=
-@@ -1167,6 +1265,12 @@ void VerticalTabStripRegionView::UpdateExpandOnHoverState(
+@@ -1167,6 +1277,12 @@ void VerticalTabStripRegionView::UpdateExpandOnHoverState(
      return;
    }
  
@@ -1643,7 +1698,7 @@ index 26693c7a06..7079dca60a 100644
    const bool should_expand =
        !suppress_expand_on_hover_ &&
        state_controller_->IsExpandOnHoverEnabled() &&
-@@ -1248,7 +1352,9 @@ void VerticalTabStripRegionView::CalculateMouseVelocityForExpandOnHover() {
+@@ -1248,7 +1364,9 @@ void VerticalTabStripRegionView::CalculateMouseVelocityForExpandOnHover() {
    // more fully inside the tab strip.
    const int distance_from_inside_edge =
        std::abs(current_point.x() - GetContentsBounds().right());
@@ -2310,7 +2365,7 @@ index 9a73e967eb..58617e2850 100644
    const raw_ref<AnimationCoordinator> animation_coordinator_;
  
 diff --git a/chrome/browser/ui/views/tabs/common/tab_drag_handler.cc b/chrome/browser/ui/views/tabs/common/tab_drag_handler.cc
-index c47ed8f5e6..98acd00a6f 100644
+index c47ed8f5e6..7bd9385e88 100644
 --- a/chrome/browser/ui/views/tabs/common/tab_drag_handler.cc
 +++ b/chrome/browser/ui/views/tabs/common/tab_drag_handler.cc
 @@ -11,9 +11,11 @@
@@ -2452,15 +2507,15 @@ index c47ed8f5e6..98acd00a6f 100644
  void TabDragHandler::EndDrag(EndDragReason reason) {
    // Note: we avoid ending the SystemDnD if the `EndDragReason` is "capture
    // lost" because some window managers on Wayland don't send exit events to tab
-@@ -344,6 +447,29 @@ void TabDragHandler::EndDrag(EndDragReason reason) {
+@@ -344,6 +447,33 @@ void TabDragHandler::EndDrag(EndDragReason reason) {
      return;
    }
  
 +  // Rumba: se hace cuando el arrastre ya ha terminado.
 +  base::OnceClosure rumba_drop;
 +  if (TabGroupView* const space = RumbaGetSpaceView()) {
-+    if (rumba_crossing_point_ && reason == EndDragReason::kComplete &&
-+        IsDragging()) {
++    if (reason == EndDragReason::kComplete && IsDragging() &&
++        !IsDraggingGroups()) {
 +      std::vector<tabs::TabHandle> tabs;
 +      for (const TabDragData& data :
 +           drag_controller_->GetSessionData().tab_drag_data_) {
@@ -2469,8 +2524,12 @@ index c47ed8f5e6..98acd00a6f 100644
 +                             ->GetHandle());
 +        }
 +      }
-+      rumba_drop = space->RumbaAlSoltarCruzando(
-+          *rumba_crossing_point_, IsDraggingPinnedTabs(), std::move(tabs));
++      rumba_drop =
++          rumba_crossing_point_
++              ? space->RumbaAlSoltarCruzando(*rumba_crossing_point_,
++                                             IsDraggingPinnedTabs(),
++                                             std::move(tabs))
++              : space->RumbaAlSoltarDentro(std::move(tabs));
 +    }
 +  }
 +  RumbaUpdateCrossing(std::nullopt);
@@ -2482,7 +2541,7 @@ index c47ed8f5e6..98acd00a6f 100644
    // Let TabDragController decide whether this reason should actually end the
    // drag (e.g. capture loss while dragging a detached window) and destroy
    // itself when appropriate.
-@@ -773,6 +899,7 @@ void TabDragHandler::OwnDragController(
+@@ -773,6 +903,7 @@ void TabDragHandler::OwnDragController(
  }
  
  std::unique_ptr<TabDragController> TabDragHandler::ReleaseDragController() {
@@ -2490,7 +2549,7 @@ index c47ed8f5e6..98acd00a6f 100644
    return std::move(drag_controller_);
  }
  
-@@ -856,12 +983,14 @@ void TabDragHandler::StartedDragging(const std::vector<views::View*>& views) {
+@@ -856,12 +987,14 @@ void TabDragHandler::StartedDragging(const std::vector<views::View*>& views) {
  }
  
  void TabDragHandler::DraggedTabsDetached() {
@@ -3686,7 +3745,7 @@ index 1d4a7dfa23..f01a67f93f 100644
  }
  
 diff --git a/components/omnibox/browser/builtin_provider.cc b/components/omnibox/browser/builtin_provider.cc
-index ea54a7ac14..45e27aea45 100644
+index ea54a7ac14..2c1630a742 100644
 --- a/components/omnibox/browser/builtin_provider.cc
 +++ b/components/omnibox/browser/builtin_provider.cc
 @@ -6,7 +6,9 @@
@@ -3699,7 +3758,15 @@ index ea54a7ac14..45e27aea45 100644
  
  #include "base/strings/strcat.h"
  #include "base/strings/string_util.h"
-@@ -38,7 +40,32 @@ void BuiltinProvider::Start(const AutocompleteInput& input,
+@@ -27,6 +29,7 @@ BuiltinProvider::BuiltinProvider(AutocompleteProviderClient* client)
+       client_(client) {
+   builtins_ = client_->GetBuiltinURLs();
+   template_url_service_ = client->GetTemplateURLService();
++  rumba_webs_.Refrescar(client_->GetHistoryService());  // Rumba
+ }
+ 
+ void BuiltinProvider::Start(const AutocompleteInput& input,
+@@ -38,9 +41,70 @@ void BuiltinProvider::Start(const AutocompleteInput& input,
    }
  
    if (input.type() != metrics::OmniboxInputType::QUERY) {
@@ -3732,4 +3799,42 @@ index ea54a7ac14..45e27aea45 100644
 +    }
      UpdateRelevanceScores(input);
    }
++  RumbaWebPrincipal(input);
++}
++
++void BuiltinProvider::RumbaWebPrincipal(const AutocompleteInput& input) {
++  // Con un buscador puesto (Tab), lo que se escribe es la búsqueda.
++  if (input.in_keyword_mode()) {
++    return;
++  }
++  rumba_webs_.Refrescar(client_->GetHistoryService());
++  const std::optional<rumba::WebsFrecuentes::Web> web =
++      rumba_webs_.Mejor(input.text());
++  if (!web) {
++    return;
++  }
++  // Por encima de la búsqueda y de lo que proponga el historial (1300 a 1450).
++  constexpr int kPrimera = 1490;
++  const std::u16string host = base::UTF8ToUTF16(web->host);
++  // Con «www.» delante, se completa con él.
++  const bool con_www =
++      base::StartsWith(input.text(), u"www.",
++                       base::CompareCase::INSENSITIVE_ASCII);
++  const std::u16string entero = con_www ? base::StrCat({u"www.", host}) : host;
++  if (entero.size() < input.text().size()) {
++    return;
++  }
++  AutocompleteMatch match(this, kPrimera, false,
++                          omnibox::AutocompleteMatchType::kNavsuggest);
++  match.suggest_type = omnibox::TYPE_NAVIGATION;
++  match.destination_url = web->direccion;
++  match.fill_into_edit = entero;
++  match.inline_autocompletion = entero.substr(input.text().size());
++  match.allowed_to_be_default_match = match.inline_autocompletion.empty() ||
++                                      !input.prevent_inline_autocomplete();
++  match.contents = host;
++  match.contents_class = {{0, ACMatchClassification::URL}};
++  matches_.push_back(std::move(match));
  }
+ 
+ BuiltinProvider::~BuiltinProvider() = default;

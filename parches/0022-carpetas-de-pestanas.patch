@@ -914,7 +914,7 @@ index 8a216b6623..c8a877c762 100644
    // each axis.
    // E.g, if only `min_x_overlap` is provided, then this will return true
 diff --git a/chrome/browser/ui/views/tabs/common/tab_group_view.h b/chrome/browser/ui/views/tabs/common/tab_group_view.h
-index ee9978a420..010d1d5651 100644
+index ee9978a420..e1f795dd53 100644
 --- a/chrome/browser/ui/views/tabs/common/tab_group_view.h
 +++ b/chrome/browser/ui/views/tabs/common/tab_group_view.h
 @@ -30,6 +30,10 @@ namespace tabs {
@@ -928,7 +928,7 @@ index ee9978a420..010d1d5651 100644
  // The view class for the tab group container. It hosts the group header,
  // underline and all the tabs within the group, and serves as the drag target
  // for tab dragging.
-@@ -158,6 +162,19 @@ class TabGroupView : public TabCollectionZOrderManager,
+@@ -158,6 +162,22 @@ class TabGroupView : public TabCollectionZOrderManager,
    // Schedules a repaint of the header's separators in the parent container.
    void SchedulePaintSeparators();
  
@@ -939,6 +939,9 @@ index ee9978a420..010d1d5651 100644
 +                                          bool pinned,
 +                                          std::vector<tabs::TabHandle> tabs);
 +
++  // Rumba: soltadas encima de una carpeta cerrada.
++  base::OnceClosure RumbaAlSoltarDentro(std::vector<tabs::TabHandle> tabs);
++
 +  // Rumba: las carpetas de este espacio, o nulo si no las hay (barra clásica,
 +  // pestañas en horizontal).
 +  const rumba::CarpetasEnGrupo* carpetas_rumba() const {
@@ -948,7 +951,7 @@ index ee9978a420..010d1d5651 100644
   private:
    friend class TabGroupViewVerticalLayout;
    friend class TabGroupViewHorizontalLayout;
-@@ -169,6 +186,11 @@ class TabGroupView : public TabCollectionZOrderManager,
+@@ -169,6 +189,11 @@ class TabGroupView : public TabCollectionZOrderManager,
    const views::ProposedLayout& GetLayoutForDrag() const override;
    const TabCollectionNode* GetCollectionNodeFromView(
        const views::View& view) const override;
@@ -960,7 +963,7 @@ index ee9978a420..010d1d5651 100644
  
    void AttachChildView(std::unique_ptr<views::View> child_view,
                         const gfx::Rect& previous_bounds_in_screen);
-@@ -210,6 +232,8 @@ class TabGroupView : public TabCollectionZOrderManager,
+@@ -210,6 +235,8 @@ class TabGroupView : public TabCollectionZOrderManager,
    const raw_ptr<TabGroupUnfocusButton> unfocus_header_ = nullptr;
    const raw_ptr<TabGroupHeaderView> group_header_ = nullptr;
    const raw_ptr<TabGroupLineView> group_line_ = nullptr;
