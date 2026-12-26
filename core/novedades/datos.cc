@@ -29,6 +29,15 @@ constexpr Punto kNuevo_160_0_8195_1915[] = {
 };
 
 constexpr Punto kCorregido_160_0_8195_1915[] = {
+    {Solo::kMac,
+     {u"",
+      u"",
+      u"",
+      u""},
+     {u"En macOS 26 y posteriores, el icono de Rumba salía en blanco, sin la ola.",
+      u"On macOS 26 and later, the Rumba icon was blank, without the wave.",
+      u"No macOS 26 e posteriores, o ícone do Rumba aparecia em branco, sem a onda.",
+      u"Sous macOS 26 et versions ultérieures, l’icône de Rumba était vide, sans la vague."}},
     {Solo::kWindows,
      {u"",
       u"",

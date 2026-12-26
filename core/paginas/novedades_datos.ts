@@ -55,6 +55,15 @@ export const VERSIONES: Version[] = [
     ],
     "corregido": [
       {
+        "solo": "mac",
+        "texto": {
+          "es": "En macOS 26 y posteriores, el icono de Rumba salía en blanco, sin la ola.",
+          "en": "On macOS 26 and later, the Rumba icon was blank, without the wave.",
+          "pt": "No macOS 26 e posteriores, o ícone do Rumba aparecia em branco, sem a onda.",
+          "fr": "Sous macOS 26 et versions ultérieures, l’icône de Rumba était vide, sans la vague."
+        }
+      },
+      {
         "solo": "windows",
         "texto": {
           "es": "En «Aplicaciones predeterminadas» de Windows, las webs y los PDF salían con el icono de Chromium.",

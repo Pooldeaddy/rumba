@@ -28,7 +28,7 @@ index 448c4bbef8..3c2ff70bf0 100644
  #include "chrome/browser/ui/waap/window_creation.h"
  #include "chrome/browser/ui/webui/util/webui_util_desktop.h"
  #include "chrome/browser/web_applications/web_app_helpers.h"
-@@ -1359,6 +1362,13 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
+@@ -1359,6 +1362,13 @@ - (void)applicationDidFinishLaunching:(NSNotification*)notify {
                commandUpdater->UpdateCommandEnabled(IDC_OPEN_FILE, enabled);
              },
              _menuState.get()));
@@ -42,7 +42,7 @@ index 448c4bbef8..3c2ff70bf0 100644
    }
  
    _handoffObserver = std::make_unique<HandoffObserver>(self);
-@@ -1754,6 +1764,12 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
+@@ -1754,6 +1764,12 @@ - (void)executeCommand:(id)sender withProfile:(Profile*)profile {
        // Create a new tab in an existing browser window (which we activate) if
        // possible.
        if (BrowserWindowInterface* browser = ActivateBrowser(profile)) {
@@ -632,7 +632,7 @@ diff --git a/chrome/browser/ui/cocoa/accelerators_cocoa.mm b/chrome/browser/ui/c
 index f097095ce6..2c9ebcdd40 100644
 --- a/chrome/browser/ui/cocoa/accelerators_cocoa.mm
 +++ b/chrome/browser/ui/cocoa/accelerators_cocoa.mm
-@@ -114,6 +114,9 @@ const struct AcceleratorMapping {
+@@ -114,6 +114,9 @@
       ui::VKEY_I},
  #endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
      {IDC_TAB_SEARCH, ui::EF_COMMAND_DOWN | ui::EF_SHIFT_DOWN, ui::VKEY_A},
@@ -687,7 +687,7 @@ index 5e507eb268..057a076ee8 100644
  
  namespace chrome {
  namespace {
-@@ -293,6 +295,24 @@ NSMenuItem* BuildViewMenu(NSApplication* nsapp,
+@@ -293,6 +295,24 @@
        Item(IDS_VIEW_MENU_MAC)
            .tag(IDC_VIEW_MENU)
            .submenu({
@@ -712,7 +712,7 @@ index 5e507eb268..057a076ee8 100644
                Item(IDS_BOOKMARK_BAR_ALWAYS_SHOW_MAC)
                    .command_id(IDC_SHOW_BOOKMARK_BAR)
                    .remove_if(is_pwa),
-@@ -305,7 +325,8 @@ NSMenuItem* BuildViewMenu(NSApplication* nsapp,
+@@ -305,7 +325,8 @@
                 Item(IDS_AI_MODE_ENTRYPOINT_CONTEXT_MENU_SHOW)
                     .string_format_1(
                         l10n_util::GetStringUTF16(IDS_AI_MODE_ENTRYPOINT_LABEL))
@@ -722,7 +722,7 @@ index 5e507eb268..057a076ee8 100644
                Item(IDS_CONTEXT_MENU_SHOW_SEARCH_TOOLS)
                    .command_id(IDC_SHOW_SEARCH_TOOLS),
                 Item(IDS_SWITCH_TO_VERTICAL_TAB_MAC)
-@@ -676,7 +697,9 @@ NSMenuItem* MenuItemBuilder::Build() const {
+@@ -676,7 +697,9 @@
    }
  
    NSString* title;
@@ -2879,7 +2879,7 @@ index cc092f707b..ffbfd43607 100644
  
  namespace updater {
  
-@@ -34,7 +34,8 @@ RegistrationRequest BrowserUpdaterClient::GetRegistrationRequest() {
+@@ -34,7 +34,8 @@
    req.version = version_info::GetVersionNumber();
    req.version_path = bundle.AppendASCII("Contents").AppendASCII("Info.plist");
    req.version_key = "KSVersion";
@@ -2976,11 +2976,27 @@ index 64b6a040ba..ef718e4603 100644
  
  // Detects version of Firefox and installation path for the given Firefox
  // profile.
+diff --git a/chrome/installer/mac/BUILD.gn b/chrome/installer/mac/BUILD.gn
+index 4c91ff3542..1ce49bae03 100644
+--- a/chrome/installer/mac/BUILD.gn
++++ b/chrome/installer/mac/BUILD.gn
+@@ -153,6 +153,11 @@ copy("copies") {
+     "universalizer.py",
+   ]
+ 
++  # Rumba: el icono del disco (.dmg).
++  if (!is_chrome_branded) {
++    sources += [ "//chrome/app/theme/chromium/mac/app.icns" ]
++  }
++
+   if (is_chrome_branded) {
+     deps += [
+       ":copy_widevine_signing",
 diff --git a/chrome/installer/mac/signing/pipeline.py b/chrome/installer/mac/signing/pipeline.py
-index f110da1041..82c19d9eb2 100644
+index f110da1041..ab38b0f497 100644
 --- a/chrome/installer/mac/signing/pipeline.py
 +++ b/chrome/installer/mac/signing/pipeline.py
-@@ -639,6 +639,13 @@ def _package_dmg(paths, dist, config):
+@@ -639,6 +639,16 @@ def _package_dmg(paths, dist, config):
              '--copy', '{}/{}:/.DS_Store'.format(packaging_dir, dsstore_file),
          ]
          # yapf: enable
@@ -2990,6 +3006,9 @@ index f110da1041..82c19d9eb2 100644
 +        pkg_dmg += [
 +            '--copy',
 +            '{}/updater/.install:/.install'.format(packaging_dir),
++            # El icono del disco.
++            '--icon',
++            os.path.join(packaging_dir, 'app.icns'),
 +        ]
      commands.run_command(pkg_dmg)
  

@@ -205,6 +205,9 @@ void Mostrar(BrowserView* vista,
   auto* ver = pie->AddChildView(std::make_unique<views::MdTextButton>(
       views::Button::PressedCallback(), idioma::Texto(u"Ver todo", u"See all")));
   ver->SetStyle(ui::ButtonStyle::kProminent);
+  // En Mac, los botones de una ventana sin el foco salen apagados, y esta no lo
+  // tiene nunca.
+  ver->SetAppearDisabledInInactiveWidget(false);
 
   auto delegado = std::make_unique<Delegado>(vista);
   delegado->SetButtons(static_cast<int>(ui::mojom::DialogButton::kNone));

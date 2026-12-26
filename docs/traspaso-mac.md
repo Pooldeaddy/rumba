@@ -39,7 +39,7 @@ En este orden:
 
 ## El `.dmg`, por revisar (apuntado el 25 de diciembre de 2026)
 
-- [ ] **Sale con un icono blanco en vez del de Rumba.** Causa vista en el código, sin probar en Mac: en `chrome/installer/mac/signing/pipeline.py`, `_package_dmg` solo pasa `--icon` a `pkg-dmg` si es el Chrome oficial (`is_chrome_branded()`), y la rama de Rumba no lo hace.
+- [x] **Sale con un icono blanco en vez del de Rumba** (26 de diciembre de 2026). Eran dos fallos. El de la app: `actool` no entiende `<clipPath>`, y `esfera.svg` lo usaba, así que en macOS 26 y posteriores `Assets.car` llevaba el icono sin la ola; ahora son trazos sencillos. El del disco: `_package_dmg` le pasa ya `app.icns` a `pkg-dmg`. Para ver el icono que da macOS, pídeselo a `NSWorkspace.icon(forFile:)`; que `Assets.car` vaya dentro no basta. Lo que se había apuntado: Causa vista en el código, sin probar en Mac: en `chrome/installer/mac/signing/pipeline.py`, `_package_dmg` solo pasa `--icon` a `pkg-dmg` si es el Chrome oficial (`is_chrome_branded()`), y la rama de Rumba no lo hace.
   - Arreglo propuesto: añadir en esa rama `--icon` con `chrome/app/theme/chromium/mac/app.icns`, copiado antes a `Rumba Packaging` (lista `copies` de `chrome/installer/mac/BUILD.gn`). Tiene que ir ahí, antes de firmar: cambiar el `.dmg` después rompe la firma y la notarización. El `.dmg` sin firmar de `empaquetar.sh` (`hdiutil`) tampoco lleva icono.
   - Eso pone el icono al disco montado. El del propio archivo `.dmg` en Finder es aparte: se guarda fuera del contenido y se pierde al descargarlo, así que ahí es normal ver el genérico de macOS.
   - Mira también que `Rumba.app` salga con su icono dentro de la ventana del disco y en Aplicaciones. Si el blanco es ese, el fallo es otro: `Assets.car` o `app.icns`.
@@ -71,12 +71,12 @@ spctl --assess -vv /Volumes/Rumba/Rumba.app    # tiene que decir «source=Notari
 | [Biblioteca](biblioteca.md) y dirección en el lateral ([aspecto.md](aspecto.md)) | Que se vean igual que en Windows |
 | [Configuración](configuracion.md) y Extensiones con diseño propio | Que compile el parche nuevo, el 0027, y que se vean igual que en Windows. ⌘, abre el inicio de Configuración |
 | Iconos de extensiones sueltos ([barra-lateral.md](barra-lateral.md)) | Arrastrar cada uno a su sitio, y el clic derecho en una fila de «»»: en Mac el menú sale al pulsar, no al soltar |
-| Descargas, historial, incógnito… sueltos en la barra ([barra-lateral.md](barra-lateral.md)) | Arrastrar cada uno a otra zona sin llevarse a los demás, meterlo en «»» y sacarlo, y que siga ahí al reabrir. Probado en Windows |
+| Descargas, historial, incógnito… sueltos en la barra ([barra-lateral.md](barra-lateral.md)) | Arrastrar cada uno a otra zona sin llevarse a los demás, meterlo en «»» y sacarlo, y que siga ahí al reabrir. Probado en Windows. En Mac, comprobado que cada uno guarda su sitio y sigue ahí al reabrir; falta arrastrarlos con el ratón |
 | Escribir en los [paneles web](paneles.md) y minimizarlos | El foco se arregló en Windows: en Mac hay que probarlo aparte |
 | **Iconos nuevos** ([aspecto.md](aspecto.md)) | Hecho (25 de diciembre de 2026): `core/icono_mac/` compila, `Assets.car` lleva el icono nuevo, los tres dibujos salen con sus colores y el ajuste se guarda. Falta mirar el Dock al cambiarlo, y macOS entre claro y oscuro |
 | Sincronización de la 1914 ([sincronizacion.md](sincronizacion.md)) y copias ([exportar-importar.md](exportar-importar.md)) | Probado con dos perfiles y el relevo en el Mac: al unirse se suman, y un perfil abierto sin su sesión recupera sus favoritos sin quitar nada al otro. Las copias se hacen solas. Para perder la sesión a propósito hay que borrar `Sessions` **y** `Sessions_Encrypted`. Falta: que quitar un favorito lo quite en el otro, y recuperar desde una copia |
 | «Personalizar la barra…» ([barra-lateral.md](barra-lateral.md)) | El clic derecho en un hueco de la barra: va el primero del menú y abre el panel junto a la barra |
-| [Novedades al actualizar](novedades.md) | La ventanita sale abajo a la derecha y sigue a la ventana; la página, en una pestaña detrás, con lo de Mac y sin lo de Windows. Para verla otra vez, `rumba.novedades.vistas` con una versión anterior |
+| [Novedades al actualizar](novedades.md) | Hecho (26 de diciembre de 2026): ventanita, página y «Ver todo», en un perfil que viene de la 1914; no se repite al reabrir ni sale en un perfil nuevo |
 | Leídos en los [paneles web](paneles.md) | Entrar en un chat de WhatsApp quita su burbuja y el número del icono |
 | Descargas en la [Biblioteca](biblioteca.md) | ⌘⇧J las abre; «Ver en su carpeta» enseña el archivo en Finder |
 | [Vídeo](codecs.md) | H.264 y AAC. Widevine necesita la firma VMP de castLabs |

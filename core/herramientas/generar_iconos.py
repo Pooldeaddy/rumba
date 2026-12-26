@@ -152,12 +152,10 @@ ICON_JSON = """{
   }
 }
 """
+# Solo trazos sencillos: actool no entiende <clipPath> y deja el icono vacío, sin avisar.
 ESFERA_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <defs><clipPath id="circulo"><circle cx="50" cy="50" r="50"/></clipPath></defs>
-  <g transform="translate(163.84 163.84) scale(6.9632)" clip-path="url(#circulo)">
-    <rect width="100" height="100" fill="#FF6B57"/>
-    <path d="M0 56 C17 40 33 40 50 56 S83 72 100 56 V100 H0 Z" fill="#6E56F7"/>
-  </g>
+  <circle cx="512" cy="512" r="348.16" fill="#FF6B57"/>
+  <path d="M166.11 551.66 C283.64 442.37 394.38 443.08 512.00 553.78 C629.42 664.30 740.00 665.18 857.31 556.44 A348.16 348.16 0 0 1 166.11 551.66 Z" fill="#6E56F7"/>
 </svg>
 """
 
