@@ -543,6 +543,34 @@ index 77963e8bab..d358ac12ff 100644
    entry->SetHostedDomain(std::nullopt);
    entry->SetIsManaged(signin::Tribool::kFalse);
    entry->SetIsGlicEligible(false);
+diff --git a/chrome/browser/resources/search_engine_choice/app.ts b/chrome/browser/resources/search_engine_choice/app.ts
+index 5ae4c0b173..01a92b81b4 100644
+--- a/chrome/browser/resources/search_engine_choice/app.ts
++++ b/chrome/browser/resources/search_engine_choice/app.ts
+@@ -97,6 +97,9 @@ export class AppElement extends AppElementBase {
+         // engines.
+         searchEngine.iconPath =
+             getFaviconForPageURL(searchEngine.url, false, '', 24);
++      } else if (searchEngine.iconPath.startsWith('data:')) {
++        // Rumba: los logotipos van dentro, a un solo tamaño.
++        searchEngine.iconPath = 'url(' + searchEngine.iconPath + ')';
+       } else {
+         searchEngine.iconPath = 'image-set(url(' + searchEngine.iconPath +
+             ') 1x, url(' + searchEngine.iconPath + '@2x) 2x)';
+diff --git a/chrome/browser/resources/search_engine_choice/app_refresh.ts b/chrome/browser/resources/search_engine_choice/app_refresh.ts
+index 6268791819..80033e29b9 100644
+--- a/chrome/browser/resources/search_engine_choice/app_refresh.ts
++++ b/chrome/browser/resources/search_engine_choice/app_refresh.ts
+@@ -113,6 +113,9 @@ export class AppRefreshElement extends AppRefreshElementBase {
+         // engines.
+         searchEngine.iconPath =
+             getFaviconForPageURL(searchEngine.url, false, '', 24);
++      } else if (searchEngine.iconPath.startsWith('data:')) {
++        // Rumba: los logotipos van dentro, a un solo tamaño.
++        searchEngine.iconPath = 'url(' + searchEngine.iconPath + ')';
+       } else {
+         searchEngine.iconPath = 'image-set(url(' + searchEngine.iconPath +
+             ') 1x, url(' + searchEngine.iconPath + '@2x) 2x)';
 diff --git a/chrome/browser/sessions/session_restore.cc b/chrome/browser/sessions/session_restore.cc
 index dc66f4031d..b3d7ceda9c 100644
 --- a/chrome/browser/sessions/session_restore.cc
@@ -2568,6 +2596,72 @@ index f34c716881..c3a951c349 100644
    animating_layout->SetDefaultFadeMode(
        views::AnimatingLayoutManager::FadeInOutMode::kSlideFromTrailingEdge);
    if (use_default_target_layout) {
+diff --git a/chrome/browser/ui/webui/search_engine_choice/BUILD.gn b/chrome/browser/ui/webui/search_engine_choice/BUILD.gn
+index bafbd63c7d..31bb904017 100644
+--- a/chrome/browser/ui/webui/search_engine_choice/BUILD.gn
++++ b/chrome/browser/ui/webui/search_engine_choice/BUILD.gn
+@@ -37,6 +37,7 @@ if (!is_android) {
+       "//components/strings:components_strings",
+       "//content/public/browser",
+       "//mojo/public/cpp/bindings",
++      "//rumba/bienvenida:logos",  # Rumba
+       "//ui/webui",
+     ]
+   }
+diff --git a/chrome/browser/ui/webui/search_engine_choice/search_engine_choice_ui.cc b/chrome/browser/ui/webui/search_engine_choice/search_engine_choice_ui.cc
+index c0dfd634cb..b44318eb43 100644
+--- a/chrome/browser/ui/webui/search_engine_choice/search_engine_choice_ui.cc
++++ b/chrome/browser/ui/webui/search_engine_choice/search_engine_choice_ui.cc
+@@ -30,6 +30,7 @@
+ #include "components/strings/grit/components_strings.h"
+ #include "content/public/browser/web_contents.h"
+ #include "content/public/browser/web_ui_data_source.h"
++#include "rumba/bienvenida/logos.h"  // Rumba
+ #include "ui/base/webui/web_ui_util.h"
+ #include "ui/webui/webui_util.h"
+ 
+@@ -47,9 +48,13 @@ std::string GetChoiceListJSON(
+ 
+     choice_value.Set("prepopulateId", choice->prepopulate_id());
+     choice_value.Set("name", choice->short_name());
++    // Rumba: Chromium solo trae los logotipos en las compilaciones de Google.
++    const std::string logo = rumba::DireccionLogoDe(*choice);
+     choice_value.Set(
+         "iconPath",
+-        base::StrCat({"chrome://theme/", choice->GetBuiltinImageResourceId()}));
++        !logo.empty() ? logo
++                      : base::StrCat({"chrome://theme/",
++                                      choice->GetBuiltinImageResourceId()}));
+     choice_value.Set("url", choice->url());
+     choice_value.Set("marketingSnippet", choice->GetMarketingSnippet());
+     choice_value.Set("showMarketingSnippet", false);
+diff --git a/chrome/browser/ui/webui/settings/search_engines_handler.cc b/chrome/browser/ui/webui/settings/search_engines_handler.cc
+index 6c310f0808..9cd21a149b 100644
+--- a/chrome/browser/ui/webui/settings/search_engines_handler.cc
++++ b/chrome/browser/ui/webui/settings/search_engines_handler.cc
+@@ -58,6 +58,7 @@
+ #include "extensions/browser/extension_system.h"
+ #include "extensions/browser/management_policy.h"
+ #include "extensions/common/extension.h"
++#include "rumba/bienvenida/logos.h"  // Rumba
+ #include "ui/base/l10n/l10n_util.h"
+ 
+ #if BUILDFLAG(FULL_SAFE_BROWSING)
+@@ -448,6 +449,14 @@ base::DictValue SearchEnginesHandler::CreateDictionaryForEngine(
+                            template_url->GetBuiltinImageResourceId(), "@2x"}));
+   }
+ 
++  // Rumba: los logotipos van dentro del navegador. Sin `iconURL`, la página no
++  // se los pide a la web de cada buscador.
++  if (std::string logo = rumba::DireccionLogoDe(*template_url);
++      !logo.empty()) {
++    dict.Set("iconPath", std::move(logo));
++    dict.Remove("iconURL");
++  }
++
+   dict.Set("canBeRemoved", list_controller_.CanRemove(template_url));
+   dict.Set("canBeDefault", list_controller_.CanMakeDefault(template_url));
+   dict.Set("default", is_default);
 diff --git a/chrome/browser/ui/webui/settings/settings_manage_profile_handler.cc b/chrome/browser/ui/webui/settings/settings_manage_profile_handler.cc
 index ba13376fba..8bf8679e28 100644
 --- a/chrome/browser/ui/webui/settings/settings_manage_profile_handler.cc

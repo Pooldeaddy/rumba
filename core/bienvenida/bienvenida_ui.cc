@@ -28,6 +28,7 @@
 #include "content/public/browser/web_ui_data_source.h"
 #include "mojo/public/cpp/bindings/callback_helpers.h"
 #include "mojo/public/cpp/bindings/receiver.h"
+#include "rumba/bienvenida/logos.h"
 #include "rumba/grit/rumba_bienvenida_resources.h"
 #include "rumba/importar_arc/aviso.h"
 #include "rumba/importar_arc/lector_arc.h"
@@ -78,44 +79,6 @@ std::string DominioDe(const TemplateURL& buscador) {
     dominio = dominio.substr(4);
   }
   return dominio;
-}
-
-// Logotipo de cada buscador de Chromium (prepopulate_id), con los nombres de
-// third_party/search_engines_data/resources/definitions/prepopulated_engines.json.
-std::string LogoDe(const TemplateURL& buscador) {
-  if (base::EndsWith(base::UTF16ToUTF8(buscador.keyword()), "yahoo.co.jp")) {
-    return "yahoo_jp";
-  }
-  switch (buscador.prepopulate_id()) {
-    case 1: return "google";
-    case 2: return "yahoo";
-    case 3: return "bing";
-    case 15: return "yandex";
-    case 25: return "seznam";
-    case 83: return "mailru";
-    case 91: return "coccoc";
-    case 92: return "duckduckgo";
-    case 94: return "qwant";
-    case 97: return "info";
-    case 99: return "oceanhero";
-    case 100: return "privacywall";
-    case 101: return "ecosia";
-    case 103: return "mojeek";
-    case 104: return "panda";
-    case 106: return "yep";
-    case 107: return "nona";
-    case 108: return "quendu";
-    case 109: return "brave";
-    case 110: return "karma";
-    case 111: return "lilo";
-    case 112: return "you";
-    case 113: return "startpage";
-    case 114: return "freespoke";
-    case 115: return "kagi";
-    case 116: return "yahoo_jp";
-    case 117: return "perplexity";
-    default: return std::string();
-  }
 }
 
 class BienvenidaHandler : public mojom::PageHandler {

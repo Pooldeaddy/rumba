@@ -38,6 +38,7 @@ El archivo que usa el `.app`, `Assets.car`, se compila en un Mac: ver [docs/comp
 Además del icono de la aplicación, `generar_iconos.py` cambia por la ola los logos de Chromium que se ven dentro del navegador:
 
 - el icono de la pestaña nueva (`favicon_ntp.png`);
+- el de los perfiles, la elección de buscador y el primer arranque (`product_logo.svg`, su versión animada y la ilustración), el de `rumba://version` y la ventana de pagos (con el nombre), el de la caja de búsqueda de las páginas y el de la bandeja del sistema. Para rehacer solo estos: `python core/herramientas/generar_iconos.py . --paginas`. El de la Chrome Web Store se deja: identifica a la tienda;
 - los iconos vectoriales del producto (`.icon`): el de la barra de direcciones en las páginas internas, los menús y los diálogos. En un color, la parte de arriba va al 50 %;
 - `chrome_logo_dark.svg` de las páginas internas.
 

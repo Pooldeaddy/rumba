@@ -8,6 +8,20 @@ mojom("mojo_bindings") {
   webui_module_path = "/"
 }
 
+# Logotipos de los buscadores, también para las páginas de Chromium.
+source_set("logos") {
+  sources = [
+    "logos.cc",
+    "logos.h",
+  ]
+  deps = [
+    "//base",
+    "//components/search_engines",
+    "//rumba/bienvenida/recursos:resources",
+    "//ui/base",
+  ]
+}
+
 source_set("bienvenida") {
   sources = [
     "bienvenida_ui.cc",
@@ -28,6 +42,7 @@ source_set("bienvenida") {
     "//chrome/browser/themes",
     "//components/regional_capabilities",
     "//components/search_engines",
+    ":logos",
     "//rumba/bienvenida/recursos:resources",
     "//rumba/importar_arc:aviso",
     "//rumba/importar_arc:lector",

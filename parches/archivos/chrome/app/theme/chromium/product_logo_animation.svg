@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <!-- Rumba · el icono de la ola, que aparece creciendo -->
+  <g transform="translate(80 80)">
+    <g opacity="0">
+      <animate attributeName="opacity" values="0;1" dur="0.4s" fill="freeze"/>
+      <animateTransform attributeName="transform" type="scale" values="0.6;1.06;1" keyTimes="0;0.6;1"
+          calcMode="spline" keySplines="0.5 0.35 0.15 1;0.5 0.35 0.15 1" dur="0.9s" fill="freeze"/>
+      <g transform="scale(0.8) translate(-50 -50)">
+        <path fill="#FF6B57" d="M.36 56C17 40 33 40 50 56S83 72 99.64 56A50 50 0 1 0 .36 56Z"/>
+        <path fill="#6E56F7" d="M.36 56C17 40 33 40 50 56S83 72 99.64 56A50 50 0 0 1 .36 56Z"/>
+      </g>
+    </g>
+  </g>
+</svg>

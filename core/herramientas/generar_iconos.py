@@ -8,8 +8,9 @@ parches/archivos/<misma ruta>, de donde lo copia aplicar-parches.ps1.
 En Mac también genera app.icns y el icono de macOS 26 (AppIcon.icon, para Icon Composer). El
 Assets.car que usa el .app solo se puede compilar en un Mac: scripts/mac/generar-assets-car.sh.
 
-Uso:  python3 generar_iconos.py <raíz del proyecto> [--mac | --documentos] [ruta a msedge.exe o chrome.exe]
-      Con --mac, solo los de Mac; con --documentos, solo los de .html y .pdf en Windows.
+Uso:  python3 generar_iconos.py <raíz del proyecto> [--mac | --documentos | --paginas] [ruta a msedge.exe o chrome.exe]
+      Con --mac, solo los de Mac; con --documentos, solo los de .html y .pdf en Windows; con --paginas,
+      solo los de las páginas internas (perfiles, elección de buscador, Versión…).
 """
 import os
 import re
@@ -20,7 +21,13 @@ import sys
 import tempfile
 import time
 
-ICONOS = [
+# El de la pestaña de las páginas internas.
+FAVICONS = [
+    'components/resources/default_100_percent/chromium/favicon_product.png',
+    'components/resources/default_200_percent/chromium/favicon_product.png',
+]
+
+ICONOS = FAVICONS + [
     # Logotipos de la interfaz (pestaña nueva, Acerca de, diálogos…)
     'chrome/app/theme/chromium/product_logo_16.png',
     'chrome/app/theme/chromium/product_logo_24.png',
@@ -77,12 +84,68 @@ VECTORIALES = [
     ('components/omnibox/browser/vector_icons/product_chrome_refresh_old.icon', 15, 1.25, False),
     ('components/omnibox/browser/vector_icons/product_old.icon', 32, 2, False),
     ('chrome/app/vector_icons/chrome_product.icon', 16, 1.33, False),
+    ('chrome/app/vector_icons/browser_logo_old.icon', 16, 1.33, False),
 ]
 
 
 # Logotipo de las páginas internas (Configuración, Extensiones…) en modo oscuro; en modo claro
 # usan product_logo, que ya es el de Rumba.
-SVG_LOGOS = ['ui/webui/resources/images/chrome_logo_dark.svg']
+SVG_LOGOS = [
+    ('ui/webui/resources/images/chrome_logo_dark.svg', 24),
+    # Perfiles, elección de buscador, primer arranque y navegador predeterminado.
+    ('chrome/app/theme/chromium/product_logo.svg', 256),
+]
+
+# Los de la caja de búsqueda de las páginas, de un solo color: se usan de máscara.
+SVG_MONO = [
+    'ui/webui/resources/cr_components/searchbox/icons/chrome_product_cr23.svg',
+    'ui/webui/resources/cr_components/searchbox/icons/chrome_product_cr23_old.svg',
+]
+
+# El mismo logotipo, que aparece creciendo (primer arranque). Ocupa la mitad del lienzo.
+SVG_ANIMADO = 'chrome/app/theme/chromium/product_logo_animation.svg'
+
+# Logotipo con el nombre: (ruta, dibujo de core/marca). Conservan el tamaño del de Chromium.
+CON_NOMBRE = [
+    (f'{carpeta}/default_{escala}_percent/chromium/{nombre}{blanco}.png',
+     'logotipo-blanco.svg' if blanco else 'logotipo-oscuro.svg')
+    for carpeta, nombre in (('chrome/app/theme', 'product_logo_name_22'), ('components/resources', 'product_logo'))
+    for escala in (100, 200) for blanco in ('', '_white')
+]
+
+# Sin color, para la bandeja del sistema.
+BANDEJA = 'chrome/app/theme/chromium/product_logo_22_mono.png'
+
+# Ilustración con el icono dentro: se dibuja encima el de Rumba. (ruta, centro x, centro y, radio)
+ILUSTRACION = ('chrome/browser/resources/intro/images/refresh_showcase_illustration_chromium.png', 400, 596, 121)
+
+OLA_ABAJO = 'M.36 56C17 40 33 40 50 56S83 72 99.64 56A50 50 0 0 1 .36 56Z'
+OLA_ARRIBA = 'M.36 56C17 40 33 40 50 56S83 72 99.64 56A50 50 0 1 0 .36 56Z'
+
+
+def svg_mono(lado, margen, color='#000'):
+    """La ola sin color: la mitad de arriba, a medio tono."""
+    e = (lado - 2 * margen) / 100
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{lado}" height="{lado}" viewBox="0 0 {lado} {lado}">'
+            f'<g fill="{color}" transform="translate({margen} {margen}) scale({e:g})">'
+            f'<path fill-opacity=".5" d="{OLA_ARRIBA}"/><path d="{OLA_ABAJO}"/></g></svg>\n')
+
+
+SVG_ANIMACION = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160">
+  <!-- Rumba · el icono de la ola, que aparece creciendo -->
+  <g transform="translate(80 80)">
+    <g opacity="0">
+      <animate attributeName="opacity" values="0;1" dur="0.4s" fill="freeze"/>
+      <animateTransform attributeName="transform" type="scale" values="0.6;1.06;1" keyTimes="0;0.6;1"
+          calcMode="spline" keySplines="0.5 0.35 0.15 1;0.5 0.35 0.15 1" dur="0.9s" fill="freeze"/>
+      <g transform="scale(0.8) translate(-50 -50)">
+        <path fill="#FF6B57" d="{OLA_ARRIBA}"/>
+        <path fill="#6E56F7" d="{OLA_ABAJO}"/>
+      </g>
+    </g>
+  </g>
+</svg>
+"""
 
 
 def icono_vectorial(lienzo, margen, color):
@@ -204,6 +267,64 @@ def dibujar(navegador, svg, tam, tmp):
     return datos
 
 
+def dibujar_pagina(navegador, cuerpo, ancho, alto, tmp):
+    """PNG de `cuerpo` (HTML) sobre fondo transparente."""
+    html = os.path.join(tmp, 'pagina.html')
+    png = os.path.join(tmp, 'pagina.png')
+    if os.path.exists(png):
+        os.remove(png)
+    with open(html, 'w', encoding='utf-8') as f:
+        f.write('<!doctype html><meta charset="utf-8"><style>body{margin:0;overflow:hidden}'
+                'body>*{position:absolute;left:0;top:0}</style>' + cuerpo)
+    subprocess.run([navegador, '--headless=new', '--disable-gpu', '--hide-scrollbars',
+                    f'--user-data-dir={os.path.join(tmp, "perfil")}', '--default-background-color=00000000',
+                    f'--window-size={ancho},{alto}', f'--screenshot={png}', 'file:///' + html.replace(os.sep, '/')],
+                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=120)
+    limite = time.time() + 30
+    while not (os.path.exists(png) and os.path.getsize(png)) and time.time() < limite:
+        time.sleep(0.2)
+    time.sleep(0.3)
+    with open(png, 'rb') as f:
+        datos = f.read()
+    if tam_png(datos) != (ancho, alto):
+        raise SystemExit(f'El navegador devolvió {tam_png(datos)} en vez de {ancho}x{alto}')
+    return datos
+
+
+def logos_de_paginas(raiz, src, destino, navegador, tmp):
+    with open(os.path.join(raiz, 'core', 'marca', 'logo.svg'), encoding='utf-8') as f:
+        logo = f.read()
+    for rel, lado in SVG_LOGOS:
+        escribir(destino, rel, re.sub(r'width="\d+" height="\d+"', f'width="{lado}" height="{lado}"', logo,
+                                      count=1).encode('utf-8'))
+        print(f'  >>  {rel} (svg)')
+    for rel in SVG_MONO:
+        escribir(destino, rel, svg_mono(16, 1).encode('utf-8'))
+        print(f'  >>  {rel} (svg)')
+    escribir(destino, SVG_ANIMADO, SVG_ANIMACION.encode('utf-8'))
+    print(f'  >>  {SVG_ANIMADO} (svg)')
+    for rel, dibujo in CON_NOMBRE:
+        with open(os.path.join(src, rel), 'rb') as f:
+            ancho, alto = tam_png(f.read())
+        with open(os.path.join(raiz, 'core', 'marca', dibujo), encoding='utf-8') as f:
+            cuerpo = re.sub(r'width="\d+" height="\d+"',
+                            f'width="{ancho}" height="{alto}" preserveAspectRatio="xMinYMid"', f.read(), count=1)
+        escribir(destino, rel, dibujar_pagina(navegador, cuerpo, ancho, alto, tmp))
+        print(f'  >>  {rel} ({ancho}x{alto} px)')
+    escribir(destino, BANDEJA, dibujar_pagina(navegador, svg_mono(22, 1, '#fff'), 22, 22, tmp))
+    print(f'  >>  {BANDEJA} (22 px)')
+    rel, x, y, radio = ILUSTRACION
+    fondo = os.path.join(tmp, 'fondo.png')
+    with open(fondo, 'wb') as f:
+        f.write(subprocess.run(['git', '-C', src, 'show', 'HEAD:' + rel], check=True, capture_output=True).stdout)
+    escribir(destino, rel, dibujar_pagina(
+        navegador, '<img src="fondo.png" width="800" height="800"><svg width="800" height="800">'
+        f'<g transform="translate({x - radio} {y - radio}) scale({radio / 50})">'
+        f'<circle cx="50" cy="50" r="50" fill="#FF6B57"/><path fill="#6E56F7" d="{OLA_ABAJO}"/></g></svg>',
+        800, 800, tmp))
+    print(f'  >>  {rel}')
+
+
 def hacer_ico(pngs):
     """ICO con las imágenes en PNG (Windows lo admite desde Vista)."""
     cab = struct.pack('<HHH', 0, 1, len(pngs))
@@ -236,6 +357,9 @@ def main():
     solo_documentos = '--documentos' in sys.argv
     if solo_documentos:
         sys.argv.remove('--documentos')
+    solo_paginas = '--paginas' in sys.argv
+    if solo_paginas:
+        sys.argv.remove('--paginas')
     if len(sys.argv) < 2:
         print(__doc__)
         return 2
@@ -255,6 +379,15 @@ def main():
             if (origen, tam) not in cache:
                 cache[(origen, tam)] = dibujar(navegador, origen, tam, tmp)
             return cache[(origen, tam)]
+
+        if not solo_mac and not solo_documentos:
+            logos_de_paginas(raiz, src, destino, navegador, tmp)
+        if solo_paginas:
+            for rel in FAVICONS:
+                with open(os.path.join(src, rel), 'rb') as f:
+                    escribir(destino, rel, png(tam_png(f.read())[0]))
+                print(f'  >>  {rel}')
+            return 0
 
         for rel, dibujo in [] if solo_mac else DOCUMENTOS:
             with open(os.path.join(src, rel), 'rb') as f:
@@ -289,12 +422,6 @@ def main():
         lados = sorted({lado for _, lado in TIPOS_ICNS})
         escribir(destino, ICNS, hacer_icns({lado: png(lado, svg_mac) for lado in lados}))
         print(f'  >>  {ICNS} ({", ".join(str(l) for l in lados)} px)')
-        with open(svg, encoding='utf-8') as f:
-            logo = f.read()
-        for rel in [] if solo_mac else SVG_LOGOS:
-            escribir(destino, rel, re.sub(r'width="\d+" height="\d+"', 'width="24" height="24"', logo,
-                                          count=1).encode('utf-8'))
-            print(f'  >>  {rel} (svg)')
         for rel, lienzo, margen, color in [] if solo_mac else VECTORIALES:
             escribir(destino, rel, icono_vectorial(lienzo, margen, color).encode('utf-8'))
             print(f'  >>  {rel} (vectorial{", en color" if color else ""})')
