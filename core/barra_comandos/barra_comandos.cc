@@ -178,8 +178,6 @@ constexpr Accion kAcciones[] = {
     {u"Asistente", u"Assistant", kAsistente, &kIconoChispa},
     {u"Traducir esta página", u"Translate this page", IDC_SHOW_TRANSLATE,
      &vector_icons::kGTranslateIcon},
-    {u"Añadir a marcadores", u"Bookmark this page", IDC_BOOKMARK_THIS_TAB,
-     &kStarIcon},
     {u"Imprimir", u"Print", IDC_PRINT, &kPrintIcon},
     {u"Guardar la página como…", u"Save page as…", IDC_SAVE_PAGE,
      &kFileSaveIcon},
@@ -223,7 +221,7 @@ constexpr Accion kAcciones[] = {
      u"Appearance: color palette", kAspecto, &kBrushFilledIcon},
     {u"Historial", u"History", IDC_SHOW_HISTORY, &kHistoryIcon},
     {u"Descargas", u"Downloads", IDC_SHOW_DOWNLOADS, &kDownloadIcon},
-    {u"Marcadores", u"Bookmarks", IDC_SHOW_BOOKMARK_MANAGER, &kStarIcon},
+    {u"Marcadores antiguos", u"Old bookmarks", IDC_SHOW_BOOKMARK_MANAGER, &kStarIcon},
     {u"Contraseñas", u"Passwords", IDC_SHOW_PASSWORD_MANAGER,
      &vector_icons::kPasswordManagerIcon},
     {u"Extensiones", u"Extensions", IDC_MANAGE_EXTENSIONS,
@@ -284,9 +282,12 @@ constexpr Accion kAcciones[] = {
     {u"Volver a las versiones estables de Rumba",
      u"Go back to Rumba stable versions", kCanalEstable, &kSpeedIcon},
 #endif
-    {u"Exportar marcadores (desde el administrador de marcadores)",
-     u"Export bookmarks (from the bookmark manager)",
-     IDC_SHOW_BOOKMARK_MANAGER, &kStarIcon},
+    {u"Exportar mis favoritos para otro navegador (HTML)",
+     u"Export my favorites for another browser (HTML)", kExportarFavoritos,
+     &kFileSaveIcon},
+    {u"Pasar mis marcadores antiguos al lateral",
+     u"Copy my old bookmarks to the sidebar", kTraerMarcadores,
+     &vector_icons::kFolderOpenIcon},
     {u"Exportar contraseñas (desde el gestor de contraseñas)",
      u"Export passwords (from the password manager)",
      IDC_SHOW_PASSWORD_MANAGER, &vector_icons::kPasswordManagerIcon},
@@ -1202,6 +1203,10 @@ void EjecutarAccion(BrowserWindowInterface* browser, int comando) {
     }
   } else if (comando == kExportarEspacios) {
     importar_arc::ExportarArchivo(browser);
+  } else if (comando == kExportarFavoritos) {
+    importar_arc::ExportarHtml(browser);
+  } else if (comando == kTraerMarcadores) {
+    importar_arc::TraerMarcadores(browser);
   } else if (comando == kImportarEspacios) {
     importar_arc::ImportarArchivo(browser);
   } else if (comando == kRecuperarEspacios) {

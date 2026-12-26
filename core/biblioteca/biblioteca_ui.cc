@@ -30,6 +30,7 @@
 #include "content/public/browser/url_data_source.h"
 #include "rumba/aspecto/aspecto.h"
 #include "rumba/idioma/idioma.h"
+#include "rumba/importar_arc/aviso.h"
 #include "rumba/recordatorios/interpretar.h"
 #include "ui/gfx/color_utils.h"
 #include "rumba/atajos/atajos.h"
@@ -620,6 +621,30 @@ class BibliotecaHandler : public mojom::PageHandler,
       params.disposition =
           ui::mojom::WindowOpenDisposition::kNewForegroundTab;
       Navigate(&params);
+    }
+  }
+
+  void HacerCopia(mojom::AccionCopias accion) override {
+    BrowserWindowInterface* const ventana = Ventana();
+    if (!ventana) {
+      return;
+    }
+    switch (accion) {
+      case mojom::AccionCopias::kExportarHtml:
+        importar_arc::ExportarHtml(ventana);
+        return;
+      case mojom::AccionCopias::kExportarRumba:
+        importar_arc::ExportarArchivo(ventana);
+        return;
+      case mojom::AccionCopias::kImportarRumba:
+        importar_arc::ImportarArchivo(ventana);
+        return;
+      case mojom::AccionCopias::kRecuperar:
+        importar_arc::RecuperarArchivo(ventana);
+        return;
+      case mojom::AccionCopias::kTraerMarcadores:
+        importar_arc::TraerMarcadores(ventana);
+        return;
     }
   }
 

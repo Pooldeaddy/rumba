@@ -214,6 +214,44 @@ TEST(LectorArcTest, ArchivoDeRumbaIdaYVuelta) {
   EXPECT_TRUE(leido->espacios[1].fijadas[0].hijos.empty());
 }
 
+TEST(LectorArcTest, MarcadoresHtml) {
+  std::optional<Datos> datos = LeerArchivoRumba(R"json({
+      "formato": "rumba-espacios", "version": 1,
+      "favoritos": [{"titulo": "Correo", "url": "https://correo.example/"}],
+      "espacios": [
+        {"titulo": "Casa & <más>", "fijadas": [
+          {"titulo": "Lecturas", "carpeta": [
+            {"titulo": "Largo", "nombre": "Corto",
+             "url": "https://c.example/?a=1&b=2"},
+            {"dividida": [{"url": "https://d.example/"},
+                          {"titulo": "E", "url": "https://e.example/"}]}]}],
+         "abiertas": [{"titulo": "Hoy", "url": "https://hoy.example/"}]},
+        {"titulo": "Sin nada", "abiertas": [{"url": "https://f.example/"}]}
+      ]})json");
+  ASSERT_TRUE(datos);
+  const std::string html = EscribirMarcadoresHtml(*datos, "Pines");
+  EXPECT_TRUE(html.starts_with("<!DOCTYPE NETSCAPE-Bookmark-file-1>"));
+  EXPECT_NE(html.find(R"(    <DT><H3>Pines</H3>
+    <DL><p>
+        <DT><A HREF="https://correo.example/">Correo</A>
+    </DL><p>
+    <DT><H3>Casa &amp; &lt;más&gt;</H3>
+    <DL><p>
+        <DT><H3>Lecturas</H3>
+        <DL><p>
+            <DT><A HREF="https://c.example/?a=1&amp;b=2">Corto</A>
+            <DT><A HREF="https://d.example/">https://d.example/</A>
+            <DT><A HREF="https://e.example/">E</A>
+        </DL><p>
+    </DL><p>
+</DL><p>
+)"),
+            std::string::npos);
+  // Ni las del día ni los espacios sin favoritos.
+  EXPECT_EQ(html.find("hoy.example"), std::string::npos);
+  EXPECT_EQ(html.find("Sin nada"), std::string::npos);
+}
+
 TEST(LectorArcTest, ArchivoDeRumbaRechazaOtrosFormatos) {
   EXPECT_FALSE(LeerArchivoRumba(""));
   EXPECT_FALSE(LeerArchivoRumba("{}"));

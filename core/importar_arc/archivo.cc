@@ -21,6 +21,7 @@
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/select_file_policy/chrome_select_file_policy.h"
 #include "components/tabs/public/tab_interface.h"
+#include "rumba/idioma/idioma.h"
 #include "rumba/importar_arc/importar_arc.h"
 #include "rumba/importar_arc/lector_arc.h"
 #include "ui/base/base_window.h"
@@ -35,7 +36,7 @@ namespace {
 // Pide un archivo y se borra al terminar.
 class Dialogo : public ui::SelectFileDialogListener {
  public:
-  enum class Modo { kExportar, kImportar, kRecuperar };
+  enum class Modo { kExportar, kHtml, kImportar, kRecuperar };
 
   static void Abrir(BrowserWindowInterface* ventana, Modo modo) {
     // Se borra a sí mismo cuando el diálogo termina.
@@ -44,9 +45,14 @@ class Dialogo : public ui::SelectFileDialogListener {
 
   void FileSelected(const ui::SelectedFileInfo& archivo, int) override {
     const base::FilePath ruta = archivo.path();
-    if (modo_ == Modo::kExportar && ventana_) {
+    if (Guarda() && ventana_) {
+      const arc::Datos datos = DatosDeVentana(ventana_.get());
       std::string contenido =
-          arc::EscribirArchivoRumba(DatosDeVentana(ventana_.get()));
+          modo_ == Modo::kHtml
+              ? arc::EscribirMarcadoresHtml(
+                    datos,
+                    base::UTF16ToUTF8(idioma::Texto(u"Pines", u"Pins")))
+              : arc::EscribirArchivoRumba(datos);
       base::ThreadPool::PostTask(
           FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
           base::BindOnce(
@@ -54,7 +60,7 @@ class Dialogo : public ui::SelectFileDialogListener {
                 base::WriteFile(ruta, contenido);
               },
               ruta, std::move(contenido)));
-    } else if (modo_ != Modo::kExportar) {
+    } else if (!Guarda()) {
       base::ThreadPool::PostTaskAndReplyWithResult(
           FROM_HERE, {base::MayBlock(), base::TaskPriority::USER_VISIBLE},
           base::BindOnce(
@@ -87,33 +93,43 @@ class Dialogo : public ui::SelectFileDialogListener {
       : ventana_(ventana->GetWeakPtr()), modo_(modo) {}
   ~Dialogo() override = default;
 
+  bool Guarda() const {
+    return modo_ == Modo::kExportar || modo_ == Modo::kHtml;
+  }
+
   void Mostrar() {
     tabs::TabInterface* pestana = ventana_->GetActiveTabInterface();
     dialogo_ = ui::SelectFileDialog::Create(
         this, std::make_unique<ChromeSelectFilePolicy>(
                   pestana ? pestana->GetContents() : nullptr));
     ui::SelectFileDialog::FileTypeInfo tipos;
-    tipos.extensions = {{FILE_PATH_LITERAL("json")}};
-    tipos.include_all_files = modo_ != Modo::kExportar;
+    if (modo_ == Modo::kHtml) {
+      tipos.extensions = {{FILE_PATH_LITERAL("html")}};
+    } else {
+      tipos.extensions = {{FILE_PATH_LITERAL("json")}};
+    }
+    tipos.include_all_files = !Guarda();
 
     base::FilePath inicio =
         DownloadPrefs::FromBrowserContext(ventana_->GetProfile())
             ->DownloadPath();
-    if (modo_ == Modo::kExportar) {
+    if (Guarda()) {
       base::Time::Exploded hoy;
       base::Time::Now().LocalExplode(&hoy);
       inicio = inicio.AppendASCII(base::StringPrintf(
-          "Rumba - espacios - %04d-%02d-%02d.json", hoy.year, hoy.month,
-          hoy.day_of_month));
+          "Rumba - %s - %04d-%02d-%02d.%s",
+          modo_ == Modo::kHtml ? "favoritos" : "espacios", hoy.year, hoy.month,
+          hoy.day_of_month, modo_ == Modo::kHtml ? "html" : "json"));
     }
     if (modo_ == Modo::kRecuperar) {
       inicio = CarpetaDeCopias(ventana_->GetProfile());
     }
-    dialogo_->SelectFile(modo_ == Modo::kExportar
+    dialogo_->SelectFile(Guarda()
                              ? ui::SelectFileDialog::SELECT_SAVEAS_FILE
                              : ui::SelectFileDialog::SELECT_OPEN_FILE,
                          std::u16string(), inicio, &tipos, 1,
-                         FILE_PATH_LITERAL("json"),
+                         modo_ == Modo::kHtml ? FILE_PATH_LITERAL("html")
+                                              : FILE_PATH_LITERAL("json"),
                          ventana_->GetWindow()->GetNativeWindow());
   }
 
@@ -126,6 +142,10 @@ class Dialogo : public ui::SelectFileDialogListener {
 
 void ExportarEspacios(BrowserWindowInterface* ventana) {
   Dialogo::Abrir(ventana, Dialogo::Modo::kExportar);
+}
+
+void ExportarFavoritos(BrowserWindowInterface* ventana) {
+  Dialogo::Abrir(ventana, Dialogo::Modo::kHtml);
 }
 
 void ImportarEspacios(BrowserWindowInterface* ventana) {

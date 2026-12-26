@@ -35,11 +35,18 @@ base::CallbackListSubscription AlPedir(base::RepeatingClosure aviso);
 using AccionVentana = void (*)(BrowserWindowInterface*);
 void RegistrarArchivo(AccionVentana exportar,
                       AccionVentana importar,
-                      AccionVentana recuperar);
+                      AccionVentana recuperar,
+                      AccionVentana exportar_html,
+                      AccionVentana traer_marcadores);
 void ExportarArchivo(BrowserWindowInterface* ventana);
 void ImportarArchivo(BrowserWindowInterface* ventana);
 // Como importar, pero el diálogo se abre en las copias automáticas del perfil.
 void RecuperarArchivo(BrowserWindowInterface* ventana);
+// Los pines y favoritos, en el HTML que importan todos los navegadores.
+void ExportarHtml(BrowserWindowInterface* ventana);
+// Copia al espacio los marcadores de Chromium que ya hubiera, en carpetas. Los
+// marcadores se quedan como están.
+void TraerMarcadores(BrowserWindowInterface* ventana);
 
 // Los marcadores importados de otro navegador pasan también al lateral, como
 // en Arc: la carpeta de marcadores `carpeta` (su id) se copia como carpeta

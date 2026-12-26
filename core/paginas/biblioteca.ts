@@ -2,7 +2,7 @@
 // calendario, recordar y los ajustes de espacios, enlaces, escudos,
 // sincronización y atajos. Habla con core/biblioteca/biblioteca_ui.cc.
 
-import {AccionDescarga, browserProxyFactory, EstadoDescarga} from './biblioteca.mojom-webui.js';
+import {AccionCopias, AccionDescarga, browserProxyFactory, EstadoDescarga} from './biblioteca.mojom-webui.js';
 import type {Ajustes, Archivada, Atajo, Colores, Descarga, DiaEscudos, DispositivoSincro, Espacio, EventoCalendario, Nota, RecordatorioCal, Regla, Sincro} from './biblioteca.mojom-webui.js';
 import {$, confirmar, dominio, el, esMac, idiomaPagina, sinTildes, t, traducir} from './comun.js';
 
@@ -1506,7 +1506,7 @@ const SECCIONES =
     ['inicio', 'archivo', 'descargas', 'notas', 'calendario', 'recordar', 'ajustes',
      'captura'];
 // Las que son una tarjeta de Ajustes, con su dirección de siempre.
-const TARJETAS = ['escudos', 'espacios', 'sincro', 'atajos'];
+const TARJETAS = ['escudos', 'espacios', 'sincro', 'copias', 'atajos'];
 
 // La nota pedida con «#notas/<id>» (desde la barra de comandos o el
 // lateral), o la de una web con «#notas/web/<dirección>».
@@ -2435,6 +2435,17 @@ async function empezar() {
       navegador.vaciarArchivo();
     }
   };
+
+  const copias: Array<[string, AccionCopias]> = [
+    ['exportar-html', AccionCopias.kExportarHtml],
+    ['exportar-rumba', AccionCopias.kExportarRumba],
+    ['importar-rumba', AccionCopias.kImportarRumba],
+    ['recuperar-copia', AccionCopias.kRecuperar],
+    ['traer-marcadores', AccionCopias.kTraerMarcadores],
+  ];
+  for (const [boton, accion] of copias) {
+    $(boton).onclick = () => navegador.hacerCopia(accion);
+  }
 
   $('vaciar-descargas').onclick = async () => {
     if (await confirmar(

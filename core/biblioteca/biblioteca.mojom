@@ -196,6 +196,19 @@ struct Colores {
   string sobre;
 };
 
+// Lo de la tarjeta «Tus favoritos» (#copias). Cada una abre su diálogo.
+enum AccionCopias {
+  // El HTML de marcadores de todos los navegadores.
+  kExportarHtml,
+  // El archivo de Rumba, con espacios, colores y pestañas.
+  kExportarRumba,
+  kImportarRumba,
+  // De las copias automáticas.
+  kRecuperar,
+  // Los marcadores de Chromium que hubiera, a carpetas del espacio.
+  kTraerMarcadores,
+};
+
 interface PageHandlerFactory {
   CreatePageHandler(pending_remote<Page> page,
                     pending_receiver<PageHandler> handler);
@@ -265,6 +278,8 @@ interface PageHandler {
   ObtenerEnlacesCalendario() => (array<string> enlaces);
   // Devuelve los que valen, ya limpios (webcal:// pasa a https://).
   PonerEnlacesCalendario(array<string> enlaces) => (array<string> enlaces);
+
+  HacerCopia(AccionCopias accion);
 
   ObtenerSincro() => (Sincro sincro);
   CrearCadena();

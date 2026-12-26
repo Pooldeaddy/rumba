@@ -19,7 +19,7 @@ En incógnito no existe, y con el lateral en iconos el botón no sale.
 | Notas | `#notas`, `#notas/<id>`, `#notas/web/<dirección>` | [Notas](notas.md) |
 | Calendario | `#calendario` | [Calendario](calendario.md) y [recordatorios](recordatorios.md) |
 | Recordar | `#recordar`, `#recordar/<texto>` | [El historial con IA](recordar.md) |
-| Ajustes | `#ajustes` | [Escudos](escudos.md) (`#escudos`), [espacios](sesiones-por-espacio.md) y [enlaces](enlaces.md) (`#espacios`), [sincronización](sincronizacion.md) (`#sincro`), [atajos](atajos.md) (`#atajos`) y el botón del asistente |
+| Ajustes | `#ajustes` | [Escudos](escudos.md) (`#escudos`), [espacios](sesiones-por-espacio.md) y [enlaces](enlaces.md) (`#espacios`), [sincronización](sincronizacion.md) (`#sincro`), [exportar, importar y recuperar los favoritos](exportar-importar.md) (`#copias`), [atajos](atajos.md) (`#atajos`) y el botón del asistente |
 | Captura | `#captura/<hora>` | [Captura con notas](captura.md); no sale en el menú |
 
 **«Buscar en todo»**, arriba a la derecha, mira a la vez en las notas y en las pestañas archivadas, y ofrece buscar lo mismo en el historial con la IA. Esc lo borra.

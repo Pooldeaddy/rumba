@@ -907,6 +907,22 @@ void MarcadoresEnCarpetas(Profile* perfil, int64_t id) {
   carpetas::Anadir(modelo, *grupo, rellenar.Fijadas({todo}));
 }
 
+void MisMarcadoresAlPanel(BrowserWindowInterface* ventana) {
+  Profile* const perfil = ventana->GetProfile();
+  bookmarks::BookmarkModel* const marcadores =
+      BookmarkModelFactory::GetForBrowserContext(perfil);
+  if (!marcadores || !marcadores->loaded()) {
+    return;
+  }
+  for (const bookmarks::BookmarkNode* raiz :
+       {marcadores->bookmark_bar_node(), marcadores->other_node(),
+        marcadores->mobile_node()}) {
+    if (raiz && !raiz->children().empty()) {
+      MarcadoresEnCarpetas(perfil, raiz->id());
+    }
+  }
+}
+
 void EspaciosDeZen(Profile* perfil, const base::FilePath& carpeta) {
   BrowserWindowInterface* const ventana = VentanaDe(perfil);
   if (!ventana) {

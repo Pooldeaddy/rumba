@@ -36,6 +36,8 @@ arc::Datos DatosDeVentana(BrowserWindowInterface* ventana);
 // Piden un archivo con un diálogo y exportan o importan los espacios de
 // `ventana` (archivo.cc). Ver docs/exportar-importar.md.
 void ExportarEspacios(BrowserWindowInterface* ventana);
+// Los pines y los favoritos, en el HTML de marcadores de todos los navegadores.
+void ExportarFavoritos(BrowserWindowInterface* ventana);
 void ImportarEspacios(BrowserWindowInterface* ventana);
 
 // Las copias automáticas (copias.cc). Guarda en el perfil los espacios de sus
@@ -47,6 +49,8 @@ void RecuperarEspacios(BrowserWindowInterface* ventana);
 
 // Ver aviso.h: MarcadoresACarpetas.
 void MarcadoresEnCarpetas(Profile* perfil, int64_t carpeta);
+// Lo mismo con todos los que hay (barra, otros y móvil). No se borra ninguno.
+void MisMarcadoresAlPanel(BrowserWindowInterface* ventana);
 
 // Ver aviso.h: ImportarZen.
 void EspaciosDeZen(Profile* perfil, const base::FilePath& carpeta);

@@ -1739,9 +1739,9 @@
   "pt": "Ir para a barra lateral com o teclado (depois Tab, setas e Enter)",
   "fr": "Aller à la barre latérale au clavier (puis Tab, flèches et Entrée)"
  },
- "Tus dispositivos se pasan los datos entre ellos, cifrados con una clave que solo tienen ellos. Ningún servidor los guarda: si pierdes todos tus dispositivos, no se pueden recuperar. Viajan tus espacios con sus carpetas y favoritos, los pines, los marcadores, las contraseñas, las notas, los recordatorios, la lista de extensiones y el aspecto de Rumba.": {
-  "pt": "Seus dispositivos passam os dados entre si, criptografados com uma chave que só eles têm. Nenhum servidor os guarda: se você perder todos os seus dispositivos, não dá para recuperá-los. Viajam seus espaços com suas pastas e favoritos, os pins, os marcadores, as senhas, as notas, os lembretes, a lista de extensões e a aparência do Rumba.",
-  "fr": "Vos appareils s'échangent les données, chiffrées avec une clé qu'eux seuls possèdent. Aucun serveur ne les conserve : si vous perdez tous vos appareils, elles sont irrécupérables. Voyagent vos espaces avec leurs dossiers et favoris, les épingles, les marque-pages, les mots de passe, les notes, les rappels, la liste des extensions et l'apparence de Rumba."
+ "Tus dispositivos se pasan los datos entre ellos, cifrados con una clave que solo tienen ellos. Ningún servidor los guarda: si pierdes todos tus dispositivos, no se pueden recuperar. Viajan tus espacios con sus carpetas y favoritos, los pines, los marcadores, las contraseñas, las notas, los recordatorios, la lista de extensiones y la configuración: colores, botones y su sitio, paneles, atajos y buscadores.": {
+  "pt": "Seus dispositivos passam os dados entre si, criptografados com uma chave que só eles têm. Nenhum servidor os guarda: se você perder todos os seus dispositivos, não dá para recuperá-los. Viajam seus espaços com suas pastas e favoritos, os pins, os marcadores, as senhas, as notas, os lembretes, a lista de extensões e a configuração: cores, botões e o seu lugar, painéis, atalhos e motores de busca.",
+  "fr": "Vos appareils s'échangent les données, chiffrées avec une clé qu'eux seuls possèdent. Aucun serveur ne les conserve : si vous perdez tous vos appareils, elles sont irrécupérables. Voyagent vos espaces avec leurs dossiers et favoris, les épingles, les marque-pages, les mots de passe, les notes, les rappels, la liste des extensions et les réglages : couleurs, boutons et leur place, panneaux, raccourcis et moteurs de recherche."
  },
  "Recuérdamela…": {
   "pt": "Lembre-me desta…",
@@ -2818,5 +2818,101 @@
  "Corregido": {
   "pt": "Corrigido",
   "fr": "Corrigé"
+ },
+ "Marcadores antiguos": {
+  "pt": "Marcadores antigos",
+  "fr": "Anciens favoris de Chromium"
+ },
+ "Exportar mis favoritos para otro navegador (HTML)": {
+  "pt": "Exportar os meus favoritos para outro navegador (HTML)",
+  "fr": "Exporter mes favoris pour un autre navigateur (HTML)"
+ },
+ "Pasar mis marcadores antiguos al lateral": {
+  "pt": "Passar os meus marcadores antigos para a barra lateral",
+  "fr": "Copier mes anciens favoris dans la barre latérale"
+ },
+ "Tus favoritos y espacios": {
+  "pt": "Os teus favoritos e espaços",
+  "fr": "Vos favoris et espaces"
+ },
+ "Para otro navegador": {
+  "pt": "Para outro navegador",
+  "fr": "Pour un autre navigateur"
+ },
+ "Un archivo HTML con tus pines y favoritos, en carpetas. Lo importan Chrome, Edge, Firefox y Safari.": {
+  "pt": "Um ficheiro HTML com os teus pins e favoritos, em pastas. O Chrome, o Edge, o Firefox e o Safari importam-no.",
+  "fr": "Un fichier HTML avec vos épingles et favoris, en dossiers. Chrome, Edge, Firefox et Safari savent l’importer."
+ },
+ "Exportar": {
+  "pt": "Exportar",
+  "fr": "Exporter"
+ },
+ "Copia de Rumba": {
+  "pt": "Cópia do Rumba",
+  "fr": "Copie de Rumba"
+ },
+ "Todos tus espacios, con sus colores, carpetas y pestañas, para guardarlos o llevarlos a otro equipo.": {
+  "pt": "Todos os teus espaços, com as cores, pastas e separadores, para os guardar ou levar para outro computador.",
+  "fr": "Tous vos espaces, avec leurs couleurs, dossiers et onglets, pour les conserver ou les emporter sur un autre ordinateur."
+ },
+ "Traer una copia": {
+  "pt": "Trazer uma cópia",
+  "fr": "Importer une copie"
+ },
+ "Se añade a lo que ya tienes, sin repetir.": {
+  "pt": "Junta-se ao que já tens, sem repetir.",
+  "fr": "S’ajoute à ce que vous avez déjà, sans doublons."
+ },
+ "Importar": {
+  "pt": "Importar",
+  "fr": "Importer"
+ },
+ "Copias automáticas": {
+  "pt": "Cópias automáticas",
+  "fr": "Copies automatiques"
+ },
+ "Rumba guarda copias sola en este equipo. Elige una para recuperar lo que falte.": {
+  "pt": "O Rumba guarda cópias sozinho neste computador. Escolhe uma para recuperar o que falte.",
+  "fr": "Rumba garde des copies tout seul sur cet ordinateur. Choisissez-en une pour récupérer ce qui manque."
+ },
+ "Recuperar": {
+  "pt": "Recuperar",
+  "fr": "Récupérer"
+ },
+ "Copia a carpetas de este espacio los marcadores que tuvieras en la barra clásica. No se borra ninguno.": {
+  "pt": "Copia para pastas deste espaço os marcadores que tivesses na barra clássica. Não se apaga nenhum.",
+  "fr": "Copie dans des dossiers de cet espace les favoris que vous aviez dans la barre classique. Aucun n’est supprimé."
+ },
+ "Pasar al lateral": {
+  "pt": "Passar para a barra lateral",
+  "fr": "Copier dans la barre latérale"
+ },
+ "Pines": {
+  "pt": "Pins",
+  "fr": "Épingles"
+ },
+ "Favoritos": {
+  "pt": "Favoritos",
+  "fr": "Favoris"
+ },
+ "Añadir a favoritos o quitar": {
+  "pt": "Adicionar aos favoritos ou remover",
+  "fr": "Ajouter aux favoris ou retirer"
+ },
+ "Carpeta con las pestañas del día": {
+  "pt": "Pasta com os separadores do dia",
+  "fr": "Dossier avec les onglets du jour"
+ },
+ "Exportar mis favoritos…": {
+  "pt": "Exportar os meus favoritos…",
+  "fr": "Exporter mes favoris…"
+ },
+ "Lista de lectura": {
+  "pt": "Lista de leitura",
+  "fr": "Liste de lecture"
+ },
+ "Blanco con la ola grande": {
+  "pt": "Branco com a onda grande",
+  "fr": "Blanc avec la grande vague"
  }
 }

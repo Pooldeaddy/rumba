@@ -12,6 +12,8 @@
 #include "base/json/json_reader.h"
 #include "base/json/json_writer.h"
 #include "base/path_service.h"
+#include "base/strings/escape.h"
+#include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/string_util.h"
 #include "base/strings/stringprintf.h"
@@ -726,7 +728,72 @@ std::vector<Elemento> ElementosDeJson(const base::ListValue* lista,
   return elementos;
 }
 
+void CarpetaAHtml(std::string_view titulo,
+                  const std::vector<Elemento>& elementos,
+                  int nivel,
+                  std::string& html);
+
+void ElementosAHtml(const std::vector<Elemento>& elementos,
+                    int nivel,
+                    std::string& html) {
+  for (const Elemento& e : elementos) {
+    switch (e.tipo) {
+      case Elemento::Tipo::kPestana: {
+        const std::string& titulo = e.nombre.empty() ? e.titulo : e.nombre;
+        base::StrAppend(
+            &html, {std::string(nivel * 4, ' '), "<DT><A HREF=\"",
+                    base::EscapeForHTML(e.url.spec()), "\">",
+                    base::EscapeForHTML(titulo.empty() ? e.url.spec() : titulo),
+                    "</A>\n"});
+        break;
+      }
+      case Elemento::Tipo::kCarpeta:
+        CarpetaAHtml(e.titulo, e.hijos, nivel, html);
+        break;
+      case Elemento::Tipo::kDividida:
+        // Los demás navegadores no guardan vistas divididas: van seguidas.
+        ElementosAHtml(e.hijos, nivel, html);
+        break;
+    }
+  }
+}
+
+void CarpetaAHtml(std::string_view titulo,
+                  const std::vector<Elemento>& elementos,
+                  int nivel,
+                  std::string& html) {
+  const std::string margen(nivel * 4, ' ');
+  base::StrAppend(&html, {margen, "<DT><H3>", base::EscapeForHTML(titulo),
+                          "</H3>\n", margen, "<DL><p>\n"});
+  ElementosAHtml(elementos, nivel + 1, html);
+  base::StrAppend(&html, {margen, "</DL><p>\n"});
+}
+
 }  // namespace
+
+std::string EscribirMarcadoresHtml(const Datos& datos,
+                                   std::string_view pines) {
+  std::string html =
+      "<!DOCTYPE NETSCAPE-Bookmark-file-1>\n"
+      "<META HTTP-EQUIV=\"Content-Type\" CONTENT=\"text/html; "
+      "charset=UTF-8\">\n"
+      "<TITLE>Bookmarks</TITLE>\n"
+      "<H1>Bookmarks</H1>\n"
+      "<DL><p>\n";
+  if (!datos.favoritos.empty()) {
+    CarpetaAHtml(pines, datos.favoritos, 1, html);
+  }
+  for (const Espacio& espacio : datos.espacios) {
+    if (!espacio.fijadas.empty()) {
+      CarpetaAHtml(espacio.emoji.empty()
+                       ? espacio.titulo
+                       : base::StrCat({espacio.emoji, " ", espacio.titulo}),
+                   espacio.fijadas, 1, html);
+    }
+  }
+  html += "</DL><p>\n";
+  return html;
+}
 
 std::string EscribirArchivoRumba(const Datos& datos) {
   base::DictValue raiz;

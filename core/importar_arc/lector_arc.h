@@ -131,6 +131,10 @@ std::optional<Datos> Leer(const base::FilePath& carpeta);
 // haya sincronización propia). Usa las mismas estructuras que Arc, así que
 // se importa con el mismo código. Formato: docs/exportar-importar.md.
 std::string EscribirArchivoRumba(const Datos& datos);
+// Los mismos datos como archivo HTML de marcadores, el que importan todos los
+// navegadores: una carpeta `pines` y otra por espacio, con sus carpetas. Las
+// pestañas del día no van: no son favoritos.
+std::string EscribirMarcadoresHtml(const Datos& datos, std::string_view pines);
 // Sin espacios o con otro formato, nullopt.
 std::optional<Datos> LeerArchivoRumba(std::string_view contenido);
 

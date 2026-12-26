@@ -172,7 +172,7 @@
     </section>
 
     <!-- Ajustes: escudos, espacios, enlaces, sincronización y atajos. Cada
-         tarjeta tiene su dirección (#escudos, #espacios, #sincro, #atajos). -->
+         tarjeta tiene su dirección (#escudos, #espacios, #sincro, #copias, #atajos). -->
     <section id="seccion-ajustes" class="ajustes" hidden>
       <div class="tarjeta" id="tarjeta-escudos">
         <h2 data-es="Escudos" data-en="Shields"></h2>
@@ -220,7 +220,7 @@
 
       <div class="tarjeta" id="tarjeta-sincro">
         <h2 data-es="Sincronización" data-en="Sync"></h2>
-        <small data-es="Tus dispositivos se pasan los datos entre ellos, cifrados con una clave que solo tienen ellos. Ningún servidor los guarda: si pierdes todos tus dispositivos, no se pueden recuperar. Viajan tus espacios con sus carpetas y favoritos, los pines, los marcadores, las contraseñas, las notas, los recordatorios, la lista de extensiones y el aspecto de Rumba." data-en="Your devices pass data to each other, encrypted with a key only they hold. No server keeps it: if you lose all your devices, it can't be recovered. Your spaces with their folders and favorites, pins, bookmarks, passwords, notes, reminders, your list of extensions and Rumba's appearance travel."></small>
+        <small data-es="Tus dispositivos se pasan los datos entre ellos, cifrados con una clave que solo tienen ellos. Ningún servidor los guarda: si pierdes todos tus dispositivos, no se pueden recuperar. Viajan tus espacios con sus carpetas y favoritos, los pines, los marcadores, las contraseñas, las notas, los recordatorios, la lista de extensiones y la configuración: colores, botones y su sitio, paneles, atajos y buscadores." data-en="Your devices pass data to each other, encrypted with a key only they hold. No server keeps it: if you lose all your devices, it can't be recovered. Your spaces with their folders and favorites, pins, bookmarks, passwords, notes, reminders, your list of extensions and your settings travel: colors, buttons and where they go, panels, shortcuts and search engines."></small>
         <div id="sincro-apagada" hidden>
         <div class="fila">
           <button id="crear-cadena" class="primario" data-es="Empezar en este dispositivo" data-en="Start on this device"></button>
@@ -258,6 +258,45 @@
           <button id="salir-cadena" class="peligro" data-es="Dejar de sincronizar este dispositivo" data-en="Stop syncing this device"></button>
         </div>
       </div>
+      </div>
+
+      <div class="tarjeta" id="tarjeta-copias">
+        <h2 data-es="Tus favoritos y espacios" data-en="Your favorites and spaces"></h2>
+        <div class="ajuste">
+          <span>
+            <b data-es="Para otro navegador" data-en="For another browser"></b>
+            <small data-es="Un archivo HTML con tus pines y favoritos, en carpetas. Lo importan Chrome, Edge, Firefox y Safari." data-en="An HTML file with your pins and favorites, in folders. Chrome, Edge, Firefox and Safari can import it."></small>
+          </span>
+          <button id="exportar-html" data-es="Exportar" data-en="Export"></button>
+        </div>
+        <div class="ajuste">
+          <span>
+            <b data-es="Copia de Rumba" data-en="Rumba backup"></b>
+            <small data-es="Todos tus espacios, con sus colores, carpetas y pestañas, para guardarlos o llevarlos a otro equipo." data-en="All your spaces, with their colors, folders and tabs, to keep them or take them to another computer."></small>
+          </span>
+          <button id="exportar-rumba" data-es="Guardar" data-en="Save"></button>
+        </div>
+        <div class="ajuste">
+          <span>
+            <b data-es="Traer una copia" data-en="Bring in a backup"></b>
+            <small data-es="Se añade a lo que ya tienes, sin repetir." data-en="It is added to what you already have, without duplicates."></small>
+          </span>
+          <button id="importar-rumba" data-es="Importar" data-en="Import"></button>
+        </div>
+        <div class="ajuste">
+          <span>
+            <b data-es="Copias automáticas" data-en="Automatic backups"></b>
+            <small data-es="Rumba guarda copias sola en este equipo. Elige una para recuperar lo que falte." data-en="Rumba keeps backups on this computer by itself. Choose one to restore what is missing."></small>
+          </span>
+          <button id="recuperar-copia" data-es="Recuperar" data-en="Restore"></button>
+        </div>
+        <div class="ajuste">
+          <span>
+            <b data-es="Marcadores antiguos" data-en="Old bookmarks"></b>
+            <small data-es="Copia a carpetas de este espacio los marcadores que tuvieras en la barra clásica. No se borra ninguno." data-en="Copies the bookmarks from the classic bar into folders in this space. None are deleted."></small>
+          </span>
+          <button id="traer-marcadores" data-es="Pasar al lateral" data-en="Copy to the sidebar"></button>
+        </div>
       </div>
 
       <div class="tarjeta" id="tarjeta-atajos">

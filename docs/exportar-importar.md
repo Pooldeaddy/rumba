@@ -1,11 +1,12 @@
 # Exportar e importar
 
-Hasta que Rumba tenga su propia sincronización cifrada, los datos se llevan de un equipo a otro con archivos. Todo está en la barra de comandos (Ctrl+T), escribiendo «exportar» o «importar».
+Hasta que Rumba tenga su propia sincronización cifrada, los datos se llevan de un equipo a otro con archivos. Todo está en la barra de comandos (Ctrl+T), escribiendo «exportar» o «importar», y en Biblioteca → Ajustes → «Tus favoritos y espacios».
 
 | Qué | Cómo | Formato |
 | --- | --- | --- |
 | Espacios y pines | «Exportar mis espacios a un archivo» / «Importar espacios de un archivo» | JSON de Rumba (abajo) |
-| Marcadores | «Exportar marcadores» abre el administrador de marcadores (menú ⋮ → Exportar). Se importan en Configuración → «Importar marcadores y configuración» → «Archivo HTML de marcadores». | HTML, el de todos los navegadores |
+| Favoritos y pines, para otro navegador | Biblioteca → Ajustes → «Tus favoritos y espacios» → Exportar, el menú de Rumba → Biblioteca, o Ctrl+T → «Exportar mis favoritos para otro navegador». Una carpeta por espacio, con las suyas dentro, y otra con los pines. | HTML de marcadores, el de todos los navegadores (`EscribirMarcadoresHtml`) |
+| Marcadores antiguos de Chromium | Se exportan en su administrador (⋮ → Exportar) y se pasan al lateral desde Biblioteca → Ajustes. | HTML |
 | Contraseñas | «Exportar contraseñas» abre el gestor de contraseñas (Configuración → Exportar). Se importan desde el mismo sitio. | CSV, el de todos los navegadores |
 | Desde otro navegador | Ver [importar-navegadores.md](importar-navegadores.md) | |
 

@@ -70,6 +70,7 @@ source_set("biblioteca") {
     "//rumba/espacios:modelo",
     "//rumba/calendario",
     "//rumba/idioma",
+    "//rumba/importar_arc:aviso",
     "//rumba/notas",
     "//rumba/paginas:resources",
     "//rumba/preferencias",
