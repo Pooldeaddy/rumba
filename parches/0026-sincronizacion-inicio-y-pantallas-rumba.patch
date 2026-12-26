@@ -554,14 +554,14 @@ index 77963e8bab..d358ac12ff 100644
    entry->SetIsManaged(signin::Tribool::kFalse);
    entry->SetIsGlicEligible(false);
 diff --git a/chrome/browser/renderer_host/chrome_render_widget_host_view_mac_delegate.mm b/chrome/browser/renderer_host/chrome_render_widget_host_view_mac_delegate.mm
-index 81f1af0aa8..072f1d7308 100644
+index 81f1af0aa8..81872e7ecf 100644
 --- a/chrome/browser/renderer_host/chrome_render_widget_host_view_mac_delegate.mm
 +++ b/chrome/browser/renderer_host/chrome_render_widget_host_view_mac_delegate.mm
 @@ -411,6 +411,14 @@ - (AcceptMouseEvents)acceptsMouseEventsOption {
      }
    }
  
-+  // Rumba: los paneles web y el vistazo son ventanas hijas de la del navegador.
++  // Rumba: los paneles web son ventanas hijas de la del navegador.
 +  // Sin esto, el primer clic solo las activaba y la web no lo recibía: hacían
 +  // falta dos. Tampoco respondía al pasar el ratón por encima.
 +  if (!tabs::TabInterface::MaybeGetFromContents(webContents) &&
