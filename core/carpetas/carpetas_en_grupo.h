@@ -18,6 +18,7 @@
 #include "base/memory/weak_ptr.h"
 #include "base/timer/timer.h"
 #include "chrome/browser/ui/tabs/tab_strip_model_observer.h"
+#include "chrome/browser/ui/views/frame/browser_root_view.h"
 #include "components/tab_groups/tab_group_id.h"
 #include "components/tabs/public/tab_interface.h"
 #include "rumba/carpetas/arbol.h"
@@ -99,6 +100,17 @@ class CarpetasEnGrupo : public TabStripModelObserver,
       const gfx::Rect& bloque,
       base::FunctionRef<bool(const views::View&)> arrastrada);
   void AlTerminarArrastre();
+  // Lo que hay que hacer al soltarlas donde están, cuando acabe el arrastre:
+  // si es encima de una carpeta cerrada, meterlas en ella. Vacío si no.
+  base::OnceClosure AlSoltarDentro(std::vector<tabs::TabHandle> pestanas);
+
+  // Se arrastra un enlace o una página por `punto`, en coordenadas de la vista.
+  // Si es por la zona fijada, dónde quedaría; vacío en las del día, que son
+  // cosa de Chromium.
+  std::optional<BrowserRootView::DropIndex> AlPasarEnlace(
+      const gfx::Point& punto);
+  // Ya no se arrastra ningún enlace por la zona fijada de ningún espacio.
+  static void PararEnlace();
   // Lo que se arrastra no tapa el nombre del espacio.
   std::optional<int> Tope() const;
 
@@ -150,8 +162,13 @@ class CarpetasEnGrupo : public TabStripModelObserver,
   void EditarNombre(const std::string& id);
   void Limpiar();
   void OrdenarConIA();
-  // Dónde caería un favorito soltado en ese punto.
-  carpetas::Destino DestinoEn(const gfx::Point& punto) const;
+  // Dónde caería lo que se suelte con el ratón a esa altura de la vista.
+  carpetas::Destino DestinoEn(int y) const;
+  // La carpeta en la que se quedaría lo que se arrastra se enciende. Si está
+  // cerrada y se espera sobre ella, se abre.
+  void PonerSobre(const std::string& id);
+  bool EstaEnLaTira() const;
+  void MeterEn(std::vector<tabs::TabHandle> pestanas, const std::string& id);
   void Cruzar(std::vector<tabs::TabHandle> pestanas,
               std::vector<carpetas::Origen> origenes,
               std::optional<carpetas::Destino> destino);
@@ -181,6 +198,10 @@ class CarpetasEnGrupo : public TabStripModelObserver,
   std::optional<carpetas::Destino> destino_;
   // Dónde estaba fijado lo que se arrastra.
   std::vector<carpetas::Origen> origenes_;
+
+  // La carpeta encendida, y la que se ha abierto por esperar sobre ella.
+  std::string sobre_;
+  std::string abierta_;
 
   std::string por_abrir_;
   base::OneShotTimer abrir_;

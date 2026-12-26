@@ -266,6 +266,21 @@ bool CabeceraCarpeta::Estrecha() const {
   return width() < kAnchoEstrecha;
 }
 
+void CabeceraCarpeta::PonerDestino(bool destino) {
+  if (destino_ == destino) {
+    return;
+  }
+  destino_ = destino;
+  if (plegada_) {
+    if (destino) {
+      apertura_.Show();
+    } else {
+      apertura_.Hide();
+    }
+  }
+  SchedulePaint();
+}
+
 void CabeceraCarpeta::PonerAviso() {
   if (!Estrecha()) {
     SetTooltipText(std::u16string());
@@ -349,6 +364,22 @@ void CabeceraCarpeta::OnPaint(gfx::Canvas* lienzo) {
     lienzo->DrawRoundRect(
         gfx::RectF(GetLocalBounds()),
         GetLayoutConstant(LayoutConstant::kVerticalTabCornerRadius), fondo);
+  }
+
+  if (destino_) {
+    const SkColor suyo = ColorDe(id_, color_);
+    const float radio =
+        GetLayoutConstant(LayoutConstant::kVerticalTabCornerRadius);
+    gfx::RectF sitio(GetLocalBounds());
+    cc::PaintFlags pincel;
+    pincel.setAntiAlias(true);
+    pincel.setColor(SkColorSetA(suyo, 0x4D));
+    lienzo->DrawRoundRect(sitio, radio, pincel);
+    sitio.Inset(1.0f);
+    pincel.setStyle(cc::PaintFlags::kStroke_Style);
+    pincel.setStrokeWidth(2.0f);
+    pincel.setColor(suyo);
+    lienzo->DrawRoundRect(sitio, radio - 1, pincel);
   }
 
   const SkColor color =

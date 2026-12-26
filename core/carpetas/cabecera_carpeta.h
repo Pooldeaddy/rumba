@@ -81,6 +81,10 @@ class CabeceraCarpeta : public views::View,
   // que sale al pasar el ratón.
   bool Estrecha() const;
 
+  // Lo que se arrastra se queda en ella al soltarlo: se enciende y, si está
+  // cerrada, entreabre la tapa.
+  void PonerDestino(bool destino);
+
   // Cambia el nombre por una casilla para escribirlo.
   void EditarNombre();
 
@@ -132,6 +136,7 @@ class CabeceraCarpeta : public views::View,
   std::unique_ptr<ui::SimpleMenuModel> menu_colores_;
   bool encima_ = false;
   bool arrastrando_ = false;
+  bool destino_ = false;
   bool doble_clic_ = false;
   int y_pulsado_ = 0;
   std::unique_ptr<ui::SimpleMenuModel> menu_;

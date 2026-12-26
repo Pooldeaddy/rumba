@@ -364,4 +364,12 @@ Destino ElegirDestino(const std::vector<Fila>& filas,
                                     sitios.size() - 1)]);
 }
 
+bool EncimaDe(const Fila& carpeta, int y_vista, int arriba) {
+  const int cerca = carpeta.alto / 2;
+  const int lejos = carpeta.alto / 4;
+  const int hay = arriba - y_vista;
+  return y_vista > carpeta.y + cerca ? hay >= -cerca && hay <= lejos
+                                     : hay >= -lejos && hay <= cerca;
+}
+
 }  // namespace rumba::carpetas

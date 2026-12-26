@@ -9,14 +9,15 @@ Como en Arc, cada espacio tiene en el lateral, de arriba abajo:
 
 ## Cómo se usa
 
-- **Añadir a favoritos**: arrastra la pestaña por encima de la línea, o clic derecho en ella → «Añadir a favoritos». También con Ctrl+T → «Añadir esta pestaña a favoritos». «Quitar de favoritos» la devuelve a las del día.
+- **Añadir a favoritos**: arrastra la pestaña por encima de la línea, o clic derecho en ella → «Añadir a favoritos». También con la **estrella** de la barra de direcciones, con Ctrl+D (⌘D en Mac) o con Ctrl+T → «Añadir esta pestaña a favoritos». «Quitar de favoritos» la devuelve a las del día.
 - **Dos nombres para no confundirlos**: *favoritos* son las webs de cada espacio, con sus carpetas; *pines*, los iconos grandes de arriba. En el código se quedaron los nombres de antes: `Favorito` es un pin y `fijada`, un favorito.
 - **Añadir a pines**: clic derecho → «Añadir a pines», o arrástrala por encima del nombre del espacio: la zona de pines se ilumina y enseña el hueco donde va a caer, aunque aún no haya ninguno. Un pin se saca igual, arrastrándolo hacia abajo: el nombre del espacio dice dónde va a caer.
   - Si estaba entre los favoritos del espacio, suelta o en una carpeta, **sigue también ahí**, en el mismo sitio: arriba queda la pestaña abierta y abajo otra igual, apagada, que se carga al pulsarla. Son independientes: quitar una no quita la otra. Si ya hay un pin con esa página, no se repite.
   - Una pestaña del día sí se mueve: deja de estar abajo.
-- **Crear una carpeta**: clic derecho en un sitio vacío del lateral o en el nombre del espacio → «Nueva carpeta». El nombre se escribe en el propio lateral. También desde el menú de una pestaña («Mover a una carpeta» → «Nueva carpeta») y con Ctrl+T → «Nueva carpeta».
+- **Crear una carpeta**: clic derecho en un sitio vacío del lateral o en el nombre del espacio → «Nueva carpeta». El nombre sale ya marcado: escribe el tuyo encima. También desde el menú de una pestaña («Mover a una carpeta» → «Nueva carpeta») y con Ctrl+T → «Nueva carpeta».
 - **Carpetas dentro de carpetas**: clic derecho en una carpeta → «Nueva carpeta dentro», o arrastra una sobre otra.
-- **Meter y sacar**: arrastrando. Al parar un momento sobre una carpeta cerrada, se abre. Justo debajo de una carpeta abierta, cuanto más bajes más afuera cae.
+- **Carpeta con las pestañas del día**: Ctrl+Mayús+D (⌘⇧D), o en el menú de Rumba → Pestañas.
+- **Meter y sacar**: arrastrando. Suelta una pestaña **encima** de una carpeta, aunque esté cerrada, y entra en ella; la carpeta se ilumina. También se puede soltar un enlace de una página. Al parar un momento sobre una carpeta cerrada, se abre. Justo debajo de una carpeta abierta, cuanto más bajes más afuera cae.
 - **Abrir y cerrar una carpeta**: clic en ella. La tapa de la carpeta se abre y se cierra con una animación, y la flecha gira con ella. Cerrada, enseña cuántas pestañas guarda; si la que estás viendo está dentro, sigue a la vista.
 - **Color**: como en Arc, cada carpeta es de un color (por defecto, uno que le toca según la carpeta). Clic derecho → «Color» para elegir otro: azul, morado, rosa, rojo, naranja, amarillo, verde, turquesa o gris, o «El que le toca». Se guarda con la carpeta.
 - Las carpetas son algo más altas que una pestaña.
@@ -42,8 +43,15 @@ Si la web avisaría al cerrarse por tener algo sin guardar, no se apaga: solo se
 
 Si has navegado a otra página dentro de un favorito, su menú tiene «Volver a su página» y «Cambiar su página por esta».
 
+### No hay otra barra de favoritos
+
+Los favoritos de Rumba son los del lateral. La barra de marcadores de Chromium no se enseña nunca (ni con Ctrl+Mayús+B), y la estrella, Ctrl+D y los menús añaden al lateral (`RumbaFavoritosEnElLateral` en `browser_commands.cc`, `bookmark_page_action_controller.cc`). En incógnito, que no guarda nada en el lateral, siguen los marcadores.
+
+Los marcadores que ya hubiera no se borran: están en «Marcadores antiguos» (menú de Rumba → Biblioteca) y se pasan a carpetas del lateral desde Biblioteca → Ajustes o con Ctrl+T → «Pasar mis marcadores antiguos al lateral».
+
 ### Lo que hay que saber
 
+- Las páginas de Rumba (Ajustes, Novedades…) que se guarden en una carpeta no viajan a otros equipos, y se quedan en su sitio cuando llega un cambio de otro.
 - Las pestañas nuevas y los enlaces van siempre a las del día.
 - Una carpeta vacía se queda hasta que la elimines.
 - Con el lateral encogido a iconos, las carpetas siguen ahí: se ve su icono, y su nombre al pasar el ratón. Un clic las abre y enseña los iconos de sus webs, sobre un fondo del color de la carpeta. Para cambiarles el nombre hay que desplegar el lateral.

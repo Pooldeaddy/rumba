@@ -130,6 +130,12 @@ Destino ElegirDestino(const std::vector<Fila>& filas,
                       int arriba,
                       const std::optional<Destino>& ahora);
 
+// ¿Está encima de una carpeta cerrada, para meterse en ella al soltar? La
+// carpeta se ve en `y_vista`: en su sitio, o más abajo si el hueco de lo que se
+// arrastra le queda delante. Desde el lado del hueco se entra pronto, y por el
+// otro se sale pronto: así también se puede pasar de largo.
+bool EncimaDe(const Fila& carpeta, int y_vista, int arriba);
+
 }  // namespace rumba::carpetas
 
 #endif  // RUMBA_CARPETAS_ARBOL_H_

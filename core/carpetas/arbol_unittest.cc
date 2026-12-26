@@ -191,6 +191,24 @@ TEST(RumbaArbol, SitioDeUnaFijada) {
   EXPECT_EQ(SitioDe(arbol, {.pestana = 9}, {}), std::nullopt);
 }
 
+// Una carpeta cerrada de 0 a 32, arrastrando una fila de 32: subiendo y
+// bajando se pasa por dentro antes de saltarla.
+TEST(RumbaArbol, EncimaDeUnaCerrada) {
+  Fila cerrada = Carpeta("a", "", 0);
+  cerrada.plegada = true;
+  cerrada.alto = 32;
+  // Desde abajo, con el hueco detrás.
+  EXPECT_FALSE(EncimaDe(cerrada, 0, 20));
+  EXPECT_TRUE(EncimaDe(cerrada, 0, 16));
+  EXPECT_TRUE(EncimaDe(cerrada, 0, -8));
+  EXPECT_FALSE(EncimaDe(cerrada, 0, -9));
+  // Desde arriba, con el hueco delante.
+  EXPECT_FALSE(EncimaDe(cerrada, 32, 15));
+  EXPECT_TRUE(EncimaDe(cerrada, 32, 16));
+  EXPECT_TRUE(EncimaDe(cerrada, 32, 40));
+  EXPECT_FALSE(EncimaDe(cerrada, 32, 41));
+}
+
 TEST(RumbaArbol, SinNadaFijado) {
   const std::vector<Fila> filas = {Linea(0), Dia(1, 14)};
   EXPECT_EQ(ElegirDestino(filas, -3, std::nullopt),

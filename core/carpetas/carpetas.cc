@@ -1201,15 +1201,23 @@ void Igualar(TabStripModel* modelo,
   }
   NormalizarEspacio(modelo, espacio);
 
-  // Las webs fijadas que ya hay, por su dirección.
+  // Las webs fijadas que ya hay, por su dirección. Las páginas de Rumba
+  // (Ajustes, la Biblioteca) no viajan: se quedan donde estén.
   std::vector<std::pair<tabs::TabHandle, GURL>> libres;
+  std::vector<std::pair<tabs::TabHandle, std::string>> de_aqui;
   const gfx::Range rango = RangoDe(modelo, espacio);
   for (size_t i = rango.start(); i < rango.end(); ++i) {
     const int indice = static_cast<int>(i);
-    if (FijadaEn(modelo, indice)) {
-      libres.emplace_back(
-          modelo->GetTabAtIndex(indice)->GetHandle(),
-          PaginaParaCopia(modelo->GetWebContentsAt(indice)).url);
+    if (!FijadaEn(modelo, indice)) {
+      continue;
+    }
+    content::WebContents* const contenido = modelo->GetWebContentsAt(indice);
+    const tabs::TabHandle pestana = modelo->GetTabAtIndex(indice)->GetHandle();
+    const GURL url = PaginaParaCopia(contenido).url;
+    if (url.is_valid()) {
+      libres.emplace_back(pestana, url);
+    } else {
+      de_aqui.emplace_back(pestana, IdDe(contenido));
     }
   }
 
@@ -1240,6 +1248,15 @@ void Igualar(TabStripModel* modelo,
       web.pestana = crear.Run(web.copia->pagina, espacio);
     }
   }
+  // La que se está viendo no se cierra en la cara: pasa a las del día.
+  std::erase_if(libres, [&](const auto& par) {
+    const int indice = modelo->GetIndexOfTab(par.first);
+    if (indice == TabStripModel::kNoTab || indice != modelo->active_index()) {
+      return false;
+    }
+    MarcarUnidad(modelo, UnidadEn(modelo, indice), false, std::string());
+    return true;
+  });
   CerrarPestanas(modelo, libres);
 
   // El árbol nuevo, en el orden de la copia.
@@ -1269,6 +1286,36 @@ void Igualar(TabStripModel* modelo,
   };
   Arbol nuevo;
   construir(construir, copia, std::string(), nuevo);
+  auto hijos_de = [](auto& hijos_de, Arbol& ramas,
+                     const std::string& id) -> Arbol* {
+    for (Nodo& nodo : ramas) {
+      if (nodo.clave.carpeta.empty()) {
+        continue;
+      }
+      if (nodo.clave.carpeta == id) {
+        return &nodo.hijos;
+      }
+      if (Arbol* const dentro = hijos_de(hijos_de, nodo.hijos, id)) {
+        return dentro;
+      }
+    }
+    return nullptr;
+  };
+  for (const auto& [pestana, carpeta] : de_aqui) {
+    const int indice = modelo->GetIndexOfTab(pestana);
+    if (indice == TabStripModel::kNoTab) {
+      continue;
+    }
+    // Si su carpeta se ha quitado, suelta.
+    Arbol* const dentro =
+        carpeta.empty() ? nullptr : hijos_de(hijos_de, nuevo, carpeta);
+    const Unidad unidad = UnidadEn(modelo, indice);
+    MarcarUnidad(modelo, unidad, true, dentro ? carpeta : std::string());
+    const Clave clave = ClaveDe(modelo, unidad);
+    if (puestas.insert(clave.pestana).second) {
+      (dentro ? *dentro : nuevo).push_back(Nodo(clave));
+    }
+  }
   ArbolDe(espacio) = std::move(nuevo);
 
   // Las carpetas que ya no están en el otro dispositivo.
@@ -1288,8 +1335,10 @@ void IgualarFavoritos(TabStripModel* modelo,
   }
   std::vector<std::pair<tabs::TabHandle, GURL>> libres;
   for (int i = 0; i < modelo->IndexOfFirstNonPinnedTab(); ++i) {
-    libres.emplace_back(modelo->GetTabAtIndex(i)->GetHandle(),
-                        PaginaParaCopia(modelo->GetWebContentsAt(i)).url);
+    const GURL url = PaginaParaCopia(modelo->GetWebContentsAt(i)).url;
+    if (url.is_valid()) {  // Las páginas de Rumba no viajan: se quedan.
+      libres.emplace_back(modelo->GetTabAtIndex(i)->GetHandle(), url);
+    }
   }
   std::vector<std::optional<tabs::TabHandle>> pestanas;
   for (const Pagina& pagina : paginas) {

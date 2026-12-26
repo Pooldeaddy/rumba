@@ -9,6 +9,7 @@
 #include <variant>
 
 #include "base/functional/bind.h"
+#include "base/no_destructor.h"
 #include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
 #include "chrome/browser/profiles/profile.h"
@@ -36,6 +37,7 @@
 #include "ui/views/accessibility/view_accessibility.h"
 #include "ui/views/layout/proposed_layout.h"
 #include "ui/views/view.h"
+#include "ui/views/widget/widget.h"
 #include "url/gurl.h"
 #include "rumba/idioma/idioma.h"
 
@@ -50,6 +52,12 @@ constexpr int kSeparacion = 2;
 constexpr int kSangria = 14;
 constexpr int kNivelesConSangria = 6;
 constexpr base::TimeDelta kEsperaParaAbrir = base::Milliseconds(600);
+
+// El espacio por el que se está arrastrando un enlace.
+base::WeakPtr<CarpetasEnGrupo>& ConEnlace() {
+  static base::NoDestructor<base::WeakPtr<CarpetasEnGrupo>> espacio;
+  return *espacio;
+}
 
 int SangriaDe(int nivel) {
   return std::min(nivel, kNivelesConSangria) * kSangria;
@@ -401,7 +409,8 @@ const TabCollectionNode* CarpetasEnGrupo::AlArrastrar(
   if (movidas.empty() || !modelo_) {
     return nullptr;
   }
-  if (!arrastrando_) {
+  const bool primera = !arrastrando_;
+  if (primera) {
     arrastrando_ = true;
     // De dónde sale.
     origenes_ = carpetas::OrigenesDe(espacio_, movidas);
@@ -413,9 +422,38 @@ const TabCollectionNode* CarpetasEnGrupo::AlArrastrar(
 
   const std::vector<carpetas::Fila> filas = FilasSin(
       [&](const FilaVista& fila) { return arrastrada(*fila.vista); });
-  MirarPlegadas(filas, bloque.y(), bloque.height());
+  // Encima de una carpeta cerrada el hueco no se mueve: se mete al soltar.
+  std::string sobre;
+  int arriba = bloque.y();
+  for (const carpetas::Fila& fila : filas) {
+    if (fila.tipo != carpetas::Fila::Tipo::kCarpeta) {
+      continue;
+    }
+    if (fila.plegada) {
+      const auto cabecera = cabeceras_.find(fila.clave.carpeta);
+      const views::ChildLayout* const puesta =
+          cabecera != cabeceras_.end()
+              ? reparto_.Run().GetLayoutFor(cabecera->second.get())
+              : nullptr;
+      if (puesta && carpetas::EncimaDe(fila, puesta->bounds.y(), arriba)) {
+        sobre = fila.clave.carpeta;
+        break;
+      }
+    } else if (fila.clave.carpeta == abierta_) {
+      // Se ha abierto bajo el ratón: se entra por arriba, no se salta.
+      const int dentro = fila.y + fila.alto / 4;
+      if (arriba < fila.y - fila.alto / 4) {
+        abierta_.clear();
+      } else if (arriba < dentro) {
+        arriba = dentro;
+      }
+    }
+  }
+  PonerSobre(sobre);
   const carpetas::Destino destino =
-      carpetas::ElegirDestino(filas, bloque.y(), destino_);
+      sobre.empty() || primera
+          ? carpetas::ElegirDestino(filas, arriba, destino_)
+          : *destino_;
   if (destino != destino_) {
     destino_ = destino;
     vista_->InvalidateLayout();
@@ -435,14 +473,110 @@ const TabCollectionNode* CarpetasEnGrupo::AlArrastrar(
 void CarpetasEnGrupo::AbrirPlegada() {
   const std::string id = std::exchange(por_abrir_, std::string());
   if (modelo_ && !id.empty()) {
+    if (arrastrando_) {
+      abierta_ = id;
+    }
     carpetas::Plegar(modelo_, id, false);
   }
+}
+
+void CarpetasEnGrupo::PonerSobre(const std::string& id) {
+  if (id == sobre_) {
+    return;
+  }
+  for (const std::string& una : {sobre_, id}) {
+    if (const auto it = cabeceras_.find(una); it != cabeceras_.end()) {
+      it->second->PonerDestino(una == id);
+    }
+  }
+  sobre_ = id;
+  abrir_.Stop();
+  por_abrir_.clear();
+  if (!id.empty() && carpetas::Buscar(id).plegada) {
+    por_abrir_ = id;
+    abrir_.Start(FROM_HERE, kEsperaParaAbrir,
+                 base::BindOnce(&CarpetasEnGrupo::AbrirPlegada,
+                                base::Unretained(this)));
+  }
+}
+
+base::OnceClosure CarpetasEnGrupo::AlSoltarDentro(
+    std::vector<tabs::TabHandle> pestanas) {
+  if (!arrastrando_ || sobre_.empty()) {
+    return base::OnceClosure();
+  }
+  return base::BindOnce(&CarpetasEnGrupo::MeterEn, weak_factory_.GetWeakPtr(),
+                        std::move(pestanas), sobre_);
+}
+
+void CarpetasEnGrupo::MeterEn(std::vector<tabs::TabHandle> pestanas,
+                              const std::string& id) {
+  if (modelo_) {
+    carpetas::Meter(modelo_, pestanas, id);
+  }
+}
+
+std::optional<BrowserRootView::DropIndex> CarpetasEnGrupo::AlPasarEnlace(
+    const gfx::Point& punto) {
+  if (!modelo_ || !EstaEnLaTira()) {
+    return std::nullopt;
+  }
+  const carpetas::Destino destino = DestinoEn(punto.y());
+  if (!destino.fijada) {
+    PonerSobre(std::string());
+    return std::nullopt;
+  }
+  PonerSobre(destino.padre);
+  ConEnlace() = weak_factory_.GetWeakPtr();
+
+  // La flecha: a la carpeta o al borde entre las dos filas.
+  int y = punto.y();
+  std::optional<int> fin;
+  for (const carpetas::Fila& fila :
+       FilasSin([](const FilaVista&) { return false; })) {
+    if (destino.antes_de ? fila.clave == *destino.antes_de
+                         : fila.tipo == carpetas::Fila::Tipo::kCarpeta &&
+                               fila.clave.carpeta == destino.padre) {
+      fin = destino.antes_de ? fila.y : fila.centro();
+      break;
+    }
+    if (!destino.antes_de && destino.padre.empty() &&
+        fila.tipo == carpetas::Fila::Tipo::kLinea) {
+      fin = fila.y;
+      break;
+    }
+  }
+  gfx::Point flecha(0, fin.value_or(y));
+  views::View::ConvertPointToScreen(vista_, &flecha);
+  return BrowserRootView::DropIndex{
+      .index = static_cast<int>(
+          modelo_->group_model()->GetTabGroup(espacio_)->ListTabs().end()),
+      .relative_to_index =
+          BrowserRootView::DropIndex::RelativeToIndex::kInsertBeforeIndex,
+      .rumba_espacio = espacio_,
+      .rumba_destino = destino,
+      .rumba_y = flecha.y()};
+}
+
+// static
+void CarpetasEnGrupo::PararEnlace() {
+  if (ConEnlace()) {
+    ConEnlace()->PonerSobre(std::string());
+  }
+  ConEnlace().reset();
+}
+
+bool CarpetasEnGrupo::EstaEnLaTira() const {
+  return modelo_->group_model() &&
+         modelo_->group_model()->ContainsTabGroup(espacio_);
 }
 
 void CarpetasEnGrupo::AlTerminarArrastre() {
   arrastrando_ = false;
   destino_.reset();
   origenes_.clear();
+  abierta_.clear();
+  PonerSobre(std::string());
   abrir_.Stop();
   por_abrir_.clear();
   carpetas::PonerArrastre(false);
@@ -454,9 +588,7 @@ std::optional<int> CarpetasEnGrupo::Tope() const {
                                : std::nullopt;
 }
 
-carpetas::Destino CarpetasEnGrupo::DestinoEn(const gfx::Point& punto) const {
-  gfx::Point aqui = punto;
-  views::View::ConvertPointFromScreen(vista_, &aqui);
+carpetas::Destino CarpetasEnGrupo::DestinoEn(int y) const {
   std::vector<carpetas::Fila> filas =
       FilasSin([](const FilaVista&) { return false; });
   // Sin nada fijado no hay línea: está delante de las del día.
@@ -465,13 +597,23 @@ carpetas::Destino CarpetasEnGrupo::DestinoEn(const gfx::Point& punto) const {
     filas.insert(filas.begin(), {.tipo = carpetas::Fila::Tipo::kLinea,
                                  .y = filas.front().y});
   }
+  // En el centro de una carpeta cerrada, dentro; en sus bordes, al lado.
+  for (const carpetas::Fila& fila : filas) {
+    if (fila.tipo == carpetas::Fila::Tipo::kCarpeta && fila.plegada &&
+        std::abs(y - fila.centro()) <= fila.alto * 3 / 10) {
+      return {.fijada = true, .padre = fila.clave.carpeta};
+    }
+  }
   // Como si el ratón llevara la fila por el centro.
   const int alto = GetLayoutConstant(LayoutConstant::kVerticalTabHeight);
-  return carpetas::ElegirDestino(filas, aqui.y() - alto / 2, std::nullopt);
+  return carpetas::ElegirDestino(filas, y - alto / 2, std::nullopt);
 }
 
 bool CarpetasEnGrupo::AlCruzar(const std::optional<gfx::Point>& punto,
                                bool favoritas) {
+  if (favoritas) {
+    PonerSobre(std::string());
+  }
   if (!punto || !modelo_ || !nombre_->GetVisible()) {
     nombre_->Avisar(std::u16string());
     return false;
@@ -488,7 +630,9 @@ bool CarpetasEnGrupo::AlCruzar(const std::optional<gfx::Point>& punto,
     nombre_->Avisar(std::u16string());
     return true;
   }
-  const carpetas::Destino destino = DestinoEn(*punto);
+  const carpetas::Destino destino =
+      DestinoEn(views::View::ConvertPointFromScreen(vista_, *punto).y());
+  PonerSobre(destino.padre);
   if (!destino.fijada) {
     nombre_->Avisar(idioma::Texto(u"Suelta para dejarla en el espacio", u"Drop to keep it in the space"));
   } else if (destino.padre.empty()) {
@@ -507,7 +651,9 @@ base::OnceClosure CarpetasEnGrupo::AlSoltarCruzando(
   return base::BindOnce(
       &CarpetasEnGrupo::Cruzar, weak_factory_.GetWeakPtr(),
       std::move(pestanas), origenes_,
-      favoritas ? std::make_optional(DestinoEn(punto)) : std::nullopt);
+      favoritas ? std::make_optional(DestinoEn(
+                      views::View::ConvertPointFromScreen(vista_, punto).y()))
+                : std::nullopt);
 }
 
 void CarpetasEnGrupo::Cruzar(std::vector<tabs::TabHandle> pestanas,
@@ -786,9 +932,15 @@ void CarpetasEnGrupo::Sincronizar() {
 
 void CarpetasEnGrupo::EditarNombre(const std::string& id) {
   const auto it = cabeceras_.find(id);
-  if (it != cabeceras_.end()) {
-    it->second->EditarNombre();
+  if (it == cabeceras_.end()) {
+    return;
   }
+  // Recién creada aún no tiene sitio: sin él no se puede escribir en ella.
+  if (views::Widget* const ventana = vista_->GetWidget()) {
+    ventana->LayoutRootViewIfNecessary();
+  }
+  it->second->ScrollViewToVisible();
+  it->second->EditarNombre();
 }
 
 }  // namespace rumba
