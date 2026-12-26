@@ -28,14 +28,14 @@
             "instalador": "Rumba-160.0.8195.1914-instalador.exe"
           },
           "mac-arm64": {
-            "archivo": "rumba-160.0.8195.1914-mac-arm64.crx",
-            "sha256": "1bb3b7bbd28e9460b6ee0f07e0b555a3e7abbce553c92384fd9f74ade7770544",
-            "tamano": 133526450,
-            "version": "160.0.8195.1914",
+            "archivo": "rumba-160.0.8195.1915-mac-arm64.crx",
+            "sha256": "eaefe1d91bc153fcf39abf99781e030abb76303595869ebf8c59e8627862778e",
+            "tamano": 133749478,
+            "version": "160.0.8195.1915",
             "ejecutar": "Rumba.dmg",
             "argumentos": "",
-            "publicada": "2026-12-25",
-            "instalador": "Rumba-160.0.8195.1914.dmg"
+            "publicada": "2026-12-26",
+            "instalador": "Rumba-160.0.8195.1915.dmg"
           }
         }
       }
@@ -67,14 +67,14 @@
             "publicada": "2026-12-25"
           },
           "mac-arm64": {
-            "archivo": "actualizador-160.0.8195.1914-mac-arm64.crx",
-            "sha256": "71a9c795367f8a8a9901a954f7add3d1031581c743f07dcfd8d8f056d9bf6723",
-            "tamano": 4756730,
-            "version": "160.0.8195.1914",
+            "archivo": "actualizador-160.0.8195.1915-mac-arm64.crx",
+            "sha256": "312456eebf9e55a4947625a56d29514cd43528e9730a04f2a5bea8ca9fe58e47",
+            "tamano": 4756702,
+            "version": "160.0.8195.1915",
             "ejecutar": "RumbaUpdater.app",
             "argumentos": "--update",
             "argumentos_sistema": "--update --system",
-            "publicada": "2026-12-25"
+            "publicada": "2026-12-26"
           }
         }
       }
@@ -96,14 +96,14 @@
         },
         "estable": {
           "mac-arm64": {
-            "archivo": "rumba-160.0.8195.1914-mac-arm64.crx",
-            "sha256": "1bb3b7bbd28e9460b6ee0f07e0b555a3e7abbce553c92384fd9f74ade7770544",
-            "tamano": 133526450,
-            "version": "160.0.8195.1914",
+            "archivo": "rumba-160.0.8195.1915-mac-arm64.crx",
+            "sha256": "eaefe1d91bc153fcf39abf99781e030abb76303595869ebf8c59e8627862778e",
+            "tamano": 133749478,
+            "version": "160.0.8195.1915",
             "ejecutar": "Rumba.dmg",
             "argumentos": "",
-            "publicada": "2026-12-25",
-            "instalador": "Rumba-160.0.8195.1914.dmg"
+            "publicada": "2026-12-26",
+            "instalador": "Rumba-160.0.8195.1915.dmg"
           }
         }
       }
