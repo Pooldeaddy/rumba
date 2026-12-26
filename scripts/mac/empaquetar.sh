@@ -31,6 +31,11 @@ entregar() {
   done
 }
 
+# macOS guarda el icono de cada app y solo lo vuelve a leer si cambia la fecha de la carpeta .app.
+# Compilar no la cambia, y con la misma en todas las versiones, al actualizar se quedaba el icono
+# viejo. El actualizador (.install) pone en la app instalada la fecha de la que trae el .dmg.
+fechar() { touch -c "$1"; }
+
 out="$SRC/out/Release"
 app="$out/Rumba.app"
 [[ -d "$app" ]] || { error "No está $app. Compila antes con: scripts/mac/compilar-chromium.sh --distribucion"; exit 1; }
@@ -60,6 +65,7 @@ if [[ -n "${RUMBA_IDENTIDAD:-}" ]]; then
   "$python" "$firmador_act" --input "$out" --output "$tmp/actualizador" --identity "$RUMBA_IDENTIDAD" --notarize none
   ditto -x -k "$tmp"/actualizador/*.zip "$tmp/zip"
   ditto "$app" "$tmp/entrada/Rumba.app"
+  fechar "$tmp/entrada/Rumba.app"
   ditto "$out/Rumba Packaging" "$tmp/entrada/Rumba Packaging"
   ayudantes="$tmp/entrada/Rumba.app/Contents/Frameworks/Rumba Framework.framework/Versions/$version/Helpers"
   [[ -d "$ayudantes/RumbaUpdater.app" ]] || { error "No está el actualizador en $ayudantes"; exit 1; }
@@ -95,6 +101,7 @@ else
   aviso 'Sin RUMBA_IDENTIDAD: .dmg sin firmar, solo para probar en tus propios Mac.'
   tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
   ditto "$app" "$tmp/Rumba/Rumba.app"
+  fechar "$tmp/Rumba/Rumba.app"
   codesign --force --deep --sign - "$tmp/Rumba/Rumba.app"   # firma ad hoc, para que el paquete sea coherente
   ln -s /Applications "$tmp/Rumba/Aplicaciones"
   dmg="$out/Rumba-$version-$cpu-sin-firmar.dmg"
