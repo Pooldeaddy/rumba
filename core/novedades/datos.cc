@@ -7,6 +7,18 @@
 namespace rumba::novedades {
 namespace {
 
+constexpr Punto kCorregido_160_0_8195_1917[] = {
+    {Solo::kMac,
+     {u"",
+      u"",
+      u"",
+      u""},
+     {u"En los paneles web, como WhatsApp, no se podía escribir.",
+      u"In web panels such as WhatsApp, you could not type.",
+      u"Nos painéis web, como o WhatsApp, não era possível escrever.",
+      u"Dans les panneaux web, comme WhatsApp, on ne pouvait pas écrire."}},
+};
+
 constexpr Punto kNuevo_160_0_8195_1916[] = {
     {Solo::kTodos,
      {u"Sincronización más fiable, y con tu configuración",
@@ -249,6 +261,7 @@ constexpr Punto kCorregido_160_0_8195_1913[] = {
 
 // De la más nueva a la más vieja.
 constexpr Version kVersiones[] = {
+    {"160.0.8195.1917", {}, kCorregido_160_0_8195_1917},
     {"160.0.8195.1916", kNuevo_160_0_8195_1916, kCorregido_160_0_8195_1916},
     {"160.0.8195.1915", kNuevo_160_0_8195_1915, kCorregido_160_0_8195_1915},
     {"160.0.8195.1914", kNuevo_160_0_8195_1914, kCorregido_160_0_8195_1914},

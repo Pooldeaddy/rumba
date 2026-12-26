@@ -21,6 +21,22 @@ export interface Version {
 // De la más nueva a la más vieja.
 export const VERSIONES: Version[] = [
   {
+    "version": "160.0.8195.1917",
+    "fecha": "2026-12-26",
+    "nuevo": [],
+    "corregido": [
+      {
+        "solo": "mac",
+        "texto": {
+          "es": "En los paneles web, como WhatsApp, no se podía escribir.",
+          "en": "In web panels such as WhatsApp, you could not type.",
+          "pt": "Nos painéis web, como o WhatsApp, não era possível escrever.",
+          "fr": "Dans les panneaux web, comme WhatsApp, on ne pouvait pas écrire."
+        }
+      }
+    ]
+  },
+  {
     "version": "160.0.8195.1916",
     "fecha": "2026-12-26",
     "nuevo": [
