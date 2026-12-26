@@ -21,6 +21,127 @@ export interface Version {
 // De la más nueva a la más vieja.
 export const VERSIONES: Version[] = [
   {
+    "version": "160.0.8195.1916",
+    "fecha": "",
+    "nuevo": [
+      {
+        "titulo": {
+          "es": "Todos los favoritos, en el lateral",
+          "en": "All your favorites in the sidebar",
+          "pt": "Todos os favoritos na barra lateral",
+          "fr": "Tous vos favoris dans la barre latérale"
+        },
+        "texto": {
+          "es": "La estrella y Ctrl+D (⌘D en Mac) añaden al lateral. Ya no hay otra barra de marcadores; los que tuvieras están en «Marcadores antiguos».",
+          "en": "The star and Ctrl+D (⌘D on Mac) add to the sidebar. There is no separate bookmarks bar anymore; the ones you had are in “Old bookmarks”.",
+          "pt": "A estrela e Ctrl+D (⌘D no Mac) adicionam à barra lateral. Já não há outra barra de marcadores; os que tinha estão em «Marcadores antigos».",
+          "fr": "L’étoile et Ctrl+D (⌘D sur Mac) ajoutent à la barre latérale. Il n’y a plus d’autre barre de favoris ; ceux que vous aviez sont dans « Anciens favoris de Chromium »."
+        }
+      },
+      {
+        "titulo": {
+          "es": "Tu web de siempre, la primera",
+          "en": "Your usual site comes first",
+          "pt": "O seu site de sempre, em primeiro",
+          "fr": "Votre site habituel en premier"
+        },
+        "texto": {
+          "es": "Al escribir en la barra de direcciones, sale primero la portada de la web que más usas. Con su dirección y Tab, buscas dentro de ella.",
+          "en": "As you type in the address bar, the home page of the site you use most comes first. Type its address and press Tab to search inside it.",
+          "pt": "Ao escrever na barra de endereço, aparece primeiro a página inicial do site que mais usa. Com o endereço e Tab, pesquisa dentro dele.",
+          "fr": "Quand vous écrivez dans la barre d’adresse, l’accueil du site que vous utilisez le plus sort en premier. Avec son adresse et Tab, vous cherchez dedans."
+        }
+      },
+      {
+        "titulo": {
+          "es": "Suelta pestañas y enlaces en una carpeta",
+          "en": "Drop tabs and links onto a folder",
+          "pt": "Largue separadores e links numa pasta",
+          "fr": "Déposez onglets et liens dans un dossier"
+        },
+        "texto": {
+          "es": "Aunque esté cerrada: la carpeta se ilumina y entran en ella. Al crear una, el nombre sale ya marcado para escribir el tuyo.",
+          "en": "Even if it is closed: the folder lights up and they go in. When you create one, its name is already selected so you can type yours.",
+          "pt": "Mesmo fechada: a pasta ilumina-se e eles entram. Ao criar uma, o nome já aparece selecionado para escrever o seu.",
+          "fr": "Même fermé : le dossier s’illumine et ils y entrent. À la création, le nom est déjà sélectionné pour écrire le vôtre."
+        }
+      },
+      {
+        "titulo": {
+          "es": "Llévate tus favoritos",
+          "en": "Take your favorites with you",
+          "pt": "Leve os seus favoritos",
+          "fr": "Emportez vos favoris"
+        },
+        "texto": {
+          "es": "En Biblioteca → Ajustes puedes exportarlos para otro navegador, y guardar o recuperar una copia de Rumba.",
+          "en": "In Library → Settings you can export them for another browser, and save or restore a Rumba backup.",
+          "pt": "Em Biblioteca → Ajustes pode exportá-los para outro navegador, e guardar ou recuperar uma cópia do Rumba.",
+          "fr": "Dans Bibliothèque → Réglages, vous pouvez les exporter vers un autre navigateur, et enregistrer ou récupérer une copie de Rumba."
+        }
+      },
+      {
+        "solo": "mac",
+        "titulo": {
+          "es": "Un icono más para el Dock",
+          "en": "One more Dock icon",
+          "pt": "Mais um ícone para a Dock",
+          "fr": "Une icône de plus pour le Dock"
+        },
+        "texto": {
+          "es": "Blanco con la ola grande, en Configuración → Aspecto.",
+          "en": "White with a large wave, in Settings → Appearance.",
+          "pt": "Branco com a onda grande, em Definições → Aspeto.",
+          "fr": "Blanche avec une grande vague, dans Paramètres → Apparence."
+        }
+      }
+    ],
+    "corregido": [
+      {
+        "texto": {
+          "es": "Con la sincronización, una carpeta recién creada podía desaparecer si otro equipo cambiaba algo del mismo espacio.",
+          "en": "With sync on, a new folder could disappear if another device changed something in the same space.",
+          "pt": "Com a sincronização, uma pasta acabada de criar podia desaparecer se outro dispositivo mudasse algo no mesmo espaço.",
+          "fr": "Avec la synchronisation, un dossier tout juste créé pouvait disparaître si un autre appareil modifiait le même espace."
+        }
+      },
+      {
+        "texto": {
+          "es": "La sincronización no llevaba todos los ajustes: ahora viajan también los botones y su orden, los paneles, los atajos y los buscadores.",
+          "en": "Sync did not carry every setting: buttons and their order, panels, shortcuts and search engines now travel too.",
+          "pt": "A sincronização não levava todas as definições: agora também vão os botões e a sua ordem, os painéis, os atalhos e os motores de pesquisa.",
+          "fr": "La synchronisation n’emportait pas tous les réglages : les boutons et leur ordre, les panneaux, les raccourcis et les moteurs de recherche suivent aussi désormais."
+        }
+      },
+      {
+        "texto": {
+          "es": "Quedaban logotipos de Chromium en los perfiles, el primer arranque y otras pantallas.",
+          "en": "Some Chromium logos were still showing in profiles, first run and other screens.",
+          "pt": "Ainda havia logótipos do Chromium nos perfis, no primeiro arranque e noutros ecrãs.",
+          "fr": "Il restait des logos de Chromium dans les profils, au premier démarrage et sur d’autres écrans."
+        }
+      },
+      {
+        "solo": "mac",
+        "texto": {
+          "es": "El primer clic en un panel web solo lo activaba y había que repetirlo.",
+          "en": "The first click in a web panel only activated it, so you had to click again.",
+          "pt": "O primeiro clique num painel web só o ativava e era preciso repeti-lo.",
+          "fr": "Le premier clic dans un panneau web ne faisait que l’activer, il fallait recommencer."
+        }
+      },
+      {
+        "solo": "mac",
+        "texto": {
+          "es": "Tras actualizar, el icono podía seguir en blanco en Aplicaciones y en el Dock.",
+          "en": "After updating, the icon could stay blank in Applications and the Dock.",
+          "pt": "Depois de atualizar, o ícone podia continuar em branco em Aplicações e na Dock.",
+          "fr": "Après une mise à jour, l’icône pouvait rester vide dans Applications et le Dock."
+        }
+      }
+    ]
+  },
+  {
     "version": "160.0.8195.1915",
     "fecha": "2026-12-26",
     "nuevo": [
