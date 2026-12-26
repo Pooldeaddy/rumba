@@ -17,15 +17,15 @@
         },
         "estable": {
           "win-x64": {
-            "archivo": "rumba-160.0.8195.1914-win-x64.crx",
-            "sha256": "f9c181750e1725c3d9761d6ce4ea307c7d06e0a26c8b0db345f630419d5736ba",
-            "tamano": 216037315,
-            "version": "160.0.8195.1914",
+            "archivo": "rumba-160.0.8195.1915-win-x64.crx",
+            "sha256": "37a63cf99d00790435c05f2ba4b529a988006e68cb75b938371c9ee14522c111",
+            "tamano": 216010689,
+            "version": "160.0.8195.1915",
             "ejecutar": "mini_installer.exe",
             "argumentos": "--do-not-launch-chrome",
             "argumentos_sistema": "--do-not-launch-chrome --system-level",
-            "publicada": "2026-12-25",
-            "instalador": "Rumba-160.0.8195.1914-instalador.exe"
+            "publicada": "2026-12-26",
+            "instalador": "Rumba-160.0.8195.1915-instalador.exe"
           },
           "mac-arm64": {
             "archivo": "rumba-160.0.8195.1915-mac-arm64.crx",
@@ -57,14 +57,14 @@
         },
         "estable": {
           "win-x64": {
-            "archivo": "actualizador-160.0.8195.1914-win-x64.crx",
-            "sha256": "69c87d73d6366d5edb6ebd872bb1a928b257f6a116e73edac4c5bbc72e22d403",
-            "tamano": 6071168,
-            "version": "160.0.8195.1914",
+            "archivo": "actualizador-160.0.8195.1915-win-x64.crx",
+            "sha256": "f81d87601d524e0266d4b9b55b95f193ae9d208d64b009d33e026e9cefd4385f",
+            "tamano": 6071605,
+            "version": "160.0.8195.1915",
             "ejecutar": "UpdaterSetup.exe",
             "argumentos": "--update",
             "argumentos_sistema": "--update --system",
-            "publicada": "2026-12-25"
+            "publicada": "2026-12-26"
           },
           "mac-arm64": {
             "archivo": "actualizador-160.0.8195.1915-mac-arm64.crx",
