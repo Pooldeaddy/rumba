@@ -1,0 +1,26 @@
+# La web que más se usa de las que empiezan por lo que se escribe.
+
+import("//testing/test.gni")
+
+source_set("webs_frecuentes") {
+  sources = [
+    "webs_frecuentes.cc",
+    "webs_frecuentes.h",
+  ]
+  public_deps = [
+    "//base",
+    "//components/history/core/browser",
+    "//url",
+  ]
+}
+
+# autoninja -C out\Default rumba_webs_frecuentes_unittests
+test("rumba_webs_frecuentes_unittests") {
+  sources = [ "webs_frecuentes_unittest.cc" ]
+  deps = [
+    ":webs_frecuentes",
+    "//base",
+    "//base/test:run_all_unittests",
+    "//testing/gtest",
+  ]
+}

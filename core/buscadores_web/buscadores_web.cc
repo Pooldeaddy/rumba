@@ -20,13 +20,15 @@ namespace rumba::buscadores_web {
 namespace {
 
 // Súbelo al añadir webs nuevas: se ponen las que falten.
-constexpr int kVersion = 1;
+constexpr int kVersion = 2;
 
 struct Web {
   const char16_t* nombre;
   const char16_t* palabra;
   const char* direccion;
   const char* icono;
+  // En qué versión se añadió: las de antes, si faltan, es que se quitaron.
+  int desde = 1;
 };
 
 std::vector<Web> Webs() {
@@ -65,6 +67,44 @@ std::vector<Web> Webs() {
        "https://github.com/favicon.ico"},
       {u"Reddit", u"reddit", "https://www.reddit.com/search/?q={searchTerms}",
        "https://www.reddit.com/favicon.ico"},
+      {u"Google Maps", u"maps",
+       "https://www.google.com/maps/search/{searchTerms}",
+       "https://www.google.com/images/branding/product/ico/maps15_bnuw3a_32dp.ico",
+       2},
+      {u"X", u"x.com", "https://x.com/search?q={searchTerms}",
+       "https://x.com/favicon.ico", 2},
+      {u"Twitch", u"twitch", "https://www.twitch.tv/search?term={searchTerms}",
+       "https://www.twitch.tv/favicon.ico", 2},
+      {u"Spotify", u"spotify", "https://open.spotify.com/search/{searchTerms}",
+       "https://open.spotify.com/favicon.ico", 2},
+      {u"Netflix", u"netflix",
+       "https://www.netflix.com/search?q={searchTerms}",
+       "https://www.netflix.com/favicon.ico", 2},
+      {u"LinkedIn", u"linkedin",
+       "https://www.linkedin.com/search/results/all/?keywords={searchTerms}",
+       "https://www.linkedin.com/favicon.ico", 2},
+      {u"Pinterest", u"pinterest",
+       "https://www.pinterest.com/search/pins/?q={searchTerms}",
+       "https://www.pinterest.com/favicon.ico", 2},
+      {u"eBay", u"ebay", "https://www.ebay.es/sch/i.html?_nkw={searchTerms}",
+       "https://www.ebay.es/favicon.ico", 2},
+      {u"AliExpress", u"aliexpress",
+       "https://es.aliexpress.com/w/wholesale.html?SearchText={searchTerms}",
+       "https://es.aliexpress.com/favicon.ico", 2},
+      {u"Wallapop", u"wallapop",
+       "https://es.wallapop.com/search?keywords={searchTerms}",
+       "https://es.wallapop.com/favicon.ico", 2},
+      {u"PcComponentes", u"pccomponentes",
+       "https://www.pccomponentes.com/search/?query={searchTerms}",
+       "https://www.pccomponentes.com/favicon.ico", 2},
+      {u"FilmAffinity", u"filmaffinity",
+       "https://www.filmaffinity.com/es/search.php?stext={searchTerms}",
+       "https://www.filmaffinity.com/favicon.ico", 2},
+      {u"IMDb", u"imdb", "https://www.imdb.com/find/?q={searchTerms}",
+       "https://www.imdb.com/favicon.ico", 2},
+      {u"Stack Overflow", u"stackoverflow",
+       "https://stackoverflow.com/search?q={searchTerms}",
+       "https://stackoverflow.com/favicon.ico", 2},
   };
 }
 
@@ -77,7 +117,8 @@ std::map<Profile*, base::CallbackListSubscription>& Esperas() {
 void Anadir(Profile* perfil) {
   Esperas().erase(perfil);
   PrefService* preferencias = perfil->GetPrefs();
-  if (preferencias->GetInteger(kBuscadoresWebPuestos) >= kVersion) {
+  const int puestos = preferencias->GetInteger(kBuscadoresWebPuestos);
+  if (puestos >= kVersion) {
     return;
   }
   TemplateURLService* servicio =
@@ -86,7 +127,8 @@ void Anadir(Profile* perfil) {
     return;
   }
   for (const Web& web : Webs()) {
-    if (servicio->GetTemplateURLForKeyword(web.palabra)) {
+    if (web.desde <= puestos ||
+        servicio->GetTemplateURLForKeyword(web.palabra)) {
       continue;  // Ya hay uno (de la persona o de antes): no se toca.
     }
     TemplateURLData datos;
