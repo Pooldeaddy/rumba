@@ -88,10 +88,11 @@ NSImage* Dibujar(Icono icono) {
   if (icono == Icono::kOriginal) {
     [forma addClip];
   } else {
-    // La esfera, centrada: 68 de cada 100.
+    // La esfera, centrada: 68 de cada 100, u 86 en el de la ola grande.
+    const CGFloat lado = icono == Icono::kBlancoGrande ? 86 : 68;
     NSAffineTransform* esfera = [NSAffineTransform transform];
-    [esfera translateXBy:16 yBy:16];
-    [esfera scaleBy:0.68];
+    [esfera translateXBy:(100 - lado) / 2 yBy:(100 - lado) / 2];
+    [esfera scaleBy:lado / 100];
     [esfera concat];
     NSBezierPath* circulo =
         [NSBezierPath bezierPathWithOvalInRect:NSMakeRect(0, 0, 100, 100)];
@@ -204,7 +205,7 @@ void Poner(int icono) {
                context:nullptr];
   }
   g_elegido = icono >= static_cast<int>(Icono::kBlanco) &&
-                      icono <= static_cast<int>(Icono::kOriginal)
+                      icono <= static_cast<int>(Icono::kBlancoGrande)
                   ? static_cast<Icono>(icono)
                   : Icono::kAutomatico;
   Actualizar();

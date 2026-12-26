@@ -1,5 +1,6 @@
 // El icono de Rumba en el Dock y al cambiar de aplicación, mientras está
-// abierta: el blanco, el oscuro o el original. Con Rumba cerrada se ve el del
+// abierta: el blanco, el oscuro, el original o el blanco con
+// la ola grande. Con Rumba cerrada se ve el del
 // paquete (el blanco y, desde macOS 26, el oscuro con el sistema en oscuro).
 
 #ifndef RUMBA_ICONO_MAC_ICONO_MAC_H_
@@ -13,6 +14,7 @@ enum class Icono {
   kBlanco = 1,
   kOscuro = 2,
   kOriginal = 3,
+  kBlancoGrande = 4,  // El blanco, con la esfera casi hasta los bordes.
 };
 
 // Lo pone. Un valor desconocido es como el automático.
