@@ -7,7 +7,7 @@ const ES = {
       'desde el primer clic.',
   holaBoton: 'Empezar',
   // La misma frase está en core/origen/origen.cc («Acerca de Rumba»).
-  origen: 'Hecho en Málaga, Andalucía, con amor para el mundo',
+  origen: 'Hecho en Málaga, Andalucía',
   continuar: 'Continuar',
   atras: 'Atrás',
   ahoraNo: 'Ahora no',
@@ -60,7 +60,7 @@ const EN: Textos = {
   holaTexto: 'A browser that moves at your pace and protects your privacy ' +
       'from the very first click.',
   holaBoton: 'Get started',
-  origen: 'Made in Málaga, Andalusia, with love for the world',
+  origen: 'Made in Málaga, Andalusia',
   continuar: 'Continue',
   atras: 'Back',
   ahoraNo: 'Not now',
@@ -111,7 +111,7 @@ const PT: Textos = {
   holaTexto: 'Um navegador que segue o seu ritmo e protege a sua ' +
       'privacidade desde o primeiro clique.',
   holaBoton: 'Começar',
-  origen: 'Feito em Málaga, Andaluzia, com amor para o mundo',
+  origen: 'Feito em Málaga, Andaluzia',
   continuar: 'Continuar',
   atras: 'Voltar',
   ahoraNo: 'Agora não',
@@ -162,7 +162,7 @@ const FR: Textos = {
   holaTexto: 'Un navigateur qui va à votre rythme et protège votre vie ' +
       'privée dès le premier clic.',
   holaBoton: 'Commencer',
-  origen: 'Fait à Malaga, en Andalousie, avec amour pour le monde entier',
+  origen: 'Fait à Malaga, en Andalousie',
   continuar: 'Continuer',
   atras: 'Retour',
   ahoraNo: 'Pas maintenant',

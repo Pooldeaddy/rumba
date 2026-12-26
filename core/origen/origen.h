@@ -8,7 +8,7 @@
 
 namespace rumba {
 
-// «Hecho en Málaga, Andalucía, con amor para el mundo» en el idioma de la
+// «Hecho en Málaga, Andalucía ❤️» en el idioma de la
 // aplicación `idioma` («es», «es-419», «en-US»...): español o, si no, inglés.
 std::u16string TextoOrigen(std::string_view idioma);
 
