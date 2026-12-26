@@ -23,7 +23,23 @@ export const VERSIONES: Version[] = [
   {
     "version": "160.0.8195.1917",
     "fecha": "2026-12-26",
-    "nuevo": [],
+    "nuevo": [
+      {
+        "solo": "mac",
+        "titulo": {
+          "es": "Icono a la medida de macOS",
+          "en": "An icon that fits macOS",
+          "pt": "Ícone à medida do macOS",
+          "fr": "Une icône aux mesures de macOS"
+        },
+        "texto": {
+          "es": "Un solo icono blanco, con los mismos márgenes y esquinas que los del sistema.",
+          "en": "A single white icon, with the same margins and corners as the system ones.",
+          "pt": "Um único ícone branco, com as mesmas margens e cantos que os do sistema.",
+          "fr": "Une seule icône blanche, avec les mêmes marges et coins que celles du système."
+        }
+      }
+    ],
     "corregido": [
       {
         "solo": "mac",

@@ -100,7 +100,6 @@ export const TRADUCCIONES: Record<string, [string, string]> = {
   "Barra superior": ["Barra superior", "Barre supérieure"],
   "Biblioteca": ["Biblioteca", "Bibliothèque"],
   "Blanco": ["Branco", "Blanc"],
-  "Blanco con la ola grande": ["Branco com a onda grande", "Blanc avec la grande vague"],
   "Bloqueado": ["Bloqueado", "Bloqué"],
   "Bloquear": ["Bloquear", "Bloquer"],
   "Bloquear ahora los espacios con candado": ["Bloquear agora os espaços com cadeado", "Verrouiller maintenant les espaces avec cadenas"],

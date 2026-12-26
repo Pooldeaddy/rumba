@@ -4,7 +4,7 @@
 |---|---|
 | `logo.svg` | Icono de la aplicación: la ola. De aquí salen todos los iconos (`core/herramientas/generar_iconos.py`) |
 | `documento.svg`, `documento-pdf.svg` | Los archivos `.html` y `.pdf` en Windows: el Explorador y «Aplicaciones predeterminadas». Para rehacer solo estos: `python core/herramientas/generar_iconos.py . --documentos` |
-| `logo-mac.svg`, `logo-mac-grande.svg`, `logo-mac-oscuro.svg`, `logo-mac-original.svg` | Los cuatro iconos de Mac (ver abajo) |
+| `logo-mac.svg`, `logo-mac-oscuro.svg`, `logo-mac-original.svg` | Los tres iconos de Mac (ver abajo) |
 | `logo-r.svg` | Marca secundaria, la ola con la «r»: web, redes, materiales |
 | `nombre-oscuro.svg`, `nombre-blanco.svg` | El nombre solo, para fondos claros y oscuros |
 | `logotipo-oscuro.svg`, `logotipo-blanco.svg` | Icono y nombre en horizontal |
@@ -24,7 +24,7 @@ Siempre en minúsculas, dibujado con un trazo monolínea de grosor constante, te
 
 ## macOS
 
-Desde macOS 26 el sistema encaja los iconos en un cuadrado redondeado. En Mac la esfera va centrada en ese cuadrado, blanco o gris oscuro. El original, con la ola llenando el cuadrado, se puede elegir en Configuración → Aspecto (`core/icono_mac/`, que dibuja los cuatro con las mismas medidas que los SVG):
+Desde macOS 26 el sistema encaja los iconos en un cuadrado redondeado. En Mac la esfera va centrada en ese cuadrado, blanco o gris oscuro, y ocupa el 80 % (660 de 824 px): los mismos márgenes que la brújula de Safari, medidos el 2026-12-26. El original, con la ola llenando el cuadrado, se puede elegir en Configuración → Aspecto (`core/icono_mac/`, que dibuja los tres con las mismas medidas que los SVG):
 
 - `logo-mac.svg`: el icono hasta macOS 15, ya con la forma, el margen y la sombra de la rejilla de Apple (824 px de 1024). De aquí salen `app.icns` y `Assets.xcassets`.
 - macOS 26: `generar_iconos.py` escribe `AppIcon.icon` (formato de Icon Composer) con el fondo blanco, el oscuro para el sistema en oscuro y la esfera como capa; el sistema pone la forma, las luces y la variante tintada.
