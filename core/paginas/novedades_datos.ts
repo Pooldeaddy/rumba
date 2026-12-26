@@ -21,6 +21,124 @@ export interface Version {
 // De la más nueva a la más vieja.
 export const VERSIONES: Version[] = [
   {
+    "version": "160.0.8195.1916",
+    "fecha": "2026-12-26",
+    "nuevo": [
+      {
+        "titulo": {
+          "es": "Sincronización más fiable, y con tu configuración",
+          "en": "More reliable sync, now with your settings",
+          "pt": "Sincronização mais fiável, e com a sua configuração",
+          "fr": "Synchronisation plus fiable, avec vos réglages"
+        },
+        "texto": {
+          "es": "Cada favorito y cada carpeta viaja por separado, y lo que cambias sin conexión se envía al volver. También viajan los colores, los botones y su sitio, los paneles, los atajos y los buscadores. Actualiza todos tus equipos.",
+          "en": "Each favorite and folder now travels on its own, and changes made offline are sent when you reconnect. Colors, buttons and where they go, panels, shortcuts and search engines travel too. Update all your devices.",
+          "pt": "Cada favorito e cada pasta viaja em separado, e o que altera sem ligação é enviado quando volta. Também viajam as cores, os botões e o seu lugar, os painéis, os atalhos e os motores de busca. Atualize todos os seus dispositivos.",
+          "fr": "Chaque favori et chaque dossier voyage séparément, et les changements faits hors connexion partent au retour. Les couleurs, les boutons et leur place, les panneaux, les raccourcis et les moteurs de recherche voyagent aussi. Mettez à jour tous vos appareils."
+        }
+      },
+      {
+        "titulo": {
+          "es": "Tu web, la primera",
+          "en": "Your site comes first",
+          "pt": "O seu site, em primeiro",
+          "fr": "Votre site en premier"
+        },
+        "texto": {
+          "es": "Al escribir en la barra de direcciones sale primero la portada de la web que más usas. Con su dirección y Tab, buscas dentro de ella.",
+          "en": "When you type in the address bar, the home page of the site you use most comes first. Type its address and press Tab to search inside it.",
+          "pt": "Ao escrever na barra de endereço, aparece primeiro a página inicial do site que mais usa. Com o endereço e Tab, pesquisa dentro dele.",
+          "fr": "Quand vous écrivez dans la barre d’adresse, la page d’accueil du site que vous utilisez le plus sort en premier. Avec son adresse et Tab, vous cherchez dans ce site."
+        }
+      },
+      {
+        "titulo": {
+          "es": "Suelta pestañas en las carpetas",
+          "en": "Drop tabs into folders",
+          "pt": "Largue separadores nas pastas",
+          "fr": "Déposez des onglets dans les dossiers"
+        },
+        "texto": {
+          "es": "Arrastra una pestaña o un enlace encima de una carpeta del lateral. Y al crear una, su nombre sale marcado para que escribas el tuyo.",
+          "en": "Drag a tab or a link onto a folder in the sidebar. When you create one, its name is selected so you can type your own.",
+          "pt": "Arraste um separador ou uma ligação para cima de uma pasta da barra lateral. Ao criar uma, o nome fica selecionado para escrever o seu.",
+          "fr": "Glissez un onglet ou un lien sur un dossier de la barre latérale. À la création, son nom est sélectionné pour que vous écriviez le vôtre."
+        }
+      },
+      {
+        "titulo": {
+          "es": "Una sola barra de favoritos",
+          "en": "A single favorites bar",
+          "pt": "Uma só barra de favoritos",
+          "fr": "Une seule barre de favoris"
+        },
+        "texto": {
+          "es": "Los favoritos son siempre los del lateral. La barra de marcadores clásica ya no está.",
+          "en": "Your favorites are always the ones in the sidebar. The classic bookmarks bar is gone.",
+          "pt": "Os favoritos são sempre os da barra lateral. A barra de marcadores clássica já não existe.",
+          "fr": "Vos favoris sont toujours ceux de la barre latérale. La barre de favoris classique a disparu."
+        }
+      },
+      {
+        "titulo": {
+          "es": "Exporta tus favoritos",
+          "en": "Export your favorites",
+          "pt": "Exporte os seus favoritos",
+          "fr": "Exportez vos favoris"
+        },
+        "texto": {
+          "es": "En Biblioteca → Ajustes, como HTML para otros navegadores o como copia de Rumba.",
+          "en": "In Library → Settings, as HTML for other browsers or as a Rumba copy.",
+          "pt": "Em Biblioteca → Ajustes, como HTML para outros navegadores ou como cópia do Rumba.",
+          "fr": "Dans Bibliothèque → Réglages, en HTML pour d’autres navigateurs ou en copie de Rumba."
+        }
+      },
+      {
+        "solo": "mac",
+        "titulo": {
+          "es": "Icono blanco con la ola grande",
+          "en": "White icon with a large wave",
+          "pt": "Ícone branco com a onda grande",
+          "fr": "Icône blanche avec la grande vague"
+        },
+        "texto": {
+          "es": "Un icono más para el Dock, en Configuración → Aspecto.",
+          "en": "One more icon for the Dock, in Settings → Appearance.",
+          "pt": "Mais um ícone para a Dock, em Configurações → Aspeto.",
+          "fr": "Une icône de plus pour le Dock, dans Paramètres → Apparence."
+        }
+      }
+    ],
+    "corregido": [
+      {
+        "texto": {
+          "es": "Al sincronizar dos equipos, el lateral podía quedarse vacío un momento o perder una carpeta.",
+          "en": "When syncing two devices, the sidebar could go empty for a moment or lose a folder.",
+          "pt": "Ao sincronizar dois dispositivos, a barra lateral podia ficar vazia um momento ou perder uma pasta.",
+          "fr": "En synchronisant deux appareils, la barre latérale pouvait se vider un instant ou perdre un dossier."
+        }
+      },
+      {
+        "solo": "mac",
+        "texto": {
+          "es": "En los paneles web, como WhatsApp, hacía falta un doble clic para pulsar un botón.",
+          "en": "In web panels such as WhatsApp, it took a double click to press a button.",
+          "pt": "Nos painéis web, como o WhatsApp, era preciso um duplo clique para carregar num botão.",
+          "fr": "Dans les panneaux web, comme WhatsApp, il fallait un double clic pour appuyer sur un bouton."
+        }
+      },
+      {
+        "texto": {
+          "es": "Todavía aparecía el logo de Chromium en algunos sitios.",
+          "en": "The Chromium logo still appeared in some places.",
+          "pt": "O logótipo do Chromium ainda aparecia em alguns sítios.",
+          "fr": "Le logo de Chromium apparaissait encore à certains endroits."
+        }
+      }
+    ]
+  },
+  {
     "version": "160.0.8195.1915",
     "fecha": "2026-12-26",
     "nuevo": [
