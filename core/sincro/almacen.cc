@@ -2,9 +2,27 @@
 
 #include <algorithm>
 
+#include "base/base64.h"
+#include "base/containers/span.h"
+#include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
+#include "crypto/hash.h"
 
 namespace rumba::sincro {
+namespace {
+
+std::string Huella(const std::string& texto) {
+  const auto resumen = crypto::hash::Sha256(base::as_byte_span(texto));
+  return base::Base64Encode(base::span(resumen).first<9u>());
+}
+
+std::string HuellaDe(const Registro& registro) {
+  return Huella(base::StrCat({registro.tipo, "\n", registro.id, "\n",
+                              base::NumberToString(registro.marca.contador),
+                              "\n", registro.marca.dispositivo}));
+}
+
+}  // namespace
 
 Almacen::Almacen(std::string dispositivo)
     : dispositivo_(std::move(dispositivo)) {}
@@ -88,6 +106,31 @@ std::vector<Registro> Almacen::QueLeFalta(const Vector& suyo) const {
     }
   }
   // Por orden de marca: el otro los aplica en el mismo orden en que pasaron.
+  std::ranges::sort(salida, {}, &Registro::marca);
+  return salida;
+}
+
+std::vector<std::string> Almacen::Huellas() const {
+  std::vector<std::string> huellas;
+  huellas.reserve(registros_.size());
+  for (const auto& [clave, registro] : registros_) {
+    huellas.push_back(HuellaDe(registro));
+  }
+  return huellas;
+}
+
+std::string Almacen::Resumen() const {
+  return Huella(base::StrCat(Huellas()));
+}
+
+std::vector<Registro> Almacen::QueNoEsta(
+    const std::set<std::string>& suyas) const {
+  std::vector<Registro> salida;
+  for (const auto& [clave, registro] : registros_) {
+    if (!suyas.contains(HuellaDe(registro))) {
+      salida.push_back(registro);
+    }
+  }
   std::ranges::sort(salida, {}, &Registro::marca);
   return salida;
 }

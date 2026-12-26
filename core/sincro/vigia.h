@@ -16,6 +16,7 @@
 #include <utility>
 #include <vector>
 
+#include "base/time/time.h"
 #include "base/values.h"
 #include "rumba/sincro/almacen.h"
 
@@ -64,7 +65,7 @@ struct Retrato {
 struct Cambio {
   std::string tipo;
   std::string id;
-  std::string valor;
+  std::string valor;  // Vacío: hay que quitarlo.
 };
 
 struct Plan {
@@ -73,10 +74,14 @@ struct Plan {
   Plan& operator=(Plan&&);
   ~Plan();
 
-  std::vector<Cambio> publicar;
-  std::vector<std::string> borrar;  // Espacios.
-  std::vector<Cambio> poner;        // En las ventanas de este equipo.
+  std::vector<Registro> mandar;  // Ya apuntado en el almacén.
+  std::vector<Cambio> poner;     // En las ventanas de este equipo.
+  // Falta algo que quizá se ha borrado: hay que volver a mirar pronto.
+  bool en_duda = false;
 };
+
+// Lo que tiene que durar una ausencia para darla por un borrado.
+inline constexpr base::TimeDelta kDuda = base::Seconds(3);
 
 using Claves = std::set<std::pair<std::string, std::string>>;
 
@@ -87,26 +92,46 @@ class Vigia {
   Vigia& operator=(const Vigia&) = delete;
   ~Vigia();
 
-  // Lo que hay que hacer con lo que se ve ahora.
-  Plan Revisar(const Almacen& almacen, const Retrato& retrato);
+  // Apunta en el almacén lo que ha cambiado en las ventanas desde la última
+  // vez, y dice qué hay que mandar y qué reponer. Va siempre antes de aplicar
+  // lo que llega: así un cambio de aquí nunca se pierde. Con `revivir` (recién
+  // unido a una cadena) lo de aquí se queda aunque otro lo borrara.
+  Plan Revisar(Almacen& almacen,
+               const Retrato& retrato,
+               base::Time ahora,
+               bool revivir = false);
 
-  // `claves` se acaban de poner en las ventanas: así como están no se mandan
-  // de vuelta. Si aquí hay webs de más (se han juntado con las que había),
-  // sí: la próxima revisión las publica.
-  void TrasPoner(const Almacen& almacen,
-                 const Retrato& retrato,
-                 const Claves& claves);
+  // `claves` se acaban de poner en las ventanas: lo que se ve ahora no es un
+  // cambio de la persona.
+  void TrasPoner(const Retrato& retrato, const Claves& claves);
 
   void Olvidar();
 
+  // Lo último que se vio, para guardarlo con el almacén: al abrir Rumba dice
+  // qué se cambió aquí y qué ha llegado de fuera.
+  base::DictValue AValor() const;
+  void CargarDeValor(const base::DictValue& valor);
+
  private:
-  void RevisarEspacios(const Almacen& almacen,
+  void RevisarEspacios(Almacen& almacen,
                        const Retrato& retrato,
+                       base::Time ahora,
+                       bool revivir,
                        Plan& plan);
-  void RevisarPines(const Almacen& almacen, const Retrato& retrato, Plan& plan);
+  void RevisarPines(Almacen& almacen,
+                    const Retrato& retrato,
+                    base::Time ahora,
+                    Plan& plan);
+  // Verdadero la primera vez, y hasta que la ausencia dure lo bastante.
+  bool EnDuda(const std::string& que, base::Time ahora, Plan& plan);
 
   std::map<std::string, EspacioVisto> vistos_;
+  // `vistos_` viene de la última vez que Rumba estuvo abierta.
+  bool de_antes_ = false;
   std::map<int, base::ListValue> pines_vistos_;
+  // Los pines que se vieron la última vez que Rumba estuvo abierta.
+  std::optional<base::ListValue> pines_de_antes_;
+  std::map<std::string, base::Time> dudas_;
   // Lo repuesto en cada ventana: una sola vez, para no insistir si no se puede.
   std::set<std::pair<int, std::string>> repuestos_;
 };

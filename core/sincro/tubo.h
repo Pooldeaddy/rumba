@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 
+#include "base/containers/circular_deque.h"
 #include "base/containers/span.h"
 #include "base/functional/callback.h"
 #include "base/sequence_checker.h"
@@ -44,7 +45,8 @@ class Tubo : public network::mojom::WebSocketHandshakeClient,
 
   void Abrir(network::mojom::NetworkContext* red, const GURL& direccion);
 
-  // Manda un mensaje binario. False si no está abierto o no cabe.
+  // Manda un mensaje binario, detrás de los que aún no hayan salido. False si
+  // no está abierto o es demasiado grande.
   bool Mandar(base::span<const uint8_t> datos);
 
   // network::mojom::WebSocketHandshakeClient:
@@ -72,6 +74,8 @@ class Tubo : public network::mojom::WebSocketHandshakeClient,
  private:
   void AlDesconectarse();
   void AlPoderLeer(MojoResult result, const mojo::HandleSignalsState& state);
+  // Escribe lo que quepa de `por_mandar_`; el resto, cuando haya sitio.
+  void Escribir();
   void Cerrar();
   void Entregar();
 
@@ -92,6 +96,9 @@ class Tubo : public network::mojom::WebSocketHandshakeClient,
   mojo::ScopedDataPipeConsumerHandle lectura_;
   mojo::SimpleWatcher vigia_lectura_;
   mojo::ScopedDataPipeProducerHandle escritura_;
+  mojo::SimpleWatcher vigia_escritura_;
+  base::circular_deque<std::vector<uint8_t>> por_mandar_;
+  size_t escritos_ = 0;  // Del primero.
   SEQUENCE_CHECKER(sequence_checker_);
 };
 

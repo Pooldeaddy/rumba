@@ -76,6 +76,9 @@ struct FuncionesLateral {
                   const std::string& de) = nullptr;
   // Guarda una copia de los espacios (importar_arc/copias.cc).
   void (*copiar)(Profile*, bool ya) = nullptr;
+  // Avisa al cambiar una carpeta o una web fijada.
+  base::CallbackListSubscription (*al_cambiar)(base::RepeatingClosure) =
+      nullptr;
 };
 void RegistrarLateral(const FuncionesLateral& funciones);
 
@@ -165,6 +168,10 @@ class Servicio : public KeyedService {
   void PonerEstado(Estado estado);
 
   void Saludar();
+  // Comprueba con los demás que todos tienen lo mismo.
+  void MandarResumen();
+  void MandarInventario(bool respuesta);
+  void RecibirInventario(const base::DictValue& mensaje);
   void MandarRegistros(const std::vector<Registro>& registros,
                        bool aunque_vacio = false);
   void Mandar(const base::DictValue& mensaje);
@@ -191,11 +198,20 @@ class Servicio : public KeyedService {
 
   // Ajustes: lista cerrada de preferencias que viajan.
   void VigilarAjustes();
+  void PublicarAjustes();
+  // Tras unirse: lo que nadie ha cambiado, como viene de serie.
+  void IgualarAjustes();
   void AlCambiarAjuste(const std::string& nombre);
 
   // Mira si el lateral ha cambiado y lo manda; aplica lo que haya llegado.
   void RevisarLateral();
   void AplicarLateral();
+  // Al cambiar algo en el lateral: lo mira enseguida, sin esperar su turno.
+  void RevisarPronto(base::TimeDelta espera);
+  // Apunta y manda lo que ha cambiado en las ventanas, y repone lo que falte.
+  // False si ahora no se pueden mirar.
+  bool ApuntarLateral();
+  void GuardarPronto();
   // Lo pone en las ventanas, con una copia antes. False si ahora no se puede.
   bool PonerEnLateral(const std::vector<Registro>& registros, bool juntar);
   void Copiar();
@@ -222,6 +238,11 @@ class Servicio : public KeyedService {
   base::OneShotTimer reintento_;
   base::OneShotTimer guardado_;
   base::RepeatingTimer lateral_;
+  base::OneShotTimer pronto_;
+  base::OneShotTimer igualar_ajustes_;
+  base::RepeatingTimer resumen_;
+  base::TimeTicks ultimo_inventario_;
+  base::CallbackListSubscription al_cambiar_;
   base::OneShotTimer aplicar_lateral_;
   base::OneShotTimer primera_copia_;
   base::RepeatingTimer copias_;
@@ -234,8 +255,9 @@ class Servicio : public KeyedService {
   // Hasta entonces, recién unido a una cadena, lo que llega se suma a lo de
   // aquí en vez de sustituirlo.
   base::TimeTicks juntar_hasta_;
-  // Lo que ha llegado y aún no se ha podido poner.
-  std::vector<Registro> pendientes_;
+  // Lo que ha llegado y aún no se ha podido poner: tipo e id. El valor es el
+  // que tenga el almacén cuando se ponga.
+  std::set<std::pair<std::string, std::string>> pendientes_;
   // Pestañas llegadas sin ventana donde abrirlas.
   std::vector<Registro> envios_pendientes_;
   PrefChangeRegistrar ajustes_;

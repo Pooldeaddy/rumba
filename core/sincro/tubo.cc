@@ -44,7 +44,8 @@ Tubo::Tubo(AlAbrir al_abrir, AlRecibir al_recibir, AlCerrar al_cerrar)
     : al_abrir_(std::move(al_abrir)),
       al_recibir_(std::move(al_recibir)),
       al_cerrar_(std::move(al_cerrar)),
-      vigia_lectura_(FROM_HERE, mojo::SimpleWatcher::ArmingPolicy::MANUAL) {}
+      vigia_lectura_(FROM_HERE, mojo::SimpleWatcher::ArmingPolicy::MANUAL),
+      vigia_escritura_(FROM_HERE, mojo::SimpleWatcher::ArmingPolicy::MANUAL) {}
 
 Tubo::~Tubo() = default;
 
@@ -75,9 +76,41 @@ bool Tubo::Mandar(base::span<const uint8_t> datos) {
   if (!abierto_ || cerrado_ || datos.size() > kMaximoMensaje) {
     return false;
   }
-  socket_->SendMessage(network::mojom::WebSocketMessageType::BINARY,
-                       datos.size());
-  return escritura_->WriteAllData(datos) == MOJO_RESULT_OK;
+  // La tubería admite unos 64 KB. Hasta la 1915, si un mensaje no cabía se
+  // perdía, y como ya se había anunciado su tamaño, también todos los
+  // siguientes: la conexión parecía viva, pero no llegaba nada.
+  por_mandar_.emplace_back(datos.begin(), datos.end());
+  if (por_mandar_.size() == 1) {
+    Escribir();
+  }
+  return true;
+}
+
+void Tubo::Escribir() {
+  while (!por_mandar_.empty()) {
+    const base::span<const uint8_t> mensaje(por_mandar_.front());
+    if (escritos_ == 0) {
+      socket_->SendMessage(network::mojom::WebSocketMessageType::BINARY,
+                           mensaje.size());
+    }
+    size_t ahora = 0;
+    const MojoResult resultado = escritura_->WriteData(
+        mensaje.subspan(escritos_), MOJO_WRITE_DATA_FLAG_NONE, ahora);
+    if (resultado == MOJO_RESULT_SHOULD_WAIT) {
+      vigia_escritura_.ArmOrNotify();
+      return;
+    }
+    if (resultado != MOJO_RESULT_OK) {
+      // Se ha cortado: AlDesconectarse() avisa y se vuelve a conectar.
+      por_mandar_.clear();
+      return;
+    }
+    escritos_ += ahora;
+    if (escritos_ == mensaje.size()) {
+      escritos_ = 0;
+      por_mandar_.pop_front();
+    }
+  }
 }
 
 void Tubo::OnOpeningHandshakeStarted(
@@ -103,6 +136,14 @@ void Tubo::OnConnectionEstablished(
       MOJO_TRIGGER_CONDITION_SIGNALS_SATISFIED,
       base::BindRepeating(&Tubo::AlPoderLeer, base::Unretained(this)));
   escritura_ = std::move(writable);
+  vigia_escritura_.Watch(
+      escritura_.get(), MOJO_HANDLE_SIGNAL_WRITABLE,
+      MOJO_TRIGGER_CONDITION_SIGNALS_SATISFIED,
+      base::BindRepeating(
+          [](Tubo* tubo, MojoResult, const mojo::HandleSignalsState&) {
+            tubo->Escribir();
+          },
+          base::Unretained(this)));
   receptor_.Bind(std::move(client_receiver));
   receptor_saludo_.set_disconnect_handler(base::DoNothing());
   receptor_.set_disconnect_handler(

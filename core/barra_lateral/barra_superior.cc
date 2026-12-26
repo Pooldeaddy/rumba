@@ -452,6 +452,10 @@ BarraSuperior::BarraSuperior(views::View* barra,
         base::Unretained(barra));
     aviso_aspecto_.Add(kPrefDireccionEnLaWeb, recolocar);
     aviso_aspecto_.Add(kPrefSombraIconos, recolocar);
+    // Se han movido en otro equipo, o en otra ventana.
+    for (const char* lista : kListas) {
+      aviso_aspecto_.Add(lista, recolocar);
+    }
     const base::RepeatingClosure segunda_fila = base::BindRepeating(
         [](views::View* barra, PrefService* preferencias) {
           barra->SetProperty(kQuiereSegundaFila,

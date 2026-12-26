@@ -12,6 +12,8 @@
 | Servicio por perfil (no en incógnito ni invitado) | `core/sincro/servicio.{h,cc}`; se crea en `chrome_browser_main_extra_parts_profiles.cc` |
 | Espacios, carpetas, favoritos y pines | `core/sincro/lateral.{h,cc}` (se compila con el lateral y se registra desde el selector de espacios) y `carpetas::Retratar`/`Igualar` en `core/carpetas/carpetas.cc` |
 | Qué se manda y qué se repone del lateral | `core/sincro/vigia.{h,cc}`, sin navegador (`vigia_unittest.cc`) |
+| Mezcla de dos versiones de un espacio o de los pines | `core/sincro/mezcla.{h,cc}` (`mezcla_unittest.cc`: tres equipos al azar con mensajes perdidos) |
+| Configuración y buscadores | `core/sincro/ajustes.{h,cc}` y `core/sincro/buscadores.{h,cc}` |
 | Marcadores | `core/sincro/marcadores.{h,cc}`: un registro por marcador y por carpeta, con su uuid de Chromium; las carpetas fijas (barra, otros, móvil) tienen el mismo uuid en todas partes |
 | Extensiones | `core/sincro/extensiones.{h,cc}`: solo las de la tienda instaladas a mano; en los demás aparecen en Biblioteca → Ajustes → Sincronización con «Instalar» |
 | Contraseñas | `core/sincro/contrasenas.{h,cc}`: un registro por contraseña; el identificador es el SHA-256 de su clave única (web, campos y usuario). No viajan las de «nunca guardar» ni las de inicio con otra cuenta |
@@ -31,10 +33,20 @@
   - Antes de aplicar lo que llega se guarda una [copia de los espacios](exportar-importar.md#copias-automáticas).
   - Las versiones anteriores siguen mandando borrados de más: pon todos los equipos en la 1914 **antes** de unirlos.
 - Cada web va como `{"u","t"}` y, si se le cambió el nombre, `"n"`. Las versiones anteriores a la 1913 no conocen `"n"`: si una de ellas cambia ese espacio, los nombres de sus pestañas se pierden. Conviene tener todos los equipos al día.
-- Dos cambios al mismo espacio a la vez en dos dispositivos: gana el último entero (los espacios no se mezclan por dentro todavía). Con una sola persona es raro; si molesta, se pasa a un registro por carpeta y por web.
+- **Dos cambios al mismo espacio a la vez se juntan** (`mezcla.{h,cc}`, desde la 1916). Cada carpeta y cada web lleva su marca (`"m"`), y el espacio recuerda lo que se ha quitado; el resultado es el mismo en todos los equipos, llegue lo que llegue antes. Hasta la 1915 ganaba el último espacio entero: una carpeta recién creada en un equipo desaparecía si el otro cambiaba algo del mismo espacio (le pasó al usuario el 2026-12-26).
+- **Antes de poner lo que llega se apunta lo de aquí**, y lo que se pone es siempre lo que hay en ese momento en el almacén.
+- **Una ausencia de menos de 3 segundos no es un borrado** (`kDuda`): un espacio o los pines que se quedan vacíos de golpe se vuelven a mirar antes de contárselo a nadie. La pestaña que se está viendo no se cierra porque se quite en otro equipo: pasa a las del día.
+- Lo último visto se guarda con el almacén (`"vistos"`): al volver a abrir Rumba se sabe qué ha cambiado aquí y qué en los demás.
+- Un cambio en las carpetas se mira a los 0,6 segundos, sin esperar a la revisión de cada 4.
+- **Nada se pierde por el camino**: cada 30 segundos los equipos conectados comparan un resumen de lo que tienen; si no coincide, se dicen qué tienen y se mandan lo que falte.
+- **Los mensajes grandes** se escriben por partes (`Tubo::Escribir`). Hasta la 1915, uno que no cabía en la tubería (unos 64 KB) se perdía y dejaba mudos a todos los siguientes hasta volver a conectar.
+- Las versiones anteriores siguen mandando el espacio entero y sin marcas: lo que mandan se suma, sin borrar nada. Aun así, pon todos los equipos en la misma versión.
+- **La configuración** (`ajustes.{h,cc}`, lista cerrada): aspecto, qué botones se ven y **dónde está cada uno**, paneles web, atajos, reglas de enlaces, archivo, concentración, qué se abre al empezar, idiomas y traducción, ortografía, privacidad, permisos por defecto, webs sin escudos, autocompletar, letra y descargas. También los **buscadores** añadidos a mano y el predeterminado (`buscadores.{h,cc}`).
+  - Al unirse, el equipo nuevo **toma la de los demás**: no manda la suya hasta recibir todo, y lo que nadie haya cambiado vuelve a como viene de serie (`Servicio::IgualarAjustes`, a los 8 segundos). Si los demás son de la 1915 o anterior, que no mandan todos sus ajustes, conserva los suyos.
+  - No viajan: carpeta de descargas, tamaño de ventanas y paneles, zoom, tipos de letra, icono del Dock, permisos dados a cada web, calendarios, motores del asistente (llevan claves) ni espacios con candado.
 - Para probar en un equipo: `python servidor/sincro/relevo.py` y dos perfiles con `--rumba-relevo=ws://127.0.0.1:8090/sala/`.
 - Probado así el 2026-12-17 con dos perfiles: espacios y carpetas, marcadores (alta, cambio y borrado), contraseñas (alta y borrado) y ajustes de aspecto, en los dos sentidos. En esa prueba salió que el relevo usaba mal la constante del saludo WebSocket (RFC 6455) y ningún navegador habría podido conectar; corregido, y `prueba_relevo.py` ahora comprueba la respuesta del saludo.
-- Mensajes: `{"t":"hola","vector":{…}}` al llegar otro dispositivo y `{"t":"registros","r":[…]}` con lotes de 200 como máximo; todo cifrado con AES-256-GCM.
+- Mensajes: `{"t":"hola","vector":{…}}` al llegar otro dispositivo y `{"t":"registros","r":[…]}` con lotes de 200 registros o 256 KB como máximo; `{"t":"resumen","h":…}` cada 30 segundos y, si no coincide, `{"t":"inventario","h":[…],"respuesta":…}`; todo cifrado con AES-256-GCM.
 
 ## Montar el relevo
 

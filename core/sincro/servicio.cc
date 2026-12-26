@@ -32,11 +32,13 @@
 #include "content/public/browser/storage_partition.h"
 #include "net/base/network_interfaces.h"
 #include "net/base/url_util.h"
-#include "rumba/aspecto/aspecto.h"
 #include "rumba/datos/almacen.h"
+#include "rumba/sincro/ajustes.h"
+#include "rumba/sincro/buscadores.h"
 #include "rumba/sincro/contrasenas.h"
 #include "rumba/sincro/extensiones.h"
 #include "rumba/sincro/marcadores.h"
+#include "rumba/sincro/mezcla.h"
 #include "rumba/sincro/tubo.h"
 
 namespace rumba::sincro {
@@ -56,6 +58,10 @@ constexpr std::array<Lista, 2> kListas = {{
 }};
 // Registros por mensaje: muy por debajo del máximo del relevo (1 MB).
 constexpr size_t kPorMensaje = 200;
+constexpr size_t kBytesPorMensaje = 256 * 1024;
+// Cada cuánto comprueban que tienen lo mismo, por si se perdió algún mensaje.
+constexpr base::TimeDelta kCadaResumen = base::Seconds(30);
+constexpr base::TimeDelta kEntreInventarios = base::Seconds(10);
 constexpr base::TimeDelta kOlvidarLapidas = base::Days(90);
 // Una pestaña enviada se abre en los demás durante este tiempo.
 constexpr base::TimeDelta kDuraEnvio = base::Days(7);
@@ -64,8 +70,13 @@ constexpr base::TimeDelta kDuraEnvio = base::Days(7);
 // sesión con los identificadores de los espacios.
 constexpr base::TimeDelta kEsperaLateral = base::Seconds(15);
 constexpr base::TimeDelta kCadaLateral = base::Seconds(4);
+// Lo que se espera tras un cambio, por si viene otro detrás.
+constexpr base::TimeDelta kTrasCambiar = base::Milliseconds(600);
 // Lo que se tarda, como mucho, en recibir todo al unirse a una cadena.
 constexpr base::TimeDelta kJuntar = base::Minutes(2);
+constexpr base::TimeDelta kIgualarAjustes = base::Seconds(8);
+// Un ajuste que no es de verdad: quien lo ha puesto manda todos los suyos.
+constexpr char kAjustesCompletos[] = "rumba.sincro.completos";
 // Las copias de los espacios: la primera, con la sesión ya recuperada.
 constexpr base::TimeDelta kPrimeraCopia = base::Minutes(1);
 constexpr base::TimeDelta kCadaCopia = base::Minutes(30);
@@ -88,23 +99,6 @@ std::string SistemaDeEste() {
 FuncionesLateral& Lateral() {
   static FuncionesLateral funciones;
   return funciones;
-}
-
-// Los ajustes que viajan entre dispositivos.
-std::vector<std::string> Ajustes() {
-  std::vector<std::string> ajustes = PreferenciasAspecto();
-  ajustes.push_back(kPrefDireccionEnLaWeb);
-  ajustes.push_back(kPrefDireccionEnLateral);
-  ajustes.push_back(kPrefSombraIconos);
-  ajustes.push_back(kPrefIconosBajoSemaforo);
-  ajustes.push_back(kPrefBotonGrupos);
-  ajustes.push_back(kPrefBotonBuscar);
-  ajustes.push_back(kPrefBotonExtensiones);
-  ajustes.push_back(kPrefBotonLateral);
-  ajustes.push_back(kPrefBotonRecargar);
-  ajustes.push_back(kPrefBotonOscuro);
-  ajustes.push_back(kPrefBotonEscudos);
-  return ajustes;
 }
 
 class Fabrica : public ProfileKeyedServiceFactory {
@@ -191,6 +185,9 @@ void Servicio::Shutdown() {
   primera_copia_.Stop();
   copias_.Stop();
   tubo_.reset();
+  pronto_.Stop();
+  igualar_ajustes_.Stop();
+  al_cambiar_ = {};
   ajustes_.RemoveAll();
   if (almacen_ && cargado_) {
     GuardarAlmacen();
@@ -240,6 +237,10 @@ void Servicio::Detener() {
   reintento_.Stop();
   guardado_.Stop();
   lateral_.Stop();
+  pronto_.Stop();
+  igualar_ajustes_.Stop();
+  resumen_.Stop();
+  al_cambiar_ = {};
   aplicar_lateral_.Stop();
   vigia_.Olvidar();
   ultima_foto_.reset();
@@ -329,6 +330,9 @@ void Servicio::AlCargarAlmacen(std::optional<std::string> contenido) {
             *contenido, base::JSON_PARSE_CHROMIUM_EXTENSIONS);
         valor && valor->is_dict()) {
       almacen_->CargarDeValor(valor->GetDict());
+      if (const base::DictValue* vistos = valor->GetDict().FindDict("vistos")) {
+        vigia_.CargarDeValor(*vistos);
+      }
     }
   }
   almacen_->OlvidarLapidas(base::Time::Now() - kOlvidarLapidas);
@@ -344,7 +348,16 @@ void Servicio::AlCargarAlmacen(std::optional<std::string> contenido) {
   lateral_.Start(FROM_HERE, kCadaLateral,
                  base::BindRepeating(&Servicio::RevisarLateral,
                                      base::Unretained(this)));
+  resumen_.Start(FROM_HERE, kCadaResumen,
+                 base::BindRepeating(&Servicio::MandarResumen,
+                                     base::Unretained(this)));
   Conectar();
+}
+
+void Servicio::GuardarPronto() {
+  guardado_.Start(FROM_HERE, base::Seconds(2),
+                  base::BindOnce(&Servicio::GuardarAlmacen,
+                                 weak_factory_.GetWeakPtr()));
 }
 
 void Servicio::GuardarAlmacen() {
@@ -352,7 +365,9 @@ void Servicio::GuardarAlmacen() {
     return;
   }
   std::string claro;
-  base::JSONWriter::Write(almacen_->AValor(), &claro);
+  base::DictValue valor = almacen_->AValor();
+  valor.Set("vistos", vigia_.AValor());
+  base::JSONWriter::Write(valor, &claro);
   std::string texto;
   if (!cifrador_ || !cifrador_->EncryptString(claro, &texto)) {
     return;
@@ -442,8 +457,9 @@ void Servicio::AlRecibir(bool texto, std::vector<uint8_t> datos) {
       conectados_.clear();
     }
     PonerEstado(otros_ > 0 ? Estado::kSincronizada : Estado::kEsperando);
-    // Ha llegado alguien: os ponéis al día.
+    // Ha llegado alguien: os ponéis al día. Lo de aquí se apunta antes.
     if (otros_ > antes) {
+      RevisarLateral();
       Saludar();
     }
     if (otros_ > 0 && otros_ != antes) {
@@ -480,6 +496,17 @@ void Servicio::AlRecibir(bool texto, std::vector<uint8_t> datos) {
     MandarRegistros(almacen_->QueLeFalta(suyo), /*aunque_vacio=*/true);
     return;
   }
+  if (*tipo == "resumen") {
+    const std::string* suyo = dict.FindString("h");
+    if (suyo && *suyo != almacen_->Resumen()) {
+      MandarInventario(/*respuesta=*/false);
+    }
+    return;
+  }
+  if (*tipo == "inventario") {
+    RecibirInventario(dict);
+    return;
+  }
   if (*tipo == "presente") {
     // Otro dispositivo conectado. Si no se sabía, se le contesta para que
     // también sepa de este (solo una vez: luego ya está en la lista).
@@ -498,11 +525,16 @@ void Servicio::AlRecibir(bool texto, std::vector<uint8_t> datos) {
       return;
     }
     bool cambio = false;
+    std::vector<Registro> juntados;
     // Primera ronda recibida: ya puede publicar lo suyo (lo que se parezca a
     // lo recibido, como un espacio con el mismo nombre, se junta con ello).
     if (perfil_->GetPrefs()->GetBoolean(kPrefRecienUnido)) {
       juntar_hasta_ = base::TimeTicks::Now() + kJuntar;
       perfil_->GetPrefs()->ClearPref(kPrefRecienUnido);
+      // Con todo recibido: puede venir en varios mensajes.
+      igualar_ajustes_.Start(FROM_HERE, kIgualarAjustes,
+                             base::BindOnce(&Servicio::IgualarAjustes,
+                                            base::Unretained(this)));
     }
     for (const base::Value& elemento : *lista) {
       if (!elemento.is_dict()) {
@@ -510,11 +542,26 @@ void Servicio::AlRecibir(bool texto, std::vector<uint8_t> datos) {
       }
       std::optional<Registro> registro =
           Almacen::RegistroDeValor(elemento.GetDict());
-      if (registro && almacen_->Mezclar(*registro)) {
-        if (registro->tipo == lateral::kTipoEspacio ||
-            registro->tipo == lateral::kTipoFavoritos ||
-            registro->tipo == marcadores::kTipo) {
-          pendientes_.push_back(std::move(*registro));
+      if (!registro) {
+        continue;
+      }
+      const bool del_lateral = registro->tipo == lateral::kTipoEspacio ||
+                               registro->tipo == lateral::kTipoFavoritos;
+      bool nuevo = false;
+      if (del_lateral) {
+        // Se junta con lo de aquí, cosa a cosa.
+        mezcla::Resultado resultado = mezcla::Recibir(*almacen_, *registro);
+        nuevo = resultado.cambio;
+        if (resultado.mandar) {
+          juntados.push_back(std::move(*resultado.mandar));
+        }
+        cambio = true;
+      } else {
+        nuevo = almacen_->Mezclar(*registro);
+      }
+      if (nuevo) {
+        if (del_lateral || registro->tipo == marcadores::kTipo) {
+          pendientes_.emplace(registro->tipo, registro->id);
           // Lo que llega en varios mensajes seguidos, de una vez.
           aplicar_lateral_.Start(FROM_HERE, base::Milliseconds(500),
                                  base::BindOnce(&Servicio::AplicarLateral,
@@ -532,6 +579,8 @@ void Servicio::AlRecibir(bool texto, std::vector<uint8_t> datos) {
           if (contrasenas_) {
             contrasenas_->Aplicar({*registro});
           }
+        } else if (registro->tipo == buscadores::kTipo) {
+          buscadores::Aplicar(perfil_, *registro);
         } else if (std::ranges::any_of(kListas, [&](const Lista& l) {
                      return registro->tipo == l.tipo;
                    })) {
@@ -541,6 +590,9 @@ void Servicio::AlRecibir(bool texto, std::vector<uint8_t> datos) {
         }
         cambio = true;
       }
+    }
+    if (!juntados.empty()) {
+      MandarRegistros(juntados);
     }
     if (cambio) {
       // Por si han llegado extensiones que instalar.
@@ -565,6 +617,56 @@ void Servicio::Saludar() {
   Mandar(mensaje);
 }
 
+void Servicio::MandarResumen() {
+  if (!almacen_ || !cargado_ || otros_ == 0) {
+    return;
+  }
+  base::DictValue mensaje;
+  mensaje.Set("t", "resumen");
+  mensaje.Set("h", almacen_->Resumen());
+  Mandar(mensaje);
+}
+
+void Servicio::MandarInventario(bool respuesta) {
+  // Con varios dispositivos a la vez, uno basta para todos.
+  const base::TimeTicks ahora = base::TimeTicks::Now();
+  if (!respuesta && ahora - ultimo_inventario_ < kEntreInventarios) {
+    return;
+  }
+  ultimo_inventario_ = ahora;
+  base::ListValue huellas;
+  for (std::string& huella : almacen_->Huellas()) {
+    huellas.Append(std::move(huella));
+  }
+  base::DictValue mensaje;
+  mensaje.Set("t", "inventario");
+  mensaje.Set("h", std::move(huellas));
+  mensaje.Set("respuesta", respuesta);
+  Mandar(mensaje);
+}
+
+void Servicio::RecibirInventario(const base::DictValue& mensaje) {
+  const base::ListValue* lista = mensaje.FindList("h");
+  if (!lista) {
+    return;
+  }
+  std::set<std::string> suyas;
+  for (const base::Value& huella : *lista) {
+    if (huella.is_string()) {
+      suyas.insert(huella.GetString());
+    }
+  }
+  // Lo que el otro no tiene y, si aquí falta algo suyo, que lo mande.
+  MandarRegistros(almacen_->QueNoEsta(suyas));
+  if (!mensaje.FindBool("respuesta").value_or(false)) {
+    const std::vector<std::string> mias = almacen_->Huellas();
+    const std::set<std::string> aqui(mias.begin(), mias.end());
+    if (!std::ranges::includes(aqui, suyas)) {
+      MandarInventario(/*respuesta=*/true);
+    }
+  }
+}
+
 void Servicio::MandarRegistros(const std::vector<Registro>& registros,
                                bool aunque_vacio) {
   if (registros.empty() && aunque_vacio) {
@@ -574,10 +676,16 @@ void Servicio::MandarRegistros(const std::vector<Registro>& registros,
     Mandar(mensaje);
     return;
   }
-  for (size_t i = 0; i < registros.size(); i += kPorMensaje) {
+  for (size_t i = 0; i < registros.size();) {
     base::ListValue lista;
-    for (size_t j = i; j < std::min(registros.size(), i + kPorMensaje); ++j) {
-      lista.Append(Almacen::ValorDeRegistro(registros[j]));
+    // Al menos uno; y los que quepan sin acercarse al máximo del relevo.
+    size_t ocupa = 0;
+    while (i < registros.size() && lista.size() < kPorMensaje &&
+           (lista.empty() ||
+            ocupa + registros[i].valor.value_or("").size() < kBytesPorMensaje)) {
+      ocupa += registros[i].valor.value_or("").size() + 200;
+      lista.Append(Almacen::ValorDeRegistro(registros[i]));
+      ++i;
     }
     base::DictValue mensaje;
     mensaje.Set("t", "registros");
@@ -599,15 +707,20 @@ void Servicio::Aplicar(const Registro& registro) {
   if (registro.tipo != kTipoAjuste || registro.borrado()) {
     return;
   }
-  const std::vector<std::string> ajustes = Ajustes();
-  if (!std::ranges::contains(ajustes, registro.id)) {
+  PrefService* const prefs = perfil_->GetPrefs();
+  if (!std::ranges::contains(AjustesQueViajan(prefs), registro.id)) {
     return;
   }
   std::optional<base::Value> valor =
       base::JSONReader::Read(*registro.valor, base::JSON_PARSE_RFC);
-  PrefService* const prefs = perfil_->GetPrefs();
   const PrefService::Preference* preferencia =
       prefs->FindPreference(registro.id);
+  if (valor && valor->is_none()) {
+    aplicando_ = true;
+    prefs->ClearPref(registro.id);
+    aplicando_ = false;
+    return;
+  }
   if (!valor || !preferencia || valor->type() != preferencia->GetType()) {
     return;
   }
@@ -828,23 +941,62 @@ void Servicio::AplicarLista(const Registro& registro) {
 
 void Servicio::VigilarAjustes() {
   ajustes_.Init(perfil_->GetPrefs());
-  for (const std::string& nombre : Ajustes()) {
+  for (const std::string& nombre : AjustesQueViajan(perfil_->GetPrefs())) {
     ajustes_.Add(nombre, base::BindRepeating(&Servicio::AlCambiarAjuste,
                                              base::Unretained(this), nombre));
-    // Lo que ya se había cambiado antes de unirse también viaja.
+  }
+  if (!perfil_->GetPrefs()->GetBoolean(kPrefRecienUnido)) {
+    PublicarAjustes();
+  }
+}
+
+void Servicio::PublicarAjustes() {
+  for (const std::string& nombre : AjustesQueViajan(perfil_->GetPrefs())) {
+    // Lo que ya se había cambiado antes de sincronizar también viaja.
     if (!almacen_->Buscar(kTipoAjuste, nombre) &&
         !perfil_->GetPrefs()->FindPreference(nombre)->IsDefaultValue()) {
       AlCambiarAjuste(nombre);
     }
   }
+  // Quien se una sabrá que lo que no está aquí es que está como viene.
+  if (!almacen_->Buscar(kTipoAjuste, kAjustesCompletos)) {
+    if (std::optional<Registro> registro =
+            almacen_->Cambiar(kTipoAjuste, kAjustesCompletos, "true")) {
+      MandarRegistros({*registro});
+      GuardarPronto();
+    }
+  }
+}
+
+void Servicio::IgualarAjustes() {
+  if (!almacen_ || !cargado_) {
+    return;
+  }
+  // Los demás son de una versión que no manda todos sus ajustes: los de aquí
+  // se quedan.
+  if (almacen_->Buscar(kTipoAjuste, kAjustesCompletos)) {
+    aplicando_ = true;
+    for (const std::string& nombre : AjustesQueViajan(perfil_->GetPrefs())) {
+      if (!almacen_->Buscar(kTipoAjuste, nombre)) {
+        perfil_->GetPrefs()->ClearPref(nombre);
+      }
+    }
+    aplicando_ = false;
+  }
+  PublicarAjustes();
 }
 
 void Servicio::AlCambiarAjuste(const std::string& nombre) {
-  if (aplicando_ || !almacen_) {
+  // Recién unido, mandan los ajustes de los demás.
+  if (aplicando_ || !almacen_ || igualar_ajustes_.IsRunning() ||
+      perfil_->GetPrefs()->GetBoolean(kPrefRecienUnido)) {
     return;
   }
-  std::string texto;
-  base::JSONWriter::Write(perfil_->GetPrefs()->GetValue(nombre), &texto);
+  // «null»: como viene de serie.
+  std::string texto = "null";
+  if (!perfil_->GetPrefs()->FindPreference(nombre)->IsDefaultValue()) {
+    base::JSONWriter::Write(perfil_->GetPrefs()->GetValue(nombre), &texto);
+  }
   if (std::optional<Registro> registro =
           almacen_->Cambiar(kTipoAjuste, nombre, std::move(texto))) {
     MandarRegistros({*registro});
@@ -866,44 +1018,74 @@ bool Servicio::PonerEnLateral(const std::vector<Registro>& registros,
   return Lateral().aplicar(perfil_, registros, juntar);
 }
 
+void Servicio::RevisarPronto(base::TimeDelta espera) {
+  pronto_.Start(FROM_HERE, espera,
+                base::BindOnce(&Servicio::RevisarLateral,
+                               base::Unretained(this)));
+}
+
 void Servicio::AplicarLateral() {
   if (pendientes_.empty() || !Lateral().aplicar || !almacen_ ||
       base::TimeTicks::Now() - inicio_ < kEsperaLateral) {
     return;
   }
-  const bool juntar = base::TimeTicks::Now() < juntar_hasta_;
-  if (juntar) {
-    // Lo que otros borraron antes de unirse este no se borra aquí.
-    std::erase_if(pendientes_, [](const Registro& r) { return r.borrado(); });
+  // Primero se apunta lo que se haya cambiado aquí: si no, lo que llega lo
+  // pisaría sin que nadie lo hubiera visto.
+  if (!ApuntarLateral()) {
+    return;
   }
-  if (!PonerEnLateral(pendientes_, juntar)) {
+  const bool juntar = base::TimeTicks::Now() < juntar_hasta_;
+  std::vector<Registro> registros;
+  lateral::Claves llegados;
+  for (const auto& clave : pendientes_) {
+    const Registro* const registro = almacen_->Buscar(clave.first, clave.second);
+    // Lo que otros borraron antes de unirse este no se borra aquí.
+    if (!registro || (juntar && registro->borrado())) {
+      continue;
+    }
+    registros.push_back(*registro);
+    if (registro->valor && registro->tipo != marcadores::kTipo) {
+      registros.back().valor = mezcla::Limpiar(*registro->valor);
+    }
+    llegados.insert(clave);
+  }
+  if (!PonerEnLateral(registros, juntar)) {
     return;  // Sin ventana: se vuelve a intentar en la próxima revisión.
   }
-  lateral::Claves llegados;
-  for (const Registro& registro : pendientes_) {
-    llegados.emplace(registro.tipo, registro.id);
-  }
   pendientes_.clear();
-  // Lo que ha llegado no se manda de vuelta, aunque al aplicarlo no quede
-  // idéntico; lo demás de aquí, sí, en la próxima revisión.
+  // Lo que se acaba de poner no es un cambio de aquí.
   if (std::optional<lateral::Vista> vista = Lateral().hacer(perfil_, nullptr)) {
-    vigia_.TrasPoner(*almacen_, vista->lateral, llegados);
+    vigia_.TrasPoner(vista->lateral, llegados);
     lateral::Foto foto = ultima_foto_.value_or(lateral::Foto());
-    for (auto& [clave, valor] : vista->resto) {
-      if (llegados.contains(clave)) {
-        foto[clave] = std::move(valor);
+    for (const auto& clave : llegados) {
+      if (clave.first != marcadores::kTipo) {
+        continue;
+      }
+      const auto suya = vista->resto.find(clave);
+      if (suya == vista->resto.end()) {
+        foto.erase(clave);
+      } else {
+        foto[clave] = std::move(suya->second);
       }
     }
-    ultima_foto_ = std::move(foto);
+    if (ultima_foto_) {
+      ultima_foto_ = std::move(foto);
+    }
   }
+  GuardarPronto();
 }
 
 void Servicio::RevisarLateral() {
-  if (!almacen_ || !Lateral().hacer ||
+  if (!almacen_ || !cargado_ || !Lateral().hacer ||
       base::TimeTicks::Now() - inicio_ < kEsperaLateral ||
       perfil_->GetPrefs()->GetBoolean(kPrefRecienUnido) ||
       browser_shutdown::HasShutdownStarted()) {
     return;
+  }
+  if (!al_cambiar_ && Lateral().al_cambiar) {
+    al_cambiar_ = Lateral().al_cambiar(
+        base::BindRepeating(&Servicio::RevisarPronto,
+                            weak_factory_.GetWeakPtr(), kTrasCambiar));
   }
   if (!envios_pendientes_.empty()) {
     RecibirEnviosPendientes();
@@ -916,9 +1098,10 @@ void Servicio::RevisarLateral() {
     AplicarLateral();
     return;
   }
-  if (!contrasenas_ || !contrasenas_->Listas()) {
-    return;
-  }
+  ApuntarLateral();
+}
+
+bool Servicio::ApuntarLateral() {
   lateral::Conocidos conocidos;
   for (const Registro* registro : almacen_->DeTipo(lateral::kTipoEspacio)) {
     if (registro->borrado()) {
@@ -933,9 +1116,14 @@ void Servicio::RevisarLateral() {
   }
   std::optional<lateral::Vista> vista = Lateral().hacer(perfil_, &conocidos);
   if (!vista) {
-    return;
+    return false;
   }
-  std::vector<Registro> mandar;
+
+  // Los espacios y los favoritos.
+  lateral::Plan plan =
+      vigia_.Revisar(*almacen_, vista->lateral, base::Time::Now(),
+                     /*revivir=*/base::TimeTicks::Now() < juntar_hasta_);
+  std::vector<Registro> mandar = std::move(plan.mandar);
   const auto publicar = [&](const std::string& tipo, const std::string& id,
                             std::string valor) {
     if (std::optional<Registro> registro =
@@ -949,19 +1137,28 @@ void Servicio::RevisarLateral() {
     }
   };
 
-  // Los espacios y los favoritos.
-  lateral::Plan plan = vigia_.Revisar(*almacen_, vista->lateral);
-  for (lateral::Cambio& cambio : plan.publicar) {
-    publicar(cambio.tipo, cambio.id, std::move(cambio.valor));
-  }
-  for (const std::string& id : plan.borrar) {
-    borrar(lateral::kTipoEspacio, id);
-  }
-
   // Lo demás está siempre entero, haya las ventanas que haya: lo que ya no
-  // está, se ha borrado.
+  // está, se ha borrado. Lo que ha llegado y aún no se ha puesto, no.
   lateral::Foto foto = std::move(vista->resto);
-  contrasenas_->Hacer(foto);
+  if (contrasenas_ && contrasenas_->Listas()) {
+    contrasenas_->Hacer(foto);
+  } else if (ultima_foto_) {
+    // Aún no se pueden leer: siguen como estaban, y lo demás no las espera.
+    for (const auto& [clave, valor] : *ultima_foto_) {
+      if (clave.first == Contrasenas::kTipo) {
+        foto.emplace(clave, valor);
+      }
+    }
+  }
+  if (buscadores::Listos(perfil_)) {
+    buscadores::Hacer(perfil_, foto);
+  } else if (ultima_foto_) {
+    for (const auto& [clave, valor] : *ultima_foto_) {
+      if (clave.first == buscadores::kTipo) {
+        foto.emplace(clave, valor);
+      }
+    }
+  }
   for (const auto& [clave, valor] : foto) {
     if (ultima_foto_) {
       const auto antes = ultima_foto_->find(clave);
@@ -969,11 +1166,13 @@ void Servicio::RevisarLateral() {
         continue;
       }
     }
-    publicar(clave.first, clave.second, valor);
+    if (!pendientes_.contains(clave)) {
+      publicar(clave.first, clave.second, valor);
+    }
   }
   if (ultima_foto_) {
     for (const auto& [clave, valor] : *ultima_foto_) {
-      if (!foto.contains(clave)) {
+      if (!foto.contains(clave) && !pendientes_.contains(clave)) {
         borrar(clave.first, clave.second);
       }
     }
@@ -982,9 +1181,10 @@ void Servicio::RevisarLateral() {
 
   if (!mandar.empty()) {
     MandarRegistros(mandar);
-    guardado_.Start(FROM_HERE, base::Seconds(2),
-                    base::BindOnce(&Servicio::GuardarAlmacen,
-                                   weak_factory_.GetWeakPtr()));
+    GuardarPronto();
+  }
+  if (plan.en_duda) {
+    RevisarPronto(lateral::kDuda);
   }
 
   // Lo guardado que falta en las ventanas sin que nadie lo haya quitado.
@@ -993,19 +1193,23 @@ void Servicio::RevisarLateral() {
     lateral::Claves claves;
     for (lateral::Cambio& cambio : plan.poner) {
       claves.emplace(cambio.tipo, cambio.id);
-      poner.push_back({.tipo = cambio.tipo,
-                       .id = cambio.id,
-                       .valor = std::move(cambio.valor)});
-    }
-    if (PonerEnLateral(poner, /*juntar=*/false)) {
-      if (std::optional<lateral::Vista> puesta =
-              Lateral().hacer(perfil_, nullptr)) {
-        vigia_.TrasPoner(*almacen_, puesta->lateral, claves);
+      Registro& registro = poner.emplace_back();
+      registro.tipo = cambio.tipo;
+      registro.id = cambio.id;
+      if (!cambio.valor.empty()) {
+        registro.valor = std::move(cambio.valor);
       }
-    } else {
+    }
+    if (!PonerEnLateral(poner, /*juntar=*/false)) {
       vigia_.Olvidar();  // Se está arrastrando: en la próxima revisión.
+      return false;
+    }
+    if (std::optional<lateral::Vista> puesta =
+            Lateral().hacer(perfil_, nullptr)) {
+      vigia_.TrasPoner(puesta->lateral, claves);
     }
   }
+  return true;
 }
 
 std::vector<std::pair<std::string, std::string>>

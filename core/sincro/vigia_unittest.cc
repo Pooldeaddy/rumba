@@ -7,6 +7,7 @@
 #include "base/json/json_reader.h"
 #include "base/json/json_writer.h"
 #include "base/time/time.h"
+#include "rumba/sincro/mezcla.h"
 #include "testing/gtest/include/gtest/gtest.h"
 
 namespace rumba::sincro::lateral {
@@ -48,18 +49,37 @@ std::string Espacio(const std::string& nombre, base::ListValue webs) {
 
 class VigiaTest : public testing::Test {
  protected:
-  // Lo que se ve, y lo que el servicio hace con el plan.
+  Plan Mirar(const Retrato& retrato, bool revivir = false) {
+    Plan plan = vigia_.Revisar(almacen_, retrato, hora_, revivir);
+    hora_ += base::Seconds(1);
+    mandados_ += plan.mandar.size();
+    return plan;
+  }
+
+  // Lo mismo, esperando a que se resuelvan las dudas.
   Plan Pasar(const Retrato& retrato) {
-    Plan plan = vigia_.Revisar(almacen_, retrato);
-    for (const Cambio& c : plan.publicar) {
-      if (almacen_.Cambiar(c.tipo, c.id, c.valor)) {
-        ++mandados_;
+    Plan plan = Mirar(retrato);
+    while (plan.en_duda) {
+      Plan otro = Mirar(retrato);
+      for (Registro& registro : otro.mandar) {
+        plan.mandar.push_back(std::move(registro));
       }
-    }
-    for (const std::string& id : plan.borrar) {
-      almacen_.Borrar(kTipoEspacio, id, base::Time::Now());
+      for (Cambio& cambio : otro.poner) {
+        plan.poner.push_back(std::move(cambio));
+      }
+      plan.en_duda = otro.en_duda;
     }
     return plan;
+  }
+
+  static std::vector<std::string> Borrados(const Plan& plan) {
+    std::vector<std::string> ids;
+    for (const Registro& registro : plan.mandar) {
+      if (registro.borrado()) {
+        ids.push_back(registro.id);
+      }
+    }
+    return ids;
   }
 
   base::ListValue Guardadas(const std::string& id) {
@@ -67,14 +87,15 @@ class VigiaTest : public testing::Test {
     if (!registro || registro->borrado()) {
       return base::ListValue();
     }
-    return base::JSONReader::ReadDict(*registro->valor, base::JSON_PARSE_RFC)
+    return base::JSONReader::ReadDict(mezcla::Limpiar(*registro->valor),
+                                      base::JSON_PARSE_RFC)
         ->FindList("f")
         ->Clone();
   }
 
   std::string PinesGuardados() {
     const Registro* registro = almacen_.Buscar(kTipoFavoritos, kIdFavoritos);
-    return registro && registro->valor ? *registro->valor : "";
+    return registro && registro->valor ? mezcla::Limpiar(*registro->valor) : "";
   }
 
   // Una ventana con todo: el espacio «Trabajo» (t) con dos webs y dos pines.
@@ -89,6 +110,7 @@ class VigiaTest : public testing::Test {
 
   Almacen almacen_{"uno"};
   Vigia vigia_;
+  base::Time hora_ = base::Time::Now();
   int mandados_ = 0;
 };
 
@@ -103,7 +125,7 @@ TEST_F(VigiaTest, UnaVentanaEnBlancoNoBorraNada) {
   blanca.pines[2] = base::ListValue();
   const Plan plan = Pasar(blanca);
 
-  EXPECT_TRUE(plan.borrar.empty());
+  EXPECT_TRUE(Borrados(plan).empty());
   EXPECT_EQ(Guardadas("t"), Webs({"a", "b"}));
   EXPECT_EQ(Guardadas("p"), Webs({"c"}));
   EXPECT_EQ(PinesGuardados(), Texto(Webs({"x", "y"})));
@@ -115,7 +137,7 @@ TEST_F(VigiaTest, UnaVentanaEnBlancoNoBorraNada) {
 
   // Ya puesto, no se manda ni se repone nada más.
   const Retrato repuesta = Entera(2);
-  vigia_.TrasPoner(almacen_, repuesta,
+  vigia_.TrasPoner(repuesta,
                    {{kTipoEspacio, "p"},
                     {kTipoEspacio, "t"},
                     {kTipoFavoritos, kIdFavoritos}});
@@ -131,7 +153,7 @@ TEST_F(VigiaTest, AlArrancarSinLaSesionTampoco) {
   blanca.ventanas = {1};
   blanca.espacios["p"] = {Espacio("Personal", base::ListValue()), 1, true};
   const Plan plan = Pasar(blanca);
-  EXPECT_TRUE(plan.borrar.empty());
+  EXPECT_TRUE(Borrados(plan).empty());
   EXPECT_EQ(plan.poner.size(), 3u);
   EXPECT_EQ(Guardadas("p"), Webs({"c"}));
 }
@@ -144,7 +166,7 @@ TEST_F(VigiaTest, UnEspacioQueVuelveIncompletoSeCompleta) {
   r.espacios["t"].valor = Espacio("Trabajo", Webs({"b", "nueva"}));
   const Plan plan = Pasar(r);
   ASSERT_EQ(plan.poner.size(), 1u);
-  EXPECT_EQ(Guardadas("t"), Webs({"b", "nueva", "a"}));
+  EXPECT_EQ(Guardadas("t"), Webs({"a", "b", "nueva"}));
 }
 
 TEST_F(VigiaTest, LoQueSeQuitaConLaVentanaAbiertaSeBorra) {
@@ -157,7 +179,7 @@ TEST_F(VigiaTest, LoQueSeQuitaConLaVentanaAbiertaSeBorra) {
 
   r.espacios.erase("t");
   plan = Pasar(r);
-  EXPECT_EQ(plan.borrar, std::vector<std::string>{"t"});
+  EXPECT_EQ(Borrados(plan), std::vector<std::string>{"t"});
   EXPECT_TRUE(plan.poner.empty());
   EXPECT_TRUE(Pasar(r).poner.empty());
 }
@@ -168,7 +190,7 @@ TEST_F(VigiaTest, BorrarlosTodosVale) {
   Retrato r = Entera();
   r.espacios.clear();
   r.espacios["nuevo"] = {Espacio("Otro", base::ListValue()), 1};
-  EXPECT_EQ(Pasar(r).borrar.size(), 2u);
+  EXPECT_EQ(Borrados(Pasar(r)).size(), 2u);
   EXPECT_TRUE(Pasar(r).poner.empty());
 }
 
@@ -191,7 +213,7 @@ TEST_F(VigiaTest, CerrarUnaDeDosVentanasNoBorraSusEspacios) {
   r.espacios.erase("otro");
   r.pines.erase(2);
   const Plan plan = Pasar(r);
-  EXPECT_TRUE(plan.borrar.empty());
+  EXPECT_TRUE(Borrados(plan).empty());
   EXPECT_TRUE(plan.poner.empty());  // Aquí siguen los demás: no se llenan.
   EXPECT_EQ(Guardadas("otro"), Webs({"o"}));
 }
@@ -250,24 +272,77 @@ TEST_F(VigiaTest, QuitarOrdenarYRenombrarPines) {
 // Lo que llega de otro equipo no vuelve; lo que se le ha sumado aquí, sí.
 TEST_F(VigiaTest, LoQueLlegaNoVuelve) {
   Pasar(Entera());
+  Retrato r = Entera();
+  r.espacios["t"].valor = Espacio("Trabajo", Webs({"a"}));
+  vigia_.TrasPoner(r, {{kTipoEspacio, "t"}});
+  mandados_ = 0;
+  Pasar(r);
+  EXPECT_EQ(mandados_, 0);
+  r.espacios["t"].valor = Espacio("Trabajo", Webs({"a", "mia"}));
+  Pasar(r);
+  EXPECT_EQ(mandados_, 1);
+}
+
+// Un espacio que desaparece o se vacía un momento no se borra en los demás.
+TEST_F(VigiaTest, UnaAusenciaBreveNoCuenta) {
+  Pasar(Entera());
+  mandados_ = 0;
+  Retrato r = Entera();
+  r.espacios.erase("t");
+  r.espacios["p"].valor = Espacio("Personal", Webs({"c"}));
+  EXPECT_TRUE(Mirar(r).en_duda);
+  EXPECT_TRUE(Mirar(r).mandar.empty());
+  EXPECT_TRUE(Mirar(Entera()).mandar.empty());
+
+  r = Entera();
+  r.espacios["t"].valor = Espacio("Trabajo", base::ListValue());
+  r.pines[1] = base::ListValue();
+  const Plan plan = Mirar(r);
+  EXPECT_TRUE(plan.en_duda);
+  EXPECT_TRUE(plan.mandar.empty());
+  EXPECT_TRUE(plan.poner.empty());
+  EXPECT_FALSE(Mirar(Entera()).en_duda);
+  EXPECT_EQ(mandados_, 0);
+  EXPECT_EQ(Guardadas("t"), Webs({"a", "b"}));
+}
+
+// Al volver a abrir: lo que se quitó en otro equipo no resucita, y lo que se
+// añadió aquí justo antes de cerrar sí sale.
+TEST_F(VigiaTest, AlVolverAAbrirSabeQuienHaCambiadoQue) {
+  Pasar(Entera());
+  const base::DictValue guardado = vigia_.AValor();
   Almacen otro("dos");
   for (const Registro& registro : almacen_.QueLeFalta({})) {
     otro.Mezclar(registro);
   }
-  ASSERT_TRUE(almacen_.Mezclar(
-      *otro.Cambiar(kTipoEspacio, "t", Espacio("Trabajo", Webs({"a"})))));
-  Retrato r = Entera();
-  r.espacios["t"].valor = Espacio("Trabajo", Webs({"a"}));
-  vigia_.TrasPoner(almacen_, r, {{kTipoEspacio, "t"}});
-  mandados_ = 0;
-  Pasar(r);
-  EXPECT_EQ(mandados_, 0);
+  // El otro quita «b» y el pin «y», y borra «Personal».
+  const auto cambiar = [&](const std::string& tipo, const std::string& id,
+                           const std::string& antes, const std::string& ahora) {
+    mezcla::Recibir(almacen_,
+                    *otro.Cambiar(tipo, id,
+                                  mezcla::Anotar(otro.Buscar(tipo, id),
+                                                 {.antes = antes,
+                                                  .ahora = ahora,
+                                                  .quitar = true},
+                                                 otro.Proxima(), hora_)));
+  };
+  cambiar(kTipoEspacio, "t", Espacio("Trabajo", Webs({"a", "b"})),
+          Espacio("Trabajo", Webs({"a"})));
+  cambiar(kTipoFavoritos, kIdFavoritos, Texto(Webs({"x", "y"})),
+          Texto(Webs({"x"})));
+  mezcla::Recibir(almacen_, *otro.Borrar(kTipoEspacio, "p", hora_));
 
-  r.espacios["t"].valor = Espacio("Trabajo", Webs({"a", "mia"}));
-  vigia_.TrasPoner(almacen_, r, {{kTipoEspacio, "t"}});
-  Pasar(r);
-  EXPECT_EQ(mandados_, 1);
+  vigia_.CargarDeValor(guardado);
+  Retrato r = Entera(7);
+  r.espacios["t"].valor = Espacio("Trabajo", Webs({"a", "b", "mia"}));
+  const Plan plan = Pasar(r);
   EXPECT_EQ(Guardadas("t"), Webs({"a", "mia"}));
+  EXPECT_EQ(PinesGuardados(), Texto(Webs({"x"})));
+  EXPECT_TRUE(almacen_.Buscar(kTipoEspacio, "p")->borrado());
+  ASSERT_EQ(plan.poner.size(), 2u);
+  EXPECT_EQ(plan.poner[0].id, "p");
+  EXPECT_TRUE(plan.poner[0].valor.empty());
+  EXPECT_EQ(plan.poner[1].valor, Espacio("Trabajo", Webs({"a", "mia"})));
 }
 
 TEST(UnirTest, CadaWebEnSuCarpeta) {

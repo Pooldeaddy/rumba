@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -62,6 +63,9 @@ class Almacen {
                                  const std::string& id,
                                  base::Time ahora = base::Time::Now());
 
+  // La marca que tendrá el próximo cambio de aquí.
+  Marca Proxima() const { return {reloj_ + 1, dispositivo_}; }
+
   // Un registro que llega de otro dispositivo. Devuelve true si gana al que
   // había (y entonces hay que aplicarlo en el navegador).
   bool Mezclar(const Registro& registro);
@@ -74,6 +78,13 @@ class Almacen {
 
   // Los registros que no ha visto quien tiene ese vector.
   std::vector<Registro> QueLeFalta(const Vector& suyo) const;
+
+  // Para comprobar que dos dispositivos tienen lo mismo aunque se haya perdido
+  // algún mensaje: una huella por registro (con su marca), y una de todas.
+  std::vector<std::string> Huellas() const;
+  std::string Resumen() const;
+  // Los registros cuya huella no está en `suyas`.
+  std::vector<Registro> QueNoEsta(const std::set<std::string>& suyas) const;
 
   // Olvida las lápidas de antes de `limite`.
   void OlvidarLapidas(base::Time limite);

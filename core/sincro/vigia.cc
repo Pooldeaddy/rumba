@@ -6,6 +6,8 @@
 #include "base/json/json_reader.h"
 #include "base/json/json_writer.h"
 #include "base/no_destructor.h"
+#include "base/strings/string_number_conversions.h"
+#include "rumba/sincro/mezcla.h"
 
 namespace rumba::sincro::lateral {
 namespace {
@@ -126,17 +128,36 @@ void UnirRama(base::ListValue& raiz,
   }
 }
 
-std::optional<base::DictValue> Leer(const Registro* registro) {
-  if (!registro || registro->borrado()) {
-    return std::nullopt;
-  }
-  return base::JSONReader::ReadDict(*registro->valor, base::JSON_PARSE_RFC);
+// Lo que hay en un espacio.
+base::ListValue LeerLista(const std::string& espacio) {
+  std::optional<base::DictValue> dict =
+      base::JSONReader::ReadDict(espacio, base::JSON_PARSE_RFC);
+  base::ListValue* const lista = dict ? dict->FindList("f") : nullptr;
+  return lista ? std::move(*lista) : base::ListValue();
 }
 
-const base::ListValue& Lista(const std::optional<base::DictValue>& espacio) {
-  static const base::NoDestructor<base::ListValue> vacia;
-  const base::ListValue* lista = espacio ? espacio->FindList("f") : nullptr;
-  return lista ? *lista : *vacia;
+// El mismo contenido, sin mirar en qué orden van los espacios.
+bool Iguales(const std::string& uno, const std::string& otro) {
+  std::optional<base::DictValue> a =
+      base::JSONReader::ReadDict(uno, base::JSON_PARSE_RFC);
+  std::optional<base::DictValue> b =
+      base::JSONReader::ReadDict(otro, base::JSON_PARSE_RFC);
+  if (!a || !b) {
+    return uno == otro;
+  }
+  a->Remove("o");
+  b->Remove("o");
+  return *a == *b;
+}
+
+// Había varias cosas y de golpe no queda ninguna.
+bool Vaciado(const base::ListValue& antes, const base::ListValue& ahora) {
+  if (!ahora.empty() || antes.empty()) {
+    return false;
+  }
+  Cuenta cuenta;
+  Contar(antes, cuenta);
+  return antes.size() + cuenta.size() > 2;
 }
 
 std::string Escribir(base::ValueView valor) {
@@ -217,56 +238,115 @@ bool TieneWebs(const base::ListValue& lista) {
 Vigia::Vigia() = default;
 Vigia::~Vigia() = default;
 
-Plan Vigia::Revisar(const Almacen& almacen, const Retrato& retrato) {
+Plan Vigia::Revisar(Almacen& almacen,
+                    const Retrato& retrato,
+                    base::Time ahora,
+                    bool revivir) {
   Plan plan;
   if (retrato.ventanas.empty()) {
     return plan;
   }
-  RevisarEspacios(almacen, retrato, plan);
-  RevisarPines(almacen, retrato, plan);
+  RevisarEspacios(almacen, retrato, ahora, revivir, plan);
+  RevisarPines(almacen, retrato, ahora, plan);
   return plan;
 }
 
-void Vigia::RevisarEspacios(const Almacen& almacen,
+bool Vigia::EnDuda(const std::string& que, base::Time ahora, Plan& plan) {
+  const auto [duda, nueva] = dudas_.emplace(que, ahora);
+  // Si el reloj va para atrás, se vuelve a empezar.
+  if (nueva || ahora < duda->second) {
+    duda->second = ahora;
+  } else if (ahora - duda->second >= kDuda) {
+    dudas_.erase(duda);
+    return false;
+  }
+  plan.en_duda = true;
+  return true;
+}
+
+void Vigia::RevisarEspacios(Almacen& almacen,
                             const Retrato& retrato,
+                            base::Time ahora,
+                            bool revivir,
                             Plan& plan) {
-  std::map<std::string, EspacioVisto> ahora;
+  std::map<std::string, EspacioVisto> vistos;
+  const auto apuntar = [&](const std::string& id,
+                           const mezcla::Cambios& cambios) {
+    if (std::optional<Registro> registro = almacen.Cambiar(
+            kTipoEspacio, id,
+            mezcla::Anotar(almacen.Buscar(kTipoEspacio, id), cambios,
+                           almacen.Proxima(), ahora))) {
+      plan.mandar.push_back(std::move(*registro));
+    }
+  };
   for (const auto& [id, visto] : retrato.espacios) {
     const auto antes = vistos_.find(id);
     // Seguía a la vista en su ventana: lo que haya cambiado lo ha cambiado la
     // persona. Si no, acaba de aparecer, y puede venir incompleto.
     const bool seguido =
         antes != vistos_.end() && antes->second.ventana == visto.ventana;
-    ahora[id] = visto;
     if (seguido) {
+      const std::string que = "espacio " + id;
+      if (antes->second.valor != visto.valor && !visto.adoptado &&
+          Vaciado(LeerLista(antes->second.valor), LeerLista(visto.valor)) &&
+          EnDuda(que, ahora, plan)) {
+        // De golpe no queda nada: puede ser que se esté montando.
+        vistos[id] = antes->second;
+        continue;
+      }
+      dudas_.erase(que);
+      vistos[id] = visto;
       if (antes->second.valor != visto.valor) {
-        plan.publicar.push_back({kTipoEspacio, id, visto.valor});
+        apuntar(id, {.antes = antes->second.valor,
+                     .ahora = visto.valor,
+                     .quitar = true});
       }
       continue;
     }
-    const std::optional<base::DictValue> guardado = Leer(almacen.Buscar(
-        kTipoEspacio, id));
-    std::optional<base::DictValue> suyo =
-        base::JSONReader::ReadDict(visto.valor, base::JSON_PARSE_RFC);
-    if (!guardado || !suyo || !FaltaAlgo(Lista(suyo), Lista(guardado)) ||
-        !repuestos_.emplace(visto.ventana, id).second) {
-      plan.publicar.push_back({kTipoEspacio, id, visto.valor});
+    vistos[id] = visto;
+    if (const Registro* const registro = almacen.Buscar(kTipoEspacio, id);
+        registro && registro->borrado() && !revivir && !visto.adoptado &&
+        antes != vistos_.end() && Iguales(antes->second.valor, visto.valor)) {
+      // Lo borró otro equipo mientras este estaba cerrado, y aquí no se ha
+      // tocado desde entonces.
+      plan.poner.push_back({kTipoEspacio, id, std::string()});
       continue;
     }
-    // Le faltan webs que están guardadas: se le ponen.
-    base::DictValue completo =
-        visto.adoptado ? guardado->Clone() : suyo->Clone();
-    completo.Set("f", Unir(Lista(suyo), Lista(guardado)));
-    const std::string texto = Escribir(completo);
-    plan.publicar.push_back({kTipoEspacio, id, texto});
-    plan.poner.push_back({kTipoEspacio, id, texto});
+    // Lo que falte no se ha borrado: se le repone.
+    mezcla::Cambios cambios{.ahora = visto.valor, .revivir = revivir};
+    if (antes != vistos_.end() && !visto.adoptado) {
+      cambios.antes = antes->second.valor;
+    }
+    apuntar(id, cambios);
+    const Registro* const guardado = almacen.Buscar(kTipoEspacio, id);
+    if (guardado && !guardado->borrado()) {
+      const std::string completo = mezcla::Limpiar(*guardado->valor);
+      if (!Iguales(completo, visto.valor) &&
+          repuestos_.emplace(visto.ventana, id).second) {
+        plan.poner.push_back({kTipoEspacio, id, completo});
+      }
+    }
   }
 
-  // Los que ya no están. Borrado, solo si su ventana sigue abierta.
+  // Los que ya no están. Borrado, solo si su ventana sigue abierta y no
+  // vuelven enseguida.
+  std::set<std::string> ausentes_ya;
   for (const auto& [id, antes] : vistos_) {
-    if (!retrato.espacios.contains(id) &&
-        std::ranges::contains(retrato.ventanas, antes.ventana)) {
-      plan.borrar.push_back(id);
+    if (retrato.espacios.contains(id)) {
+      dudas_.erase("falta " + id);
+      continue;
+    }
+    if (!std::ranges::contains(retrato.ventanas, antes.ventana)) {
+      // Se ha cerrado su ventana: sigue guardado, y se recuerda.
+      vistos[id] = {.valor = antes.valor, .ventana = -1};
+      continue;
+    }
+    ausentes_ya.insert(id);
+    if (EnDuda("falta " + id, ahora, plan)) {
+      vistos[id] = antes;
+    } else if (std::optional<Registro> lapida =
+                   almacen.Borrar(kTipoEspacio, id, ahora)) {
+      plan.mandar.push_back(std::move(*lapida));
     }
   }
 
@@ -280,26 +360,33 @@ void Vigia::RevisarEspacios(const Almacen& almacen,
     }
     const auto visto = retrato.espacios.find(registro->id);
     if (visto == retrato.espacios.end()) {
-      if (!std::ranges::contains(plan.borrar, registro->id)) {
-        ausentes.push_back(registro);
-      }
+      ausentes.push_back(registro);
     } else if (!visto->second.adoptado) {
-      alguno = true;
+      // El que se acaba de crear aquí no cuenta como uno de los guardados.
+      alguno |= vistos_.contains(registro->id) || ausentes_ya.empty();
     }
   }
-  if (!alguno && plan.borrar.empty()) {
+  const bool todos = !alguno && ausentes_ya.empty();
+  if (todos || de_antes_) {
     for (const Registro* registro : ausentes) {
-      if (TieneWebs(Lista(Leer(registro))) &&
+      if (!todos && vistos_.contains(registro->id)) {
+        continue;  // De una ventana que se cerró.
+      }
+      // Uno que no se ha visto nunca llegó de otro equipo justo al cerrar.
+      const std::string valor = mezcla::Limpiar(*registro->valor);
+      if (!LeerLista(valor).empty() &&
           repuestos_.emplace(retrato.ventanas.front(), registro->id).second) {
-        plan.poner.push_back({kTipoEspacio, registro->id, *registro->valor});
+        plan.poner.push_back({kTipoEspacio, registro->id, valor});
       }
     }
   }
-  vistos_ = std::move(ahora);
+  vistos_ = std::move(vistos);
+  de_antes_ = false;
 }
 
-void Vigia::RevisarPines(const Almacen& almacen,
+void Vigia::RevisarPines(Almacen& almacen,
                          const Retrato& retrato,
+                         base::Time ahora_es,
                          Plan& plan) {
   static const base::NoDestructor<base::ListValue> ninguno;
   const auto de_ventana = [&](int ventana) -> const base::ListValue& {
@@ -310,8 +397,8 @@ void Vigia::RevisarPines(const Almacen& almacen,
   const Registro* registro = almacen.Buscar(kTipoFavoritos, kIdFavoritos);
   std::optional<base::ListValue> guardados;
   if (registro && !registro->borrado()) {
-    guardados =
-        base::JSONReader::ReadList(*registro->valor, base::JSON_PARSE_RFC);
+    guardados = base::JSONReader::ReadList(mezcla::Limpiar(*registro->valor),
+                                           base::JSON_PARSE_RFC);
   }
   base::ListValue pines = guardados ? guardados->Clone() : base::ListValue();
 
@@ -327,15 +414,27 @@ void Vigia::RevisarPines(const Almacen& almacen,
   // Cada ventana tiene los suyos: a los guardados se les hace el cambio que se
   // ha hecho en ella, no se les pone su lista encima.
   const int primera = retrato.ventanas.front();
+  std::set<int> dudosas;
   for (int ventana : retrato.ventanas) {
     const base::ListValue& ahora = de_ventana(ventana);
     const auto vistos = pines_vistos_.find(ventana);
     const bool nueva = vistos == pines_vistos_.end();
     if (nueva ? ventana != primera : vistos->second == ahora) {
+      dudas_.erase("pines " + base::NumberToString(ventana));
+      continue;
+    }
+    if (!nueva && Vaciado(vistos->second, ahora) &&
+        EnDuda("pines " + base::NumberToString(ventana), ahora_es, plan)) {
+      dudosas.insert(ventana);
       continue;
     }
     if (nueva) {
       for (const base::DictValue* web : DeMas(ahora, pines)) {
+        // Ya estaba la última vez y no está guardado: lo quitó otro equipo.
+        if (guardados && pines_de_antes_ &&
+            Tiene(*pines_de_antes_, Texto(*web, "u"))) {
+          continue;
+        }
         pines.Append(web->Clone());
       }
     } else {
@@ -374,7 +473,7 @@ void Vigia::RevisarPines(const Almacen& almacen,
         std::ranges::any_of(retrato.ventanas, [&](int ventana) {
           return Tiene(de_ventana(ventana), url);
         });
-    if (!a_la_vista && EsWeb(url) &&
+    if (!a_la_vista && EsWeb(url) && dudosas.empty() &&
         repuestos_.emplace(primera, url).second) {
       completos.Append(web.Clone());
       faltan = true;
@@ -385,44 +484,45 @@ void Vigia::RevisarPines(const Almacen& almacen,
     plan.poner.push_back({kTipoFavoritos, kIdFavoritos, Escribir(completos)});
   }
   if (guardados ? *guardados != pines : !pines.empty()) {
-    plan.publicar.push_back({kTipoFavoritos, kIdFavoritos, Escribir(pines)});
+    mezcla::Cambios cambios{.ahora = Escribir(pines), .quitar = true};
+    if (guardados) {
+      cambios.antes = Escribir(*guardados);
+    }
+    if (std::optional<Registro> nuevo = almacen.Cambiar(
+            kTipoFavoritos, kIdFavoritos,
+            mezcla::Anotar(registro, cambios, almacen.Proxima(), ahora_es))) {
+      plan.mandar.push_back(std::move(*nuevo));
+    }
   }
 
-  pines_vistos_.clear();
+  std::map<int, base::ListValue> vistos;
   for (int ventana : retrato.ventanas) {
-    pines_vistos_[ventana] = de_ventana(ventana).Clone();
+    vistos[ventana] = dudosas.contains(ventana)
+                          ? pines_vistos_[ventana].Clone()
+                          : de_ventana(ventana).Clone();
   }
+  pines_vistos_ = std::move(vistos);
+  pines_de_antes_ = pines_vistos_[primera].Clone();
 }
 
-void Vigia::TrasPoner(const Almacen& almacen,
-                      const Retrato& retrato,
-                      const Claves& claves) {
+void Vigia::TrasPoner(const Retrato& retrato, const Claves& claves) {
   for (const auto& [tipo, id] : claves) {
-    const Registro* const registro = almacen.Buscar(tipo, id);
     if (tipo == kTipoEspacio) {
+      dudas_.erase("espacio " + id);
+      dudas_.erase("falta " + id);
       const auto visto = retrato.espacios.find(id);
-      vistos_.erase(id);
       if (visto == retrato.espacios.end()) {
-        continue;
-      }
-      const std::optional<base::DictValue> suyo = base::JSONReader::ReadDict(
-          visto->second.valor, base::JSON_PARSE_RFC);
-      if (!FaltaAlgo(Lista(Leer(registro)), Lista(suyo))) {
+        vistos_.erase(id);
+      } else {
         vistos_[id] = visto->second;
       }
     } else if (tipo == kTipoFavoritos) {
-      std::optional<base::ListValue> guardados;
-      if (registro && !registro->borrado()) {
-        guardados =
-            base::JSONReader::ReadList(*registro->valor, base::JSON_PARSE_RFC);
-      }
       pines_vistos_.clear();
       for (const auto& [ventana, pines] : retrato.pines) {
-        if (!guardados || retrato.ventanas.empty() ||
-            ventana != retrato.ventanas.front() ||
-            !FaltaAlgo(*guardados, pines)) {
-          pines_vistos_[ventana] = pines.Clone();
-        }
+        pines_vistos_[ventana] = pines.Clone();
+      }
+      if (!retrato.ventanas.empty()) {
+        pines_de_antes_ = pines_vistos_[retrato.ventanas.front()].Clone();
       }
     }
   }
@@ -430,8 +530,40 @@ void Vigia::TrasPoner(const Almacen& almacen,
 
 void Vigia::Olvidar() {
   vistos_.clear();
+  de_antes_ = false;
   pines_vistos_.clear();
+  pines_de_antes_.reset();
+  dudas_.clear();
   repuestos_.clear();
+}
+
+base::DictValue Vigia::AValor() const {
+  base::DictValue espacios;
+  for (const auto& [id, visto] : vistos_) {
+    espacios.Set(id, visto.valor);
+  }
+  base::DictValue valor;
+  valor.Set("espacios", std::move(espacios));
+  if (pines_de_antes_) {
+    valor.Set("pines", pines_de_antes_->Clone());
+  }
+  return valor;
+}
+
+void Vigia::CargarDeValor(const base::DictValue& valor) {
+  Olvidar();
+  if (const base::DictValue* espacios = valor.FindDict("espacios")) {
+    de_antes_ = true;
+    for (const auto [id, visto] : *espacios) {
+      if (visto.is_string()) {
+        // De ninguna ventana de ahora: lo que falte no se ha borrado.
+        vistos_[id] = {.valor = visto.GetString(), .ventana = -1};
+      }
+    }
+  }
+  if (const base::ListValue* pines = valor.FindList("pines")) {
+    pines_de_antes_ = pines->Clone();
+  }
 }
 
 }  // namespace rumba::sincro::lateral
