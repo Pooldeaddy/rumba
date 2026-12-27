@@ -69,6 +69,8 @@ void RegistrarPreferenciasSincro(PrefRegistrySimple* registry);
 struct FuncionesLateral {
   std::optional<lateral::Vista> (*hacer)(Profile*,
                                          const lateral::Conocidos*) = nullptr;
+  // Si las ventanas han salido sin nada fijado (lateral.h).
+  bool (*en_blanco)(Profile*) = nullptr;
   bool (*aplicar)(Profile*, const std::vector<Registro>&, bool juntar) =
       nullptr;
   bool (*instalada)(Profile*, const std::string&) = nullptr;
@@ -208,6 +210,10 @@ class Servicio : public KeyedService {
 
   // Mira si el lateral ha cambiado y lo manda; aplica lo que haya llegado.
   void RevisarLateral();
+  // Si ya se puede mirar el lateral: pasado un rato desde que se abrió Rumba o,
+  // si la ventana ha salido en blanco habiendo algo guardado, enseguida.
+  bool LateralListo();
+  void MirarAlAbrir();
   void AplicarLateral();
   // Al cambiar algo en el lateral: lo mira enseguida, sin esperar su turno.
   void RevisarPronto(base::TimeDelta espera);
@@ -254,6 +260,10 @@ class Servicio : public KeyedService {
   base::OneShotTimer primera_copia_;
   base::RepeatingTimer copias_;
   const base::TimeTicks inicio_ = base::TimeTicks::Now();
+  // Al abrir, hasta que se puede mirar el lateral (LateralListo).
+  base::RepeatingTimer al_abrir_;
+  bool lateral_listo_ = false;
+  base::TimeTicks en_blanco_desde_;
   // Los espacios y los favoritos: qué se manda y qué se repone.
   lateral::Vigia vigia_;
   // Lo demás (marcadores, extensiones y contraseñas), como se vio la última

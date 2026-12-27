@@ -7,6 +7,27 @@
 namespace rumba::novedades {
 namespace {
 
+constexpr Punto kCorregido_160_0_8195_1919[] = {
+    {Solo::kMac,
+     {u"",
+      u"",
+      u"",
+      u""},
+     {u"Al cerrar la ventana y volver a abrirla desde el Dock, los favoritos y las carpetas tardaban en salir. Ahora vuelve todo al momento, también las pestañas.",
+      u"After closing the window and reopening it from the Dock, favorites and folders took a while to appear. Now everything comes back right away, tabs included.",
+      u"Ao fechar a janela e voltar a abri-la a partir do Dock, os favoritos e as pastas demoravam a aparecer. Agora volta tudo de imediato, incluindo os separadores.",
+      u"Après avoir fermé puis rouvert la fenêtre depuis le Dock, les favoris et les dossiers tardaient à apparaître. Tout revient maintenant aussitôt, onglets compris."}},
+    {Solo::kTodos,
+     {u"",
+      u"",
+      u"",
+      u""},
+     {u"Al abrir un enlace de otra aplicación sin ninguna ventana abierta podía salir un espacio repetido.",
+      u"Opening a link from another app with no window open could create a duplicate space.",
+      u"Ao abrir uma ligação de outra aplicação sem nenhuma janela aberta, podia aparecer um espaço repetido.",
+      u"Ouvrir un lien depuis une autre application sans fenêtre ouverte pouvait créer un espace en double."}},
+};
+
 constexpr Punto kNuevo_160_0_8195_1918[] = {
     {Solo::kTodos,
      {u"Registro de la sincronización",
@@ -342,6 +363,7 @@ constexpr Punto kCorregido_160_0_8195_1913[] = {
 
 // De la más nueva a la más vieja.
 constexpr Version kVersiones[] = {
+    {"160.0.8195.1919", {}, kCorregido_160_0_8195_1919},
     {"160.0.8195.1918", kNuevo_160_0_8195_1918, kCorregido_160_0_8195_1918},
     {"160.0.8195.1917", kNuevo_160_0_8195_1917, kCorregido_160_0_8195_1917},
     {"160.0.8195.1916", kNuevo_160_0_8195_1916, kCorregido_160_0_8195_1916},

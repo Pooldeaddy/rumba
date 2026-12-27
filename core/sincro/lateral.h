@@ -42,6 +42,10 @@ struct Vista {
 // fuera.
 std::optional<Vista> Hacer(Profile* perfil, const Conocidos* conocidos);
 
+// Si las ventanas abiertas no tienen nada fijado, ni en los espacios ni arriba:
+// se han abierto sin recuperar la sesión. False si se está recuperando.
+bool EnBlanco(Profile* perfil);
+
 // Lleva al lateral lo que ha llegado de otros dispositivos. False si ahora no
 // se puede (no hay ventana, o se está arrastrando): se vuelve a intentar. Con
 // `juntar` (recién unido a una cadena) no se cierra nada de lo de aquí: se

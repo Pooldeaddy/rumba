@@ -71,6 +71,9 @@ constexpr base::TimeDelta kDuraEnvio = base::Days(7);
 // Espera tras abrir Rumba antes de mirar el lateral: a que se recupere la
 // sesión con los identificadores de los espacios.
 constexpr base::TimeDelta kEsperaLateral = base::Seconds(15);
+// Si la ventana ha salido en blanco no hay sesión que esperar: se repone ya.
+constexpr base::TimeDelta kEsperaEnBlanco = base::Milliseconds(300);
+constexpr base::TimeDelta kCadaAlAbrir = base::Milliseconds(150);
 constexpr base::TimeDelta kCadaLateral = base::Seconds(4);
 // Lo que se espera tras un cambio, por si viene otro detrás.
 constexpr base::TimeDelta kTrasCambiar = base::Milliseconds(600);
@@ -243,6 +246,7 @@ void Servicio::Detener() {
   reintento_.Stop();
   guardado_.Stop();
   lateral_.Stop();
+  al_abrir_.Stop();
   pronto_.Stop();
   igualar_ajustes_.Stop();
   resumen_.Stop();
@@ -369,6 +373,9 @@ void Servicio::AlCargarAlmacen(std::optional<std::string> contenido) {
   lateral_.Start(FROM_HERE, kCadaLateral,
                  base::BindRepeating(&Servicio::RevisarLateral,
                                      base::Unretained(this)));
+  al_abrir_.Start(FROM_HERE, kCadaAlAbrir,
+                  base::BindRepeating(&Servicio::MirarAlAbrir,
+                                      base::Unretained(this)));
   resumen_.Start(FROM_HERE, kCadaResumen,
                  base::BindRepeating(&Servicio::MandarResumen,
                                      base::Unretained(this)));
@@ -1064,7 +1071,7 @@ void Servicio::RevisarPronto(base::TimeDelta espera) {
 
 void Servicio::AplicarLateral() {
   if (pendientes_.empty() || !Lateral().aplicar || !almacen_ ||
-      base::TimeTicks::Now() - inicio_ < kEsperaLateral) {
+      !LateralListo()) {
     return;
   }
   // Primero se apunta lo que se haya cambiado aquí: si no, lo que llega lo
@@ -1117,9 +1124,38 @@ void Servicio::AplicarLateral() {
   GuardarPronto();
 }
 
+bool Servicio::LateralListo() {
+  if (lateral_listo_) {
+    return true;
+  }
+  const base::TimeTicks ahora = base::TimeTicks::Now();
+  if (ahora - inicio_ >= kEsperaLateral) {
+    lateral_listo_ = true;
+    return true;
+  }
+  if (!almacen_ || !Lateral().en_blanco || !Lateral().en_blanco(perfil_) ||
+      std::ranges::none_of(almacen_->DeTipo(lateral::kTipoEspacio),
+                           [](const Registro* r) { return !r->borrado(); })) {
+    en_blanco_desde_ = base::TimeTicks();
+    return false;
+  }
+  if (en_blanco_desde_.is_null()) {
+    en_blanco_desde_ = ahora;
+  }
+  lateral_listo_ = ahora - en_blanco_desde_ >= kEsperaEnBlanco;
+  return lateral_listo_;
+}
+
+void Servicio::MirarAlAbrir() {
+  if (LateralListo()) {
+    al_abrir_.Stop();
+    RevisarLateral();
+  }
+}
+
 void Servicio::RevisarLateral() {
   if (!almacen_ || !cargado_ || !Lateral().hacer ||
-      base::TimeTicks::Now() - inicio_ < kEsperaLateral ||
+      !LateralListo() ||
       perfil_->GetPrefs()->GetBoolean(kPrefRecienUnido) ||
       browser_shutdown::HasShutdownStarted()) {
     return;

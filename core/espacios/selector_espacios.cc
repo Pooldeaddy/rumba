@@ -271,6 +271,7 @@ SelectorEspacios::SelectorEspacios(BrowserWindowInterface* browser)
   importar_arc::RegistrarMarcadores(&importar_arc::MarcadoresEnCarpetas);
   importar_arc::RegistrarZen(&importar_arc::EspaciosDeZen);
   sincro::RegistrarLateral({.hacer = &sincro::lateral::Hacer,
+                            .en_blanco = &sincro::lateral::EnBlanco,
                             .aplicar = &sincro::lateral::Aplicar,
                             .instalada = &sincro::extensiones::Instalada,
                             .recibir = &sincro::pestanas::Recibir,
@@ -473,6 +474,17 @@ void SelectorEspacios::Asegurar() {
         FROM_HERE,
         base::BindOnce(&SelectorEspacios::Asegurar, weak_factory_.GetWeakPtr()),
         base::Milliseconds(100));
+    return;
+  }
+  // Un enlace de otra aplicación sin ninguna ventana abierta sale antes que la
+  // sesión, que viene detrás a esta misma ventana: si se le hiciera un espacio
+  // ya, quedaría repetido.
+  if (SessionRestore::IsRestoring(browser_->GetProfile())) {
+    programado_ = true;
+    base::SingleThreadTaskRunner::GetCurrentDefault()->PostDelayedTask(
+        FROM_HERE,
+        base::BindOnce(&SelectorEspacios::Asegurar, weak_factory_.GetWeakPtr()),
+        base::Milliseconds(30));
     return;
   }
   TabGroupModel* const grupos = modelo_->group_model();

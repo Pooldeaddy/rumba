@@ -608,6 +608,24 @@ std::optional<Vista> Hacer(Profile* perfil, const Conocidos* conocidos) {
   return vista;
 }
 
+bool EnBlanco(Profile* perfil) {
+  if (SessionRestore::IsRestoring(perfil)) {
+    return false;
+  }
+  const std::vector<BrowserWindowInterface*> ventanas = VentanasDe(perfil);
+  return !ventanas.empty() &&
+         std::ranges::all_of(ventanas, [](BrowserWindowInterface* ventana) {
+           TabStripModel* const modelo = ventana->GetTabStripModel();
+           return !modelo->empty() && !modelo->closing_all() &&
+                  carpetas::RetratarFavoritos(modelo).empty() &&
+                  std::ranges::all_of(
+                      modelo->group_model()->ListTabGroups(),
+                      [&](const tab_groups::TabGroupId& espacio) {
+                        return carpetas::Retratar(modelo, espacio).empty();
+                      });
+         });
+}
+
 bool Aplicar(Profile* perfil,
              const std::vector<Registro>& registros,
              bool juntar) {

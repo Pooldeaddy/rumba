@@ -640,6 +640,37 @@ index dc66f4031d..b3d7ceda9c 100644
      }
    }
  
+diff --git a/chrome/browser/sessions/session_service.cc b/chrome/browser/sessions/session_service.cc
+index f3f9bb8f09..390e2fa633 100644
+--- a/chrome/browser/sessions/session_service.cc
++++ b/chrome/browser/sessions/session_service.cc
+@@ -230,11 +230,8 @@ bool SessionService::ShouldRestore(BrowserWindowInterface* browser) {
+   if (!has_open_trackable_browsers_ &&
+       !StartupBrowserCreator::InSynchronousProfileLaunch() &&
+       !SessionRestore::IsRestoring(profile())
+-#if BUILDFLAG(IS_MAC)
+-      // On OSX, a new window should not start a new session if it was opened
+-      // from the dock or the menubar.
+-      && !app_controller_mac::IsOpeningNewWindow()
+-#endif  // BUILDFLAG(IS_MAC)
++      // Rumba: también en Mac al abrir desde el Dock o el menú sin ninguna
++      // ventana. Chromium la abre en blanco, y se perdían los espacios.
+   ) {
+     return true;
+   }
+@@ -633,6 +630,12 @@ bool SessionService::RestoreIfNecessary(const StartupTabs& startup_tabs,
+           profile(), browser,
+           SessionRestore::RESTORE_BROWSER |
+               (browser ? 0 : SessionRestore::ALWAYS_CREATE_TABBED_BROWSER) |
++#if BUILDFLAG(IS_MAC)
++              // Rumba: quien la abre desde el Dock o el menú la usa enseguida.
++              (app_controller_mac::IsOpeningNewWindow()
++                   ? SessionRestore::SYNCHRONOUS
++                   : 0) |
++#endif
+               (restore_apps ? SessionRestore::RESTORE_APPS : 0),
+           startup_tabs);
+       return true;
 diff --git a/chrome/browser/ui/bookmarks/BUILD.gn b/chrome/browser/ui/bookmarks/BUILD.gn
 index b830ac52d5..af43ac5f5a 100644
 --- a/chrome/browser/ui/bookmarks/BUILD.gn

@@ -21,6 +21,30 @@ export interface Version {
 // De la más nueva a la más vieja.
 export const VERSIONES: Version[] = [
   {
+    "version": "160.0.8195.1919",
+    "fecha": "",
+    "nuevo": [],
+    "corregido": [
+      {
+        "solo": "mac",
+        "texto": {
+          "es": "Al cerrar la ventana y volver a abrirla desde el Dock, los favoritos y las carpetas tardaban en salir. Ahora vuelve todo al momento, también las pestañas.",
+          "en": "After closing the window and reopening it from the Dock, favorites and folders took a while to appear. Now everything comes back right away, tabs included.",
+          "pt": "Ao fechar a janela e voltar a abri-la a partir do Dock, os favoritos e as pastas demoravam a aparecer. Agora volta tudo de imediato, incluindo os separadores.",
+          "fr": "Après avoir fermé puis rouvert la fenêtre depuis le Dock, les favoris et les dossiers tardaient à apparaître. Tout revient maintenant aussitôt, onglets compris."
+        }
+      },
+      {
+        "texto": {
+          "es": "Al abrir un enlace de otra aplicación sin ninguna ventana abierta podía salir un espacio repetido.",
+          "en": "Opening a link from another app with no window open could create a duplicate space.",
+          "pt": "Ao abrir uma ligação de outra aplicação sem nenhuma janela aberta, podia aparecer um espaço repetido.",
+          "fr": "Ouvrir un lien depuis une autre application sans fenêtre ouverte pouvait créer un espace en double."
+        }
+      }
+    ]
+  },
+  {
     "version": "160.0.8195.1918",
     "fecha": "2026-12-27",
     "nuevo": [
