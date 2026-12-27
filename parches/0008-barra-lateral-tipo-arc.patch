@@ -2415,10 +2415,10 @@ index 613d9b9633..2c5ef144ec 100644
      browser_view_->browser_widget()->SetUserColorOverride(color);
    }
 diff --git a/chrome/browser/ui/views/tabs/vertical/BUILD.gn b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
-index f641b90561..65af31cb8e 100644
+index f641b90561..e14c5e56ae 100644
 --- a/chrome/browser/ui/views/tabs/vertical/BUILD.gn
 +++ b/chrome/browser/ui/views/tabs/vertical/BUILD.gn
-@@ -36,6 +36,29 @@ source_set("vertical") {
+@@ -36,6 +36,31 @@ source_set("vertical") {
  
  source_set("impl") {
    sources = [
@@ -2427,6 +2427,8 @@ index f641b90561..65af31cb8e 100644
 +    "//rumba/espacios/selector_espacios.h",
 +    "//rumba/reproductor/mini_reproductor.cc",
 +    "//rumba/reproductor/mini_reproductor.h",
++    "//rumba/paneles/menus_whatsapp.cc",
++    "//rumba/paneles/menus_whatsapp.h",
 +    "//rumba/paneles/paneles_web.cc",
 +    "//rumba/paneles/paneles_web.h",
 +    "//rumba/tarjetas/tarjetas.cc",
@@ -2448,7 +2450,7 @@ index f641b90561..65af31cb8e 100644
      "top_container_button.cc",
      "vertical_tab_strip_bottom_container.cc",
      "vertical_tab_strip_expand_on_hover_lock.cc",
-@@ -45,6 +68,32 @@ source_set("impl") {
+@@ -45,6 +70,32 @@ source_set("impl") {
    ]
  
    deps = [
@@ -2481,7 +2483,7 @@ index f641b90561..65af31cb8e 100644
      "//chrome/browser:primitives",
      "//chrome/browser/glic",
      "//chrome/browser/glic/browser_ui:glow",
-@@ -78,6 +127,8 @@ source_set("impl") {
+@@ -78,6 +129,8 @@ source_set("impl") {
      "//components/contextual_tasks/public:feature_list",
      "//components/performance_manager",
      "//components/tab_groups",

@@ -42,6 +42,7 @@
 #include "content/public/browser/web_contents.h"
 #include "rumba/barra_lateral/iconos.h"
 #include "rumba/barra_lateral/no_leidos.h"
+#include "rumba/paneles/menus_whatsapp.h"
 #include "rumba/paneles/paneles.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
 #include "ui/base/models/image_model.h"
@@ -600,6 +601,7 @@ content::WebContents* PanelesWeb::Preparar(const GURL& url) {
       web.get(),
       std::make_unique<PageSpecificContentSettingsDelegate>(web.get()));
   favicon::CreateContentFaviconDriverForWebContents(web.get());
+  MenusWhatsApp::CreateForWebContents(web.get());
   web->GetController().LoadURL(url, content::Referrer(),
                                ui::PAGE_TRANSITION_AUTO_TOPLEVEL,
                                std::string());

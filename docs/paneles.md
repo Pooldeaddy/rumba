@@ -27,11 +27,13 @@ La lista está en la preferencia `rumba.paneles.webs` (dirección y nombre), y l
 | --- | --- |
 | Lista de paneles, y WhatsApp y Telegram | `core/paneles/paneles.cc` |
 | Iconos, panel y sus webs | `core/paneles/paneles_web.cc`, compilado con `chrome/browser/ui/views/tabs/vertical/BUILD.gn` |
+| Menús de WhatsApp | `core/paneles/menus_whatsapp.cc` |
 | Sitio en el lateral | `vertical_tab_strip_bottom_container.cc` (parche 0008) |
 | Añadir | `core/carpetas/menu_lateral.cc` y `core/barra_comandos/barra_comandos.cc` (`kPanelWeb`) |
 
 ## Límites
 
+- Los menús de WhatsApp solo se abren hacia arriba si ahí caben enteros; si no caben ni arriba ni abajo, los cortaba el borde. `MenusWhatsApp` los mueve lo justo y, si ni así caben, su lista se desplaza. Busca `data-menu-content` y `role=menu`: si WhatsApp cambia eso, deja de actuar y vuelve el corte. Solo en los paneles: en una pestaña baja se cortan igual que en Chrome.
 - En Mac, el panel es una ventana hija, y eso pide dos cosas. Una, que acepte el primer clic, que macOS gastaba en activarla: `acceptsMouseEventsOption` (`chrome_render_widget_host_view_mac_delegate.mm`). Otra, que tenga su propio gestor de foco (`TYPE_WINDOW_FRAMELESS`, no `TYPE_CONTROL`): si comparte el de la ventana del navegador, esta le quita el teclado en cuanto lo gana y no se puede escribir (le pasaba a la 1916). **Al tocar esto, prueba siempre el clic y el teclado juntos**: panel, página de detrás y otra vez panel. Comprobado así el 2026-12-26 con una página de prueba.
 - La web de un panel no es una pestaña: no tiene las extensiones que actúan sobre la pestaña activa.
 - No se guardan entre sesiones: al abrir el navegador, cada panel carga su web de nuevo.
