@@ -515,6 +515,9 @@ void CabeceraCarpeta::OnGestureEvent(ui::GestureEvent* evento) {
 }
 
 bool CabeceraCarpeta::OnKeyPressed(const ui::KeyEvent& evento) {
+  if (casilla_) {
+    return false;  // Lo que deja pasar la casilla no es para la carpeta.
+  }
   switch (evento.key_code()) {
     case ui::VKEY_RETURN:
     case ui::VKEY_SPACE:

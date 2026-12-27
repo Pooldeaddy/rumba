@@ -2711,7 +2711,7 @@ index ca88b27e8a..e26763d7d0 100644
    bool is_collapsed_ = false;
    bool are_separators_hidden_ = false;
 diff --git a/chrome/browser/ui/views/tabs/common/tab_view.cc b/chrome/browser/ui/views/tabs/common/tab_view.cc
-index 4ca301b87e..b48d75f577 100644
+index 4ca301b87e..6439a15011 100644
 --- a/chrome/browser/ui/views/tabs/common/tab_view.cc
 +++ b/chrome/browser/ui/views/tabs/common/tab_view.cc
 @@ -28,7 +28,9 @@
@@ -2761,7 +2761,20 @@ index 4ca301b87e..b48d75f577 100644
  
    bool should_create_underline = false;
    if (browser_window) {
-@@ -593,6 +611,12 @@ bool TabView::OnKeyPressed(const ui::KeyEvent& event) {
+@@ -565,6 +583,12 @@ void TabView::Layout(PassKey) {
+ bool TabView::OnKeyPressed(const ui::KeyEvent& event) {
+   CHECK(collection_node_);
+ 
++  // Rumba: se está escribiendo el nombre, y la casilla deja pasar las teclas.
++  // Sin esto, soltar el espacio abría la pestaña.
++  if (rumba_casilla_) {
++    return false;
++  }
++
+ #if BUILDFLAG(IS_MAC)
+   if (event.key_code() == ui::VKEY_RETURN && event.IsControlDown()) {
+     ShowContextMenu(GetKeyboardContextMenuLocation(),
+@@ -593,6 +617,12 @@ bool TabView::OnKeyPressed(const ui::KeyEvent& event) {
      return true;
    }
  
@@ -2774,7 +2787,20 @@ index 4ca301b87e..b48d75f577 100644
    if (event.key_code() == ui::VKEY_RETURN && !selected_) {
      collection_node_->GetController()->SelectTab(GetTabInterface(),
                                                   GetGestureDetail(event));
-@@ -644,6 +668,11 @@ bool TabView::OnMousePressed(const ui::MouseEvent& event) {
+@@ -631,6 +661,12 @@ bool TabView::OnKeyPressed(const ui::KeyEvent& event) {
+ bool TabView::OnKeyReleased(const ui::KeyEvent& event) {
+   CHECK(collection_node_);
+ 
++  // Rumba: se está escribiendo el nombre, y la casilla deja pasar las teclas.
++  // Sin esto, soltar el espacio abría la pestaña.
++  if (rumba_casilla_) {
++    return false;
++  }
++
+   if (event.key_code() == ui::VKEY_SPACE && !selected_) {
+     collection_node_->GetController()->SelectTab(GetTabInterface(),
+                                                  GetGestureDetail(event));
+@@ -644,6 +680,11 @@ bool TabView::OnMousePressed(const ui::MouseEvent& event) {
  
    auto* controller = collection_node_->GetController();
    shift_pressed_on_mouse_down_ = event.IsShiftDown();
@@ -2786,7 +2812,7 @@ index 4ca301b87e..b48d75f577 100644
    RecordMousePressedInTab();
    UpdateHoverCard(nullptr, HoverCardUpdateType::kEvent);
  
-@@ -712,6 +741,53 @@ void TabView::OnMouseReleased(const ui::MouseEvent& event) {
+@@ -712,6 +753,53 @@ void TabView::OnMouseReleased(const ui::MouseEvent& event) {
      return;
    }
    shift_pressed_on_mouse_down_ = false;
@@ -2840,7 +2866,7 @@ index 4ca301b87e..b48d75f577 100644
  }
  
  void TabView::OnMouseMoved(const ui::MouseEvent& event) {
-@@ -854,6 +930,17 @@ void TabView::PaintChildren(const views::PaintInfo& info) {
+@@ -854,6 +942,17 @@ void TabView::PaintChildren(const views::PaintInfo& info) {
    }
  
    View::PaintChildren(info);
@@ -2858,7 +2884,7 @@ index 4ca301b87e..b48d75f577 100644
  }
  
  void TabView::OnPaint(gfx::Canvas* canvas) {
-@@ -1062,7 +1149,7 @@ bool TabView::NeedsToShowThumbnail() const {
+@@ -1062,7 +1161,7 @@ bool TabView::NeedsToShowThumbnail() const {
  }
  
  bool TabView::IsValidHoverCardTarget() const {
@@ -2867,7 +2893,7 @@ index 4ca301b87e..b48d75f577 100644
  }
  
  views::BubbleBorder::Arrow TabView::GetAnchorPosition() const {
-@@ -1266,6 +1353,13 @@ void TabView::UpdateTitle(std::u16string title,
+@@ -1266,6 +1365,13 @@ void TabView::UpdateTitle(std::u16string title,
      title = WindowMetadataController::FormatTitleForDisplay(title);
    }
    title_->SetText(title);
@@ -2881,7 +2907,7 @@ index 4ca301b87e..b48d75f577 100644
  }
  
  void TabView::UpdateBorder() {
-@@ -1283,8 +1377,9 @@ void TabView::UpdateBorder() {
+@@ -1283,8 +1389,9 @@ void TabView::UpdateBorder() {
        SetBorder(views::CreateRoundedRectBorder(
            GetLayoutConstant(LayoutConstant::kVerticalTabPinnedBorderThickness),
            GetLayoutConstant(LayoutConstant::kVerticalTabCornerRadius),
