@@ -7,6 +7,36 @@
 namespace rumba::novedades {
 namespace {
 
+constexpr Punto kCorregido_160_0_8195_1918[] = {
+    {Solo::kTodos,
+     {u"",
+      u"",
+      u"",
+      u""},
+     {u"Los favoritos con la misma dirección podían intercambiarse los nombres al sincronizar. Actualiza todos tus equipos.",
+      u"Favorites with the same address could swap names when syncing. Update all your devices.",
+      u"Os favoritos com o mesmo endereço podiam trocar de nome ao sincronizar. Atualize todos os seus dispositivos.",
+      u"Les favoris ayant la même adresse pouvaient échanger leurs noms lors de la synchronisation. Mettez à jour tous vos appareils."}},
+    {Solo::kTodos,
+     {u"",
+      u"",
+      u"",
+      u""},
+     {u"Al cambiar el nombre de un favorito, la barra espaciadora abría su web.",
+      u"When renaming a favorite, the space bar opened its site.",
+      u"Ao mudar o nome de um favorito, a barra de espaço abria o seu site.",
+      u"En renommant un favori, la barre d’espace ouvrait son site."}},
+    {Solo::kTodos,
+     {u"",
+      u"",
+      u"",
+      u""},
+     {u"En el panel de WhatsApp, el menú del clic derecho podía salir cortado.",
+      u"In the WhatsApp panel, the right-click menu could be cut off.",
+      u"No painel do WhatsApp, o menu do clique direito podia aparecer cortado.",
+      u"Dans le panneau WhatsApp, le menu du clic droit pouvait être coupé."}},
+};
+
 constexpr Punto kNuevo_160_0_8195_1917[] = {
     {Solo::kMac,
      {u"Icono a la medida de macOS",
@@ -282,6 +312,7 @@ constexpr Punto kCorregido_160_0_8195_1913[] = {
 
 // De la más nueva a la más vieja.
 constexpr Version kVersiones[] = {
+    {"160.0.8195.1918", {}, kCorregido_160_0_8195_1918},
     {"160.0.8195.1917", kNuevo_160_0_8195_1917, kCorregido_160_0_8195_1917},
     {"160.0.8195.1916", kNuevo_160_0_8195_1916, kCorregido_160_0_8195_1916},
     {"160.0.8195.1915", kNuevo_160_0_8195_1915, kCorregido_160_0_8195_1915},

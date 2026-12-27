@@ -21,6 +21,37 @@ export interface Version {
 // De la más nueva a la más vieja.
 export const VERSIONES: Version[] = [
   {
+    "version": "160.0.8195.1918",
+    "fecha": "2026-12-27",
+    "nuevo": [],
+    "corregido": [
+      {
+        "texto": {
+          "es": "Los favoritos con la misma dirección podían intercambiarse los nombres al sincronizar. Actualiza todos tus equipos.",
+          "en": "Favorites with the same address could swap names when syncing. Update all your devices.",
+          "pt": "Os favoritos com o mesmo endereço podiam trocar de nome ao sincronizar. Atualize todos os seus dispositivos.",
+          "fr": "Les favoris ayant la même adresse pouvaient échanger leurs noms lors de la synchronisation. Mettez à jour tous vos appareils."
+        }
+      },
+      {
+        "texto": {
+          "es": "Al cambiar el nombre de un favorito, la barra espaciadora abría su web.",
+          "en": "When renaming a favorite, the space bar opened its site.",
+          "pt": "Ao mudar o nome de um favorito, a barra de espaço abria o seu site.",
+          "fr": "En renommant un favori, la barre d’espace ouvrait son site."
+        }
+      },
+      {
+        "texto": {
+          "es": "En el panel de WhatsApp, el menú del clic derecho podía salir cortado.",
+          "en": "In the WhatsApp panel, the right-click menu could be cut off.",
+          "pt": "No painel do WhatsApp, o menu do clique direito podia aparecer cortado.",
+          "fr": "Dans le panneau WhatsApp, le menu du clic droit pouvait être coupé."
+        }
+      }
+    ]
+  },
+  {
     "version": "160.0.8195.1917",
     "fecha": "2026-12-26",
     "nuevo": [
