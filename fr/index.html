@@ -2,6 +2,8 @@
 <html lang="fr">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rumba · Le navigateur avec barre latérale, espaces et boucliers</title>
   <meta name="description" content="Rumba est un navigateur pour Windows et Mac avec barre latérale, espaces, dossiers, barre de commandes et vue partagée. Il bloque les publicités et les traqueurs sans extension et récupère vos espaces Arc en un clic.">
@@ -65,11 +67,11 @@
         <div class="fijadas"><span></span><span></span><span></span></div>
         <div class="carpeta"><i></i>Voyage à Lisbonne</div>
         <div class="pestana activa"><i></i>Boîte de réception</div>
-        <div class="pestana"><i style="--c: var(--violeta)"></i>Design · tableau</div>
+        <div class="pestana"><i class="c2"></i>Design · tableau</div>
         <div class="separador"></div>
-        <div class="pestana"><i style="--c: #f5b041"></i>Recettes d’été</div>
-        <div class="pestana"><i style="--c: #48c9b0"></i>Plan de Málaga</div>
-        <div class="pestana"><i style="--c: #5dade2"></i>Documentation</div>
+        <div class="pestana"><i class="c3"></i>Recettes d’été</div>
+        <div class="pestana"><i class="c4"></i>Plan de Málaga</div>
+        <div class="pestana"><i class="c5"></i>Documentation</div>
         <div class="tarjeta"><i></i>Réunion · dans 8 min</div>
         <div class="espacios"><span></span><span></span><span></span></div>
       </div>
@@ -99,7 +101,7 @@
         </article>
         <article class="funcion">
           <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg></div>
-          <h3>Favoris et épingles</h3><p>Les épingles sont les grandes icônes du haut, les mêmes dans tous vos espaces. Les favoris sont propres à chaque espace : rangez-les dans des dossiers colorés et donnez-leur le nom que vous voulez. Les signets importés arrivent déjà en dossiers.</p>
+          <h3>Favoris et épingles</h3><p>Les épingles sont les grandes icônes du haut, les mêmes dans tous vos espaces. Les favoris sont propres à chaque espace : ajoutez-les avec l’étoile, rangez-les dans des dossiers colorés et donnez-leur le nom que vous voulez. Les signets importés arrivent déjà en dossiers.</p>
         </article>
         <article class="funcion">
           <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></div>
@@ -264,6 +266,7 @@
 <footer>
   <div class="ancho">
     <span>Rumba, fait à Málaga par Codingvibe.</span>
+    <a href="/fr/novedades/">Nouveautés</a>
     <span>Basé sur <a href="https://www.chromium.org/">Chromium</a>, logiciel libre. Arc est une marque de The Browser Company ; Rumba n’a aucun lien avec elle.</span>
   </div>
 </footer>

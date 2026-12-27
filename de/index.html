@@ -2,6 +2,8 @@
 <html lang="de">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rumba · Der Browser mit Seitenleiste, Bereichen und Schutzschilden</title>
   <meta name="description" content="Rumba ist ein Browser für Windows und Mac mit Seitenleiste, Bereichen, Ordnern, Befehlsleiste und geteilter Ansicht. Er blockiert Werbung und Tracker ohne Erweiterungen und holt deine Arc-Bereiche mit einem Klick.">
@@ -65,11 +67,11 @@
         <div class="fijadas"><span></span><span></span><span></span></div>
         <div class="carpeta"><i></i>Reise nach Lissabon</div>
         <div class="pestana activa"><i></i>Posteingang</div>
-        <div class="pestana"><i style="--c: var(--violeta)"></i>Design · Board</div>
+        <div class="pestana"><i class="c2"></i>Design · Board</div>
         <div class="separador"></div>
-        <div class="pestana"><i style="--c: #f5b041"></i>Sommerrezepte</div>
-        <div class="pestana"><i style="--c: #48c9b0"></i>Karte von Málaga</div>
-        <div class="pestana"><i style="--c: #5dade2"></i>Dokumentation</div>
+        <div class="pestana"><i class="c3"></i>Sommerrezepte</div>
+        <div class="pestana"><i class="c4"></i>Karte von Málaga</div>
+        <div class="pestana"><i class="c5"></i>Dokumentation</div>
         <div class="tarjeta"><i></i>Meeting · in 8 Min.</div>
         <div class="espacios"><span></span><span></span><span></span></div>
       </div>
@@ -99,7 +101,7 @@
         </article>
         <article class="funcion">
           <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg></div>
-          <h3>Favoriten und Pins</h3><p>Pins sind die großen Symbole oben, in allen Bereichen dieselben. Favoriten gehören zu einem Bereich: Sortiere sie in farbige Ordner und gib ihnen den Namen, den du willst. Importierte Lesezeichen kommen gleich in Ordnern an.</p>
+          <h3>Favoriten und Pins</h3><p>Pins sind die großen Symbole oben, in allen Bereichen dieselben. Favoriten gehören zu einem Bereich: Füg sie mit dem Stern hinzu, sortiere sie in farbige Ordner und gib ihnen den Namen, den du willst. Importierte Lesezeichen kommen gleich in Ordnern an.</p>
         </article>
         <article class="funcion">
           <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></div>
@@ -264,6 +266,7 @@
 <footer>
   <div class="ancho">
     <span>Rumba, gemacht in Málaga von Codingvibe.</span>
+    <a href="/de/novedades/">Neuigkeiten</a>
     <span>Basiert auf <a href="https://www.chromium.org/">Chromium</a>, freier Software. Arc ist eine Marke von The Browser Company; Rumba steht in keiner Verbindung dazu.</span>
   </div>
 </footer>

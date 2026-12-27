@@ -2,6 +2,8 @@
 <html lang="pt">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rumba · O navegador com barra lateral, espaços e escudos</title>
   <meta name="description" content="O Rumba é um navegador para Windows e Mac com barra lateral, espaços, pastas, barra de comandos e vista dividida. Bloqueia anúncios e rastreadores sem extensões e traz os seus espaços do Arc num clique.">
@@ -65,11 +67,11 @@
         <div class="fijadas"><span></span><span></span><span></span></div>
         <div class="carpeta"><i></i>Viagem a Lisboa</div>
         <div class="pestana activa"><i></i>Caixa de entrada</div>
-        <div class="pestana"><i style="--c: var(--violeta)"></i>Design · quadro</div>
+        <div class="pestana"><i class="c2"></i>Design · quadro</div>
         <div class="separador"></div>
-        <div class="pestana"><i style="--c: #f5b041"></i>Receitas de verão</div>
-        <div class="pestana"><i style="--c: #48c9b0"></i>Mapa de Málaga</div>
-        <div class="pestana"><i style="--c: #5dade2"></i>Documentação</div>
+        <div class="pestana"><i class="c3"></i>Receitas de verão</div>
+        <div class="pestana"><i class="c4"></i>Mapa de Málaga</div>
+        <div class="pestana"><i class="c5"></i>Documentação</div>
         <div class="tarjeta"><i></i>Reunião · em 8 min</div>
         <div class="espacios"><span></span><span></span><span></span></div>
       </div>
@@ -99,7 +101,7 @@
         </article>
         <article class="funcion">
           <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg></div>
-          <h3>Favoritos e pins</h3><p>Os pins são os ícones grandes de cima, os mesmos em todos os seus espaços. Os favoritos são de cada espaço: organize-os em pastas coloridas e dê-lhes o nome que quiser. Os marcadores que importar chegam já em pastas.</p>
+          <h3>Favoritos e pins</h3><p>Os pins são os ícones grandes de cima, os mesmos em todos os seus espaços. Os favoritos são de cada espaço: adicione-os com a estrela, organize-os em pastas coloridas e dê-lhes o nome que quiser. Os marcadores que importar chegam já em pastas.</p>
         </article>
         <article class="funcion">
           <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></div>
@@ -264,6 +266,7 @@
 <footer>
   <div class="ancho">
     <span>Rumba, feito em Málaga pela Codingvibe.</span>
+    <a href="/pt/novedades/">Novidades</a>
     <span>Baseado no <a href="https://www.chromium.org/">Chromium</a>, software livre. Arc é uma marca da The Browser Company; o Rumba não tem relação com ela.</span>
   </div>
 </footer>

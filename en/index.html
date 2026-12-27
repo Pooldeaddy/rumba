@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rumba · The browser with a sidebar, spaces and shields</title>
   <meta name="description" content="Rumba is a browser for Windows and Mac with a sidebar, spaces, folders, a command bar and split view. It blocks ads and trackers without extensions and brings over your Arc spaces in one click.">
@@ -65,11 +67,11 @@
         <div class="fijadas"><span></span><span></span><span></span></div>
         <div class="carpeta"><i></i>Trip to Lisbon</div>
         <div class="pestana activa"><i></i>Inbox</div>
-        <div class="pestana"><i style="--c: var(--violeta)"></i>Design · board</div>
+        <div class="pestana"><i class="c2"></i>Design · board</div>
         <div class="separador"></div>
-        <div class="pestana"><i style="--c: #f5b041"></i>Summer recipes</div>
-        <div class="pestana"><i style="--c: #48c9b0"></i>Map of Málaga</div>
-        <div class="pestana"><i style="--c: #5dade2"></i>Documentation</div>
+        <div class="pestana"><i class="c3"></i>Summer recipes</div>
+        <div class="pestana"><i class="c4"></i>Map of Málaga</div>
+        <div class="pestana"><i class="c5"></i>Documentation</div>
         <div class="tarjeta"><i></i>Meeting · in 8 min</div>
         <div class="espacios"><span></span><span></span><span></span></div>
       </div>
@@ -99,7 +101,7 @@
         </article>
         <article class="funcion">
           <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/></svg></div>
-          <h3>Favourites and pins</h3><p>Pins are the big icons at the top, the same in all your spaces. Favourites belong to each space: sort them into colourful folders and give them any name you like. Imported bookmarks arrive already in folders.</p>
+          <h3>Favourites and pins</h3><p>Pins are the big icons at the top, the same in all your spaces. Favourites belong to each space: add them with the star, sort them into colourful folders and give them any name you like. Imported bookmarks arrive already in folders.</p>
         </article>
         <article class="funcion">
           <div class="icono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></div>
@@ -264,6 +266,7 @@
 <footer>
   <div class="ancho">
     <span>Rumba, made in Málaga by Codingvibe.</span>
+    <a href="/en/novedades/">What’s new</a>
     <span>Built on <a href="https://www.chromium.org/">Chromium</a>, open source software. Arc is a trademark of The Browser Company; Rumba is not affiliated with it.</span>
   </div>
 </footer>
