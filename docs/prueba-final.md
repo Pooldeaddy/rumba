@@ -205,6 +205,9 @@ Las de IA necesitan una IA en este equipo (Ollama, preparado desde el asistente)
 28ag. **La web principal, primero**: escribe el principio de una que uses mucho: sale la primera, con su portada. Con la dirección entera y Tab, se busca dentro de ella.
 28ah. **Un solo clic en un panel web** (Mac): abre WhatsApp en su panel, con otra parte de Rumba activa, y pulsa un botón suyo: responde a la primera. Escribe un mensaje, pulsa en la página de detrás, escribe allí y vuelve al panel: cada letra va donde has pulsado. El borde derecho cambia el ancho.
 28ai. **La configuración viaja**: cambia en un equipo el color, los botones de arriba y su orden: en el otro quedan igual en unos segundos.
+28aj. **Renombrar un favorito**: con otra página abierta, dale a «Cambiar nombre» y escribe un nombre con espacios: no se abre la web ni se pierde el foco. Igual con una carpeta.
+28ak. **Favoritos con la misma dirección**, con todos los equipos en la 1918: ten tres con nombres distintos, quita el primero en un equipo y cambia el nombre del último en el otro: cada uno conserva el suyo, también al reabrir.
+28al. **Menús de WhatsApp en su panel**: con la ventana baja, clic derecho en el último mensaje de un chat: el menú sale entero y, si no cabe, se desplaza.
 
 ## 10. Desinstalar (opcional, al final)
 

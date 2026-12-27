@@ -136,6 +136,7 @@ Consecuencias, explicadas así a quien lo use:
 - **Cosa a cosa**: cada ajuste, espacio, carpeta, favorito, pin y contraseña es un registro aparte. Cambiar cosas distintas en dos equipos no choca nunca.
 - **Gana el más reciente**, con un reloj lógico (Lamport: contador + identificador del dispositivo) en vez de la hora del equipo. Así un equipo con la hora mal no manda sobre los demás.
 - **Listas y árboles** (espacios, carpetas, fijadas): cada elemento guarda su padre y su posición (índice fraccionario). Mover, añadir o renombrar son cambios de un solo registro, así que se mezclan sin perder nada.
+- **Webs repetidas**: si dos favoritos tienen la misma dirección, cada uno viaja con su propia clave, guardada con él (`k` en el texto guardado), y no con su número de orden. Hasta la 1917 iban numerados: al faltar uno, los de detrás heredaban el nombre del anterior. Al leer una lista, `Emparejar` (`mezcla.cc`) decide cuál es cuál, primero por el nombre y luego por el orden, y `Parejas` (`vigia.cc`) y `Tomar` (`carpetas.cc`) hacen lo mismo al pasarlo a las pestañas.
 - **Borrados**: dejan una lápida (registro «borrado») durante 90 días, para que otro equipo no resucite lo borrado.
 - **Borrar en un sitio y cambiar en otro**: gana el cambio posterior; si lo último fue editar, el elemento se conserva (propuesto al usuario el 2026-12-17, sin objeción).
 - **Contraseñas**: «gana el último», como lo demás. Pendiente: guardar la versión anterior 30 días para poder recuperarla.

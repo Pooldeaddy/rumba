@@ -1132,12 +1132,19 @@ void Recorrer(const std::vector<Copia>& copia,
   }
 }
 
-// Busca entre `libres` una pestaña con esa dirección y la quita de ahí.
+// Busca entre `libres` una pestaña con esa dirección y la quita de ahí. Con
+// `con_nombre`, solo si además se llama igual.
 std::optional<tabs::TabHandle> Tomar(
+    const TabStripModel* modelo,
     std::vector<std::pair<tabs::TabHandle, GURL>>& libres,
-    const GURL& url) {
-  const auto it = std::ranges::find(libres, url,
-                                    &std::pair<tabs::TabHandle, GURL>::second);
+    const Pagina& pagina,
+    bool con_nombre) {
+  const auto it = std::ranges::find_if(libres, [&](const auto& par) {
+    const int indice = modelo->GetIndexOfTab(par.first);
+    return par.second == pagina.url && indice != TabStripModel::kNoTab &&
+           (!con_nombre ||
+            NombrePropio(modelo->GetWebContentsAt(indice)) == pagina.nombre);
+  });
   if (it == libres.end()) {
     return std::nullopt;
   }
@@ -1239,9 +1246,16 @@ void Igualar(TabStripModel* modelo,
 
   // Primero se reaprovecha lo que hay; después se abre lo que falta (antes de
   // cerrar nada, para que el espacio no se quede sin pestañas).
+  // De las que tienen la misma dirección, cada una con la que se llama igual.
   for (WebDeCopia& web : webs) {
-    web.pestana = Tomar(libres, web.copia->pagina.url);
-    IgualarNombre(modelo, web.pestana, web.copia->pagina);
+    web.pestana = Tomar(modelo, libres, web.copia->pagina, /*con_nombre=*/true);
+  }
+  for (WebDeCopia& web : webs) {
+    if (!web.pestana) {
+      web.pestana =
+          Tomar(modelo, libres, web.copia->pagina, /*con_nombre=*/false);
+      IgualarNombre(modelo, web.pestana, web.copia->pagina);
+    }
   }
   for (WebDeCopia& web : webs) {
     if (!web.pestana) {
@@ -1342,8 +1356,13 @@ void IgualarFavoritos(TabStripModel* modelo,
   }
   std::vector<std::optional<tabs::TabHandle>> pestanas;
   for (const Pagina& pagina : paginas) {
-    pestanas.push_back(Tomar(libres, pagina.url));
-    IgualarNombre(modelo, pestanas.back(), pagina);
+    pestanas.push_back(Tomar(modelo, libres, pagina, /*con_nombre=*/true));
+  }
+  for (size_t i = 0; i < paginas.size(); ++i) {
+    if (!pestanas[i]) {
+      pestanas[i] = Tomar(modelo, libres, paginas[i], /*con_nombre=*/false);
+      IgualarNombre(modelo, pestanas[i], paginas[i]);
+    }
   }
   for (size_t i = 0; i < paginas.size(); ++i) {
     if (!pestanas[i]) {

@@ -169,6 +169,41 @@ TEST_F(VigiaTest, UnEspacioQueVuelveIncompletoSeCompleta) {
   EXPECT_EQ(Guardadas("t"), Webs({"a", "b", "nueva"}));
 }
 
+// Con la misma dirección, cada uno conserva su nombre.
+base::DictValue Igual(const std::string& nombre) {
+  return base::DictValue()
+      .Set("u", "https://misma.example/")
+      .Set("t", "misma")
+      .Set("n", nombre);
+}
+
+base::ListValue Iguales(const std::vector<std::string>& nombres) {
+  base::ListValue lista;
+  for (const std::string& nombre : nombres) {
+    lista.Append(Igual(nombre));
+  }
+  return lista;
+}
+
+TEST_F(VigiaTest, UnirReponeElQueFaltaYNoOtroIgual) {
+  EXPECT_EQ(Texto(Unir(Iguales({"b", "c"}), Iguales({"a", "b", "c"}),
+                       /*todo=*/true)),
+            Texto(Iguales({"b", "c", "a"})));
+}
+
+TEST_F(VigiaTest, PinesIgualesConservanSuNombre) {
+  Retrato r = Entera();
+  r.pines[1] = Iguales({"a", "b", "c"});
+  Pasar(r);
+  EXPECT_EQ(PinesGuardados(), Texto(Iguales({"a", "b", "c"})));
+  r.pines[1] = Iguales({"a", "B", "c"});
+  Pasar(r);
+  EXPECT_EQ(PinesGuardados(), Texto(Iguales({"a", "B", "c"})));
+  r.pines[1] = Iguales({"B", "c"});
+  Pasar(r);
+  EXPECT_EQ(PinesGuardados(), Texto(Iguales({"B", "c"})));
+}
+
 TEST_F(VigiaTest, LoQueSeQuitaConLaVentanaAbiertaSeBorra) {
   Pasar(Entera());
   Retrato r = Entera();

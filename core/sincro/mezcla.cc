@@ -10,6 +10,7 @@
 
 #include "base/json/json_reader.h"
 #include "base/json/json_writer.h"
+#include "base/memory/raw_ptr.h"
 #include "base/strings/strcat.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/values.h"
@@ -83,8 +84,15 @@ Marca AMarca(const base::DictValue& dict,
   return marca;
 }
 
-std::string ClaveWeb(const std::string& url, int numero) {
-  return base::StrCat({"w", base::NumberToString(numero), ":", url});
+// La primera de una dirección es siempre la 1, para que la misma web añadida en
+// dos equipos sea una. Las repetidas llevan la suya escrita («k»), para que
+// quitar o mover una no cambie quiénes son las demás.
+std::string ClaveWeb(const std::string& url, std::string_view cual) {
+  return base::StrCat({"w", cual, ":", url});
+}
+
+bool EsClaveDe(const std::string& clave, const std::string& url) {
+  return clave.starts_with("w") && clave.ends_with(base::StrCat({":", url}));
 }
 
 std::string ClaveCarpeta(const std::string& id) {
@@ -110,7 +118,6 @@ void LeerLista(const base::ListValue& lista,
                const std::string& padre,
                const Marca& si_no,
                int nivel,
-               std::map<std::string, int>& cuenta,
                Estado& estado) {
   for (const base::Value& valor : lista) {
     const base::DictValue* dict = valor.GetIfDict();
@@ -124,15 +131,22 @@ void LeerLista(const base::ListValue& lista,
     }
     const std::string id = cosa.id;
     const bool carpeta = cosa.carpeta;
-    const std::string clave = carpeta ? ClaveCarpeta(id)
-                                      : ClaveWeb(cosa.url, ++cuenta[cosa.url]);
+    std::string clave = carpeta ? ClaveCarpeta(id) : Texto(*dict, "k");
+    if (!carpeta && (!EsClaveDe(clave, cosa.url) ||
+                     estado.cosas.contains(clave))) {
+      // Sin clave: lo que se ve en el lateral, o de una versión anterior.
+      int numero = 1;
+      do {
+        clave = ClaveWeb(cosa.url, base::NumberToString(numero++));
+      } while (estado.cosas.contains(clave));
+    }
     // Una carpeta repetida no debería pasar: lo suyo va a la primera.
     if (estado.cosas.emplace(clave, std::move(cosa)).second) {
       estado.orden.push_back(clave);
     }
     const base::ListValue* hijos = carpeta ? dict->FindList("h") : nullptr;
     if (hijos && nivel < kNivelMaximo) {
-      LeerLista(*hijos, id, si_no, nivel + 1, cuenta, estado);
+      LeerLista(*hijos, id, si_no, nivel + 1, estado);
     }
   }
 }
@@ -164,8 +178,7 @@ std::optional<Estado> Leer(const std::string& texto, const Marca& si_no) {
     return std::nullopt;
   }
   if (lista) {
-    std::map<std::string, int> cuenta;
-    LeerLista(*lista, std::string(), si_no, 0, cuenta, estado);
+    LeerLista(*lista, std::string(), si_no, 0, estado);
   }
   if (meta) {
     estado.marca_aspecto = AMarca(*meta, "a", si_no);
@@ -209,16 +222,24 @@ base::DictValue DeCosa(const Cosa& cosa, bool marcas) {
 }
 
 std::string Escribir(const Estado& estado, bool marcas) {
-  std::map<std::string, std::vector<const Cosa*>> hijos;
+  std::map<std::string, std::vector<std::pair<const Cosa*, std::string>>> hijos;
+  std::map<std::string, int> cuantas;
   for (const std::string& clave : estado.orden) {
     const Cosa& cosa = estado.cosas.at(clave);
-    hijos[cosa.padre].push_back(&cosa);
+    hijos[cosa.padre].emplace_back(&cosa, clave);
+    if (!cosa.carpeta) {
+      ++cuantas[cosa.url];
+    }
   }
   auto lista_de = [&](auto& lista_de,
                       const std::string& padre) -> base::ListValue {
     base::ListValue lista;
-    for (const Cosa* cosa : hijos[padre]) {
+    for (const auto& [cosa, clave] : hijos[padre]) {
       base::DictValue dict = DeCosa(*cosa, marcas);
+      if (marcas && !cosa->carpeta &&
+          (cuantas[cosa->url] > 1 || clave != ClaveWeb(cosa->url, "1"))) {
+        dict.Set("k", clave);
+      }
       if (cosa->carpeta) {
         dict.Set("h", lista_de(lista_de, cosa->id));
       }
@@ -282,37 +303,8 @@ Orden JuntarOrden(const Orden& primero, const Orden& otra) {
 }
 
 // Deja el estado con sentido: nada cuelga de una carpeta que no está, ni de sí
-// mismo, y las webs repetidas van numeradas seguidas. El resultado depende solo
-// de lo que hay, no de quién lo hace.
+// mismo. El resultado depende solo de lo que hay, no de quién lo hace.
 void Arreglar(Estado& estado) {
-  // Una web repetida que se ha quedado con un número salteado.
-  std::map<std::string, std::vector<std::string>> repetidas;
-  for (const auto& [clave, cosa] : estado.cosas) {
-    if (!cosa.carpeta && !cosa.quitada) {
-      repetidas[cosa.url].push_back(clave);
-    }
-  }
-  for (auto& [url, claves] : repetidas) {
-    std::ranges::sort(claves, {}, [](const std::string& clave) {
-      return std::make_pair(clave.size(), clave);
-    });
-    for (size_t i = 0; i < claves.size(); ++i) {
-      const std::string nueva = ClaveWeb(url, static_cast<int>(i) + 1);
-      if (claves[i] == nueva) {
-        continue;
-      }
-      Cosa movida = estado.cosas.at(claves[i]);
-      const auto hueco = estado.cosas.find(nueva);
-      Cosa resto = hueco == estado.cosas.end() ? movida : hueco->second;
-      resto.quitada = true;
-      const Marca mayor = std::max(movida.marca, resto.marca);
-      movida.marca = resto.marca = mayor;
-      std::ranges::replace(estado.orden, claves[i], nueva);
-      estado.cosas[nueva] = std::move(movida);
-      estado.cosas[claves[i]] = std::move(resto);
-    }
-  }
-
   // Lo que está dentro de una carpeta quitada: si es posterior, la carpeta
   // sigue; si no, sube a donde estaba ella.
   int vueltas = 0;
@@ -384,6 +376,116 @@ void Arreglar(Estado& estado) {
   estado.orden = std::move(orden);
 }
 
+// Lo que se ve en el lateral no trae claves: a cada web de `nuevo` se le da la
+// de la suya. Primero, las que se llaman igual; luego, las que quedan de
+// `antes`, por orden, que habrán cambiado de nombre. `guardado` tiene además lo
+// que aún no se ve y lo quitado. Una de más es nueva, y su clave no se repite en
+// otro equipo.
+void Emparejar(Estado& nuevo,
+               const Estado* antes,
+               const Estado& guardado,
+               const Marca& marca) {
+  struct Candidata {
+    std::string clave;
+    raw_ptr<const Cosa> cosa;
+    bool por_orden;  // Vale aunque se llame de otra manera.
+    bool libre = true;
+  };
+  std::map<std::string, std::vector<Candidata>> candidatas;
+  std::set<std::string> puestas;
+  const auto anadir = [&](const Estado& estado, const std::string& clave,
+                          bool por_orden) {
+    const Cosa& cosa = estado.cosas.at(clave);
+    if (!cosa.carpeta && puestas.insert(clave).second) {
+      candidatas[cosa.url].push_back({clave, &cosa, por_orden});
+    }
+  };
+  if (antes) {
+    for (const std::string& clave : antes->orden) {
+      anadir(*antes, clave, /*por_orden=*/true);
+    }
+  }
+  for (const std::string& clave : guardado.orden) {
+    anadir(guardado, clave, /*por_orden=*/!antes);
+  }
+  for (const auto& [clave, cosa] : guardado.cosas) {
+    // El hueco de una quitada solo lo ocupa otra si era la única: si no, dos
+    // equipos podrían ocupar el mismo a la vez.
+    if (cosa.quitada) {
+      const auto suyas = candidatas.find(cosa.url);
+      const bool hay = suyas != candidatas.end() &&
+                       std::ranges::any_of(suyas->second, [](const auto& otra) {
+                         return !otra.cosa->quitada;
+                       });
+      anadir(guardado, clave, /*por_orden=*/!hay);
+    }
+  }
+
+  std::map<std::string, std::vector<std::string>> webs;
+  for (const std::string& clave : nuevo.orden) {
+    if (const Cosa& cosa = nuevo.cosas.at(clave); !cosa.carpeta) {
+      webs[cosa.url].push_back(clave);
+    }
+  }
+  std::map<std::string, std::string> claves;  // De la que tenía, la suya.
+  int nuevas = 0;
+  for (const auto& [url, suyas] : webs) {
+    std::vector<Candidata>& de_url = candidatas[url];
+    const auto repartir = [&](auto vale) {
+      for (const std::string& clave : suyas) {
+        if (claves.contains(clave)) {
+          continue;
+        }
+        const Cosa& cosa = nuevo.cosas.at(clave);
+        const auto it =
+            std::ranges::find_if(de_url, [&](const Candidata& candidata) {
+              return candidata.libre && vale(cosa, candidata);
+            });
+        if (it != de_url.end()) {
+          it->libre = false;
+          claves[clave] = it->clave;
+        }
+      }
+    };
+    repartir([](const Cosa& cosa, const Candidata& otra) {
+      return cosa.Datos() == otra.cosa->Datos();
+    });
+    repartir([](const Cosa& cosa, const Candidata& otra) {
+      return cosa.nombre == otra.cosa->nombre &&
+             cosa.titulo == otra.cosa->titulo;
+    });
+    repartir([](const Cosa& cosa, const Candidata& otra) {
+      return cosa.nombre == otra.cosa->nombre;
+    });
+    repartir([](const Cosa& cosa, const Candidata& otra) {
+      return otra.por_orden;
+    });
+    for (const std::string& clave : suyas) {
+      if (claves.contains(clave)) {
+        continue;
+      }
+      const std::string primera = ClaveWeb(url, "1");
+      claves[clave] =
+          puestas.insert(primera).second
+              ? primera
+              : ClaveWeb(url, base::StrCat({DeMarca(marca), "-",
+                                            base::NumberToString(++nuevas)}));
+    }
+  }
+
+  std::map<std::string, Cosa> cosas;
+  for (auto& [clave, cosa] : nuevo.cosas) {
+    const auto suya = claves.find(clave);
+    cosas.emplace(suya == claves.end() ? clave : suya->second, std::move(cosa));
+  }
+  nuevo.cosas = std::move(cosas);
+  for (std::string& clave : nuevo.orden) {
+    if (const auto suya = claves.find(clave); suya != claves.end()) {
+      clave = suya->second;
+    }
+  }
+}
+
 }  // namespace
 
 std::string Limpiar(const std::string& valor) {
@@ -395,7 +497,7 @@ std::string Anotar(const Registro* guardado,
                    const Cambios& cambios,
                    const Marca& marca,
                    base::Time ahora) {
-  const std::optional<Estado> visto = Leer(cambios.ahora, marca);
+  std::optional<Estado> visto = Leer(cambios.ahora, marca);
   if (!visto) {
     return guardado && guardado->valor ? *guardado->valor : cambios.ahora;
   }
@@ -407,8 +509,12 @@ std::string Anotar(const Registro* guardado,
     Arreglar(nuevo);
     return Escribir(nuevo, /*marcas=*/true);
   }
-  const std::optional<Estado> antes =
+  std::optional<Estado> antes =
       cambios.antes ? Leer(*cambios.antes, Marca()) : std::nullopt;
+  if (antes) {
+    Emparejar(*antes, nullptr, *estado, marca);
+  }
+  Emparejar(*visto, antes ? &*antes : nullptr, *estado, marca);
 
   bool cambio = false;
   bool cambia_orden = false;

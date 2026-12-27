@@ -146,6 +146,112 @@ TEST_F(MezclaTest, UnaCarpetaNuevaNoSePierde) {
                           Carpeta("vacia", Lista()))));
 }
 
+// Varios favoritos con la misma dirección, cada uno con su nombre.
+base::DictValue Igual(const std::string& nombre) {
+  return Web("misma").Set("n", nombre);
+}
+
+// El fallo del 27 de diciembre de 2026: al abrir faltaba el primero de los que
+// tienen la misma dirección, y cada uno se quedaba con el nombre del de debajo.
+TEST_F(MezclaTest, SiFaltaUnoIgualLosDemasNoCambianDeNombre) {
+  const std::string todos =
+      Espacio(Lista(Igual("a"), Web("x"), Igual("b"), Igual("c")));
+  Empezar(Lista(Igual("a"), Web("x"), Igual("b"), Igual("c")));
+  uno.almacen.Cambiar(
+      kTipo, kId,
+      Anotar(uno.almacen.Buscar(kTipo, kId),
+             {.antes = todos,
+              .ahora = Espacio(Lista(Web("x"), Igual("b"), Igual("c")))},
+             uno.almacen.Proxima(), base::Time::Now()));
+  EXPECT_EQ(uno.Visible(), todos);
+}
+
+TEST_F(MezclaTest, QuitarUnoIgualMientrasElOtroCambiaUnNombre) {
+  Empezar(Lista(Igual("a"), Igual("b"), Igual("c")));
+  ALaVez(Espacio(Lista(Igual("b"), Igual("c"))),
+         Espacio(Lista(Igual("a"), Igual("b"), Igual("C"))));
+  EXPECT_EQ(uno.Visible(), Espacio(Lista(Igual("b"), Igual("C"))));
+}
+
+TEST_F(MezclaTest, PonerUnoIgualDelanteMientrasElOtroCambiaUnNombre) {
+  Empezar(Lista(Igual("a"), Igual("b")));
+  ALaVez(Espacio(Lista(Igual("nuevo"), Igual("a"), Igual("b"))),
+         Espacio(Lista(Igual("a"), Igual("B"))));
+  EXPECT_EQ(uno.Visible(),
+            Espacio(Lista(Igual("nuevo"), Igual("a"), Igual("B"))));
+}
+
+TEST_F(MezclaTest, OrdenarLosIgualesNoCambiaSusNombres) {
+  Empezar(Lista(Igual("a"), Igual("b"), Igual("c")));
+  ALaVez(Espacio(Lista(Igual("c"), Igual("a"), Igual("b"))),
+         Espacio(Lista(Igual("a"), Igual("B"), Igual("c"))));
+  EXPECT_EQ(uno.Visible(), Espacio(Lista(Igual("c"), Igual("a"), Igual("B"))));
+}
+
+// Al azar: los dos quitan, mueven y añaden webs con la misma dirección. Ningún
+// nombre se repite ni se pierde si nadie lo ha quitado.
+TEST_F(MezclaTest, IgualesAlAzar) {
+  std::mt19937 azar(27);
+  for (int vez = 0; vez < 300; ++vez) {
+    Equipo a("a" + base::NumberToString(vez));
+    Equipo b("b" + base::NumberToString(vez));
+    std::vector<std::string> nombres = {"1", "2", "3", "4"};
+    const auto espacio = [](const std::vector<std::string>& cuales) {
+      base::ListValue lista;
+      for (const std::string& nombre : cuales) {
+        lista.Append(Igual(nombre));
+      }
+      return Espacio(std::move(lista));
+    };
+    int siguiente = 5;
+    for (int ronda = 0; ronda < 6; ++ronda) {
+      std::set<std::string> quitados;
+      std::set<std::string> todos(nombres.begin(), nombres.end());
+      std::vector<std::pair<Equipo*, Registro>> cola;
+      for (Equipo* equipo : {&a, &b}) {
+        std::vector<std::string> suyos = nombres;
+        if (ronda > 0) {
+          // Quitar una y poner otra igual a la vez es cambiarle el nombre.
+          const int que = azar() % 3;
+          if (suyos.size() > 2 && que == 0) {
+            const auto cual = suyos.begin() + azar() % suyos.size();
+            quitados.insert(*cual);
+            suyos.erase(cual);
+          }
+          if (que == 1) {
+            const std::string nuevo = base::NumberToString(siguiente++);
+            suyos.insert(suyos.begin() + azar() % (suyos.size() + 1), nuevo);
+            todos.insert(nuevo);
+          }
+          if (azar() % 3 == 0) {
+            std::ranges::shuffle(suyos, azar);
+          }
+        } else if (equipo == &b) {
+          continue;
+        }
+        for (Registro& r : equipo->Hacer(espacio(suyos))) {
+          cola.emplace_back(equipo, std::move(r));
+        }
+      }
+      Repartir({&a, &b}, std::move(cola));
+      ASSERT_EQ(a.Visible(), b.Visible());
+      a.Aplicar();
+      b.Aplicar();
+      const base::DictValue visible =
+          *base::JSONReader::ReadDict(a.Visible(), base::JSON_PARSE_RFC);
+      nombres.clear();
+      for (const base::Value& web : *visible.FindList("f")) {
+        nombres.push_back(*web.GetDict().FindString("n"));
+      }
+      std::erase_if(todos, [&](const std::string& nombre) {
+        return quitados.contains(nombre);
+      });
+      ASSERT_EQ(std::set<std::string>(nombres.begin(), nombres.end()), todos);
+      ASSERT_EQ(nombres.size(), todos.size());
+    }
+  }
+}
+
 // Lo de aquí aún sin mandar, cuando llega lo del otro.
 TEST_F(MezclaTest, LoDeAquiSeApuntaAntesDeAplicarLoQueLlega) {
   Empezar(Lista(Web("a")));

@@ -50,6 +50,52 @@ void Contar(const base::ListValue& lista, Cuenta& cuenta, int nivel = 0) {
   }
 }
 
+void Aplanar(const base::ListValue& lista,
+             std::vector<const base::DictValue*>& webs,
+             int nivel = 0) {
+  for (const base::Value& valor : lista) {
+    const base::DictValue* dict = valor.GetIfDict();
+    if (!dict) {
+      continue;
+    }
+    if (!EsCarpeta(*dict)) {
+      webs.push_back(dict);
+    } else if (const base::ListValue* hijos = dict->FindList("h");
+               hijos && nivel < kNivelMaximo) {
+      Aplanar(*hijos, webs, nivel + 1);
+    }
+  }
+}
+
+// La pareja de cada web de `lista` en `otra`, o nada. De las que tienen la misma
+// dirección, primero las que se llaman igual.
+std::map<const base::DictValue*, const base::DictValue*> Parejas(
+    const base::ListValue& lista,
+    const base::ListValue& otra) {
+  std::vector<const base::DictValue*> webs;
+  Aplanar(lista, webs);
+  std::vector<const base::DictValue*> libres;
+  Aplanar(otra, libres);
+  std::map<const base::DictValue*, const base::DictValue*> parejas;
+  for (const bool con_nombre : {true, false}) {
+    for (const base::DictValue* web : webs) {
+      if (parejas.contains(web)) {
+        continue;
+      }
+      const auto suya =
+          std::ranges::find_if(libres, [&](const base::DictValue* libre) {
+            return Texto(*libre, "u") == Texto(*web, "u") &&
+                   (!con_nombre || Texto(*libre, "n") == Texto(*web, "n"));
+          });
+      if (suya != libres.end()) {
+        parejas[web] = *suya;
+        libres.erase(suya);
+      }
+    }
+  }
+  return parejas;
+}
+
 // La lista de la carpeta con ese identificador, a cualquier profundidad.
 base::ListValue* BuscarCarpeta(base::ListValue& lista, const std::string& id) {
   for (base::Value& valor : lista) {
@@ -102,7 +148,8 @@ void Colocar(base::ListValue& raiz,
 void UnirRama(base::ListValue& raiz,
               const base::ListValue& otra,
               bool todo,
-              Cuenta& cuenta,
+              const std::map<const base::DictValue*, const base::DictValue*>&
+                  estan,
               std::vector<Rama>& camino) {
   for (const base::Value& valor : otra) {
     const base::DictValue* dict = valor.GetIfDict();
@@ -114,15 +161,12 @@ void UnirRama(base::ListValue& raiz,
       if (hijos && camino.size() < kNivelMaximo) {
         camino.push_back({Texto(*dict, "id"), Texto(*dict, "n"),
                           dict->FindInt("c").value_or(-1)});
-        UnirRama(raiz, *hijos, todo, cuenta, camino);
+        UnirRama(raiz, *hijos, todo, estan, camino);
         camino.pop_back();
       }
       continue;
     }
-    const std::string url = Texto(*dict, "u");
-    if (int& quedan = cuenta[url]; quedan > 0) {
-      --quedan;
-    } else if (todo || EsWeb(url)) {
+    if (!estan.contains(dict) && (todo || EsWeb(Texto(*dict, "u")))) {
       Colocar(raiz, camino, valor.Clone());
     }
   }
@@ -164,11 +208,27 @@ std::string Escribir(base::ValueView valor) {
   return base::WriteJson(valor).value_or(std::string());
 }
 
+// La que se llame igual o, si no hay, otra con esa dirección.
 base::ListValue::iterator Encontrar(base::ListValue& lista,
-                                    const std::string& url) {
-  return std::ranges::find_if(lista, [&](const base::Value& valor) {
-    return valor.is_dict() && Texto(valor.GetDict(), "u") == url;
-  });
+                                    const base::DictValue& web) {
+  const auto igual = [&](const base::Value& valor, bool con_nombre) {
+    return valor.is_dict() &&
+           Texto(valor.GetDict(), "u") == Texto(web, "u") &&
+           (!con_nombre || Texto(valor.GetDict(), "n") == Texto(web, "n"));
+  };
+  const auto con_nombre = std::ranges::find_if(
+      lista, [&](const base::Value& valor) { return igual(valor, true); });
+  return con_nombre != lista.end()
+             ? con_nombre
+             : std::ranges::find_if(lista, [&](const base::Value& valor) {
+                 return igual(valor, false);
+               });
+}
+
+int CuantasCon(const base::ListValue& lista, const std::string& url) {
+  Cuenta cuenta;
+  Contar(lista, cuenta);
+  return cuenta[url];
 }
 
 bool Tiene(const base::ListValue& lista, const std::string& url) {
@@ -180,16 +240,10 @@ bool Tiene(const base::ListValue& lista, const std::string& url) {
 // Las webs de `lista` que no están en `otra`.
 std::vector<const base::DictValue*> DeMas(const base::ListValue& lista,
                                           const base::ListValue& otra) {
-  Cuenta cuenta;
-  Contar(otra, cuenta);
+  const auto parejas = Parejas(lista, otra);
   std::vector<const base::DictValue*> de_mas;
   for (const base::Value& valor : lista) {
-    if (!valor.is_dict()) {
-      continue;
-    }
-    if (int& quedan = cuenta[Texto(valor.GetDict(), "u")]; quedan > 0) {
-      --quedan;
-    } else {
+    if (valor.is_dict() && !parejas.contains(&valor.GetDict())) {
       de_mas.push_back(&valor.GetDict());
     }
   }
@@ -222,10 +276,8 @@ base::ListValue Unir(const base::ListValue& lista,
                      const base::ListValue& otra,
                      bool todo) {
   base::ListValue unida = lista.Clone();
-  Cuenta cuenta;
-  Contar(lista, cuenta);
   std::vector<Rama> camino;
-  UnirRama(unida, otra, todo, cuenta, camino);
+  UnirRama(unida, otra, todo, Parejas(otra, lista), camino);
   return unida;
 }
 
@@ -440,21 +492,23 @@ void Vigia::RevisarPines(Almacen& almacen,
     } else {
       for (const base::DictValue* web : DeMas(vistos->second, ahora)) {
         const std::string url = Texto(*web, "u");
-        const auto sitio = Encontrar(pines, url);
+        const auto sitio = Encontrar(pines, *web);
         if (sitio != pines.end() && !mudado(url)) {
           pines.erase(sitio);
         }
       }
       for (const base::DictValue* web : DeMas(ahora, vistos->second)) {
-        if (Encontrar(pines, Texto(*web, "u")) == pines.end()) {
+        const std::string url = Texto(*web, "u");
+        if (CuantasCon(pines, url) < CuantasCon(ahora, url)) {
           pines.Append(web->Clone());
         }
       }
       // Los que siguen pueden haber cambiado de nombre.
-      for (const base::Value& web : ahora) {
-        const auto sitio = Encontrar(pines, Texto(web.GetDict(), "u"));
-        if (sitio != pines.end()) {
-          *sitio = web.Clone();
+      const auto parejas = Parejas(pines, ahora);
+      for (base::Value& pin : pines) {
+        const auto suyo = parejas.find(pin.GetIfDict());
+        if (suyo != parejas.end()) {
+          pin = base::Value(suyo->second->Clone());
         }
       }
     }

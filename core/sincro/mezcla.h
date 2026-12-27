@@ -5,7 +5,8 @@
 //
 // Un espacio es {"n","c","o","f":[webs y carpetas]} y los pines, solo la lista.
 // A eso se le añaden las marcas («m» en cada cosa; «meta» o, en los pines, un
-// último elemento {"meta"}). Las versiones que no las conocen las pasan por alto.
+// último elemento {"meta"}), y a las webs con la misma dirección, su clave
+// («k»). Las versiones que no las conocen las pasan por alto.
 
 #ifndef RUMBA_SINCRO_MEZCLA_H_
 #define RUMBA_SINCRO_MEZCLA_H_
