@@ -21,6 +21,27 @@ export interface Version {
 // De la más nueva a la más vieja.
 export const VERSIONES: Version[] = [
   {
+    "version": "160.0.8195.1920",
+    "fecha": "",
+    "nuevo": [
+      {
+        "titulo": {
+          "es": "Los favoritos no cambian",
+          "en": "Favorites stay put",
+          "pt": "Os favoritos não mudam",
+          "fr": "Les favoris ne bougent plus"
+        },
+        "texto": {
+          "es": "Si desde un favorito o un pin vas a otra página, se abre en una pestaña nueva, abajo. El favorito se queda siempre en la suya.",
+          "en": "When you go to another page from a favorite or a pin, it opens in a new tab below. The favorite always stays on its own page.",
+          "pt": "Se fores para outra página a partir de um favorito ou de um pin, ela abre num separador novo, em baixo. O favorito fica sempre na sua.",
+          "fr": "Si vous allez vers une autre page depuis un favori ou une épingle, elle s'ouvre dans un nouvel onglet, en dessous. Le favori garde toujours la sienne."
+        }
+      }
+    ],
+    "corregido": []
+  },
+  {
     "version": "160.0.8195.1919",
     "fecha": "2026-12-27",
     "nuevo": [],

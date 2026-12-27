@@ -212,6 +212,8 @@ Las de IA necesitan una IA en este equipo (Ollama, preparado desde el asistente)
 28an. **Nombres de favoritos**, con todos los equipos en la 1918: cambia el nombre de varios con el otro equipo abierto y luego con él cerrado. Al abrirlo llegan todos, y en el primero no vuelven los de antes. Pruébalo también con un pin de arriba y con dos ventanas. Si algo no llega, «Mostrar el registro» en los dos.
 28ao. **Ventana cerrada, en Mac** (desde la 1919): con favoritos, carpetas, pines y alguna pestaña suelta, cierra la ventana sin salir de Rumba y pulsa su icono en el Dock. Vuelve todo al momento, sin pasar por una ventana en blanco. Repítelo abriendo un enlace desde otra aplicación: sale el enlace junto a lo demás, sin un segundo «Personal».
 
+28ap. **Un favorito no cambia de página** (desde la 1920): en una web de una carpeta, pulsa enlaces a otra web y a la misma, escribe una dirección y pulsa «atrás». Todo se abre abajo, en una pestaña nueva, y el favorito sigue en su página. Con uno que pida entrar en la cuenta, entra: se hace dentro del favorito. Repítelo con un pin.
+
 ## 10. Desinstalar (opcional, al final)
 
 27. Desde «Aplicaciones instaladas» de Windows: se quita Rumba y el actualizador, sin dejar accesos directos.

@@ -1,6 +1,29 @@
 {
   "versiones": [
     {
+      "version": "160.0.8195.1920",
+      "fecha": "",
+      "nuevo": [
+        {
+          "titulo": {
+            "es": "Los favoritos no cambian",
+            "en": "Favorites stay put",
+            "pt": "Os favoritos não mudam",
+            "fr": "Les favoris ne bougent plus",
+            "de": "Favoriten bleiben, wie sie sind"
+          },
+          "texto": {
+            "es": "Si desde un favorito o un pin vas a otra página, se abre en una pestaña nueva, abajo. El favorito se queda siempre en la suya.",
+            "en": "When you go to another page from a favorite or a pin, it opens in a new tab below. The favorite always stays on its own page.",
+            "pt": "Se fores para outra página a partir de um favorito ou de um pin, ela abre num separador novo, em baixo. O favorito fica sempre na sua.",
+            "fr": "Si vous allez vers une autre page depuis un favori ou une épingle, elle s'ouvre dans un nouvel onglet, en dessous. Le favori garde toujours la sienne.",
+            "de": "Wenn du von einem Favoriten oder Pin aus eine andere Seite aufrufst, öffnet sie sich unten in einem neuen Tab. Der Favorit bleibt immer auf seiner Seite."
+          }
+        }
+      ],
+      "corregido": []
+    },
+    {
       "version": "160.0.8195.1919",
       "fecha": "2026-12-27",
       "nuevo": [],

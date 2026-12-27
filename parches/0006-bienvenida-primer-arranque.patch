@@ -1,5 +1,5 @@
 diff --git a/chrome/browser/BUILD.gn b/chrome/browser/BUILD.gn
-index b2a20a729e..e4ffcdcc01 100644
+index b2a20a729e..d9ef31e50e 100644
 --- a/chrome/browser/BUILD.gn
 +++ b/chrome/browser/BUILD.gn
 @@ -510,6 +510,9 @@ if (!is_android) {
@@ -12,15 +12,16 @@ index b2a20a729e..e4ffcdcc01 100644
        ":chrome_browser_interface_binders_webui_parts",
        "//base",
        "//chrome/browser/actor/ui:actor_overlay",
-@@ -1108,6 +1111,7 @@ source_set("core") {
+@@ -1108,6 +1111,8 @@ source_set("core") {
      "//chrome/browser/browsing_data:constants",
      "//chrome/browser/btm",
      "//chrome/browser/component_updater",
 +    "//rumba/concentracion:freno",  # Rumba: modo concentración
++    "//rumba/carpetas:proteger",  # Rumba: los favoritos no cambian de página
      "//chrome/browser/content_settings",
      "//chrome/browser/content_settings:content_settings_factory",
      "//chrome/browser/context_hub",
-@@ -1836,6 +1840,8 @@ source_set("core") {
+@@ -1836,6 +1841,8 @@ source_set("core") {
      ]
  
      deps += [
