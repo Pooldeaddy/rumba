@@ -278,6 +278,82 @@ std::vector<const base::DictValue*> DeMas(const base::ListValue& lista,
   return de_mas;
 }
 
+// Las direcciones, en orden.
+std::vector<std::string> Direcciones(const base::ListValue& lista) {
+  std::vector<std::string> urls;
+  for (const base::Value& valor : lista) {
+    if (valor.is_dict()) {
+      urls.push_back(Texto(valor.GetDict(), "u"));
+    }
+  }
+  return urls;
+}
+
+// Lleva a `pines` los nombres y títulos que han cambiado de `antes` a `ahora`,
+// y nada más: los demás pueden haber cambiado en otro equipo.
+void PonerLoCambiado(base::ListValue& pines,
+                     const base::ListValue& antes,
+                     const base::ListValue& ahora) {
+  std::vector<std::pair<base::DictValue*, const base::DictValue*>> cambios;
+  std::set<const base::DictValue*> usados;
+  const auto parejas = Parejas(antes, ahora);
+  for (const base::Value& valor : antes) {
+    const auto suya = parejas.find(valor.GetIfDict());
+    if (suya == parejas.end() || *suya->first == *suya->second) {
+      continue;
+    }
+    // El guardado que se llamaba como este antes o, si no, otro igual.
+    base::DictValue* pin = nullptr;
+    for (const bool con_nombre : {true, false}) {
+      for (base::Value& guardado : pines) {
+        base::DictValue* dict = guardado.GetIfDict();
+        if (!pin && dict && !usados.contains(dict) &&
+            Texto(*dict, "u") == Texto(*suya->first, "u") &&
+            (!con_nombre || Texto(*dict, "n") == Texto(*suya->first, "n"))) {
+          pin = dict;
+        }
+      }
+    }
+    if (pin) {
+      usados.insert(pin);
+      cambios.emplace_back(pin, suya->second);
+    }
+  }
+  for (const auto& [pin, web] : cambios) {
+    const base::DictValue* previa = nullptr;
+    for (const auto& [de, a] : parejas) {
+      if (a == web) {
+        previa = de;
+      }
+    }
+    if (Texto(*previa, "t") != Texto(*web, "t")) {
+      pin->Set("t", Texto(*web, "t"));
+    }
+    if (Texto(*previa, "n") == Texto(*web, "n")) {
+      continue;
+    }
+    if (Texto(*web, "n").empty()) {
+      pin->Remove("n");
+    } else {
+      pin->Set("n", Texto(*web, "n"));
+    }
+  }
+}
+
+// `pines` en el orden de `orden`, que tiene las mismas webs.
+base::ListValue EnOrden(const base::ListValue& pines,
+                        const base::ListValue& orden) {
+  const auto parejas = Parejas(orden, pines);
+  base::ListValue lista;
+  for (const base::Value& valor : orden) {
+    if (const auto suya = parejas.find(valor.GetIfDict());
+        suya != parejas.end()) {
+      lista.Append(suya->second->Clone());
+    }
+  }
+  return lista;
+}
+
 }  // namespace
 
 Retrato::Retrato() = default;
@@ -594,6 +670,13 @@ void Vigia::RevisarPines(Almacen& almacen,
       dudosas.insert(ventana);
       continue;
     }
+    // Con qué se compara, si se sabe: lo que tenía, o lo de la última vez.
+    const base::ListValue* const antes =
+        !nueva ? &vistos->second
+               : (guardados && pines_de_antes_ ? &*pines_de_antes_ : nullptr);
+    if (antes) {
+      PonerLoCambiado(pines, *antes, ahora);
+    }
     if (nueva) {
       for (const base::DictValue* web : DeMas(ahora, pines)) {
         // Ya estaba la última vez y no está guardado: lo quitó otro equipo.
@@ -617,23 +700,24 @@ void Vigia::RevisarPines(Almacen& almacen,
           pines.Append(web->Clone());
         }
       }
-      // Los que siguen pueden haber cambiado de nombre.
-      const auto parejas = Parejas(pines, ahora);
-      for (base::Value& pin : pines) {
-        const auto suyo = parejas.find(pin.GetIfDict());
-        if (suyo != parejas.end()) {
-          pin = base::Value(suyo->second->Clone());
-        }
-      }
     }
-    if (DeMas(ahora, pines).empty() && DeMas(pines, ahora).empty()) {
-      pines = ahora.Clone();  // Los mismos: en su orden.
+    // Los mismos: en su orden, si es aquí donde se ha cambiado.
+    if (DeMas(ahora, pines).empty() && DeMas(pines, ahora).empty() &&
+        (antes ? Direcciones(*antes) != Direcciones(ahora) : !guardados)) {
+      pines = EnOrden(pines, ahora);
     }
   }
 
   // Los que no se ven en ninguna ventana y nadie ha quitado, a la primera.
   base::ListValue completos = de_ventana(primera).Clone();
   bool faltan = false;
+  if (guardados && !pines_vistos_.contains(primera) && dudosas.empty() &&
+      completos != pines && DeMas(completos, pines).empty() &&
+      DeMas(pines, completos).empty()) {
+    // Mientras no se veía, otro equipo les ha cambiado el nombre o el orden.
+    completos = pines.Clone();
+    faltan = true;
+  }
   for (const base::Value& web : pines) {
     const std::string url =
         web.is_dict() ? Texto(web.GetDict(), "u") : std::string();

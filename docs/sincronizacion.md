@@ -137,10 +137,17 @@ Consecuencias, explicadas así a quien lo use:
 - **Gana el más reciente**, con un reloj lógico (Lamport: contador + identificador del dispositivo) en vez de la hora del equipo. Así un equipo con la hora mal no manda sobre los demás.
 - **Listas y árboles** (espacios, carpetas, fijadas): cada elemento guarda su padre y su posición (índice fraccionario). Mover, añadir o renombrar son cambios de un solo registro, así que se mezclan sin perder nada.
 - **Espacios repetidos**: dos espacios con el mismo nombre y el mismo color son el mismo (`Vigia::UnirIguales`, desde la 1918). Se queda el de identificador menor, para que todos los equipos elijan igual, y recibe las webs del otro sin repetirlas (`UnirEspacios`). Lo que el otro tuviera abierto pasa a él (`QuitarEspacio` y `Mudar`, en `lateral.cc`). Sin nombre, o con otro color, no se unen. Si están en dos ventanas del mismo equipo, el de la otra ventana se queda abierto allí, pero deja de contar como uno más. Hasta la 1917 quedaban repetidos si dos equipos lo creaban por separado, si uno dejaba la cadena y volvía, o si se cerraba y se reabría la ventana sin salir de Rumba: el identificador seguía apuntando al espacio cerrado, y al llegar un cambio se creaba otro.
+- **Nombres puestos a mano**: el nombre de cada web lleva su propia marca (`mn` en el texto guardado; si falta, vale `m`), para que un cambio de título o de sitio en un equipo no quite el nombre puesto en otro (desde la 1918). Una web recién añadida sin nombre no quita el que ya tenga en otro equipo. Los pines, además, se comparan con lo que tenía esa ventana: solo se apunta lo que ha cambiado en ella (`PonerLoCambiado`, en `vigia.cc`). Hasta la 1917, al abrir Rumba o al tocar los pines de una segunda ventana se apuntaba su lista entera, y los nombres viejos volvían a todos los equipos.
 - **Webs repetidas**: si dos favoritos tienen la misma dirección, cada uno viaja con su propia clave, guardada con él (`k` en el texto guardado), y no con su número de orden. Hasta la 1917 iban numerados: al faltar uno, los de detrás heredaban el nombre del anterior. Al leer una lista, `Emparejar` (`mezcla.cc`) decide cuál es cuál, primero por el nombre y luego por el orden, y `Parejas` (`vigia.cc`) y `Tomar` (`carpetas.cc`) hacen lo mismo al pasarlo a las pestañas.
 - **Borrados**: dejan una lápida (registro «borrado») durante 90 días, para que otro equipo no resucite lo borrado.
 - **Borrar en un sitio y cambiar en otro**: gana el cambio posterior; si lo último fue editar, el elemento se conserva (propuesto al usuario el 2026-12-17, sin objeción).
 - **Contraseñas**: «gana el último», como lo demás. Pendiente: guardar la versión anterior 30 días para poder recuperarla.
+
+## El registro
+
+`core/sincro/diario.{h,cc}` escribe `Rumba sincro registro.txt` en la carpeta del perfil (al pasar de 1 MB, el anterior queda como `… anterior.txt`). Se abre en Biblioteca → Ajustes → Sincronización → «Mostrar el registro». Dice qué cambia aquí y se manda, qué llega, cómo queda y si la ventana tiene lo que se le ha puesto («coincide» o «NO COINCIDE»), y por qué hay que esperar si no se puede poner. Solo cubre los espacios y los pines.
+
+De las direcciones y los nombres solo lleva una huella de seis cifras, hecha con el secreto de la cadena: es la misma en todos sus equipos, así que se pueden comparar dos registros («web d80b52: nombre 3dc8f2 -> 2701b4»). Los números entre corchetes son la marca del cambio y el equipo que lo hizo.
 
 ## Al conectarse
 

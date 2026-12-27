@@ -657,6 +657,12 @@ bool Aplicar(Profile* perfil,
       carpetas::IgualarFavoritos(
           principal->GetTabStripModel(), paginas,
           base::BindRepeating(&AbrirPestana, base::Unretained(principal)));
+      for (BrowserWindowInterface* ventana : VentanasDe(perfil)) {
+        if (ventana != principal) {
+          carpetas::IgualarNombresDeFavoritos(ventana->GetTabStripModel(),
+                                              paginas);
+        }
+      }
     }
   }
 

@@ -1,5 +1,6 @@
 #include "rumba/sincro/vigia.h"
 
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -395,6 +396,54 @@ TEST_F(VigiaTest, QuitarOrdenarYRenombrarPines) {
 }
 
 // Lo que llega de otro equipo no vuelve; lo que se le ha sumado aquí, sí.
+// El fallo del 27 de diciembre de 2026: los nombres puestos en un equipo volvían
+// a los de antes al abrir Rumba en otro que estaba cerrado.
+TEST_F(VigiaTest, LosPinesRenombradosMientrasEstabaCerradoNoVuelven) {
+  Pasar(Entera(1));
+  Almacen otro{"otro"};
+  const Registro* const mio = almacen_.Buscar(kTipoFavoritos, kIdFavoritos);
+  otro.Mezclar(*mio);
+  base::ListValue nuevos = Webs({"y", "x"});
+  nuevos[0].GetDict().Set("n", "Mi web");
+  const std::optional<Registro> llegado = otro.Cambiar(
+      kTipoFavoritos, kIdFavoritos,
+      mezcla::Anotar(mio,
+                     {.antes = PinesGuardados(),
+                      .ahora = Texto(nuevos),
+                      .quitar = true},
+                     otro.Proxima(), hora_));
+  ASSERT_TRUE(llegado);
+
+  // Se cierra, y al abrir llega el cambio antes de mirar las ventanas.
+  const base::DictValue guardado = vigia_.AValor();
+  vigia_.CargarDeValor(guardado);
+  mezcla::Recibir(almacen_, *llegado);
+  const Plan plan = Pasar(Entera(5));
+
+  EXPECT_TRUE(plan.mandar.empty());
+  EXPECT_EQ(PinesGuardados(), Texto(nuevos));
+  // Y se ponen en la ventana.
+  ASSERT_EQ(plan.poner.size(), 1u);
+  EXPECT_EQ(plan.poner[0].tipo, kTipoFavoritos);
+  EXPECT_EQ(plan.poner[0].valor, Texto(nuevos));
+}
+
+TEST_F(VigiaTest, OtraVentanaNoDevuelveLosNombresDeAntes) {
+  Retrato r = Entera(1);
+  r.ventanas = {1, 2};
+  r.pines[2] = Webs({"x", "y"});
+  Pasar(r);
+  r.pines[1][0].GetDict().Set("n", "Mi web");
+  Pasar(r);
+  // En la segunda sigue con el de antes, y se cambia otra cosa.
+  r.pines[2][1].GetDict().Set("n", "Otra");
+  Pasar(r);
+  base::ListValue los_dos = Webs({"x", "y"});
+  los_dos[0].GetDict().Set("n", "Mi web");
+  los_dos[1].GetDict().Set("n", "Otra");
+  EXPECT_EQ(PinesGuardados(), Texto(los_dos));
+}
+
 TEST_F(VigiaTest, LoQueLlegaNoVuelve) {
   Pasar(Entera());
   Retrato r = Entera();

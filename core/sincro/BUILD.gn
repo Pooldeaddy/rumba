@@ -10,6 +10,8 @@ source_set("nucleo") {
     "almacen.h",
     "cadena.cc",
     "cadena.h",
+    "diario.cc",
+    "diario.h",
     "mezcla.cc",
     "mezcla.h",
     "vigia.cc",
@@ -73,6 +75,7 @@ source_set("servicio") {
     "//components/os_crypt/async/browser",
     "//components/os_crypt/async/common",
     "//components/pref_registry",
+    "//components/version_info",
     "//content/public/browser",
     "//net",
     "//chrome/browser/search_engines",
@@ -85,6 +88,7 @@ source_set("servicio") {
 # autoninja -C out\Default rumba_sincro_unittests
 test("rumba_sincro_unittests") {
   sources = [
+    "diario_unittest.cc",
     "mezcla_unittest.cc",
     "sincro_unittest.cc",
     "vigia_unittest.cc",

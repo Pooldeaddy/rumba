@@ -7,6 +7,18 @@
 namespace rumba::novedades {
 namespace {
 
+constexpr Punto kNuevo_160_0_8195_1918[] = {
+    {Solo::kTodos,
+     {u"Registro de la sincronización",
+      u"Sync log",
+      u"Registo da sincronização",
+      u"Journal de synchronisation"},
+     {u"En Biblioteca → Ajustes, por si algo no llega a otro equipo. No lleva direcciones ni nombres.",
+      u"In Library → Settings, in case something doesn't reach another device. It has no addresses or names.",
+      u"Em Biblioteca → Definições, caso algo não chegue a outro dispositivo. Não contém endereços nem nomes.",
+      u"Dans Bibliothèque → Réglages, si quelque chose n'arrive pas sur un autre appareil. Il ne contient ni adresses ni noms."}},
+};
+
 constexpr Punto kCorregido_160_0_8195_1918[] = {
     {Solo::kTodos,
      {u"",
@@ -17,6 +29,15 @@ constexpr Punto kCorregido_160_0_8195_1918[] = {
       u"Favorites with the same address could swap names when syncing. Update all your devices.",
       u"Os favoritos com o mesmo endereço podiam trocar de nome ao sincronizar. Atualize todos os seus dispositivos.",
       u"Les favoris ayant la même adresse pouvaient échanger leurs noms lors de la synchronisation. Mettez à jour tous vos appareils."}},
+    {Solo::kTodos,
+     {u"",
+      u"",
+      u"",
+      u""},
+     {u"Los nombres puestos a los favoritos podían no llegar a otros equipos, o volver a los de antes.",
+      u"Names given to favorites could fail to reach other devices, or go back to the old ones.",
+      u"Os nomes dados aos favoritos podiam não chegar a outros dispositivos ou voltar aos anteriores.",
+      u"Les noms donnés aux favoris pouvaient ne pas arriver sur les autres appareils, ou revenir aux anciens."}},
     {Solo::kTodos,
      {u"",
       u"",
@@ -321,7 +342,7 @@ constexpr Punto kCorregido_160_0_8195_1913[] = {
 
 // De la más nueva a la más vieja.
 constexpr Version kVersiones[] = {
-    {"160.0.8195.1918", {}, kCorregido_160_0_8195_1918},
+    {"160.0.8195.1918", kNuevo_160_0_8195_1918, kCorregido_160_0_8195_1918},
     {"160.0.8195.1917", kNuevo_160_0_8195_1917, kCorregido_160_0_8195_1917},
     {"160.0.8195.1916", kNuevo_160_0_8195_1916, kCorregido_160_0_8195_1916},
     {"160.0.8195.1915", kNuevo_160_0_8195_1915, kCorregido_160_0_8195_1915},

@@ -1187,6 +1187,7 @@ function enlazarSincro() {
       boton.classList.remove('hecho');
     }, 2000);
   };
+  $('ver-registro').onclick = () => navegador.mostrarRegistroSincro();
   $('salir-cadena').onclick = async () => {
     if (await confirmar(
             t('¿Dejar de sincronizar este dispositivo? Lo que ya tiene se queda; los demás siguen sincronizándose entre ellos.',

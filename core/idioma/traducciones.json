@@ -2914,5 +2914,17 @@
  "Los cambios de esta versión son para el otro sistema.": {
   "pt": "As alterações desta versão são para o outro sistema.",
   "fr": "Les changements de cette version concernent l’autre système."
+ },
+ "Registro": {
+  "pt": "Registo",
+  "fr": "Journal"
+ },
+ "Apunta qué cambia, qué se manda y qué llega, por si algo no se sincroniza. No lleva direcciones ni nombres: solo claves cortas.": {
+  "pt": "Anota o que muda, o que se envia e o que chega, caso algo não se sincronize. Não contém endereços nem nomes: só códigos curtos.",
+  "fr": "Note ce qui change, ce qui est envoyé et ce qui arrive, au cas où quelque chose ne se synchroniserait pas. Il ne contient ni adresses ni noms, seulement des codes courts."
+ },
+ "Mostrar el registro": {
+  "pt": "Mostrar o registo",
+  "fr": "Afficher le journal"
  }
 }

@@ -1341,6 +1341,26 @@ void Igualar(TabStripModel* modelo,
   Aplicar(modelo, espacio);
 }
 
+void IgualarNombresDeFavoritos(TabStripModel* modelo,
+                               const std::vector<Pagina>& paginas) {
+  for (int i = 0; i < modelo->IndexOfFirstNonPinnedTab(); ++i) {
+    content::WebContents* const contenido = modelo->GetWebContentsAt(i);
+    const GURL url = PaginaParaCopia(contenido).url;
+    const Pagina* suya = nullptr;
+    int cuantas = 0;
+    for (const Pagina& pagina : paginas) {
+      if (pagina.url == url) {
+        suya = &pagina;
+        ++cuantas;
+      }
+    }
+    // Con varias iguales no se sabe cuál es.
+    if (cuantas == 1) {
+      PonerNombre(contenido, suya->nombre);
+    }
+  }
+}
+
 void IgualarFavoritos(TabStripModel* modelo,
                       const std::vector<Pagina>& paginas,
                       const CrearPestana& crear) {

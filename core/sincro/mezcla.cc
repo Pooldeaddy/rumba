@@ -32,16 +32,20 @@ struct Cosa {
   int color = -1;
   std::string padre;  // Id de la carpeta que la contiene, o vacío.
   Marca marca;
+  // La del nombre va aparte: que una web cambie sola de título en un equipo no
+  // quita el nombre que se le ha puesto en otro.
+  Marca marca_nombre;
   bool quitada = false;
   int64_t cuando = 0;  // Cuándo se quitó, en segundos.
 
   auto Datos() const {
     return std::tie(carpeta, id, url, titulo, nombre, color, padre);
   }
-  auto Todo() const {
-    return std::tie(marca, quitada, carpeta, id, url, titulo, nombre, color,
-                    padre, cuando);
+  auto Resto() const {
+    return std::tie(marca, quitada, carpeta, id, url, titulo, color, padre,
+                    cuando);
   }
+  auto Nombre() const { return std::tie(marca_nombre, nombre); }
 };
 
 using Orden = std::vector<std::string>;
@@ -103,6 +107,7 @@ Cosa ACosa(const base::DictValue& dict, const Marca& si_no) {
   Cosa cosa;
   cosa.nombre = Texto(dict, "n");
   cosa.marca = AMarca(dict, "m", si_no);
+  cosa.marca_nombre = AMarca(dict, "mn", cosa.marca);
   if (const std::string* id = dict.FindString("id")) {
     cosa.carpeta = true;
     cosa.id = *id;
@@ -217,6 +222,9 @@ base::DictValue DeCosa(const Cosa& cosa, bool marcas) {
   }
   if (marcas) {
     dict.Set("m", DeMarca(cosa.marca));
+    if (cosa.marca_nombre != cosa.marca) {
+      dict.Set("mn", DeMarca(cosa.marca_nombre));
+    }
   }
   return dict;
 }
@@ -527,7 +535,13 @@ std::string Anotar(const Registro* guardado,
     const auto it = estado->cosas.find(clave);
     if (it == estado->cosas.end() ||
         (it->second.quitada && !previa && (antes || cambios.revivir))) {
-      estado->cosas[clave] = cosa;  // Nueva, con `marca`.
+      const bool primera_vez = it == estado->cosas.end();
+      Cosa& nueva = estado->cosas[clave];
+      nueva = cosa;  // Con `marca`.
+      if (primera_vez && !nueva.carpeta && nueva.nombre.empty()) {
+        // Sin nombre no quita el que le haya puesto otro equipo.
+        nueva.marca_nombre = Marca();
+      }
       cambio = cambia_orden = true;
       continue;
     }
@@ -538,6 +552,7 @@ std::string Anotar(const Registro* guardado,
     // Solo lo que se ha cambiado aquí.
     if (previa->nombre != cosa.nombre) {
       suya.nombre = cosa.nombre;
+      suya.marca_nombre = marca;
     }
     if (previa->titulo != cosa.titulo) {
       suya.titulo = cosa.titulo;
@@ -626,8 +641,17 @@ std::string Juntar(const Registro& una, const Registro& otra) {
     const auto it = a->cosas.find(clave);
     if (it == a->cosas.end()) {
       a->cosas.emplace(clave, std::move(cosa));
-    } else if (it->second.Todo() < cosa.Todo()) {
-      it->second = std::move(cosa);
+      continue;
+    }
+    Cosa& suya = it->second;
+    if (suya.Nombre() < cosa.Nombre()) {
+      suya.nombre = cosa.nombre;
+      suya.marca_nombre = cosa.marca_nombre;
+    }
+    if (suya.Resto() < cosa.Resto()) {
+      cosa.nombre = suya.nombre;
+      cosa.marca_nombre = suya.marca_nombre;
+      suya = std::move(cosa);
     }
   }
   if (std::tie(a->marca_aspecto, a->nombre, a->color) <

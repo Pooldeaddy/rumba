@@ -267,6 +267,19 @@ TEST_F(MezclaTest, LoDeAquiSeApuntaAntesDeAplicarLoQueLlega) {
   EXPECT_EQ(uno.Visible(), dos.Visible());
 }
 
+// Una web cambia sola de título: eso no quita el nombre puesto en otro equipo.
+TEST_F(MezclaTest, UnTituloNuevoNoQuitaElNombre) {
+  Empezar(Lista(Web("a"), Web("b")));
+  // El segundo va por delante en cambios: su marca es mayor.
+  dos.almacen.Cambiar("otro", "x", "1");
+  dos.almacen.Cambiar("otro", "x", "2");
+  ALaVez(Espacio(Lista(Web("a").Set("n", "Mi web"), Web("b"))),
+         Espacio(Lista(Web("a").Set("t", "(3) a"), Web("b"))));
+  EXPECT_EQ(uno.Visible(),
+            Espacio(Lista(Web("a").Set("t", "(3) a").Set("n", "Mi web"),
+                          Web("b"))));
+}
+
 TEST_F(MezclaTest, RenombrarYMoverALaVez) {
   Empezar(Lista(Web("a"), Web("b"), Carpeta("f", Lista())));
   base::DictValue renombrada = Web("a");

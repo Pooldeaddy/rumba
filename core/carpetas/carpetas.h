@@ -170,6 +170,9 @@ void Igualar(TabStripModel* modelo,
 void IgualarFavoritos(TabStripModel* modelo,
                       const std::vector<Pagina>& paginas,
                       const CrearPestana& crear);
+// En otra ventana, que tiene los suyos: solo los nombres de los que coinciden.
+void IgualarNombresDeFavoritos(TabStripModel* modelo,
+                               const std::vector<Pagina>& paginas);
 
 // Pone las pestañas y las carpetas de acuerdo después de cambios que no pasan
 // por aquí, y lo guarda con la sesión.

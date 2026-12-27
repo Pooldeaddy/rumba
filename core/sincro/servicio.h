@@ -23,6 +23,7 @@
 #include "components/keyed_service/core/keyed_service.h"
 #include "components/prefs/pref_change_registrar.h"
 #include "rumba/sincro/almacen.h"
+#include "rumba/sincro/diario.h"
 #include "rumba/sincro/cadena.h"
 #include "rumba/sincro/lateral.h"
 
@@ -128,6 +129,8 @@ class Servicio : public KeyedService {
   void Crear();
   // Se une a la cadena de un código. False si el código no vale.
   bool Unirse(std::string_view codigo);
+  // Dónde está el registro de lo que se sincroniza (diario.h).
+  base::FilePath RutaDelRegistro() const;
   // Sale de la cadena y olvida lo sincronizado (los datos del navegador se
   // quedan como estén).
   void Salir();
@@ -211,6 +214,9 @@ class Servicio : public KeyedService {
   // Apunta y manda lo que ha cambiado en las ventanas, y repone lo que falte.
   // False si ahora no se pueden mirar.
   bool ApuntarLateral();
+  // En el registro: si las ventanas tienen lo que se les ha puesto.
+  void ApuntarPuesto(const std::vector<Registro>& registros,
+                     const lateral::Retrato& retrato);
   void GuardarPronto();
   // Lo pone en las ventanas, con una copia antes. False si ahora no se puede.
   bool PonerEnLateral(const std::vector<Registro>& registros, bool juntar);
@@ -226,6 +232,7 @@ class Servicio : public KeyedService {
   scoped_refptr<os_crypt_async::Encryptor> cifrador_;
   std::optional<Cadena> cadena_;
   std::unique_ptr<Almacen> almacen_;
+  std::unique_ptr<Diario> diario_;
   std::unique_ptr<Tubo> tubo_;
   std::unique_ptr<Contrasenas> contrasenas_;
   Estado estado_ = Estado::kApagada;

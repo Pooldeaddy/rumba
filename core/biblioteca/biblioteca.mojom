@@ -286,6 +286,8 @@ interface PageHandler {
   // False si el código no es válido.
   UnirseCadena(string codigo) => (bool valido);
   SalirCadena();
+  // Enseña en su carpeta el registro de la sincronización.
+  MostrarRegistroSincro();
   // Nombre de este dispositivo (vacío: el del equipo).
   RenombrarDispositivo(string nombre);
   // Quita otro dispositivo de la cadena.

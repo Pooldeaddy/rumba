@@ -17,6 +17,7 @@
 #include "mojo/public/cpp/bindings/callback_helpers.h"
 #include "rumba/recordar/recordar.h"
 #include "base/uuid.h"
+#include "chrome/browser/platform_util.h"
 #include "chrome/browser/profiles/profile.h"
 #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/navigator/browser_navigator.h"
@@ -236,6 +237,12 @@ class BibliotecaHandler : public mojom::PageHandler,
   void SalirCadena() override {
     if (sincro::Servicio* servicio = Sincro()) {
       servicio->Salir();
+    }
+  }
+
+  void MostrarRegistroSincro() override {
+    if (sincro::Servicio* servicio = Sincro()) {
+      platform_util::ShowItemInFolder(perfil_, servicio->RutaDelRegistro());
     }
   }
 

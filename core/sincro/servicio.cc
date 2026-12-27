@@ -17,6 +17,7 @@
 #include "base/no_destructor.h"
 #include "base/rand_util.h"
 #include "base/strings/string_number_conversions.h"
+#include "base/strings/strcat.h"
 #include "base/strings/string_util.h"
 #include "base/strings/utf_string_conversions.h"
 #include "base/task/thread_pool.h"
@@ -28,6 +29,7 @@
 #include "components/pref_registry/pref_registry_syncable.h"
 #include "components/prefs/pref_registry_simple.h"
 #include "components/prefs/pref_service.h"
+#include "components/version_info/version_info.h"
 #include "chrome/browser/lifetime/browser_shutdown.h"
 #include "content/public/browser/storage_partition.h"
 #include "net/base/network_interfaces.h"
@@ -194,6 +196,10 @@ void Servicio::Shutdown() {
   }
 }
 
+base::FilePath Servicio::RutaDelRegistro() const {
+  return perfil_->GetPath().Append(kArchivoDiario);
+}
+
 std::string Servicio::Codigo() const {
   return cadena_ ? cadena_->Codigo() : std::string();
 }
@@ -249,6 +255,7 @@ void Servicio::Detener() {
   ajustes_.RemoveAll();
   cadena_.reset();
   almacen_.reset();
+  diario_.reset();
   cargado_ = false;
   otros_ = 0;
   conectados_.clear();
@@ -287,6 +294,14 @@ void Servicio::Empezar(Cadena cadena, bool guardar) {
   }
   cadena_ = std::move(cadena);
   almacen_ = std::make_unique<Almacen>(dispositivo);
+  diario_ = std::make_unique<Diario>(
+      RutaDelRegistro(),
+      std::string(base::as_string_view(base::span(cadena_->secreto()))),
+      archivo_);
+  diario_->Apuntar(base::StrCat(
+      {"--- Rumba ", version_info::GetVersionNumber(), ", ", SistemaDeEste(),
+       ", equipo ", dispositivo.substr(0, 4),
+       guardar ? ", cadena nueva o recién unido" : "", " ---"}));
   PonerEstado(Estado::kConectando);
   if (guardar) {
     // Cadena nueva: lo sincronizado con otra se olvida.
@@ -337,6 +352,12 @@ void Servicio::AlCargarAlmacen(std::optional<std::string> contenido) {
   }
   almacen_->OlvidarLapidas(base::Time::Now() - kOlvidarLapidas);
   cargado_ = true;
+  for (const std::string tipo :
+       {lateral::kTipoEspacio, lateral::kTipoFavoritos}) {
+    for (const Registro* registro : almacen_->DeTipo(tipo)) {
+      diario_->Partir(*registro);
+    }
+  }
   OlvidarEnviosViejos();
   contrasenas_ = std::make_unique<Contrasenas>(perfil_);
   VigilarAjustes();
@@ -456,6 +477,8 @@ void Servicio::AlRecibir(bool texto, std::vector<uint8_t> datos) {
     if (otros_ != antes) {
       conectados_.clear();
     }
+    diario_->Estado("otros", base::StrCat({"otros equipos conectados: ",
+                                           base::NumberToString(otros_)}));
     PonerEstado(otros_ > 0 ? Estado::kSincronizada : Estado::kEsperando);
     // Ha llegado alguien: os ponéis al día. Lo de aquí se apunta antes.
     if (otros_ > antes) {
@@ -498,7 +521,11 @@ void Servicio::AlRecibir(bool texto, std::vector<uint8_t> datos) {
   }
   if (*tipo == "resumen") {
     const std::string* suyo = dict.FindString("h");
-    if (suyo && *suyo != almacen_->Resumen()) {
+    const bool distinto = suyo && *suyo != almacen_->Resumen();
+    diario_->Estado("resumen",
+                    distinto ? "resumen: otro equipo no tiene lo mismo"
+                             : "resumen: los equipos tienen lo mismo");
+    if (distinto) {
       MandarInventario(/*respuesta=*/false);
     }
     return;
@@ -552,6 +579,17 @@ void Servicio::AlRecibir(bool texto, std::vector<uint8_t> datos) {
         // Se junta con lo de aquí, cosa a cosa.
         mezcla::Resultado resultado = mezcla::Recibir(*almacen_, *registro);
         nuevo = resultado.cambio;
+        diario_->Apuntar(base::StrCat(
+            {"llega ", registro->tipo, " ", registro->id.substr(0, 6), " [",
+             base::NumberToString(registro->marca.contador), " de ",
+             registro->marca.dispositivo.substr(0, 4), "]",
+             nuevo ? "" : ", que ya se tenía",
+             resultado.mandar ? ", y se junta con lo de aquí" : ""}));
+        if (const Registro* const junto =
+                almacen_->Buscar(registro->tipo, registro->id);
+            nuevo && junto) {
+          diario_->Cambio("  queda", *junto);
+        }
         if (resultado.mandar) {
           juntados.push_back(std::move(*resultado.mandar));
         }
@@ -1032,6 +1070,7 @@ void Servicio::AplicarLateral() {
   // Primero se apunta lo que se haya cambiado aquí: si no, lo que llega lo
   // pisaría sin que nadie lo hubiera visto.
   if (!ApuntarLateral()) {
+    diario_->Estado("poner", "ha llegado algo que aún no se puede poner");
     return;
   }
   const bool juntar = base::TimeTicks::Now() < juntar_hasta_;
@@ -1050,11 +1089,14 @@ void Servicio::AplicarLateral() {
     llegados.insert(clave);
   }
   if (!PonerEnLateral(registros, juntar)) {
+    diario_->Estado("poner", "ha llegado algo que aún no se puede poner");
     return;  // Sin ventana: se vuelve a intentar en la próxima revisión.
   }
   pendientes_.clear();
+  diario_->Estado("poner", "lo que ha llegado se ha puesto");
   // Lo que se acaba de poner no es un cambio de aquí.
   if (std::optional<lateral::Vista> vista = Lateral().hacer(perfil_, nullptr)) {
+    ApuntarPuesto(registros, vista->lateral);
     vigia_.TrasPoner(vista->lateral, llegados);
     lateral::Foto foto = ultima_foto_.value_or(lateral::Foto());
     for (const auto& clave : llegados) {
@@ -1101,6 +1143,28 @@ void Servicio::RevisarLateral() {
   ApuntarLateral();
 }
 
+void Servicio::ApuntarPuesto(const std::vector<Registro>& registros,
+                             const lateral::Retrato& retrato) {
+  for (const Registro& registro : registros) {
+    if (!registro.valor) {
+      continue;
+    }
+    if (registro.tipo == lateral::kTipoEspacio) {
+      const auto visto = retrato.espacios.find(registro.id);
+      diario_->Puesto(
+          registro.tipo, registro.id, *registro.valor,
+          visto == retrato.espacios.end() ? "{}" : visto->second.valor);
+    } else if (registro.tipo == lateral::kTipoFavoritos &&
+               !retrato.ventanas.empty()) {
+      const auto suyos = retrato.pines.find(retrato.ventanas.front());
+      if (suyos != retrato.pines.end()) {
+        diario_->Puesto(registro.tipo, registro.id, *registro.valor,
+                        base::WriteJson(suyos->second).value_or("[]"));
+      }
+    }
+  }
+}
+
 bool Servicio::ApuntarLateral() {
   lateral::Conocidos conocidos;
   for (const Registro* registro : almacen_->DeTipo(lateral::kTipoEspacio)) {
@@ -1116,14 +1180,21 @@ bool Servicio::ApuntarLateral() {
   }
   std::optional<lateral::Vista> vista = Lateral().hacer(perfil_, &conocidos);
   if (!vista) {
+    diario_->Estado("mirar", "ahora no se pueden mirar las ventanas");
     return false;
   }
+  diario_->Estado("mirar", "se miran las ventanas");
 
   // Los espacios y los favoritos.
   lateral::Plan plan =
       vigia_.Revisar(*almacen_, vista->lateral, base::Time::Now(),
                      /*revivir=*/base::TimeTicks::Now() < juntar_hasta_);
   std::vector<Registro> mandar = std::move(plan.mandar);
+  for (const Registro& registro : mandar) {
+    diario_->Cambio(otros_ > 0 ? "cambia aquí y se manda"
+                               : "cambia aquí, sin nadie conectado",
+                    registro);
+  }
   const auto publicar = [&](const std::string& tipo, const std::string& id,
                             std::string valor) {
     if (std::optional<Registro> registro =
@@ -1206,6 +1277,8 @@ bool Servicio::ApuntarLateral() {
     }
     if (std::optional<lateral::Vista> puesta =
             Lateral().hacer(perfil_, nullptr)) {
+      diario_->Apuntar("se repone lo que no se veía en las ventanas");
+      ApuntarPuesto(poner, puesta->lateral);
       vigia_.TrasPoner(puesta->lateral, claves);
     }
   }
