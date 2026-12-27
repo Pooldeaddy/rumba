@@ -58,114 +58,117 @@ export const VERSIONES: Version[] = [
     "nuevo": [
       {
         "titulo": {
-          "es": "Sincronización más fiable, y con tu configuración",
-          "en": "More reliable sync, now with your settings",
-          "pt": "Sincronização mais fiável, e com a sua configuração",
-          "fr": "Synchronisation plus fiable, avec vos réglages"
+          "es": "Todos los favoritos, en el lateral",
+          "en": "All your favorites in the sidebar",
+          "pt": "Todos os favoritos na barra lateral",
+          "fr": "Tous vos favoris dans la barre latérale"
         },
         "texto": {
-          "es": "Cada favorito y cada carpeta viaja por separado, y lo que cambias sin conexión se envía al volver. También viajan los colores, los botones y su sitio, los paneles, los atajos y los buscadores. Actualiza todos tus equipos.",
-          "en": "Each favorite and folder now travels on its own, and changes made offline are sent when you reconnect. Colors, buttons and where they go, panels, shortcuts and search engines travel too. Update all your devices.",
-          "pt": "Cada favorito e cada pasta viaja em separado, e o que altera sem ligação é enviado quando volta. Também viajam as cores, os botões e o seu lugar, os painéis, os atalhos e os motores de busca. Atualize todos os seus dispositivos.",
-          "fr": "Chaque favori et chaque dossier voyage séparément, et les changements faits hors connexion partent au retour. Les couleurs, les boutons et leur place, les panneaux, les raccourcis et les moteurs de recherche voyagent aussi. Mettez à jour tous vos appareils."
+          "es": "La estrella y Ctrl+D (⌘D en Mac) añaden al lateral. Ya no hay otra barra de marcadores; los que tuvieras están en «Marcadores antiguos».",
+          "en": "The star and Ctrl+D (⌘D on Mac) add to the sidebar. There is no separate bookmarks bar anymore; the ones you had are in “Old bookmarks”.",
+          "pt": "A estrela e Ctrl+D (⌘D no Mac) adicionam à barra lateral. Já não há outra barra de marcadores; os que tinha estão em «Marcadores antigos».",
+          "fr": "L’étoile et Ctrl+D (⌘D sur Mac) ajoutent à la barre latérale. Il n’y a plus d’autre barre de favoris ; ceux que vous aviez sont dans « Anciens favoris de Chromium »."
         }
       },
       {
         "titulo": {
-          "es": "Tu web, la primera",
-          "en": "Your site comes first",
-          "pt": "O seu site, em primeiro",
-          "fr": "Votre site en premier"
+          "es": "Tu web de siempre, la primera",
+          "en": "Your usual site comes first",
+          "pt": "O seu site de sempre, em primeiro",
+          "fr": "Votre site habituel en premier"
         },
         "texto": {
-          "es": "Al escribir en la barra de direcciones sale primero la portada de la web que más usas. Con su dirección y Tab, buscas dentro de ella.",
-          "en": "When you type in the address bar, the home page of the site you use most comes first. Type its address and press Tab to search inside it.",
+          "es": "Al escribir en la barra de direcciones, sale primero la portada de la web que más usas. Con su dirección y Tab, buscas dentro de ella.",
+          "en": "As you type in the address bar, the home page of the site you use most comes first. Type its address and press Tab to search inside it.",
           "pt": "Ao escrever na barra de endereço, aparece primeiro a página inicial do site que mais usa. Com o endereço e Tab, pesquisa dentro dele.",
-          "fr": "Quand vous écrivez dans la barre d’adresse, la page d’accueil du site que vous utilisez le plus sort en premier. Avec son adresse et Tab, vous cherchez dans ce site."
+          "fr": "Quand vous écrivez dans la barre d’adresse, l’accueil du site que vous utilisez le plus sort en premier. Avec son adresse et Tab, vous cherchez dedans."
         }
       },
       {
         "titulo": {
-          "es": "Suelta pestañas en las carpetas",
-          "en": "Drop tabs into folders",
-          "pt": "Largue separadores nas pastas",
-          "fr": "Déposez des onglets dans les dossiers"
+          "es": "Suelta pestañas y enlaces en una carpeta",
+          "en": "Drop tabs and links onto a folder",
+          "pt": "Largue separadores e links numa pasta",
+          "fr": "Déposez onglets et liens dans un dossier"
         },
         "texto": {
-          "es": "Arrastra una pestaña o un enlace encima de una carpeta del lateral. Y al crear una, su nombre sale marcado para que escribas el tuyo.",
-          "en": "Drag a tab or a link onto a folder in the sidebar. When you create one, its name is selected so you can type your own.",
-          "pt": "Arraste um separador ou uma ligação para cima de uma pasta da barra lateral. Ao criar uma, o nome fica selecionado para escrever o seu.",
-          "fr": "Glissez un onglet ou un lien sur un dossier de la barre latérale. À la création, son nom est sélectionné pour que vous écriviez le vôtre."
+          "es": "Aunque esté cerrada: la carpeta se ilumina y entran en ella. Al crear una, el nombre sale ya marcado para escribir el tuyo.",
+          "en": "Even if it is closed: the folder lights up and they go in. When you create one, its name is already selected so you can type yours.",
+          "pt": "Mesmo fechada: a pasta ilumina-se e eles entram. Ao criar uma, o nome já aparece selecionado para escrever o seu.",
+          "fr": "Même fermé : le dossier s’illumine et ils y entrent. À la création, le nom est déjà sélectionné pour écrire le vôtre."
         }
       },
       {
         "titulo": {
-          "es": "Una sola barra de favoritos",
-          "en": "A single favorites bar",
-          "pt": "Uma só barra de favoritos",
-          "fr": "Une seule barre de favoris"
+          "es": "Llévate tus favoritos",
+          "en": "Take your favorites with you",
+          "pt": "Leve os seus favoritos",
+          "fr": "Emportez vos favoris"
         },
         "texto": {
-          "es": "Los favoritos son siempre los del lateral. La barra de marcadores clásica ya no está.",
-          "en": "Your favorites are always the ones in the sidebar. The classic bookmarks bar is gone.",
-          "pt": "Os favoritos são sempre os da barra lateral. A barra de marcadores clássica já não existe.",
-          "fr": "Vos favoris sont toujours ceux de la barre latérale. La barre de favoris classique a disparu."
-        }
-      },
-      {
-        "titulo": {
-          "es": "Exporta tus favoritos",
-          "en": "Export your favorites",
-          "pt": "Exporte os seus favoritos",
-          "fr": "Exportez vos favoris"
-        },
-        "texto": {
-          "es": "En Biblioteca → Ajustes, como HTML para otros navegadores o como copia de Rumba.",
-          "en": "In Library → Settings, as HTML for other browsers or as a Rumba copy.",
-          "pt": "Em Biblioteca → Ajustes, como HTML para outros navegadores ou como cópia do Rumba.",
-          "fr": "Dans Bibliothèque → Réglages, en HTML pour d’autres navigateurs ou en copie de Rumba."
+          "es": "En Biblioteca → Ajustes puedes exportarlos para otro navegador, y guardar o recuperar una copia de Rumba.",
+          "en": "In Library → Settings you can export them for another browser, and save or restore a Rumba backup.",
+          "pt": "Em Biblioteca → Ajustes pode exportá-los para outro navegador, e guardar ou recuperar uma cópia do Rumba.",
+          "fr": "Dans Bibliothèque → Réglages, vous pouvez les exporter vers un autre navigateur, et enregistrer ou récupérer une copie de Rumba."
         }
       },
       {
         "solo": "mac",
         "titulo": {
-          "es": "Icono blanco con la ola grande",
-          "en": "White icon with a large wave",
-          "pt": "Ícone branco com a onda grande",
-          "fr": "Icône blanche avec la grande vague"
+          "es": "Un icono más para el Dock",
+          "en": "One more Dock icon",
+          "pt": "Mais um ícone para a Dock",
+          "fr": "Une icône de plus pour le Dock"
         },
         "texto": {
-          "es": "Un icono más para el Dock, en Configuración → Aspecto.",
-          "en": "One more icon for the Dock, in Settings → Appearance.",
-          "pt": "Mais um ícone para a Dock, em Configurações → Aspeto.",
-          "fr": "Une icône de plus pour le Dock, dans Paramètres → Apparence."
+          "es": "Blanco con la ola grande, en Configuración → Aspecto.",
+          "en": "White with a large wave, in Settings → Appearance.",
+          "pt": "Branco com a onda grande, em Definições → Aspeto.",
+          "fr": "Blanche avec une grande vague, dans Paramètres → Apparence."
         }
       }
     ],
     "corregido": [
       {
         "texto": {
-          "es": "Al sincronizar dos equipos, el lateral podía quedarse vacío un momento o perder una carpeta.",
-          "en": "When syncing two devices, the sidebar could go empty for a moment or lose a folder.",
-          "pt": "Ao sincronizar dois dispositivos, a barra lateral podia ficar vazia um momento ou perder uma pasta.",
-          "fr": "En synchronisant deux appareils, la barre latérale pouvait se vider un instant ou perdre un dossier."
+          "es": "Con la sincronización, una carpeta recién creada podía desaparecer si otro equipo cambiaba algo del mismo espacio.",
+          "en": "With sync on, a new folder could disappear if another device changed something in the same space.",
+          "pt": "Com a sincronização, uma pasta acabada de criar podia desaparecer se outro dispositivo mudasse algo no mesmo espaço.",
+          "fr": "Avec la synchronisation, un dossier tout juste créé pouvait disparaître si un autre appareil modifiait le même espace."
+        }
+      },
+      {
+        "texto": {
+          "es": "La sincronización no llevaba todos los ajustes: ahora viajan también los botones y su orden, los paneles, los atajos y los buscadores.",
+          "en": "Sync did not carry every setting: buttons and their order, panels, shortcuts and search engines now travel too.",
+          "pt": "A sincronização não levava todas as definições: agora também vão os botões e a sua ordem, os painéis, os atalhos e os motores de pesquisa.",
+          "fr": "La synchronisation n’emportait pas tous les réglages : les boutons et leur ordre, les panneaux, les raccourcis et les moteurs de recherche suivent aussi désormais."
+        }
+      },
+      {
+        "texto": {
+          "es": "Quedaban logotipos de Chromium en los perfiles, el primer arranque y otras pantallas.",
+          "en": "Some Chromium logos were still showing in profiles, first run and other screens.",
+          "pt": "Ainda havia logótipos do Chromium nos perfis, no primeiro arranque e noutros ecrãs.",
+          "fr": "Il restait des logos de Chromium dans les profils, au premier démarrage et sur d’autres écrans."
         }
       },
       {
         "solo": "mac",
         "texto": {
-          "es": "En los paneles web, como WhatsApp, hacía falta un doble clic para pulsar un botón.",
-          "en": "In web panels such as WhatsApp, it took a double click to press a button.",
-          "pt": "Nos painéis web, como o WhatsApp, era preciso um duplo clique para carregar num botão.",
-          "fr": "Dans les panneaux web, comme WhatsApp, il fallait un double clic pour appuyer sur un bouton."
+          "es": "El primer clic en un panel web solo lo activaba y había que repetirlo.",
+          "en": "The first click in a web panel only activated it, so you had to click again.",
+          "pt": "O primeiro clique num painel web só o ativava e era preciso repeti-lo.",
+          "fr": "Le premier clic dans un panneau web ne faisait que l’activer, il fallait recommencer."
         }
       },
       {
+        "solo": "mac",
         "texto": {
-          "es": "Todavía aparecía el logo de Chromium en algunos sitios.",
-          "en": "The Chromium logo still appeared in some places.",
-          "pt": "O logótipo do Chromium ainda aparecia em alguns sítios.",
-          "fr": "Le logo de Chromium apparaissait encore à certains endroits."
+          "es": "Tras actualizar, el icono podía seguir en blanco en Aplicaciones y en el Dock.",
+          "en": "After updating, the icon could stay blank in Applications and the Dock.",
+          "pt": "Depois de atualizar, o ícone podia continuar em branco em Aplicações e na Dock.",
+          "fr": "Après une mise à jour, l’icône pouvait rester vide dans Applications et le Dock."
         }
       }
     ]

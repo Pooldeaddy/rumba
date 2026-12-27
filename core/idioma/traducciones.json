@@ -2910,5 +2910,9 @@
  "Lista de lectura": {
   "pt": "Lista de leitura",
   "fr": "Liste de lecture"
+ },
+ "Los cambios de esta versión son para el otro sistema.": {
+  "pt": "As alterações desta versão são para o outro sistema.",
+  "fr": "Les changements de cette version concernent l’autre système."
  }
 }

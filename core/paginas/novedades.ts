@@ -56,11 +56,14 @@ function cambios(version: Version, etiqueta: 'h2'|'h3'): Node[] {
 function pintar() {
   const actual = document.documentElement.dataset['version']!;
   const desde = decodeURIComponent(location.hash.slice(1));
-  const [ultima, ...anteriores] =
+  const [ultima, ...resto] =
       VERSIONES.filter(v => comparar(v.version, actual) <= 0);
   if (!ultima) {
     return;
   }
+  // Una versión puede traer cambios solo para el otro sistema.
+  const deAhora = cambios(ultima, 'h2');
+  const anteriores = resto.filter(v => cambios(v, 'h3').length);
   const dia = fecha(ultima);
   $('ultima').replaceChildren(
       el('p', {
@@ -69,10 +72,18 @@ function pintar() {
                        `Version ${corta(ultima.version)}`) +
             (dia && ` · ${dia}`),
       }),
-      ...cambios(ultima, 'h2'));
+      ...(deAhora.length ? deAhora : [el('p', {
+        textContent:
+            t('Los cambios de esta versión son para el otro sistema.',
+              'The changes in this version are for the other system.'),
+      })]));
   $('anteriores').hidden = !anteriores.length;
   $('lista').replaceChildren(...anteriores.map(
-      v => el('details', {open: !!desde && comparar(v.version, desde) > 0},
+      (v, i) => el(
+              'details', {
+                open: (!i && !deAhora.length) ||
+                    (!!desde && comparar(v.version, desde) > 0),
+              },
               el('summary', {}, corta(v.version),
                  el('span', {textContent: fecha(v)})),
               ...cambios(v, 'h3'))));

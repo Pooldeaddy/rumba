@@ -1,5 +1,6 @@
 #include "rumba/novedades/versiones.h"
 
+#include <algorithm>
 #include <cstddef>
 
 #include "base/version.h"
@@ -11,6 +12,12 @@ namespace {
 constexpr size_t kMaximo = 3;
 // El último número es «parche de Chromium × 100 + revisión de Rumba».
 constexpr uint32_t kPrimeraRevision = 100;
+
+// Una versión puede traer cambios solo para el otro sistema.
+bool TraeAlgoAqui(const Version& version) {
+  return std::ranges::any_of(version.nuevo, &EsDeAqui) ||
+         std::ranges::any_of(version.corregido, &EsDeAqui);
+}
 
 }  // namespace
 
@@ -40,7 +47,7 @@ std::vector<const Version*> Pendientes(base::span<const Version> todas,
   }
   for (const Version& v : todas) {
     const base::Version version(v.version);
-    if (version > desde && version <= hasta) {
+    if (version > desde && version <= hasta && TraeAlgoAqui(v)) {
       lista.push_back(&v);
       if (primera_vez) {
         break;
