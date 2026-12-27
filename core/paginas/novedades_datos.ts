@@ -35,6 +35,14 @@ export const VERSIONES: Version[] = [
       },
       {
         "texto": {
+          "es": "Al sincronizar podían salir espacios repetidos. Ahora los que tienen el mismo nombre y color se unen en uno, con todo lo que tenían.",
+          "en": "Syncing could create duplicate spaces. Those with the same name and color are now merged into one, keeping everything in them.",
+          "pt": "Ao sincronizar podiam aparecer espaços repetidos. Agora os que têm o mesmo nome e cor juntam-se num só, com tudo o que tinham.",
+          "fr": "La synchronisation pouvait créer des espaces en double. Ceux qui ont le même nom et la même couleur sont désormais réunis, avec tout leur contenu."
+        }
+      },
+      {
+        "texto": {
           "es": "Al cambiar el nombre de un favorito, la barra espaciadora abría su web.",
           "en": "When renaming a favorite, the space bar opened its site.",
           "pt": "Ao mudar o nome de um favorito, a barra de espaço abria o seu site.",

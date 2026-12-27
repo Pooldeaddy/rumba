@@ -1,6 +1,7 @@
 #include "rumba/sincro/lateral.h"
 
 #include <algorithm>
+#include <map>
 #include <utility>
 
 #include "base/functional/bind.h"
@@ -8,6 +9,7 @@
 #include "base/json/json_writer.h"
 #include "base/memory/raw_ptr.h"
 #include "base/memory/weak_ptr.h"
+#include "base/no_destructor.h"
 #include "base/rand_util.h"
 #include "base/strings/string_number_conversions.h"
 #include "base/strings/utf_string_conversions.h"
@@ -318,6 +320,123 @@ SinIdConNombre(Profile* perfil, const std::u16string& nombre) {
   return std::nullopt;
 }
 
+// Los de aquí que son el mismo que uno de otra ventana, con lo que tenían al
+// darles la baja: mientras no cambien, no se vuelven a contar como espacios.
+std::map<tab_groups::TabGroupId, std::string>& Aparte() {
+  static base::NoDestructor<std::map<tab_groups::TabGroupId, std::string>>
+      aparte;
+  return *aparte;
+}
+
+// Pasa las pestañas de un espacio a otro que es el mismo. Con `fijadas`,
+// también las webs fijadas, que luego ordena Igualar(); si no, el otro ya las
+// tiene y se cierran.
+void Mudar(TabStripModel* modelo,
+           const tab_groups::TabGroupId& de,
+           const tab_groups::TabGroupId& a,
+           bool fijadas) {
+  const bool activo = modelo->GetFocusedGroup() == de;
+  tabs::TabInterface* const activa = modelo->GetActiveTab();
+  const tabs::TabHandle abierta =
+      activa ? activa->GetHandle() : tabs::TabHandle::Null();
+  std::vector<int> pestanas;
+  const gfx::Range rango = modelo->group_model()->GetTabGroup(de)->ListTabs();
+  for (size_t i = rango.start(); i < rango.end(); ++i) {
+    const int indice = static_cast<int>(i);
+    // Una pestaña nueva en blanco que no se está viendo no hace falta.
+    const bool blanca =
+        modelo->GetWebContentsAt(indice)->GetVisibleURL().SchemeIs("chrome") &&
+        modelo->GetWebContentsAt(indice)->GetVisibleURL().host() == "newtab";
+    if (indice == modelo->active_index() ||
+        (carpetas::FijadaEn(modelo, indice) ? fijadas : !blanca)) {
+      pestanas.push_back(indice);
+    }
+  }
+  if (!pestanas.empty()) {
+    modelo->AddToExistingGroup(pestanas, a);
+  }
+  if (modelo->group_model()->ContainsTabGroup(de)) {
+    modelo->CloseAllTabsInGroup(de);
+  }
+  if (activo && modelo->group_model()->ContainsTabGroup(a)) {
+    modelo->EnterFocusMode(a);
+    if (const int indice = modelo->GetIndexOfTab(abierta);
+        indice != TabStripModel::kNoTab) {
+      modelo->ActivateTabAt(indice);
+    }
+  }
+}
+
+// Un espacio de aquí que se ha quitado. Si hay otro igual (mismo nombre y
+// color), es que se han unido: lo que tuviera abierto pasa a él.
+void QuitarEspacio(Profile* perfil,
+                   const std::string& id,
+                   const std::vector<Registro>& registros) {
+  const auto donde = Encontrar(perfil, id);
+  if (!donde) {
+    return;
+  }
+  TabStripModel* const modelo = donde->first->GetTabStripModel();
+  const tab_groups::TabGroupId espacio = donde->second;
+  const tab_groups::TabGroupVisualData aspecto =
+      *modelo->group_model()->GetTabGroup(espacio)->visual_data();
+  if (!aspecto.title().empty()) {
+    const auto de_registros = [&](const std::string& suyo) {
+      const auto it = std::ranges::find_if(registros, [&](const Registro& r) {
+        return r.tipo == kTipoEspacio && r.id == suyo;
+      });
+      return it == registros.end() ? nullptr : &*it;
+    };
+    for (BrowserWindowInterface* ventana : VentanasDe(perfil)) {
+      TabStripModel* const suyo = ventana->GetTabStripModel();
+      for (const tab_groups::TabGroupId& otro :
+           suyo->group_model()->ListTabGroups()) {
+        const tab_groups::TabGroupVisualData* datos =
+            suyo->group_model()->GetTabGroup(otro)->visual_data();
+        const std::string otro_id = carpetas::IdSincroDe(otro);
+        if (otro == espacio || otro_id.empty() ||
+            suyo->IsEphemeralTabGroup(otro) ||
+            datos->title() != aspecto.title() ||
+            datos->color() != aspecto.color()) {
+          continue;
+        }
+        const Registro* const registro = de_registros(otro_id);
+        if (registro && registro->borrado()) {
+          continue;
+        }
+        if (suyo == modelo) {
+          Mudar(modelo, espacio, otro, /*fijadas=*/registro != nullptr);
+        } else {
+          // El de otra ventana se queda como está, sin contar como uno más.
+          Aparte()[espacio] =
+              Escribir(base::Value(CopiaAValor(
+                  carpetas::Retratar(modelo, espacio))));
+          carpetas::PonerIdSincro(espacio, std::string());
+          carpetas::Normalizar(modelo);
+        }
+        return;
+      }
+    }
+    // El que queda aún no está aquí: es este.
+    for (const Registro& registro : registros) {
+      if (registro.tipo != kTipoEspacio || registro.borrado() ||
+          Encontrar(perfil, registro.id)) {
+        continue;
+      }
+      const std::optional<base::DictValue> valor =
+          base::JSONReader::ReadDict(*registro.valor, base::JSON_PARSE_RFC);
+      const std::string* nombre = valor ? valor->FindString("n") : nullptr;
+      if (nombre && base::UTF8ToUTF16(*nombre) == aspecto.title() &&
+          valor->FindInt("c").value_or(0) ==
+              static_cast<int>(aspecto.color())) {
+        carpetas::PonerIdSincro(espacio, registro.id);
+        return;
+      }
+    }
+  }
+  modelo->CloseAllTabsInGroup(espacio);
+}
+
 // Un espacio que llega de otro dispositivo.
 void AplicarEspacio(Profile* perfil,
                     BrowserWindowInterface* principal,
@@ -455,8 +574,13 @@ std::optional<Vista> Hacer(Profile* perfil, const Conocidos* conocidos) {
           repetido = true;
         }
         if (id.empty()) {
-          if (repetido && copia.empty()) {
-            // El «Personal» en blanco de otra ventana: no es uno más.
+          const auto aparte = Aparte().find(espacio);
+          if (repetido &&
+              (copia.empty() ||
+               (aparte != Aparte().end() &&
+                aparte->second == Escribir(base::Value(CopiaAValor(copia)))))) {
+            // El «Personal» en blanco de otra ventana, o uno que ya se ha unido
+            // al suyo: no es uno más.
             continue;
           }
           id = NuevoId();
@@ -493,13 +617,16 @@ bool Aplicar(Profile* perfil,
     return false;
   }
   marcadores::Aplicar(perfil, registros);
+  // Primero los que se quitan: lo suyo puede pasar a otro de los que llegan.
+  for (const Registro& registro : registros) {
+    if (registro.tipo == kTipoEspacio && registro.borrado()) {
+      QuitarEspacio(perfil, registro.id, registros);
+    }
+  }
   std::vector<std::pair<int, std::string>> orden;
   for (const Registro& registro : registros) {
     if (registro.tipo == kTipoEspacio) {
       if (registro.borrado()) {
-        if (const auto donde = Encontrar(perfil, registro.id)) {
-          donde->first->GetTabStripModel()->CloseAllTabsInGroup(donde->second);
-        }
         continue;
       }
       std::optional<base::DictValue> valor = base::JSONReader::ReadDict(

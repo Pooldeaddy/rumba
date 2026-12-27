@@ -158,6 +158,96 @@ TEST_F(VigiaTest, AlArrancarSinLaSesionTampoco) {
   EXPECT_EQ(Guardadas("p"), Webs({"c"}));
 }
 
+// Dos equipos crean «Trabajo» cada uno por su lado.
+TEST_F(VigiaTest, DosEspaciosIgualesSeUnen) {
+  Pasar(Entera(1));
+  Retrato r = Entera(1);
+  r.espacios["a"] = {Espacio("Trabajo", Webs({"b", "nueva"})), 1};
+  const Plan plan = Pasar(r);
+  EXPECT_EQ(Borrados(plan), std::vector<std::string>{"t"});
+  EXPECT_EQ(Guardadas("a"), Webs({"b", "nueva", "a"}));
+  ASSERT_EQ(plan.poner.size(), 2u);
+  EXPECT_EQ(plan.poner[0].id, "a");
+  EXPECT_EQ(plan.poner[1].id, "t");
+  EXPECT_TRUE(plan.poner[1].valor.empty());
+
+  // Ya unidos, no pasa nada más.
+  Retrato unido = Entera(1);
+  unido.espacios.erase("t");
+  unido.espacios["a"] = {Espacio("Trabajo", Webs({"b", "nueva", "a"})), 1};
+  vigia_.TrasPoner(unido, {{kTipoEspacio, "a"}, {kTipoEspacio, "t"}});
+  mandados_ = 0;
+  EXPECT_TRUE(Pasar(unido).poner.empty());
+  EXPECT_EQ(mandados_, 0);
+}
+
+TEST_F(VigiaTest, ConOtroColorOSinNombreNoSonElMismo) {
+  Retrato r = Entera(1);
+  r.espacios["a"] = {Texto(base::DictValue()
+                               .Set("n", "Trabajo")
+                               .Set("c", 3)
+                               .Set("o", 0)
+                               .Set("f", Webs({"z"}))),
+                     1};
+  r.espacios["s1"] = {Espacio("", Webs({"m"})), 1};
+  r.espacios["s2"] = {Espacio("", Webs({"n"})), 1};
+  const Plan plan = Pasar(r);
+  EXPECT_TRUE(Borrados(plan).empty());
+  EXPECT_TRUE(plan.poner.empty());
+}
+
+// Los dos equipos los unen a la vez, sin haberse hablado.
+TEST_F(VigiaTest, UnidosALaVezEnDosEquiposQuedanIgual) {
+  Almacen otro("dos");
+  Vigia su_vigia;
+  Retrato r = Entera(1);
+  Pasar(r);
+  Retrato suyo;
+  suyo.ventanas = {7};
+  suyo.espacios["a"] = {Espacio("Trabajo", Webs({"b", "nueva"})), 7};
+  su_vigia.Revisar(otro, suyo, hora_);
+  // Cada uno recibe lo del otro.
+  const Registro de_aqui = *almacen_.Buscar(kTipoEspacio, "t");
+  const Registro de_alli = *otro.Buscar(kTipoEspacio, "a");
+  mezcla::Recibir(almacen_, de_alli);
+  mezcla::Recibir(otro, de_aqui);
+  const Plan mio = vigia_.Revisar(almacen_, r, hora_);
+  const Plan de_el = su_vigia.Revisar(otro, suyo, hora_);
+  for (const Registro& registro : mio.mandar) {
+    mezcla::Recibir(otro, registro);
+  }
+  for (const Registro& registro : de_el.mandar) {
+    mezcla::Recibir(almacen_, registro);
+  }
+  for (const Almacen* almacen : {&almacen_, &otro}) {
+    EXPECT_TRUE(almacen->Buscar(kTipoEspacio, "t")->borrado());
+    EXPECT_EQ(mezcla::Limpiar(*almacen->Buscar(kTipoEspacio, "a")->valor),
+              Espacio("Trabajo", Webs({"b", "nueva", "a"})));
+  }
+}
+
+// La misma web con otro nombre no se pierde al unirlos.
+TEST(UnirEspaciosTest, ConservaLosNombres) {
+  const auto web = [](const std::string& nombre) {
+    base::DictValue v;
+    v.Set("u", "https://misma.example/");
+    v.Set("t", "Misma");
+    if (!nombre.empty()) {
+      v.Set("n", nombre);
+    }
+    return v;
+  };
+  EXPECT_EQ(UnirEspacios(base::ListValue().Append(web("uno")),
+                         base::ListValue().Append(web("dos"))),
+            base::ListValue().Append(web("uno")).Append(web("dos")));
+  EXPECT_EQ(UnirEspacios(base::ListValue().Append(web("")),
+                         base::ListValue().Append(web("dos"))),
+            base::ListValue().Append(web("dos")));
+  EXPECT_EQ(UnirEspacios(base::ListValue().Append(web("uno")),
+                         base::ListValue().Append(web("uno"))),
+            base::ListValue().Append(web("uno")));
+}
+
 // La sesión vuelve con el espacio, pero le faltan webs.
 TEST_F(VigiaTest, UnEspacioQueVuelveIncompletoSeCompleta) {
   Pasar(Entera(1));

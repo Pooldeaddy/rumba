@@ -39,6 +39,11 @@ base::ListValue Unir(const base::ListValue& lista,
                      const base::ListValue& otra,
                      bool todo = false);
 
+// Lo de dos espacios que son el mismo, sin repetir webs ni perder los nombres
+// que se les hayan puesto.
+base::ListValue UnirEspacios(const base::ListValue& uno,
+                             const base::ListValue& otro);
+
 // Si tiene alguna web, a cualquier profundidad.
 bool TieneWebs(const base::ListValue& lista);
 
@@ -118,6 +123,11 @@ class Vigia {
                        base::Time ahora,
                        bool revivir,
                        Plan& plan);
+  // Dos espacios guardados con el mismo nombre y color son el mismo.
+  void UnirIguales(Almacen& almacen,
+                   const Retrato& retrato,
+                   base::Time ahora,
+                   Plan& plan);
   void RevisarPines(Almacen& almacen,
                     const Retrato& retrato,
                     base::Time ahora,

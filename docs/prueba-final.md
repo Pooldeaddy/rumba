@@ -208,6 +208,7 @@ Las de IA necesitan una IA en este equipo (Ollama, preparado desde el asistente)
 28aj. **Renombrar un favorito**: con otra página abierta, dale a «Cambiar nombre» y escribe un nombre con espacios: no se abre la web ni se pierde el foco. Igual con una carpeta.
 28ak. **Favoritos con la misma dirección**, con todos los equipos en la 1918: ten tres con nombres distintos, quita el primero en un equipo y cambia el nombre del último en el otro: cada uno conserva el suyo, también al reabrir.
 28al. **Menús de WhatsApp en su panel**: con la ventana baja, clic derecho en el último mensaje de un chat: el menú sale entero y, si no cabe, se desplaza.
+28am. **Espacios repetidos**, con todos los equipos en la 1918: los que tuvieran el mismo nombre y color quedan en uno, con los favoritos de los dos y las pestañas que hubiera abiertas. Con dos ventanas que tengan ese espacio, ninguna se cierra.
 
 ## 10. Desinstalar (opcional, al final)
 

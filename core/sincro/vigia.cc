@@ -1,6 +1,7 @@
 #include "rumba/sincro/vigia.h"
 
 #include <algorithm>
+#include <iterator>
 #include <string_view>
 
 #include "base/json/json_reader.h"
@@ -231,6 +232,33 @@ int CuantasCon(const base::ListValue& lista, const std::string& url) {
   return cuenta[url];
 }
 
+// Si ya hay una con esa dirección y ese nombre, nada. Si no, se le pone a una
+// que no tenga nombre.
+bool PonerNombreEn(base::ListValue& lista,
+                   const base::DictValue& web,
+                   bool solo_mirar) {
+  for (base::Value& valor : lista) {
+    base::DictValue* dict = valor.GetIfDict();
+    if (!dict) {
+      continue;
+    }
+    if (EsCarpeta(*dict)) {
+      if (PonerNombreEn(*dict->EnsureList("h"), web, solo_mirar)) {
+        return true;
+      }
+    } else if (Texto(*dict, "u") == Texto(web, "u")) {
+      if (Texto(*dict, "n") == Texto(web, "n")) {
+        return true;
+      }
+      if (!solo_mirar && Texto(*dict, "n").empty()) {
+        dict->Set("n", Texto(web, "n"));
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 bool Tiene(const base::ListValue& lista, const std::string& url) {
   return std::ranges::any_of(lista, [&](const base::Value& valor) {
     return valor.is_dict() && Texto(valor.GetDict(), "u") == url;
@@ -281,6 +309,21 @@ base::ListValue Unir(const base::ListValue& lista,
   return unida;
 }
 
+base::ListValue UnirEspacios(const base::ListValue& uno,
+                             const base::ListValue& otro) {
+  base::ListValue unida = Unir(uno, otro, /*todo=*/true);
+  std::vector<const base::DictValue*> webs;
+  Aplanar(otro, webs);
+  for (const base::DictValue* web : webs) {
+    if (!Texto(*web, "n").empty() &&
+        !PonerNombreEn(unida, *web, /*solo_mirar=*/true) &&
+        !PonerNombreEn(unida, *web, /*solo_mirar=*/false)) {
+      unida.Append(web->Clone());
+    }
+  }
+  return unida;
+}
+
 bool TieneWebs(const base::ListValue& lista) {
   Cuenta cuenta;
   Contar(lista, cuenta);
@@ -299,6 +342,7 @@ Plan Vigia::Revisar(Almacen& almacen,
     return plan;
   }
   RevisarEspacios(almacen, retrato, ahora, revivir, plan);
+  UnirIguales(almacen, retrato, ahora, plan);
   RevisarPines(almacen, retrato, ahora, plan);
   return plan;
 }
@@ -434,6 +478,76 @@ void Vigia::RevisarEspacios(Almacen& almacen,
   }
   vistos_ = std::move(vistos);
   de_antes_ = false;
+}
+
+void Vigia::UnirIguales(Almacen& almacen,
+                        const Retrato& retrato,
+                        base::Time ahora,
+                        Plan& plan) {
+  std::map<std::pair<std::string, int>, std::vector<std::string>> por_aspecto;
+  for (const Registro* registro : almacen.DeTipo(kTipoEspacio)) {
+    if (registro->borrado()) {
+      continue;
+    }
+    const std::optional<base::DictValue> valor =
+        base::JSONReader::ReadDict(*registro->valor, base::JSON_PARSE_RFC);
+    // Sin nombre no se sabe si son el mismo.
+    if (valor && !Texto(*valor, "n").empty()) {
+      por_aspecto[{Texto(*valor, "n"), valor->FindInt("c").value_or(0)}]
+          .push_back(registro->id);
+    }
+  }
+  for (auto& [aspecto, ids] : por_aspecto) {
+    if (ids.size() < 2) {
+      continue;
+    }
+    // Se queda siempre el mismo, para que todos los equipos hagan lo mismo.
+    std::ranges::sort(ids);
+    const std::string queda = ids.front();
+    bool a_la_vista = retrato.espacios.contains(queda);
+    std::vector<Cambio> quitar;
+    for (size_t i = 1; i < ids.size(); ++i) {
+      const std::string& sobra = ids[i];
+      const Registro* const guardado = almacen.Buscar(kTipoEspacio, queda);
+      const std::string antes = mezcla::Limpiar(*guardado->valor);
+      std::optional<base::DictValue> nuevo =
+          base::JSONReader::ReadDict(antes, base::JSON_PARSE_RFC);
+      if (!nuevo) {
+        break;
+      }
+      nuevo->Set("f", UnirEspacios(LeerLista(antes),
+                                   LeerLista(mezcla::Limpiar(
+                                       *almacen.Buscar(kTipoEspacio, sobra)
+                                            ->valor))));
+      if (std::optional<Registro> registro = almacen.Cambiar(
+              kTipoEspacio, queda,
+              mezcla::Anotar(guardado,
+                             {.antes = antes, .ahora = Escribir(*nuevo)},
+                             almacen.Proxima(), ahora))) {
+        plan.mandar.push_back(std::move(*registro));
+      }
+      if (std::optional<Registro> lapida =
+              almacen.Borrar(kTipoEspacio, sobra, ahora)) {
+        plan.mandar.push_back(std::move(*lapida));
+      }
+      vistos_.erase(sobra);
+      if (retrato.espacios.contains(sobra)) {
+        a_la_vista = true;
+        quitar.push_back({kTipoEspacio, sobra, std::string()});
+      }
+    }
+    // Lo que se fuera a reponer de ellos ya no vale.
+    std::erase_if(plan.poner, [&](const Cambio& cambio) {
+      return cambio.tipo == kTipoEspacio &&
+             std::ranges::contains(ids, cambio.id);
+    });
+    if (a_la_vista) {
+      plan.poner.push_back(
+          {kTipoEspacio, queda,
+           mezcla::Limpiar(*almacen.Buscar(kTipoEspacio, queda)->valor)});
+      std::ranges::move(quitar, std::back_inserter(plan.poner));
+    }
+  }
 }
 
 void Vigia::RevisarPines(Almacen& almacen,

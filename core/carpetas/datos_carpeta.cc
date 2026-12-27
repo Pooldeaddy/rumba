@@ -367,7 +367,13 @@ std::string IdSincroDe(const tab_groups::TabGroupId& espacio) {
 
 void PonerIdSincro(const tab_groups::TabGroupId& espacio,
                    const std::string& id) {
-  Datos().ids_sincro[espacio] = id;
+  // Uno por espacio: si lo tenía otro (de una ventana ya cerrada), lo pierde.
+  std::erase_if(Datos().ids_sincro, [&](const auto& par) {
+    return par.first == espacio || par.second == id;
+  });
+  if (!id.empty()) {
+    Datos().ids_sincro[espacio] = id;
+  }
 }
 
 std::optional<tab_groups::TabGroupId> EspacioDeIdSincro(const std::string& id) {

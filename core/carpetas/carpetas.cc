@@ -297,7 +297,7 @@ bool TomarDeLaSesion(TabStripModel* modelo,
     std::vector<Leida> leidas = TomarArbolLeido(
         modelo->GetWebContentsAt(static_cast<int>(i)), &espacio_id);
     if (!espacio_id.empty() && IdSincroDe(espacio).empty() &&
-        !EspacioDeIdSincro(espacio_id)) {
+        !Vivo(EspacioDeIdSincro(espacio_id))) {
       PonerIdSincro(espacio, espacio_id);
     }
     for (Leida& leida : leidas) {
