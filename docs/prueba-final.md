@@ -32,7 +32,8 @@ Para verla: cierra Rumba y ábrelo una vez con `rumba.exe --user-data-dir=%TEMP%
 
 10a. Clic derecho en un sitio vacío del lateral → «Nueva carpeta»: aparece con el nombre listo para escribir. Clic derecho en ella → «Nueva carpeta dentro». Un clic la cierra y la abre.
 10b. Arrastra pestañas dentro y fuera de las carpetas, y unas carpetas dentro de otras. Para un momento sobre una carpeta cerrada: se abre.
-10b2. Clic derecho en una pestaña → «Añadir a favoritos»: sube por encima de la línea. Navega a otra página dentro de ella y ciérrala con la ×: sigue ahí, apagada, y al pulsarla vuelve a su página.
+10b2. Clic derecho en una pestaña → «Añadir a favoritos»: sube por encima de la línea. Navega a otra página dentro de ella y ciérrala con la ×: sigue ahí, apagada, y al pulsarla vuelve a su página. Ciérrala y reinicia Rumba: sigue apagada y en su página, no en la otra.
+10b2a. Pasa el ratón por los favoritos: la × sale solo en los que están cargados. Recién abierta Rumba, en ninguno salvo el que se ve.
 10b3. Arrastra una web por encima del nombre del espacio: pasa a pines. Arrastra un pin hacia abajo, hasta una carpeta: entra en ella.
 10b3a. Añade a pines una web que esté dentro de una carpeta, con el menú y arrastrándola: sale arriba y sigue en su carpeta, en el mismo sitio. Al reiniciar Rumba siguen las dos.
 10b3b. Al llevar una pestaña hacia los pines, toda la zona se ilumina, con un «+» donde va a caer. Si vuelves al espacio sin soltar, se apaga. El nombre del espacio no cambia. Los cuadros de los pines se distinguen del fondo con cualquier paleta, en claro y en oscuro.

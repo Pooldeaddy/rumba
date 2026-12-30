@@ -7,6 +7,27 @@
 namespace rumba::novedades {
 namespace {
 
+constexpr Punto kCorregido_160_0_8195_1920[] = {
+    {Solo::kTodos,
+     {u"",
+      u"",
+      u"",
+      u""},
+     {u"Al abrir Rumba, algunos favoritos conservaban su nombre pero abrían la web de otro. La primera vez que abras esta versión, cada uno vuelve a su página.",
+      u"When opening Rumba, some favorites kept their name but opened another one's website. The first time you open this version, each one goes back to its own page.",
+      u"Ao abrir o Rumba, alguns favoritos mantinham o nome mas abriam o site de outro. Na primeira vez que abrir esta versão, cada um volta à sua página.",
+      u"À l'ouverture de Rumba, certains favoris gardaient leur nom mais ouvraient le site d'un autre. À la première ouverture de cette version, chacun retrouve sa page."}},
+    {Solo::kTodos,
+     {u"",
+      u"",
+      u"",
+      u""},
+     {u"La × solo sale en los favoritos que tienes cargados. Al abrir Rumba, los demás esperan apagados, sin gastar memoria, hasta que los pulsas.",
+      u"The × only appears on favorites that are loaded. When you open Rumba, the others stay off, using no memory, until you click them.",
+      u"O × só aparece nos favoritos que estão carregados. Ao abrir o Rumba, os outros ficam desligados, sem gastar memória, até clicar neles.",
+      u"Le × n'apparaît que sur les favoris chargés. À l'ouverture de Rumba, les autres restent en veille, sans utiliser de mémoire, jusqu'à ce que vous cliquiez dessus."}},
+};
+
 constexpr Punto kCorregido_160_0_8195_1919[] = {
     {Solo::kMac,
      {u"",
@@ -363,6 +384,7 @@ constexpr Punto kCorregido_160_0_8195_1913[] = {
 
 // De la más nueva a la más vieja.
 constexpr Version kVersiones[] = {
+    {"160.0.8195.1920", {}, kCorregido_160_0_8195_1920},
     {"160.0.8195.1919", {}, kCorregido_160_0_8195_1919},
     {"160.0.8195.1918", kNuevo_160_0_8195_1918, kCorregido_160_0_8195_1918},
     {"160.0.8195.1917", kNuevo_160_0_8195_1917, kCorregido_160_0_8195_1917},

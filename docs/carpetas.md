@@ -37,7 +37,9 @@ Vale para cualquiera: del día, favorito (suelto o en una carpeta) o pin.
 
 ### Cerrar un favorito
 
-La ×, Ctrl+W o la rueda del ratón en un favorito o en un pin **no lo quitan**: vuelve a su página y se apaga, sin gastar memoria, hasta que lo pulses. Si ya estaba apagado, entonces sí se quita. «Cerrar y quitar», en su menú, lo quita siempre.
+La ×, Ctrl+W o la rueda del ratón en un favorito o en un pin **no lo quitan**: vuelve a su página y se apaga, sin gastar memoria, hasta que lo pulses. La × solo sale en los que están cargados. «Cerrar y quitar», en su menú, lo quita siempre; «Cerrar» o la rueda, si ya estaba apagado, también.
+
+Al abrir Rumba, los favoritos están apagados hasta que los pulsas. Los pines sí se cargan, para que avisen el correo y los mensajes.
 
 Si la web avisaría al cerrarse por tener algo sin guardar, no se apaga: solo se pasa a otra pestaña.
 
@@ -84,6 +86,7 @@ Los espacios ya usan los grupos de pestañas de Chromium, y un grupo no puede ll
 - **Sacar del lateral y volver**: al salir, la pestaña va en su propia ventana. Mientras dura el arrastre no se crea ningún espacio en ella (`SelectorEspacios::Asegurar()` espera). Antes se creaba «Personal», la pestaña volvía metida en su grupo y Chromium se cerraba al poner un grupo dentro de otro. Ahora `MoveTabsToIndexImpl()` tampoco mete nunca un grupo en otro.
 - **La única pestaña**: si se va la última pestaña de un espacio, el espacio se queda con una pestaña nueva, que desaparece si la otra vuelve (`RumbaKeepSpace()`). Si es la única de la ventana, la ventana no se mueve hasta salir del lateral.
 - **Apagar**: se cambia el contenido de la pestaña por otro sin cargar que solo tiene su página, como hace Chromium al descartar una pestaña para ahorrar memoria.
+- **La copia de Chromium**: Chromium guarda por su cuenta una copia de cada grupo, y cada espacio es un grupo. Al arrancar empareja las pestañas con ella por la posición y navegaba cada una a la dirección de la copia. Con la copia desfasada, los favoritos conservaban el nombre y abrían la web del vecino (hasta la 1919). Ahora manda la ventana: `RumbaMandaLaVentana()`, en `tab_group_sync_delegate_desktop.cc`, pone la copia al día antes de conectarla, y `local_tab_group_listener.cc` ya no navega. La primera vez que se abre la 1920, `ReparaAlRecuperar()` devuelve cada favorito a su página.
 
 | Qué | Dónde |
 | --- | --- |

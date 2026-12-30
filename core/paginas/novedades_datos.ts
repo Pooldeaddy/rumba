@@ -21,6 +21,29 @@ export interface Version {
 // De la más nueva a la más vieja.
 export const VERSIONES: Version[] = [
   {
+    "version": "160.0.8195.1920",
+    "fecha": "",
+    "nuevo": [],
+    "corregido": [
+      {
+        "texto": {
+          "es": "Al abrir Rumba, algunos favoritos conservaban su nombre pero abrían la web de otro. La primera vez que abras esta versión, cada uno vuelve a su página.",
+          "en": "When opening Rumba, some favorites kept their name but opened another one's website. The first time you open this version, each one goes back to its own page.",
+          "pt": "Ao abrir o Rumba, alguns favoritos mantinham o nome mas abriam o site de outro. Na primeira vez que abrir esta versão, cada um volta à sua página.",
+          "fr": "À l'ouverture de Rumba, certains favoris gardaient leur nom mais ouvraient le site d'un autre. À la première ouverture de cette version, chacun retrouve sa page."
+        }
+      },
+      {
+        "texto": {
+          "es": "La × solo sale en los favoritos que tienes cargados. Al abrir Rumba, los demás esperan apagados, sin gastar memoria, hasta que los pulsas.",
+          "en": "The × only appears on favorites that are loaded. When you open Rumba, the others stay off, using no memory, until you click them.",
+          "pt": "O × só aparece nos favoritos que estão carregados. Ao abrir o Rumba, os outros ficam desligados, sem gastar memória, até clicar neles.",
+          "fr": "Le × n'apparaît que sur les favoris chargés. À l'ouverture de Rumba, les autres restent en veille, sans utiliser de mémoire, jusqu'à ce que vous cliquiez dessus."
+        }
+      }
+    ]
+  },
+  {
     "version": "160.0.8195.1919",
     "fecha": "2026-12-27",
     "nuevo": [],

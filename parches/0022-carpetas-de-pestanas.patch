@@ -122,7 +122,7 @@ index 96d3d1acef..e0348b8352 100644
  
    if (base::FeatureList::IsEnabled(features::kTabGroupsFocusing)) {
 diff --git a/chrome/browser/ui/browser_tabrestore.cc b/chrome/browser/ui/browser_tabrestore.cc
-index 359b914e32..3e7b1db755 100644
+index 359b914e32..25de51d416 100644
 --- a/chrome/browser/ui/browser_tabrestore.cc
 +++ b/chrome/browser/ui/browser_tabrestore.cc
 @@ -4,6 +4,9 @@
@@ -135,7 +135,17 @@ index 359b914e32..3e7b1db755 100644
  #include <map>
  #include <memory>
  #include <utility>
-@@ -83,6 +86,8 @@ std::unique_ptr<WebContents> CreateRestoredTab(
+@@ -62,7 +65,8 @@ std::unique_ptr<WebContents> CreateRestoredTab(
+     const sessions::SerializedUserAgentOverride& user_agent_override,
+     const std::map<std::string, std::string>& extra_data,
+     bool initially_hidden,
+-    bool from_session_restore) {
++    bool from_session_restore,
++    bool rumba_en_espacio) {
+   // TODO(ajwong): Remove the temporary session_storage_namespace_map when
+   // we teach session restore to understand that one tab can have multiple
+   // SessionStorageNamespaceHandle objects. Also remove the
+@@ -83,15 +87,47 @@ std::unique_ptr<WebContents> CreateRestoredTab(
    apps::SetAppIdForWebContents(browser->GetProfile(), web_contents.get(),
                                 extension_app_id);
  
@@ -144,6 +154,65 @@ index 359b914e32..3e7b1db755 100644
    glic::RestoreGlicStateFromExtraData(web_contents.get(), extra_data);
    contextual_tasks::ContextualTasksTabRestoreData::RestoreFromExtraData(
        web_contents.get(), extra_data);
+   send_tab_to_self::SendTabToSelfActivationTracker::RestoreFromExtraData(
+       web_contents.get(), extra_data);
+ 
++  // Rumba: un favorito que se quedó en la web de otro vuelve a la suya.
++  std::vector<SerializedNavigationEntry> rumba_suya;
++  if (rumba_en_espacio && from_session_restore && selected_navigation >= 0 &&
++      selected_navigation < static_cast<int>(navigations.size())) {
++    if (const std::optional<rumba::carpetas::Pagina> pagina =
++            rumba::carpetas::ReparaAlRecuperar(
++                web_contents.get(),
++                navigations[selected_navigation].virtual_url())) {
++      SerializedNavigationEntry& entrada = rumba_suya.emplace_back();
++      entrada.set_index(0);
++      entrada.set_virtual_url(pagina->url);
++      entrada.set_original_request_url(pagina->url);
++      entrada.set_title(pagina->titulo);
++      entrada.set_timestamp(base::Time::Now());
++      navigations = rumba_suya;
++      selected_navigation = 0;
++    }
++  }
++
+   std::vector<std::unique_ptr<NavigationEntry>> entries =
+       ContentSerializedNavigationBuilder::ToNavigationEntries(
+           navigations, browser->GetProfile());
++  // Rumba: un favorito cerrado no guarda el título de su web, y sin cargarla
++  // enseñaría la dirección.
++  if (const rumba::carpetas::Pagina suya =
++          rumba::carpetas::PaginaFijada(web_contents.get());
++      !suya.titulo.empty() && selected_navigation >= 0 &&
++      selected_navigation < static_cast<int>(entries.size())) {
++    NavigationEntry& entrada = *entries[selected_navigation];
++    if (entrada.GetTitle().empty() && entrada.GetVirtualURL() == suya.url) {
++      entrada.SetTitle(suya.titulo);
++    }
++  }
+ 
+   blink::UserAgentOverride ua_override;
+   ua_override.ua_string_override = user_agent_override.ua_string_override;
+@@ -287,7 +323,8 @@ WebContents* AddRestoredTab(
+   std::unique_ptr<WebContents> web_contents = CreateRestoredTab(
+       browser, navigations, selected_navigation, extension_app_id,
+       last_active_time_ticks, last_active_time, session_storage_namespace,
+-      user_agent_override, extra_data, initially_hidden, from_session_restore);
++      user_agent_override, extra_data, initially_hidden, from_session_restore,
++      group.has_value());
+ 
+   return AddRestoredTabImpl(std::move(web_contents), browser, tab_index, group,
+                             select, pin, from_session_restore,
+@@ -306,7 +343,8 @@ WebContents* ReplaceRestoredTab(
+   std::unique_ptr<WebContents> web_contents = CreateRestoredTab(
+       browser, navigations, selected_navigation, extension_app_id,
+       base::TimeTicks(), base::Time(), session_storage_namespace,
+-      user_agent_override, extra_data, false, from_session_restore);
++      user_agent_override, extra_data, false, from_session_restore,
++      /*rumba_en_espacio=*/false);
+   WebContents* raw_web_contents = web_contents.get();
+ 
+   // ReplaceWebContentsAt won't animate in the restoration, so manually do the
 diff --git a/chrome/browser/ui/tabs/tab_menu_model.cc b/chrome/browser/ui/tabs/tab_menu_model.cc
 index 7dcdbcfdbf..d76922eca2 100644
 --- a/chrome/browser/ui/tabs/tab_menu_model.cc

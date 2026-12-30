@@ -21,6 +21,9 @@
 #include "rumba/carpetas/arbol.h"
 #include "url/gurl.h"
 
+class PrefRegistrySimple;
+class PrefService;
+
 namespace content {
 class WebContents;
 }
@@ -65,6 +68,8 @@ struct Pagina {
   std::u16string nombre;
 };
 Pagina PaginaFijada(const content::WebContents* contenido);
+// Un favorito (o un pin) sin cargar.
+bool FavoritoApagado(content::WebContents* contenido);
 void PonerPaginaFijada(content::WebContents* contenido, const Pagina& pagina);
 
 // El nombre que se le ha puesto a la pestaña, esté fijada o no. Vacío: el que
@@ -103,6 +108,14 @@ std::string EscribirArbol(const Arbol& arbol, const std::string& espacio_id);
 
 void RestaurarDeSesion(content::WebContents* contenido,
                        const std::map<std::string, std::string>& datos);
+
+// Hasta la 1919, al abrir Rumba un favorito podía quedarse en la web de otro.
+// La primera vez que se abre esta versión, cada uno vuelve a su página. Da la
+// suya si `contenido`, recién recuperado, tiene que cambiar `url` por ella.
+void RegistrarPreferencias(PrefRegistrySimple* registro);
+void NoHaceFaltaReparar(PrefService* preferencias);  // Un perfil nuevo.
+std::optional<Pagina> ReparaAlRecuperar(content::WebContents* contenido,
+                                        const GURL& url);
 
 // Las carpetas que traía la pestaña de la sesión guardada. Solo la primera
 // vez; las que se han borrado desde entonces no vuelven.

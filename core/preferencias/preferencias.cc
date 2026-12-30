@@ -14,6 +14,7 @@
 #include "rumba/asistente/ajustes.h"
 #include "rumba/atajos/atajos.h"
 #include "rumba/aspecto/aspecto.h"
+#include "rumba/carpetas/datos_carpeta.h"
 #include "rumba/enlaces/reglas.h"
 #include "rumba/escudos/cookies.h"
 #include "rumba/concentracion/concentracion.h"
@@ -57,6 +58,7 @@ void RegistrarPreferenciasDePerfil(PrefRegistrySimple* registry) {
   registry->RegisterBooleanPref(kLateralOculto, false);
   RegistrarPreferenciasAspecto(registry);
   archivo::RegistrarPreferencias(registry);
+  carpetas::RegistrarPreferencias(registry);
   enlaces::RegistrarPreferencias(registry);
   sesiones::RegistrarPreferencias(registry);
   sesiones::RegistrarPreferenciasTrasFallo(registry);
