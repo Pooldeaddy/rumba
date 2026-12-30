@@ -22,7 +22,7 @@ export interface Version {
 export const VERSIONES: Version[] = [
   {
     "version": "160.0.8195.1920",
-    "fecha": "",
+    "fecha": "2026-12-30",
     "nuevo": [],
     "corregido": [
       {
