@@ -10,6 +10,7 @@ source_set("preferencias") {
     "//rumba/archivo",
     "//rumba/asistente:ajustes",
     "//rumba/atajos",
+    "//rumba/carpetas:datos",
     "//rumba/concentracion",
     "//rumba/paneles",
     "//rumba/descargas:preferencias",

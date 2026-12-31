@@ -28,7 +28,7 @@ index 448c4bbef8..a9f803f4e2 100644
  #include "chrome/browser/ui/waap/window_creation.h"
  #include "chrome/browser/ui/webui/util/webui_util_desktop.h"
  #include "chrome/browser/web_applications/web_app_helpers.h"
-@@ -1359,6 +1362,17 @@ - (void)applicationDidFinishLaunching:(NSNotification*)notify {
+@@ -1359,6 +1362,17 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
                commandUpdater->UpdateCommandEnabled(IDC_OPEN_FILE, enabled);
              },
              _menuState.get()));
@@ -46,7 +46,7 @@ index 448c4bbef8..a9f803f4e2 100644
    }
  
    _handoffObserver = std::make_unique<HandoffObserver>(self);
-@@ -1754,6 +1768,12 @@ - (void)executeCommand:(id)sender withProfile:(Profile*)profile {
+@@ -1754,6 +1768,12 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
        // Create a new tab in an existing browser window (which we activate) if
        // possible.
        if (BrowserWindowInterface* browser = ActivateBrowser(profile)) {
@@ -59,7 +59,7 @@ index 448c4bbef8..a9f803f4e2 100644
          chrome::ExecuteCommand(browser, IDC_NEW_TAB);
          break;
        }
-@@ -2326,7 +2346,8 @@ - (void)setLastProfile:(Profile*)profile {
+@@ -2326,7 +2346,8 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
    _bookmarkMenuBridge = entry.get();
  
    // No need to |BuildMenu| here.  It is done lazily upon menu access.
@@ -561,7 +561,7 @@ diff --git a/chrome/browser/renderer_host/chrome_render_widget_host_view_mac_del
 index 81f1af0aa8..81872e7ecf 100644
 --- a/chrome/browser/renderer_host/chrome_render_widget_host_view_mac_delegate.mm
 +++ b/chrome/browser/renderer_host/chrome_render_widget_host_view_mac_delegate.mm
-@@ -411,6 +411,14 @@ - (AcceptMouseEvents)acceptsMouseEventsOption {
+@@ -411,6 +411,14 @@
      }
    }
  
@@ -640,6 +640,30 @@ index dc66f4031d..b3d7ceda9c 100644
      }
    }
  
+diff --git a/chrome/browser/sessions/session_restore_delegate.cc b/chrome/browser/sessions/session_restore_delegate.cc
+index cf92997e44..6d89610655 100644
+--- a/chrome/browser/sessions/session_restore_delegate.cc
++++ b/chrome/browser/sessions/session_restore_delegate.cc
+@@ -18,6 +18,7 @@
+ #include "components/tab_groups/tab_group_id.h"
+ #include "components/tab_groups/tab_group_visual_data.h"
+ #include "content/public/browser/web_contents.h"
++#include "rumba/carpetas/datos_carpeta.h"  // Rumba
+ 
+ namespace {
+ 
+@@ -97,6 +98,11 @@ void SessionRestoreDelegate::RestoreTabs(
+   web_contents_vector.reserve(tabs.size());
+   for (const auto& tab : tabs) {
+     CHECK(tab.contents());
++    // Rumba: los favoritos se quedan apagados hasta que se pulsan. Los pines sí
++    // se cargan: suelen ser el correo o los mensajes, y avisan.
++    if (!tab.is_pinned() && rumba::carpetas::EsFijada(tab.contents())) {
++      continue;
++    }
+     web_contents_vector.push_back(tab.contents());
+   }
+   performance_manager::policies::ScheduleLoadForRestoredTabs(
 diff --git a/chrome/browser/sessions/session_service.cc b/chrome/browser/sessions/session_service.cc
 index f3f9bb8f09..390e2fa633 100644
 --- a/chrome/browser/sessions/session_service.cc
@@ -760,7 +784,7 @@ diff --git a/chrome/browser/ui/cocoa/accelerators_cocoa.mm b/chrome/browser/ui/c
 index f097095ce6..2c9ebcdd40 100644
 --- a/chrome/browser/ui/cocoa/accelerators_cocoa.mm
 +++ b/chrome/browser/ui/cocoa/accelerators_cocoa.mm
-@@ -114,6 +114,9 @@
+@@ -114,6 +114,9 @@ const struct AcceleratorMapping {
       ui::VKEY_I},
  #endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
      {IDC_TAB_SEARCH, ui::EF_COMMAND_DOWN | ui::EF_SHIFT_DOWN, ui::VKEY_A},
@@ -815,7 +839,7 @@ index 5e507eb268..4e5e53bd09 100644
  
  namespace chrome {
  namespace {
-@@ -293,9 +295,24 @@
+@@ -293,9 +295,24 @@ NSMenuItem* BuildViewMenu(NSApplication* nsapp,
        Item(IDS_VIEW_MENU_MAC)
            .tag(IDC_VIEW_MENU)
            .submenu({
@@ -842,7 +866,7 @@ index 5e507eb268..4e5e53bd09 100644
                Item(IDS_TOGGLE_FULLSCREEN_TOOLBAR_MAC)
                    .command_id(IDC_TOGGLE_FULLSCREEN_TOOLBAR),
                Item(IDS_CONTEXT_MENU_SHOW_FULL_URLS)
-@@ -305,7 +322,8 @@
+@@ -305,7 +322,8 @@ NSMenuItem* BuildViewMenu(NSApplication* nsapp,
                 Item(IDS_AI_MODE_ENTRYPOINT_CONTEXT_MENU_SHOW)
                     .string_format_1(
                         l10n_util::GetStringUTF16(IDS_AI_MODE_ENTRYPOINT_LABEL))
@@ -852,7 +876,7 @@ index 5e507eb268..4e5e53bd09 100644
                Item(IDS_CONTEXT_MENU_SHOW_SEARCH_TOOLS)
                    .command_id(IDC_SHOW_SEARCH_TOOLS),
                 Item(IDS_SWITCH_TO_VERTICAL_TAB_MAC)
-@@ -423,19 +441,26 @@
+@@ -423,19 +441,26 @@ NSMenuItem* BuildBookmarksMenu(NSApplication* nsapp,
                                                : IDS_BOOKMARK_MANAGER_MAC;
    // clang-format off
    NSMenuItem* item =
@@ -885,7 +909,7 @@ index 5e507eb268..4e5e53bd09 100644
            })
            .Build();
    // clang-format on
-@@ -676,7 +701,9 @@
+@@ -676,7 +701,9 @@ NSMenuItem* MenuItemBuilder::Build() const {
    }
  
    NSString* title;
@@ -957,19 +981,42 @@ index c3554a48d6..213bb84f11 100644
    if (pending_navigation_state_.has_value()) {
      return pending_navigation_state_->title;
    }
+diff --git a/chrome/browser/ui/tabs/saved_tab_groups/local_tab_group_listener.cc b/chrome/browser/ui/tabs/saved_tab_groups/local_tab_group_listener.cc
+index 13948ff325..bfc3ef89d4 100644
+--- a/chrome/browser/ui/tabs/saved_tab_groups/local_tab_group_listener.cc
++++ b/chrome/browser/ui/tabs/saved_tab_groups/local_tab_group_listener.cc
+@@ -348,13 +348,8 @@ void LocalTabGroupListener::MatchLocalTabToSavedTab(
+   tab_strip_model->MoveWebContentsAt(current_index, target_index_in_tab_strip,
+                                      false);
+ 
+-  // Navigate if needed.
+-  if (saved_tab.url() != local_tab->GetContents()->GetURL()) {
+-    SavedTabGroupWebContentsListener* listener =
+-        SavedTabGroupWebContentsListener::From(local_tab);
+-    listener->NavigateToUrl(base::PassKey<LocalTabGroupListener>(),
+-                            saved_tab.url());
+-  }
++  // Rumba: no se navega a la dirección de la copia guardada. Aquí no llega nada
++  // de una cuenta de Google, así que la buena es siempre la de la ventana.
+ }
+ 
+ void LocalTabGroupListener::OpenWebContentsFromSync(
 diff --git a/chrome/browser/ui/tabs/saved_tab_groups/tab_group_sync_delegate_desktop.cc b/chrome/browser/ui/tabs/saved_tab_groups/tab_group_sync_delegate_desktop.cc
-index 01f90c8ea4..f8cfc9af50 100644
+index 01f90c8ea4..ef892e672e 100644
 --- a/chrome/browser/ui/tabs/saved_tab_groups/tab_group_sync_delegate_desktop.cc
 +++ b/chrome/browser/ui/tabs/saved_tab_groups/tab_group_sync_delegate_desktop.cc
-@@ -114,6 +114,31 @@ void RemoveExtraTabsFromLocalGroupBeforeConnecting(
+@@ -114,6 +114,57 @@ void RemoveExtraTabsFromLocalGroupBeforeConnecting(
    }
  }
  
-+// Rumba: con la aplicación cerrada, el enlace que se pulsa en otra se abre en el
-+// espacio antes de conectarlo con su copia guardada, y Chromium lo cerraba por
-+// no estar en ella. Se añade a la copia. Devuelve el grupo al día.
-+SavedTabGroup RumbaGuardarLasDeMas(TabGroupSyncService* servicio,
-+                                   const SavedTabGroup& guardado) {
++// Rumba: manda lo que hay en la ventana, no la copia guardada. Chromium las
++// empareja por la posición y después navega cada pestaña a la dirección de la
++// copia: con la copia desfasada, cada favorito acababa con la web del vecino. Y
++// cerraba las pestañas que no estuvieran en ella (el enlace que se pulsa en
++// otra aplicación con Rumba cerrada). Aquí se pone la copia al día antes de
++// conectarla. Devuelve el grupo como queda.
++SavedTabGroup RumbaMandaLaVentana(TabGroupSyncService* servicio,
++                                  const SavedTabGroup& guardado) {
 +  const LocalTabGroupID& id = guardado.local_group_id().value();
 +  BrowserWindowInterface* const ventana =
 +      SavedTabGroupUtils::GetBrowserWithTabGroupId(id);
@@ -977,23 +1024,46 @@ index 01f90c8ea4..f8cfc9af50 100644
 +    return guardado;
 +  }
 +  TabStripModel* const modelo = ventana->GetTabStripModel();
-+  const gfx::Range rango = modelo->group_model()->GetTabGroup(id)->ListTabs();
-+  for (size_t i = guardado.saved_tabs().size(); i < rango.length(); ++i) {
++  const TabGroup* const grupo = modelo->group_model()->GetTabGroup(id);
++  const gfx::Range rango = grupo->ListTabs();
++  const size_t cuantas = guardado.saved_tabs().size();
++
++  // Primero, a cada una un identificador que no es de ninguna pestaña: que no
++  // haya dos con el mismo a medias.
++  auto de_paso = [](size_t i) { return -2 - static_cast<LocalTabID>(i); };
++  for (size_t i = 0; i < cuantas; ++i) {
++    servicio->UpdateLocalTabId(id, guardado.saved_tabs()[i].saved_tab_guid(),
++                               de_paso(i));
++  }
++  for (size_t i = 0; i < rango.length(); ++i) {
 +    tabs::TabInterface* const pestana =
 +        modelo->GetTabAtIndex(rango.start() + i);
++    const LocalTabID local = pestana->GetHandle().raw_value();
 +    const SavedTabGroupTab nueva =
 +        SavedTabGroupUtils::CreateSavedTabGroupTabFromWebContents(
 +            pestana->GetContents(), guardado.saved_guid());
-+    servicio->AddTab(id, pestana->GetHandle().raw_value(), nueva.title(),
-+                     nueva.url(), i);
++    if (i >= cuantas) {
++      servicio->AddTab(id, local, nueva.title(), nueva.url(), i);
++      continue;
++    }
++    const SavedTabGroupTab& vieja = guardado.saved_tabs()[i];
++    servicio->UpdateLocalTabId(id, vieja.saved_tab_guid(), local);
++    if (vieja.url() != nueva.url()) {
++      servicio->NavigateTab(id, local, nueva.url(), nueva.title());
++    }
 +  }
++  // Las que ya no están en la ventana, fuera: Chromium las volvería a abrir.
++  for (size_t i = rango.length(); i < cuantas; ++i) {
++    servicio->RemoveTab(id, de_paso(i));
++  }
++  servicio->UpdateVisualData(id, grupo->visual_data());
 +  return servicio->GetGroup(guardado.saved_guid()).value_or(guardado);
 +}
 +
  // Try to open the `saved_tab`. Returns the opened tab if successful,
  // otherwise returns nullptr.
  tabs::TabInterface* MaybeOpenTabFromSavedTab(const SavedTabGroupTab& saved_tab,
-@@ -215,11 +240,16 @@ void TabGroupSyncDelegateDesktop::CloseLocalTabGroup(
+@@ -215,11 +266,16 @@ void TabGroupSyncDelegateDesktop::CloseLocalTabGroup(
  }
  
  void TabGroupSyncDelegateDesktop::ConnectLocalTabGroup(
@@ -1004,11 +1074,11 @@ index 01f90c8ea4..f8cfc9af50 100644
      // There is no a corresponding local group to connect.
      return;
    }
-+  // Rumba: con las pestañas abiertas durante el arranque.
++  // Rumba: la copia, como la ventana.
 +  const SavedTabGroup group =
 +      listener_->IsTrackingLocalTabGroup(*saved_group.local_group_id())
 +          ? saved_group
-+          : RumbaGuardarLasDeMas(service_, saved_group);
++          : RumbaMandaLaVentana(service_, saved_group);
  
    const LocalTabGroupID& group_id = group.local_group_id().value();
    if (listener_->IsTrackingLocalTabGroup(group_id)) {
@@ -1116,36 +1186,49 @@ index 6382385b3f..1a0b57f583 100644
    const int last_active_index =
        GetIndexOfLastActiveTab(tab_strip_model, split_id);
 diff --git a/chrome/browser/ui/tabs/tab_data.cc b/chrome/browser/ui/tabs/tab_data.cc
-index a7264840a5..75f398c06d 100644
+index a7264840a5..ae1ddb63ad 100644
 --- a/chrome/browser/ui/tabs/tab_data.cc
 +++ b/chrome/browser/ui/tabs/tab_data.cc
-@@ -34,6 +34,7 @@ TabData TabData::FromTabInterface(tabs::TabInterface* tab_interface) {
+@@ -24,6 +24,7 @@
+ #include "components/tabs/public/tab_alert.h"
+ #include "components/tabs/public/tab_interface.h"
+ #include "content/public/browser/web_contents.h"
++#include "rumba/carpetas/datos_carpeta.h"  // Rumba
+ 
+ namespace tabs {
+ 
+@@ -34,6 +35,9 @@ TabData TabData::FromTabInterface(tabs::TabInterface* tab_interface) {
  
    TabData tab_data;
    tab_data.title = tab_ui_helper->GetTitle();
 +  tab_data.rumba_titulo_web = tab_interface->GetContents()->GetTitle();
++  tab_data.rumba_apagada =
++      rumba::carpetas::FavoritoApagado(tab_interface->GetContents());
    tab_data.should_render_loading_title =
        tab_ui_helper->ShouldRenderLoadingTitle();
    tab_data.should_themify_favicon = tab_ui_helper->ShouldThemifyFavicon();
-@@ -83,6 +84,7 @@ TabData& TabData::operator=(TabData&& other) = default;
+@@ -83,6 +87,8 @@ TabData& TabData::operator=(TabData&& other) = default;
  
  bool TabData::operator==(const TabData& other) const {
    return title == other.title &&
 +         rumba_titulo_web == other.rumba_titulo_web &&  // Rumba
++         rumba_apagada == other.rumba_apagada &&  // Rumba
           should_render_loading_title == other.should_render_loading_title &&
           should_themify_favicon == other.should_themify_favicon &&
           should_display_favicon == other.should_display_favicon &&
 diff --git a/chrome/browser/ui/tabs/tab_data.h b/chrome/browser/ui/tabs/tab_data.h
-index 13cf9c48d2..8cf32d3f1a 100644
+index 13cf9c48d2..ae79e1004f 100644
 --- a/chrome/browser/ui/tabs/tab_data.h
 +++ b/chrome/browser/ui/tabs/tab_data.h
-@@ -46,6 +46,9 @@ struct TabData {
+@@ -46,6 +46,11 @@ struct TabData {
  
    // TabUIHelper properties:
    std::u16string title;
 +  // Rumba: el de la web, aunque `title` sea el nombre puesto a mano. Lleva los
 +  // mensajes sin leer.
 +  std::u16string rumba_titulo_web;
++  // Rumba: un favorito sin cargar. No se puede cerrar: no lleva la ×.
++  bool rumba_apagada = false;
    bool should_render_loading_title = false;
    bool should_themify_favicon = false;
    bool should_display_favicon = true;
@@ -2765,7 +2848,7 @@ index 1e607a6ca1..ea1bb03a12 100644
    const raw_ptr<TabCloseButton> close_button_;
    raw_ptr<glic::TabUnderlineView> glic_tab_underline_view_ = nullptr;
 diff --git a/chrome/browser/ui/views/tabs/common/tab_view_vertical_layout.cc b/chrome/browser/ui/views/tabs/common/tab_view_vertical_layout.cc
-index c7ce1bb79b..0a145d8f51 100644
+index c7ce1bb79b..ab76d9a7fb 100644
 --- a/chrome/browser/ui/views/tabs/common/tab_view_vertical_layout.cc
 +++ b/chrome/browser/ui/views/tabs/common/tab_view_vertical_layout.cc
 @@ -4,6 +4,8 @@
@@ -2812,6 +2895,16 @@ index c7ce1bb79b..0a145d8f51 100644
    if (child_view == TabView().title_) {
      // Pinned titles should be visible in the expand on hover state when the
      // width is sufficient to show the title.
+@@ -181,7 +197,8 @@ bool TabViewVerticalLayout::IsChildVisible(const views::View* child_view,
+   }
+ 
+   if (child_view == TabView().close_button_) {
+-    if (TabView().pinned_) {
++    // Rumba: un favorito apagado no tiene nada que cerrar.
++    if (TabView().pinned_ || TabView().tab_data_.rumba_apagada) {
+       return false;
+     }
+ 
 diff --git a/chrome/browser/ui/views/tabs/shared/tab_strip_combo_button.cc b/chrome/browser/ui/views/tabs/shared/tab_strip_combo_button.cc
 index 7c2888d98d..58347ab26e 100644
 --- a/chrome/browser/ui/views/tabs/shared/tab_strip_combo_button.cc
@@ -3331,7 +3424,7 @@ index cc092f707b..ffbfd43607 100644
  
  namespace updater {
  
-@@ -34,7 +34,8 @@
+@@ -34,7 +34,8 @@ RegistrationRequest BrowserUpdaterClient::GetRegistrationRequest() {
    req.version = version_info::GetVersionNumber();
    req.version_path = bundle.AppendASCII("Contents").AppendASCII("Info.plist");
    req.version_key = "KSVersion";

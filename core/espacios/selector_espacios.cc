@@ -282,6 +282,9 @@ SelectorEspacios::SelectorEspacios(BrowserWindowInterface* browser)
     SetVisible(false);
     return;
   }
+  if (browser_->GetProfile()->IsNewProfile()) {
+    carpetas::NoHaceFaltaReparar(browser_->GetProfile()->GetPrefs());
+  }
   modelo_->AddObserver(this);
   aviso_arc_ = importar_arc::AlPedir(base::BindRepeating(
       &SelectorEspacios::Programar, weak_factory_.GetWeakPtr()));

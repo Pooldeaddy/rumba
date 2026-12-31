@@ -11,11 +11,19 @@
 #include "base/strings/utf_string_conversions.h"
 #include "base/uuid.h"
 #include "base/values.h"
+#include "components/prefs/pref_registry_simple.h"
+#include "components/prefs/pref_service.h"
+#include "components/user_prefs/user_prefs.h"
+#include "content/public/browser/browser_context.h"
+#include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_user_data.h"
 
 namespace rumba::carpetas {
 namespace {
+
+constexpr char kPrefReparados[] = "rumba.favoritos.en_su_pagina";
+
 
 // La marca de una pestaña, pegada a ella.
 class Marca : public content::WebContentsUserData<Marca> {
@@ -135,6 +143,11 @@ void PonerFijada(content::WebContents* contenido, bool fijada) {
 Pagina PaginaFijada(const content::WebContents* contenido) {
   const Marca* marca = MarcaDe(contenido);
   return marca ? marca->pagina : Pagina();
+}
+
+bool FavoritoApagado(content::WebContents* contenido) {
+  return EsFijada(contenido) && (contenido->WasDiscarded() ||
+                                 contenido->GetController().NeedsReload());
 }
 
 void PonerPaginaFijada(content::WebContents* contenido, const Pagina& pagina) {
@@ -327,6 +340,32 @@ void RestaurarDeSesion(content::WebContents* contenido,
                       {GURL(*url), titulo ? base::UTF8ToUTF16(*titulo)
                                           : std::u16string()});
   }
+}
+
+void RegistrarPreferencias(PrefRegistrySimple* registro) {
+  registro->RegisterBooleanPref(kPrefReparados, false);
+}
+
+void NoHaceFaltaReparar(PrefService* preferencias) {
+  preferencias->SetBoolean(kPrefReparados, true);
+}
+
+std::optional<Pagina> ReparaAlRecuperar(content::WebContents* contenido,
+                                        const GURL& url) {
+  // Los perfiles que se reparan mientras Rumba siga abierta.
+  static base::NoDestructor<std::set<std::string>> en_curso;
+  content::BrowserContext* const contexto = contenido->GetBrowserContext();
+  PrefService* const preferencias = user_prefs::UserPrefs::Get(contexto);
+  if (!preferencias->GetBoolean(kPrefReparados)) {
+    preferencias->SetBoolean(kPrefReparados, true);
+    en_curso->insert(contexto->UniqueId());
+  }
+  const Pagina pagina = PaginaFijada(contenido);
+  if (!en_curso->contains(contexto->UniqueId()) || !EsFijada(contenido) ||
+      !pagina.url.is_valid() || pagina.url == url) {
+    return std::nullopt;
+  }
+  return pagina;
 }
 
 std::vector<Leida> TomarArbolLeido(content::WebContents* contenido,

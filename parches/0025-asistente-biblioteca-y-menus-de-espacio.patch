@@ -2711,7 +2711,7 @@ index ca88b27e8a..e26763d7d0 100644
    bool is_collapsed_ = false;
    bool are_separators_hidden_ = false;
 diff --git a/chrome/browser/ui/views/tabs/common/tab_view.cc b/chrome/browser/ui/views/tabs/common/tab_view.cc
-index 4ca301b87e..6439a15011 100644
+index 4ca301b87e..fdbff4b5cb 100644
 --- a/chrome/browser/ui/views/tabs/common/tab_view.cc
 +++ b/chrome/browser/ui/views/tabs/common/tab_view.cc
 @@ -28,7 +28,9 @@
@@ -2893,7 +2893,17 @@ index 4ca301b87e..6439a15011 100644
  }
  
  views::BubbleBorder::Arrow TabView::GetAnchorPosition() const {
-@@ -1266,6 +1365,13 @@ void TabView::UpdateTitle(std::u16string title,
+@@ -1250,6 +1349,9 @@ void TabView::UpdateTabData(const tabs::TabData& data) {
+   UpdateTitle(tab_data_.title, tab_data_.should_render_loading_title);
+   alert_indicator_->TransitionToAlertState(tab_data_.alert_state);
+   SetHoverCardDataFrom(tab_data_);
++  if (old_data.rumba_apagada != tab_data_.rumba_apagada) {  // Rumba: la ×
++    InvalidateLayout();
++  }
+ }
+ 
+ void TabView::SetDataForTesting(const tabs::TabData& data) {
+@@ -1266,6 +1368,13 @@ void TabView::UpdateTitle(std::u16string title,
      title = WindowMetadataController::FormatTitleForDisplay(title);
    }
    title_->SetText(title);
@@ -2907,7 +2917,7 @@ index 4ca301b87e..6439a15011 100644
  }
  
  void TabView::UpdateBorder() {
-@@ -1283,8 +1389,9 @@ void TabView::UpdateBorder() {
+@@ -1283,8 +1392,9 @@ void TabView::UpdateBorder() {
        SetBorder(views::CreateRoundedRectBorder(
            GetLayoutConstant(LayoutConstant::kVerticalTabPinnedBorderThickness),
            GetLayoutConstant(LayoutConstant::kVerticalTabCornerRadius),

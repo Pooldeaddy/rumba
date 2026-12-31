@@ -68,6 +68,10 @@ source_set("datos") {
     "//content/public/browser",
     "//url",
   ]
+  deps = [
+    "//components/prefs",
+    "//components/user_prefs",
+  ]
 }
 
 # Fijar, crear, mover y deshacer, y los menús.
