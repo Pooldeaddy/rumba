@@ -225,7 +225,7 @@ Las de IA necesitan una IA en este equipo (Ollama, preparado desde el asistente)
 28ax. **Iconos**: abre varios favoritos, cierra Rumba y ábrela. Los que están sin cargar tienen su icono.
 28ay. **Solo favoritos**: deja solo favoritos, sin pestañas abajo, cierra Rumba y ábrela: abre con normalidad.
 28az. **Otro gestor de contraseñas**: apaga «Preguntar si quiero guardar contraseñas» y pulsa la casilla del correo en una web donde ya lo hayas escrito. No sale ningún recuadro de Rumba. Enciéndelo: vuelven las sugerencias y las contraseñas guardadas.
-28ba. **Pantalla completa en Mac**: entra y sale varias veces con el botón verde, con el lateral desplegado y oculto. Arriba se ven la dirección y los botones, y Rumba no se cierra al salir. Con un vídeo, lo mismo.
+28ba. **Pantalla completa en Mac**: entra y sale varias veces con el botón verde, con el lateral desplegado y oculto. Se ve como en ventana (misma barra, colores y web redondeada), y Rumba no se cierra al salir. Con la dirección en el lateral, escribe en ella y abre una web; luego oculta y muestra el lateral y repite. Con un vídeo, lo mismo.
 
 ## 10. Desinstalar (opcional, al final)
 

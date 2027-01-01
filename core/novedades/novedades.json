@@ -40,11 +40,11 @@
       "corregido": [
         {
           "texto": {
-            "es": "En Mac, la pantalla completa enseña la barra de direcciones y sus botones, no una franja vacía. Al salir, Rumba ya no se cierra.",
-            "en": "On Mac, full screen shows the address bar and its buttons instead of an empty strip. Leaving it no longer closes Rumba.",
-            "pt": "No Mac, o ecrã inteiro mostra a barra de endereço e os seus botões, não uma faixa vazia. Ao sair, o Rumba já não se fecha.",
-            "fr": "Sur Mac, le plein écran affiche la barre d'adresse et ses boutons, et non une bande vide. En sortir ne ferme plus Rumba.",
-            "de": "Auf dem Mac zeigt der Vollbildmodus die Adressleiste mit ihren Knöpfen statt eines leeren Streifens. Beim Verlassen schließt sich Rumba nicht mehr."
+            "es": "En Mac, la pantalla completa se ve igual que la ventana, con tu barra y tus colores, no una franja vacía. Al salir, Rumba ya no se cierra.",
+            "en": "On Mac, full screen looks just like the window, with your bar and colors instead of an empty strip. Leaving it no longer closes Rumba.",
+            "pt": "No Mac, o ecrã inteiro fica igual à janela, com a tua barra e as tuas cores, não uma faixa vazia. Ao sair, o Rumba já não se fecha.",
+            "fr": "Sur Mac, le plein écran ressemble à la fenêtre, avec votre barre et vos couleurs, et non une bande vide. En sortir ne ferme plus Rumba.",
+            "de": "Auf dem Mac sieht der Vollbildmodus aus wie das Fenster, mit deiner Leiste und deinen Farben statt eines leeren Streifens. Beim Verlassen schließt sich Rumba nicht mehr."
           }
         },
         {
