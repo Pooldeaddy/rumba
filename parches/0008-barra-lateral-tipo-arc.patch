@@ -151,7 +151,7 @@ index 3e90c02af7..fca12612f9 100644
    // No need to actually reverse-rewrite the URL, but return true to update the
    // displayed URL when rewriting chrome://settings/certificates to
 diff --git a/chrome/browser/ui/BUILD.gn b/chrome/browser/ui/BUILD.gn
-index 3dacee3a72..29320a3ff7 100644
+index 3dacee3a72..e0519bd1d6 100644
 --- a/chrome/browser/ui/BUILD.gn
 +++ b/chrome/browser/ui/BUILD.gn
 @@ -233,6 +233,7 @@ if (!is_android) {
@@ -162,16 +162,17 @@ index 3dacee3a72..29320a3ff7 100644
        "//components/favicon/core",
        "//components/favicon_base",
        "//components/security_interstitials/content:security_interstitial_page",
-@@ -476,6 +477,8 @@ if (!is_android) {
+@@ -476,6 +477,9 @@ if (!is_android) {
      sources = [ "browser_tabrestore.cc" ]
      public_deps = [ ":browser_tabrestore" ]
      deps = [
 +      "//rumba/carpetas:datos",  # Rumba
++      "//rumba/carpetas:icono",  # Rumba
 +      "//rumba/sesiones",  # Rumba
        ":browser_window_header",
        ":tab_ui_helper",
        "//base",
-@@ -536,6 +539,8 @@ if (!is_android) {
+@@ -536,6 +540,8 @@ if (!is_android) {
      sources = [ "browser_live_tab_context.cc" ]
      public_deps = [ ":browser_live_tab_context" ]
      deps = [
@@ -180,7 +181,7 @@ index 3dacee3a72..29320a3ff7 100644
        ":browser_commands",
        ":browser_init_state",
        ":browser_tab_strip",
-@@ -776,6 +781,8 @@ if (!is_android) {
+@@ -776,6 +782,8 @@ if (!is_android) {
      sources = [ "browser_commands.cc" ]
      public_deps = [ ":browser_commands" ]
      deps = [
@@ -189,7 +190,7 @@ index 3dacee3a72..29320a3ff7 100644
        ":accelerator_utils_headers",
        ":browser_command_controller",
        ":browser_element_identifiers",
-@@ -1457,6 +1464,7 @@ source_set("layout_constants") {
+@@ -1457,6 +1465,7 @@ source_set("layout_constants") {
      "//base",
      "//chrome/common:chrome_features",
      "//components/omnibox/common",
@@ -197,7 +198,7 @@ index 3dacee3a72..29320a3ff7 100644
      "//ui/base",
      "//ui/base:features",
    ]
-@@ -1690,6 +1698,7 @@ if (!is_android) {
+@@ -1690,6 +1699,7 @@ if (!is_android) {
        "//extensions/browser",
        "//extensions/common",
        "//net",

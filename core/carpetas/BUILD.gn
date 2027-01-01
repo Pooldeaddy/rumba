@@ -40,6 +40,27 @@ source_set("proteger") {
   ]
 }
 
+# El icono de las que están sin cargar.
+source_set("icono") {
+  sources = [
+    "icono_guardado.cc",
+    "icono_guardado.h",
+  ]
+  deps = [
+    "//base",
+    "//chrome/browser/favicon",
+    "//chrome/browser/profiles:profile",
+    "//components/favicon/core",
+    "//components/favicon_base",
+    "//components/keyed_service/core",
+    "//content/public/browser",
+    "//skia",
+    "//ui/gfx",
+    "//ui/gfx/codec",
+    "//url",
+  ]
+}
+
 # Ir a la que ya está en vez de abrir otra. Lo usa chrome/browser/ui/navigator.
 source_set("ir") {
   sources = [
@@ -119,6 +140,7 @@ source_set("carpetas") {
     "//ui/menus",
   ]
   deps = [
+    ":icono",
     "//rumba/idioma",
     "//chrome/browser:browser_process",
     "//chrome/browser/profiles:profile",

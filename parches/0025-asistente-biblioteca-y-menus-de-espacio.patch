@@ -2729,7 +2729,7 @@ index ca88b27e8a..e26763d7d0 100644
    bool is_collapsed_ = false;
    bool are_separators_hidden_ = false;
 diff --git a/chrome/browser/ui/views/tabs/common/tab_view.cc b/chrome/browser/ui/views/tabs/common/tab_view.cc
-index 4ca301b87e..fdbff4b5cb 100644
+index 4ca301b87e..4e395bb406 100644
 --- a/chrome/browser/ui/views/tabs/common/tab_view.cc
 +++ b/chrome/browser/ui/views/tabs/common/tab_view.cc
 @@ -28,7 +28,9 @@
@@ -2761,7 +2761,16 @@ index 4ca301b87e..fdbff4b5cb 100644
  
  namespace {
  constexpr int kFocusRingInset = 0.0f;
-@@ -318,6 +325,17 @@ TabView::TabView(TabCollectionNode* collection_node)
+@@ -303,6 +310,8 @@ TabView::TabView(TabCollectionNode* collection_node)
+       // Title must be below the favicon in the z-order as the title should be
+       // drawn under the favicon during the title animation for horizontal tabs.
+       title_(AddChildView(std::make_unique<TabTitle>())),
++      rumba_nombre_web_(
++          AddChildView(std::make_unique<TabTitle>())),  // Rumba
+       icon_(AddChildView(std::make_unique<TabIcon>())),
+       alert_indicator_(
+           AddChildView(std::make_unique<AlertIndicatorButton>(this))),
+@@ -318,6 +327,17 @@ TabView::TabView(TabCollectionNode* collection_node)
                              : nullptr) {
    tabs::TabInterface* tab = const_cast<tabs::TabInterface*>(GetTabInterface());
    BrowserWindowInterface* browser_window = tab->GetBrowserWindowInterface();
@@ -2779,7 +2788,16 @@ index 4ca301b87e..fdbff4b5cb 100644
  
    bool should_create_underline = false;
    if (browser_window) {
-@@ -565,6 +583,12 @@ void TabView::Layout(PassKey) {
+@@ -346,6 +366,8 @@ TabView::TabView(TabCollectionNode* collection_node)
+   }
+ 
+   title_->SetProperty(views::kElementIdentifierKey, kVerticalTabTitleElementId);
++  rumba_nombre_web_->SetText(std::u16string());  // Rumba
++  rumba_nombre_web_->SetVisible(false);
+   SetProperty(views::kElementIdentifierKey, kTabElementId);
+   // Layout manager must be set after child views are created because the
+   // vertical layout stores pointers to those children.
+@@ -565,6 +587,12 @@ void TabView::Layout(PassKey) {
  bool TabView::OnKeyPressed(const ui::KeyEvent& event) {
    CHECK(collection_node_);
  
@@ -2792,7 +2810,7 @@ index 4ca301b87e..fdbff4b5cb 100644
  #if BUILDFLAG(IS_MAC)
    if (event.key_code() == ui::VKEY_RETURN && event.IsControlDown()) {
      ShowContextMenu(GetKeyboardContextMenuLocation(),
-@@ -593,6 +617,12 @@ bool TabView::OnKeyPressed(const ui::KeyEvent& event) {
+@@ -593,6 +621,12 @@ bool TabView::OnKeyPressed(const ui::KeyEvent& event) {
      return true;
    }
  
@@ -2805,7 +2823,7 @@ index 4ca301b87e..fdbff4b5cb 100644
    if (event.key_code() == ui::VKEY_RETURN && !selected_) {
      collection_node_->GetController()->SelectTab(GetTabInterface(),
                                                   GetGestureDetail(event));
-@@ -631,6 +661,12 @@ bool TabView::OnKeyPressed(const ui::KeyEvent& event) {
+@@ -631,6 +665,12 @@ bool TabView::OnKeyPressed(const ui::KeyEvent& event) {
  bool TabView::OnKeyReleased(const ui::KeyEvent& event) {
    CHECK(collection_node_);
  
@@ -2818,7 +2836,7 @@ index 4ca301b87e..fdbff4b5cb 100644
    if (event.key_code() == ui::VKEY_SPACE && !selected_) {
      collection_node_->GetController()->SelectTab(GetTabInterface(),
                                                   GetGestureDetail(event));
-@@ -644,6 +680,11 @@ bool TabView::OnMousePressed(const ui::MouseEvent& event) {
+@@ -644,6 +684,11 @@ bool TabView::OnMousePressed(const ui::MouseEvent& event) {
  
    auto* controller = collection_node_->GetController();
    shift_pressed_on_mouse_down_ = event.IsShiftDown();
@@ -2830,7 +2848,7 @@ index 4ca301b87e..fdbff4b5cb 100644
    RecordMousePressedInTab();
    UpdateHoverCard(nullptr, HoverCardUpdateType::kEvent);
  
-@@ -712,6 +753,53 @@ void TabView::OnMouseReleased(const ui::MouseEvent& event) {
+@@ -712,6 +757,53 @@ void TabView::OnMouseReleased(const ui::MouseEvent& event) {
      return;
    }
    shift_pressed_on_mouse_down_ = false;
@@ -2884,7 +2902,7 @@ index 4ca301b87e..fdbff4b5cb 100644
  }
  
  void TabView::OnMouseMoved(const ui::MouseEvent& event) {
-@@ -854,6 +942,17 @@ void TabView::PaintChildren(const views::PaintInfo& info) {
+@@ -854,6 +946,17 @@ void TabView::PaintChildren(const views::PaintInfo& info) {
    }
  
    View::PaintChildren(info);
@@ -2902,7 +2920,7 @@ index 4ca301b87e..fdbff4b5cb 100644
  }
  
  void TabView::OnPaint(gfx::Canvas* canvas) {
-@@ -1062,7 +1161,7 @@ bool TabView::NeedsToShowThumbnail() const {
+@@ -1062,7 +1165,7 @@ bool TabView::NeedsToShowThumbnail() const {
  }
  
  bool TabView::IsValidHoverCardTarget() const {
@@ -2911,7 +2929,7 @@ index 4ca301b87e..fdbff4b5cb 100644
  }
  
  views::BubbleBorder::Arrow TabView::GetAnchorPosition() const {
-@@ -1250,6 +1349,9 @@ void TabView::UpdateTabData(const tabs::TabData& data) {
+@@ -1250,6 +1353,9 @@ void TabView::UpdateTabData(const tabs::TabData& data) {
    UpdateTitle(tab_data_.title, tab_data_.should_render_loading_title);
    alert_indicator_->TransitionToAlertState(tab_data_.alert_state);
    SetHoverCardDataFrom(tab_data_);
@@ -2921,9 +2939,19 @@ index 4ca301b87e..fdbff4b5cb 100644
  }
  
  void TabView::SetDataForTesting(const tabs::TabData& data) {
-@@ -1266,6 +1368,13 @@ void TabView::UpdateTitle(std::u16string title,
+@@ -1265,7 +1371,23 @@ void TabView::UpdateTitle(std::u16string title,
+   } else {
      title = WindowMetadataController::FormatTitleForDisplay(title);
    }
++  // Rumba: con el de la web al lado, el sitio de cada uno depende del texto.
++  const std::u16string nombre_web =
++      WindowMetadataController::FormatTitleForDisplay(
++          tab_data_.rumba_nombre_web);
++  if (nombre_web != rumba_nombre_web_->GetText() ||
++      (!nombre_web.empty() && title != title_->GetText())) {
++    rumba_nombre_web_->SetText(nombre_web);
++    InvalidateLayout();
++  }
    title_->SetText(title);
 +  // Rumba: «(3) WhatsApp» → 3 en la esquina del favorito.
 +  // Del título de la web, aunque se le haya puesto otro nombre.
@@ -2935,7 +2963,7 @@ index 4ca301b87e..fdbff4b5cb 100644
  }
  
  void TabView::UpdateBorder() {
-@@ -1283,8 +1392,9 @@ void TabView::UpdateBorder() {
+@@ -1283,8 +1405,9 @@ void TabView::UpdateBorder() {
        SetBorder(views::CreateRoundedRectBorder(
            GetLayoutConstant(LayoutConstant::kVerticalTabPinnedBorderThickness),
            GetLayoutConstant(LayoutConstant::kVerticalTabCornerRadius),
@@ -2947,6 +2975,15 @@ index 4ca301b87e..fdbff4b5cb 100644
      }
    } else if (GetBorder()) {
      SetBorder(nullptr);
+@@ -1299,6 +1422,8 @@ void TabView::UpdateColors() {
+   }
+   TabStyle::TabColors colors = tab_styling()->CalculateTargetColors();
+   title_->SetEnabledColor(colors.foreground_color);
++  rumba_nombre_web_->SetEnabledColor(
++      SkColorSetA(title_->GetEnabledColor(), 0x99));  // Rumba
+   close_button_->SetColors(colors);
+   alert_indicator_->OnParentTabButtonColorChanged();
+ 
 diff --git a/chrome/browser/ui/views/tabs/common/vertical_tab_style_views.cc b/chrome/browser/ui/views/tabs/common/vertical_tab_style_views.cc
 index c758b78002..955717e9bd 100644
 --- a/chrome/browser/ui/views/tabs/common/vertical_tab_style_views.cc

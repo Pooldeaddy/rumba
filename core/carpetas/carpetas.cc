@@ -1024,8 +1024,9 @@ void RenombrarPestana(content::WebContents* contenido, std::u16string nombre) {
   if (nombre.size() > kLargoNombre) {
     nombre.resize(kLargoNombre);
   }
-  // Abrir la casilla y darle a Intro no deja fijo el título de ahora.
-  if (nombre == contenido->GetTitle()) {
+  // Abrir la casilla y darle a Intro no deja fijo el título de ahora. En un
+  // favorito sin abrir sí: el que se ve puede no ser el de la web.
+  if (nombre == contenido->GetTitle() && !FavoritoApagado(contenido)) {
     nombre.clear();
   }
   PonerNombre(contenido, nombre);

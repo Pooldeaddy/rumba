@@ -221,6 +221,10 @@ Las de IA necesitan una IA en este equipo (Ollama, preparado desde el asistente)
 28at. **Carpetas cerradas**: deja varias abiertas, cierra Rumba y ábrela: salen cerradas.
 28au. **Importar**: importa de Chrome y de Firefox con Rumba recién instalada. Dice cuánto ha venido, está en el panel lateral y no sale la barra de marcadores.
 28av. **YouTube como favorito**: pulsa un vídeo y busca algo en su caja. Las dos cosas se abren en una pestaña nueva y el favorito sigue en la portada. En una pestaña normal, todo como siempre.
+28aw. **Nombre propio** (desde la 1922): cambia el nombre de un favorito. Abierto, se ve el tuyo y al lado, más suave, el de la web; cerrado, solo el tuyo. Cierra y abre Rumba: sigue. Importa marcadores con nombre cambiado y ábrelos: lo conservan.
+28ax. **Iconos**: abre varios favoritos, cierra Rumba y ábrela. Los que están sin cargar tienen su icono.
+28ay. **Solo favoritos**: deja solo favoritos, sin pestañas abajo, cierra Rumba y ábrela: abre con normalidad.
+28az. **Otro gestor de contraseñas**: apaga «Preguntar si quiero guardar contraseñas» y pulsa la casilla del correo en una web donde ya lo hayas escrito. No sale ningún recuadro de Rumba. Enciéndelo: vuelven las sugerencias y las contraseñas guardadas.
 
 ## 10. Desinstalar (opcional, al final)
 

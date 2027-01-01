@@ -24,6 +24,7 @@
 #include "content/public/browser/web_contents_user_data.h"
 #include "rumba/barra_lateral/barra_lateral.h"
 #include "rumba/carpetas/carpetas.h"
+#include "rumba/carpetas/icono_guardado.h"
 #include "rumba/sesiones/sesiones.h"
 #include "ui/base/page_transition_types.h"
 #include "url/gurl.h"
@@ -209,6 +210,7 @@ std::unique_ptr<content::WebContents> CrearApagada(
   }
   nuevo->GetController().Restore(0, content::RestoreType::kRestored,
                                  &entradas);
+  PonerIconoGuardado(nuevo.get());
   return nuevo;
 }
 

@@ -511,6 +511,26 @@ index 0000000000..b26c5aca1f
 +};
 +
 +#endif  // CHROME_BROWSER_NOTIFICATIONS_RUMBA_NOTIFICATION_HANDLER_H_
+diff --git a/chrome/browser/password_manager/chrome_password_manager_client.cc b/chrome/browser/password_manager/chrome_password_manager_client.cc
+index 59e45f1f1c..86b405528f 100644
+--- a/chrome/browser/password_manager/chrome_password_manager_client.cc
++++ b/chrome/browser/password_manager/chrome_password_manager_client.cc
+@@ -377,6 +377,15 @@ bool ChromePasswordManagerClient::IsFillingEnabled(
+     return false;
+   }
+ 
++  // Rumba: con el gestor apagado tampoco se ofrecen las ya guardadas, para no
++  // estorbar al gestor del usuario. Siguen guardadas: vuelven al encenderlo.
++  if (const password_manager::PasswordManagerSettingsService* const ajustes =
++          PasswordManagerSettingsServiceFactory::GetForProfile(profile);
++      ajustes && !ajustes->IsSettingEnabled(
++                     PasswordManagerSetting::kOfferToSavePasswords)) {
++    return false;
++  }
++
+   // Filling is impossible if password store in unavailable.
+   if (!GetProfilePasswordStore()) {
+     return false;
 diff --git a/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc b/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc
 index f22a092359..79a8b662ca 100644
 --- a/chrome/browser/profiles/chrome_browser_main_extra_parts_profiles.cc
@@ -666,7 +686,7 @@ index dc66f4031d..b3d7ceda9c 100644
    }
  
 diff --git a/chrome/browser/sessions/session_restore_delegate.cc b/chrome/browser/sessions/session_restore_delegate.cc
-index cf92997e44..6d89610655 100644
+index cf92997e44..fc54356618 100644
 --- a/chrome/browser/sessions/session_restore_delegate.cc
 +++ b/chrome/browser/sessions/session_restore_delegate.cc
 @@ -18,6 +18,7 @@
@@ -677,7 +697,7 @@ index cf92997e44..6d89610655 100644
  
  namespace {
  
-@@ -97,6 +98,11 @@ void SessionRestoreDelegate::RestoreTabs(
+@@ -97,8 +98,16 @@ void SessionRestoreDelegate::RestoreTabs(
    web_contents_vector.reserve(tabs.size());
    for (const auto& tab : tabs) {
      CHECK(tab.contents());
@@ -688,7 +708,12 @@ index cf92997e44..6d89610655 100644
 +    }
      web_contents_vector.push_back(tab.contents());
    }
++  if (web_contents_vector.empty()) {  // Rumba: solo había favoritos.
++    return;
++  }
    performance_manager::policies::ScheduleLoadForRestoredTabs(
+       std::move(web_contents_vector));
+ }
 diff --git a/chrome/browser/sessions/session_service.cc b/chrome/browser/sessions/session_service.cc
 index f3f9bb8f09..390e2fa633 100644
 --- a/chrome/browser/sessions/session_service.cc
@@ -1211,7 +1236,7 @@ index 6382385b3f..1a0b57f583 100644
    const int last_active_index =
        GetIndexOfLastActiveTab(tab_strip_model, split_id);
 diff --git a/chrome/browser/ui/tabs/tab_data.cc b/chrome/browser/ui/tabs/tab_data.cc
-index a7264840a5..ae1ddb63ad 100644
+index a7264840a5..20bcabdbd2 100644
 --- a/chrome/browser/ui/tabs/tab_data.cc
 +++ b/chrome/browser/ui/tabs/tab_data.cc
 @@ -24,6 +24,7 @@
@@ -1222,30 +1247,33 @@ index a7264840a5..ae1ddb63ad 100644
  
  namespace tabs {
  
-@@ -34,6 +35,9 @@ TabData TabData::FromTabInterface(tabs::TabInterface* tab_interface) {
+@@ -34,6 +35,11 @@ TabData TabData::FromTabInterface(tabs::TabInterface* tab_interface) {
  
    TabData tab_data;
    tab_data.title = tab_ui_helper->GetTitle();
 +  tab_data.rumba_titulo_web = tab_interface->GetContents()->GetTitle();
 +  tab_data.rumba_apagada =
 +      rumba::carpetas::FavoritoApagado(tab_interface->GetContents());
++  tab_data.rumba_nombre_web =
++      rumba::carpetas::NombreAlLado(tab_interface->GetContents());
    tab_data.should_render_loading_title =
        tab_ui_helper->ShouldRenderLoadingTitle();
    tab_data.should_themify_favicon = tab_ui_helper->ShouldThemifyFavicon();
-@@ -83,6 +87,8 @@ TabData& TabData::operator=(TabData&& other) = default;
+@@ -83,6 +89,9 @@ TabData& TabData::operator=(TabData&& other) = default;
  
  bool TabData::operator==(const TabData& other) const {
    return title == other.title &&
 +         rumba_titulo_web == other.rumba_titulo_web &&  // Rumba
 +         rumba_apagada == other.rumba_apagada &&  // Rumba
++         rumba_nombre_web == other.rumba_nombre_web &&  // Rumba
           should_render_loading_title == other.should_render_loading_title &&
           should_themify_favicon == other.should_themify_favicon &&
           should_display_favicon == other.should_display_favicon &&
 diff --git a/chrome/browser/ui/tabs/tab_data.h b/chrome/browser/ui/tabs/tab_data.h
-index 13cf9c48d2..ae79e1004f 100644
+index 13cf9c48d2..20de6272f8 100644
 --- a/chrome/browser/ui/tabs/tab_data.h
 +++ b/chrome/browser/ui/tabs/tab_data.h
-@@ -46,6 +46,11 @@ struct TabData {
+@@ -46,6 +46,14 @@ struct TabData {
  
    // TabUIHelper properties:
    std::u16string title;
@@ -1254,6 +1282,9 @@ index 13cf9c48d2..ae79e1004f 100644
 +  std::u16string rumba_titulo_web;
 +  // Rumba: un favorito sin cargar. No se puede cerrar: no lleva la ×.
 +  bool rumba_apagada = false;
++  // Rumba: el de la web, para pintarlo al lado del nombre puesto a mano. Solo
++  // en un favorito abierto.
++  std::u16string rumba_nombre_web;
    bool should_render_loading_title = false;
    bool should_themify_favicon = false;
    bool should_display_favicon = true;
@@ -2842,7 +2873,7 @@ index 0b17f381d6..8d0bf830fa 100644
    raw_ptr<views::View> contents_host_ = nullptr;
    raw_ptr<views::View> contents_;
 diff --git a/chrome/browser/ui/views/tabs/common/tab_view.h b/chrome/browser/ui/views/tabs/common/tab_view.h
-index 1e607a6ca1..ea1bb03a12 100644
+index 1e607a6ca1..f0f6a89c08 100644
 --- a/chrome/browser/ui/views/tabs/common/tab_view.h
 +++ b/chrome/browser/ui/views/tabs/common/tab_view.h
 @@ -49,6 +49,10 @@ namespace glic {
@@ -2856,9 +2887,12 @@ index 1e607a6ca1..ea1bb03a12 100644
  // The view class for the tab. It is responsible for painting the
  // tab background and displaying the favicon, title, alert indicators and close
  // button. It handles data changed event and view hierarchy changes to updates
-@@ -231,6 +235,15 @@ class TabView : public views::View,
+@@ -230,7 +234,18 @@ class TabView : public views::View,
+   std::unique_ptr<TabStyleViews> tab_styling_;
  
    const raw_ptr<TabTitle> title_;
++  // Rumba: el nombre que da la web, al lado del puesto a mano.
++  const raw_ptr<TabTitle> rumba_nombre_web_;
    const raw_ptr<TabIcon> icon_;
 +  // Rumba: los no leídos que dice el título, para los favoritos
 +  // (rumba/barra_lateral/no_leidos.h).
@@ -2873,7 +2907,7 @@ index 1e607a6ca1..ea1bb03a12 100644
    const raw_ptr<TabCloseButton> close_button_;
    raw_ptr<glic::TabUnderlineView> glic_tab_underline_view_ = nullptr;
 diff --git a/chrome/browser/ui/views/tabs/common/tab_view_vertical_layout.cc b/chrome/browser/ui/views/tabs/common/tab_view_vertical_layout.cc
-index c7ce1bb79b..ab76d9a7fb 100644
+index c7ce1bb79b..d2e9d91794 100644
 --- a/chrome/browser/ui/views/tabs/common/tab_view_vertical_layout.cc
 +++ b/chrome/browser/ui/views/tabs/common/tab_view_vertical_layout.cc
 @@ -4,6 +4,8 @@
@@ -2893,10 +2927,35 @@ index c7ce1bb79b..ab76d9a7fb 100644
  #include "ui/views/view_utils.h"
  
  namespace {
-@@ -108,6 +111,15 @@ views::ProposedLayout TabViewVerticalLayout::CalculateProposedLayout(
+@@ -108,6 +111,40 @@ views::ProposedLayout TabViewVerticalLayout::CalculateProposedLayout(
      }
    }
  
++  // Rumba: el nombre de la web, en lo que deja libre el puesto a mano.
++  {
++    constexpr int kHueco = 6;
++    constexpr int kMinimo = 24;
++    views::ChildLayout nombre_web(TabView().rumba_nombre_web_.get(), false);
++    for (views::ChildLayout& hijo : layouts.child_layouts) {
++      if (hijo.child_view != TabView().title_ || !hijo.visible ||
++          TabView().pinned_ || is_centered ||
++          TabView().rumba_nombre_web_->GetText().empty()) {
++        continue;
++      }
++      const int propio =
++          TabView().title_->GetPreferredSize(views::SizeBounds()).width();
++      const int libre = hijo.bounds.width() - propio - kHueco;
++      if (libre >= kMinimo) {
++        nombre_web.visible = true;
++        nombre_web.bounds =
++            gfx::Rect(hijo.bounds.x() + propio + kHueco, hijo.bounds.y(), libre,
++                      hijo.bounds.height());
++        hijo.bounds.set_width(propio);
++      }
++    }
++    layouts.child_layouts.push_back(nombre_web);
++  }
++
 +  // Rumba: la casilla para el nombre, en el sitio del título y los botones.
 +  if (TabView().rumba_casilla_) {
 +    const int alto = std::clamp(height - 4, 0, 24);
@@ -2909,7 +2968,7 @@ index c7ce1bb79b..ab76d9a7fb 100644
    if (TabView().glic_tab_underline_view_) {
      const gfx::Rect glic_bounds =
          gfx::Rect(0, 0, 2 * glic::TabUnderlineView::kEffectThickness, height);
-@@ -157,6 +169,10 @@ gfx::Rect TabViewVerticalLayout::GetChildBounds(const gfx::Rect& container,
+@@ -157,6 +194,10 @@ gfx::Rect TabViewVerticalLayout::GetChildBounds(const gfx::Rect& container,
  
  bool TabViewVerticalLayout::IsChildVisible(const views::View* child_view,
                                             const int width) const {
@@ -2920,7 +2979,7 @@ index c7ce1bb79b..ab76d9a7fb 100644
    if (child_view == TabView().title_) {
      // Pinned titles should be visible in the expand on hover state when the
      // width is sufficient to show the title.
-@@ -181,7 +197,8 @@ bool TabViewVerticalLayout::IsChildVisible(const views::View* child_view,
+@@ -181,7 +222,8 @@ bool TabViewVerticalLayout::IsChildVisible(const views::View* child_view,
    }
  
    if (child_view == TabView().close_button_) {
@@ -3583,6 +3642,67 @@ index f110da1041..ab38b0f497 100644
      commands.run_command(pkg_dmg)
  
      return dmg_path
+diff --git a/components/autofill/core/browser/suggestions/autocomplete_suggestion_generator.cc b/components/autofill/core/browser/suggestions/autocomplete_suggestion_generator.cc
+index da2dc1b64a..f0e2663593 100644
+--- a/components/autofill/core/browser/suggestions/autocomplete_suggestion_generator.cc
++++ b/components/autofill/core/browser/suggestions/autocomplete_suggestion_generator.cc
+@@ -33,6 +33,7 @@
+ #include "components/autofill/core/common/autofill_features.h"
+ #include "components/autofill/core/common/form_field_data.h"
+ #include "components/autofill/core/common/html_field_types.h"
++#include "components/prefs/pref_service.h"
+ #include "components/webdata/common/web_data_results.h"
+ #include "components/webdata/common/web_data_service_base.h"
+ 
+@@ -63,6 +64,39 @@ bool ShouldAutocomplete(const FormFieldData& trigger_field,
+   return true;
+ }
+ 
++// Rumba: con el gestor de contraseñas apagado (lo apaga el usuario o su propio
++// gestor), las casillas para entrar en una cuenta no enseñan los correos ni los
++// usuarios escritos otras veces: tapaban el recuadro del otro gestor.
++bool RumbaCallaEnCuenta(const FormData& form,
++                        const FormFieldData& trigger_field,
++                        const AutofillField* trigger_autofill_field,
++                        const PrefService* prefs) {
++  // El nombre es el de password_manager_pref_names.h, que no se puede incluir.
++  constexpr char kGuardarContrasenas[] = "credentials_enable_service";
++  if (!prefs || !prefs->FindPreference(kGuardarContrasenas) ||
++      prefs->GetBoolean(kGuardarContrasenas)) {
++    return false;
++  }
++  if (trigger_field.form_control_type() == FormControlType::kInputEmail ||
++      (trigger_field.parsed_autocomplete() &&
++       (trigger_field.parsed_autocomplete()->webauthn ||
++        trigger_field.parsed_autocomplete()->field_type ==
++            HtmlFieldType::kEmail))) {
++    return true;
++  }
++  if (trigger_autofill_field) {
++    const FieldTypeSet tipos = trigger_autofill_field->Type().GetTypes();
++    if (tipos.contains(EMAIL_ADDRESS) || tipos.contains(USERNAME) ||
++        tipos.contains(SINGLE_USERNAME) ||
++        tipos.contains(USERNAME_AND_EMAIL_ADDRESS)) {
++      return true;
++    }
++  }
++  return std::ranges::any_of(form.fields(), [](const FormFieldData& campo) {
++    return campo.IsPasswordInputElement();
++  });
++}
++
+ }  // namespace
+ 
+ AutocompleteSuggestionGenerator::AutocompleteSuggestionGenerator(
+@@ -137,6 +171,8 @@ void AutocompleteSuggestionGenerator::GenerateSuggestions(
+   if (!AutocompleteHistoryManager::IsFieldNameMeaningfulForAutocomplete(
+           trigger_field.name()) ||
+       !client.IsAutocompleteEnabled() ||
++      RumbaCallaEnCuenta(form, trigger_field, trigger_autofill_field,
++                         client.GetPrefs()) ||  // Rumba
+       trigger_field.form_control_type() == FormControlType::kTextArea ||
+       trigger_field.form_control_type() == FormControlType::kContentEditable ||
+       IsInAutofillSuggestionsDisabledExperiment()) {
 diff --git a/components/omnibox/browser/BUILD.gn b/components/omnibox/browser/BUILD.gn
 index 978ae44418..88a53e9494 100644
 --- a/components/omnibox/browser/BUILD.gn

@@ -16,6 +16,7 @@
 #include "components/user_prefs/user_prefs.h"
 #include "content/public/browser/browser_context.h"
 #include "content/public/browser/navigation_controller.h"
+#include "content/public/browser/navigation_entry.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_user_data.h"
 #include "rumba/carpetas/enlaces_fijada.h"
@@ -175,6 +176,19 @@ void PonerNombrePropio(content::WebContents* contenido,
 std::u16string TituloDe(content::WebContents* contenido) {
   std::u16string nombre = NombrePropio(contenido);
   return nombre.empty() ? contenido->GetTitle() : nombre;
+}
+
+std::u16string NombreAlLado(content::WebContents* contenido) {
+  const std::u16string nombre = NombrePropio(contenido);
+  const content::NavigationEntry* const entrada =
+      contenido->GetController().GetLastCommittedEntry();
+  // Sin título, GetTitle() da la dirección.
+  if (nombre.empty() || !EsFijada(contenido) || FavoritoApagado(contenido) ||
+      !entrada || entrada->GetTitle().empty() ||
+      contenido->GetTitle() == nombre) {
+    return std::u16string();
+  }
+  return contenido->GetTitle();
 }
 
 void Copiar(const content::WebContents* de, content::WebContents* a) {

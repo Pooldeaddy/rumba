@@ -80,6 +80,10 @@ void PonerNombrePropio(content::WebContents* contenido,
 // El nombre propio o, si no tiene, el de la web.
 std::u16string TituloDe(content::WebContents* contenido);
 
+// El de la web, para verlo al lado del propio mientras el favorito está
+// abierto. Vacío si no hace falta.
+std::u16string NombreAlLado(content::WebContents* contenido);
+
 // Toda la marca, a la pestaña que sustituye a otra.
 void Copiar(const content::WebContents* de, content::WebContents* a);
 

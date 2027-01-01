@@ -892,6 +892,8 @@ void MarcadoresEnCarpetas(Profile* perfil, int64_t id) {
         Elemento web;
         web.tipo = Elemento::Tipo::kPestana;
         web.titulo = base::UTF16ToUTF8(hijo->GetTitle());
+        // El nombre del marcador lo ha puesto el usuario: se queda al abrirla.
+        web.nombre = web.titulo;
         web.url = hijo->url();
         e.hijos.push_back(std::move(web));
         --quedan;

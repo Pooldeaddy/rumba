@@ -43,5 +43,6 @@ En `chrome/browser/resources/settings/`, salvo que se diga otra cosa:
 - Varias secciones de Chromium se ven a la vez. `settings_main.ts` las enciende juntas y pide a las que tienen subpáginas que enseñen la suya de entrada (`alInicio_`).
 - Las variables `--rumba-*` cambian los controles en **todas** las páginas internas: Historial, Descargas, Contraseñas… salen también con la paleta.
 - Se han quitado las promociones de Google (monedero, cuenta), el anuncio de la guía de privacidad y el «color de tema» del perfil, que aquí no hacía nada.
+- **Con otro gestor de contraseñas**: al apagar «Preguntar si quiero guardar contraseñas» (o si lo apaga la extensión de tu gestor), Rumba no enseña nada al entrar en una cuenta: ni las contraseñas guardadas (`ChromePasswordManagerClient::IsFillingEnabled()`), ni los correos y usuarios escritos otras veces (`autocomplete_suggestion_generator.cc`). Lo guardado no se borra: vuelve al encenderlo. En las demás casillas las sugerencias siguen; se quitan en «Direcciones».
 - Con alto contraste no se aplica nada de esto: manda el sistema.
 - Al actualizar Chromium, si aparece una sección nueva hay que ponerla en `grupos.ts`; si no, solo se llega a ella con el buscador o con su dirección.

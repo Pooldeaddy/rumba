@@ -40,6 +40,33 @@
       "corregido": [
         {
           "texto": {
+            "es": "El nombre que le pones a un favorito se queda siempre. Mientras está abierto, al lado se ve el de la web.",
+            "en": "The name you give a favorite always stays. While it is open, the site’s own name shows next to it.",
+            "pt": "O nome que dás a um favorito fica sempre. Enquanto está aberto, vê-se ao lado o do site.",
+            "fr": "Le nom que vous donnez à un favori reste toujours. Tant qu'il est ouvert, celui du site s'affiche à côté.",
+            "de": "Der Name, den du einem Favoriten gibst, bleibt immer. Solange er geöffnet ist, steht der Name der Website daneben."
+          }
+        },
+        {
+          "texto": {
+            "es": "Los favoritos conservan su icono al cerrar y abrir Rumba.",
+            "en": "Favorites keep their icon when you close and reopen Rumba.",
+            "pt": "Os favoritos mantêm o ícone ao fechar e abrir o Rumba.",
+            "fr": "Les favoris gardent leur icône quand vous fermez et rouvrez Rumba.",
+            "de": "Favoriten behalten ihr Symbol, wenn du Rumba schließt und wieder öffnest."
+          }
+        },
+        {
+          "texto": {
+            "es": "Con el gestor de contraseñas apagado, Rumba ya no enseña sugerencias al entrar en una cuenta. Así no tapa el tuyo.",
+            "en": "With the password manager off, Rumba no longer shows suggestions when you sign in, so it does not cover your own.",
+            "pt": "Com o gestor de palavras-passe desligado, o Rumba já não mostra sugestões ao entrar numa conta. Assim não tapa o teu.",
+            "fr": "Avec le gestionnaire de mots de passe désactivé, Rumba ne propose plus rien à la connexion et ne cache plus le vôtre.",
+            "de": "Ist der Passwortmanager aus, zeigt Rumba beim Anmelden keine Vorschläge mehr und verdeckt deinen eigenen nicht."
+          }
+        },
+        {
+          "texto": {
             "es": "Los favoritos no cambian de página tampoco en webs como YouTube: los vídeos y las búsquedas se abren en una pestaña nueva.",
             "en": "Favorites stay on their page on sites like YouTube too: videos and searches open in a new tab.",
             "pt": "Os favoritos também não mudam de página em sites como o YouTube: os vídeos e as pesquisas abrem num separador novo.",
