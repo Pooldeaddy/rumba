@@ -56,6 +56,14 @@ export const VERSIONES: Version[] = [
     "corregido": [
       {
         "texto": {
+          "es": "En Mac, la pantalla completa enseña la barra de direcciones y sus botones, no una franja vacía. Al salir, Rumba ya no se cierra.",
+          "en": "On Mac, full screen shows the address bar and its buttons instead of an empty strip. Leaving it no longer closes Rumba.",
+          "pt": "No Mac, o ecrã inteiro mostra a barra de endereço e os seus botões, não uma faixa vazia. Ao sair, o Rumba já não se fecha.",
+          "fr": "Sur Mac, le plein écran affiche la barre d'adresse et ses boutons, et non une bande vide. En sortir ne ferme plus Rumba."
+        }
+      },
+      {
+        "texto": {
           "es": "El nombre que le pones a un favorito se queda siempre. Mientras está abierto, al lado se ve el de la web.",
           "en": "The name you give a favorite always stays. While it is open, the site’s own name shows next to it.",
           "pt": "O nome que dás a um favorito fica sempre. Enquanto está aberto, vê-se ao lado o do site.",

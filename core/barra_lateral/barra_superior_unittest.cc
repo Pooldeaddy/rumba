@@ -491,6 +491,19 @@ TEST_P(BarraSuperiorTest, LaSegundaFilaEsOpcional) {
   EXPECT_FALSE(vista_->GetProperty(kQuiereSegundaFila));
 }
 
+// A pantalla completa en Mac la barra tiene capa propia: al quedarse sin forma
+// no puede quedar una máscara, que la tapaba entera.
+TEST_P(BarraSuperiorTest, SinFormaNoQuedaMascara) {
+  views::View barra;
+  barra.SetBounds(0, 0, 800, 68);
+  DarForma(&barra, 34, 240);
+  barra.SetPaintToLayer();
+  EXPECT_TRUE(barra.layer()->layer_mask_layer());
+  DarForma(&barra, 0, 240);
+  EXPECT_FALSE(barra.layer()->layer_mask_layer());
+  EXPECT_TRUE(barra.clip_path().isEmpty());
+}
+
 INSTANTIATE_TEST_SUITE_P(Filas,
                          BarraSuperiorTest,
                          testing::Values(0, kAltoBarraSuperior));

@@ -233,6 +233,11 @@ void DarForma(views::View* vista, int bajada, int ancho_fila) {
   }
   if (vista->clip_path() != forma) {
     vista->SetClipPath(forma);
+    // En Mac, a pantalla completa la barra tiene capa propia, y ahí una forma
+    // vacía no es «sin recorte»: es una máscara que lo tapa todo.
+    if (forma.isEmpty() && vista->layer()) {
+      vista->layer()->SetMaskLayer(nullptr);
+    }
     vista->SchedulePaint();
   }
 }
