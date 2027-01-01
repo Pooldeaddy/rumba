@@ -57,7 +57,9 @@ Desde la 1921, un favorito (suelto o en una carpeta) y un pin **se quedan siempr
 
 Se queda dentro lo que no es irse: recargar, las anclas de la misma página, las descargas y entrar en una cuenta (la web manda sola a identificarse, se envía el formulario y se vuelve). Por eso los formularios que se envían (POST) y lo que la web hace sin que nadie pulse nada no salen.
 
-**Lo que no cubre**: las webs que cambian lo que enseñan sin cargar otra página (YouTube, Gmail, WhatsApp). Para el navegador no es una navegación y no se puede parar sin romperlas. Si un favorito ha acabado así en otra dirección, su menú tiene «Volver a su página» y «Cambiar su página por esta», y al cerrarlo vuelve a la suya.
+**Las webs que cambian sin cargar otra página** (YouTube, GitHub, Notion) se quedan el clic en sus enlaces, y el navegador no ve ninguna navegación. Desde la 1922, en un favorito ese clic se les quita y el enlace se abre abajo como los demás. Si buscas en la caja de la web, los resultados se abren abajo y el favorito vuelve a donde estaba.
+
+**Lo que no cubre**: lo que cambia la dirección sin ser un enlace ni una búsqueda (un botón que pasa de sección, el vídeo siguiente que empieza solo), porque pararlo podría perder lo que estés haciendo. Tampoco los chats (Discord, Slack, Messenger): cada conversación es un enlace y saldría una pestaña por cada una. Lo que no cambia la dirección o solo su ancla (WhatsApp, las carpetas de Gmail) sigue dentro. Si un favorito ha acabado en otra dirección, su menú tiene «Volver a su página» y «Cambiar su página por esta», y al cerrarlo vuelve a la suya.
 
 ### No hay otra barra de favoritos
 
@@ -100,6 +102,7 @@ Los espacios ya usan los grupos de pestañas de Chromium, y un grupo no puede ll
 - **Sacar del lateral y volver**: al salir, la pestaña va en su propia ventana. Mientras dura el arrastre no se crea ningún espacio en ella (`SelectorEspacios::Asegurar()` espera). Antes se creaba «Personal», la pestaña volvía metida en su grupo y Chromium se cerraba al poner un grupo dentro de otro. Ahora `MoveTabsToIndexImpl()` tampoco mete nunca un grupo en otro.
 - **La única pestaña**: si se va la última pestaña de un espacio, el espacio se queda con una pestaña nueva, que desaparece si la otra vuelve (`RumbaKeepSpace()`). Si es la única de la ventana, la ventana no se mueve hasta salir del lateral.
 - **No cambiar de página**: `ProtegerFijadas()` mira cada navegación antes de que empiece. Las páginas guardadas para ir atrás y las preparadas de antemano se ponen sin pasar por ahí: las primeras se tiran al fijar la pestaña y las segundas no se preparan.
+- **Enlaces de las webs que no cargan**: `PonerEnlaces()` mete en la página un código aparte del suyo que oye el clic antes que ella. Solo está activo mientras la pestaña esté fijada.
 - **Apagar**: se cambia el contenido de la pestaña por otro sin cargar que solo tiene su página, como hace Chromium al descartar una pestaña para ahorrar memoria.
 - **La copia de Chromium**: Chromium guarda por su cuenta una copia de cada grupo, y cada espacio es un grupo. Al arrancar empareja las pestañas con ella por la posición y navegaba cada una a la dirección de la copia. Con la copia desfasada, los favoritos conservaban el nombre y abrían la web del vecino (hasta la 1919). Ahora manda la ventana: `RumbaMandaLaVentana()`, en `tab_group_sync_delegate_desktop.cc`, pone la copia al día antes de conectarla, y `local_tab_group_listener.cc` ya no navega. La primera vez que se abre la 1920, `ReparaAlRecuperar()` devuelve cada favorito a su página.
 
@@ -110,6 +113,7 @@ Los espacios ya usan los grupos de pestañas de Chromium, y un grupo no puede ll
 | Fijar, crear, mover, deshacer, normalizar | `core/carpetas/carpetas.cc` |
 | Cerrar un favorito y volver a su página | `core/carpetas/cerrar_fijada.cc` |
 | Ir a un favorito desde las barras | `core/carpetas/ir_a_fijada.cc`, llamado desde `browser_navigator.cc` y la barra de comandos |
+| Los enlaces y búsquedas de las webs que no cargan otra página | `core/carpetas/enlaces_fijada.cc` |
 | Qué se queda en un favorito y qué sale | `core/carpetas/quedarse.cc`, con pruebas en `quedarse_unittest.cc` |
 | Pararlo y abrirlo en otra pestaña | `core/carpetas/proteger_fijada.cc`, enganchado en `chrome_content_browser_client.cc` (parche 0008) |
 | Submenú de la pestaña; menú del lateral | `core/carpetas/menu_carpetas.cc`; `menu_lateral.cc` |

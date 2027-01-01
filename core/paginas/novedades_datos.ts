@@ -56,6 +56,14 @@ export const VERSIONES: Version[] = [
     "corregido": [
       {
         "texto": {
+          "es": "Los favoritos no cambian de página tampoco en webs como YouTube: los vídeos y las búsquedas se abren en una pestaña nueva.",
+          "en": "Favorites stay on their page on sites like YouTube too: videos and searches open in a new tab.",
+          "pt": "Os favoritos também não mudam de página em sites como o YouTube: os vídeos e as pesquisas abrem num separador novo.",
+          "fr": "Les favoris restent sur leur page même sur des sites comme YouTube : les vidéos et les recherches s'ouvrent dans un nouvel onglet."
+        }
+      },
+      {
+        "texto": {
           "es": "La × ya cierra favoritos como YouTube o WhatsApp. Si no queda nada abierto, sale una pestaña nueva.",
           "en": "The × now closes favorites like YouTube or WhatsApp. If nothing else is open, you get a new tab.",
           "pt": "O × já fecha favoritos como o YouTube ou o WhatsApp. Se não ficar nada aberto, aparece um separador novo.",

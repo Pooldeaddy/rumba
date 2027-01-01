@@ -79,6 +79,8 @@ source_set("datos") {
   sources = [
     "datos_carpeta.cc",
     "datos_carpeta.h",
+    "enlaces_fijada.cc",
+    "enlaces_fijada.h",
   ]
   public_deps = [
     ":arbol",
@@ -88,6 +90,7 @@ source_set("datos") {
     "//url",
   ]
   deps = [
+    "//chrome/common:non_code_constants",
     "//components/prefs",
     "//components/user_prefs",
   ]

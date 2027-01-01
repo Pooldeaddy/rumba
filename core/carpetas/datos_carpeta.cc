@@ -18,6 +18,7 @@
 #include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/web_contents.h"
 #include "content/public/browser/web_contents_user_data.h"
+#include "rumba/carpetas/enlaces_fijada.h"
 
 namespace rumba::carpetas {
 namespace {
@@ -120,6 +121,7 @@ std::string IdDe(const content::WebContents* contenido) {
 void Asignar(content::WebContents* contenido, const std::string& id) {
   if (contenido && IdDe(contenido) != id) {
     Marca::GetOrCreateForWebContents(contenido)->carpeta = id;
+    PonerEnlaces(contenido);
   }
 }
 
@@ -138,6 +140,7 @@ void PonerFijada(content::WebContents* contenido, bool fijada) {
     marca->carpeta.clear();
     marca->pagina = Pagina();
   }
+  PonerEnlaces(contenido);
 }
 
 Pagina PaginaFijada(const content::WebContents* contenido) {
@@ -153,6 +156,7 @@ bool FavoritoApagado(content::WebContents* contenido) {
 void PonerPaginaFijada(content::WebContents* contenido, const Pagina& pagina) {
   if (contenido) {
     Marca::GetOrCreateForWebContents(contenido)->pagina = pagina;
+    PonerEnlaces(contenido);
   }
 }
 
@@ -185,6 +189,7 @@ void Copiar(const content::WebContents* de, content::WebContents* a) {
   copia->nombre = origen->nombre;
   copia->arbol = origen->arbol;
   copia->arbol_leido = origen->arbol_leido;
+  PonerEnlaces(a);
 }
 
 Carpeta Buscar(const std::string& id) {

@@ -220,6 +220,7 @@ Las de IA necesitan una IA en este equipo (Ollama, preparado desde el asistente)
 28as. **Ventana nueva** (Ctrl+N): sale con los mismos espacios, carpetas y pines. Crea una carpeta, renombra un espacio y quita un favorito en una: pasa a la otra. Arrastra una pestaña fijada de una ventana a otra. Cierra y abre Rumba con las dos: no hay nada repetido, ni aquí ni en otro equipo sincronizado.
 28at. **Carpetas cerradas**: deja varias abiertas, cierra Rumba y ábrela: salen cerradas.
 28au. **Importar**: importa de Chrome y de Firefox con Rumba recién instalada. Dice cuánto ha venido, está en el panel lateral y no sale la barra de marcadores.
+28av. **YouTube como favorito**: pulsa un vídeo y busca algo en su caja. Las dos cosas se abren en una pestaña nueva y el favorito sigue en la portada. En una pestaña normal, todo como siempre.
 
 ## 10. Desinstalar (opcional, al final)
 
