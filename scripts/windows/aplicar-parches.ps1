@@ -4,7 +4,8 @@
 
 .DESCRIPTION
   1. Copia core\ en chromium\src\rumba (sincronizar-core.ps1).
-  2. Aplica en orden los parches\*.patch con git apply. Si un parche ya está aplicado, lo salta.
+  2. Deja src\ como dicen parches\*.patch, escribiendo solo los archivos que cambian
+     (scripts\desarrollo\poner_parches.py). Vale también si los parches son más nuevos.
   3. Copia encima los archivos de parches\archivos\ (iconos y otros binarios), con la misma ruta que en src\.
   4. Cambia Chromium por Rumba en los textos de la interfaz y sus traducciones (core\herramientas\marca.py).
   Se puede ejecutar todas las veces que haga falta.
@@ -90,19 +91,10 @@ if ($Revertir) {
     # 1. Copia core\ -> src\rumba
     & (Join-Path $PSScriptRoot 'sincronizar-core.ps1') -Ruta $Ruta
 
-    # 2. Parches de texto
-    foreach ($p in $parches) {
-        $e = Get-Estado $p.FullName
-        if ($e -eq 'pendiente') {
-            & git -C $src apply --whitespace=nowarn $p.FullName
-            if ($LASTEXITCODE -eq 0) { Write-Host "  >>  $($p.Name)" } else { Write-Host "  XX  $($p.Name): no se pudo aplicar" -ForegroundColor Red; $errores++ }
-        } elseif ($e -eq 'aplicado') { Write-Host "  --  $($p.Name) (ya aplicado)" -ForegroundColor Gray }
-        else {
-            Write-Host "  XX  $($p.Name): no encaja con esta versión de Chromium. Hay que rehacerlo." -ForegroundColor Red
-            & git -C $src apply --check $p.FullName
-            $errores++
-        }
-    }
+    # 2. Parches: solo escribe los archivos que cambian, para no recompilar los demás
+    $poner = Join-Path $Ruta 'scripts\desarrollo\poner_parches.py'
+    & $python -X utf8 $poner parches
+    if ($LASTEXITCODE -ne 0) { $errores++ }
 
     # 3. Archivos sustituidos (iconos…)
     # Solo se copian los que han cambiado, con la fecha de ahora: Copy-Item conserva la fecha
@@ -121,9 +113,8 @@ if ($Revertir) {
     if ($archivos.Count) { Write-Host "  >>  parches\archivos: $copiados de $($archivos.Count) archivo(s) actualizados" }
 
     # 4. Textos: siempre desde los originales, para que se pueda repetir sin acumular cambios
-    & git -C $src checkout -- @textosMarca
-    & $python (Join-Path $core 'herramientas\marca.py') $src
-    if ($LASTEXITCODE -ne 0) { Write-Host '  XX  marca.py ha fallado' -ForegroundColor Red; $errores++ }
+    & $python -X utf8 $poner textos @textosMarca
+    if ($LASTEXITCODE -ne 0) { Write-Host '  XX  los textos han fallado' -ForegroundColor Red; $errores++ }
 }
 
 Write-Host ''

@@ -2,7 +2,8 @@
 # Rumba · convierte el Chromium descargado en Rumba (igual que scripts/windows/aplicar-parches.ps1).
 #
 # 1. Copia core/ en chromium/src/rumba (sincronizar-core.sh).
-# 2. Aplica en orden los parches/*.patch con git apply. Si uno ya está aplicado, lo salta.
+# 2. Deja src/ como dicen parches/*.patch, escribiendo solo los archivos que cambian
+#    (scripts/desarrollo/poner_parches.py). Vale también si los parches son más nuevos.
 # 3. Copia encima los archivos de parches/archivos/ (iconos y otros binarios).
 # 4. Cambia Chromium por Rumba en los textos de la interfaz y sus traducciones (marca.py).
 # Se puede ejecutar todas las veces que haga falta.
@@ -56,15 +57,8 @@ else
   titulo 'Rumba · aplicar parches'
   "$(dirname "$0")/sincronizar-core.sh"
 
-  for p in "${parches[@]}"; do
-    n="$(basename "$p")"
-    case "$(estado "$p")" in
-      pendiente) if git -C "$SRC" apply --whitespace=nowarn "$p"; then echo "  >>  $n"; else error "  XX  $n: no se pudo aplicar"; errores=$((errores+1)); fi ;;
-      aplicado) gris "  --  $n (ya aplicado)" ;;
-      *) error "  XX  $n: no encaja con esta versión de Chromium. Hay que rehacerlo."
-         git -C "$SRC" apply --check "$p"; errores=$((errores+1)) ;;
-    esac
-  done
+  PONER="$RUTA/scripts/desarrollo/poner_parches.py"
+  python3 -X utf8 "$PONER" parches || errores=$((errores+1))
 
   # Solo se copian los que han cambiado; cp sin -p deja la fecha de ahora, para que la
   # compilación vea el archivo nuevo.
@@ -78,8 +72,7 @@ else
   (( ${#archivos[@]} )) && echo "  >>  parches/archivos: $copiados de ${#archivos[@]} archivo(s) actualizados"
 
   # Textos: siempre desde los originales, para que se pueda repetir sin acumular cambios.
-  git -C "$SRC" checkout -- "${TEXTOS_MARCA[@]}"
-  if ! python3 "$CORE/herramientas/marca.py" "$SRC"; then error '  XX  marca.py ha fallado'; errores=$((errores+1)); fi
+  if ! python3 -X utf8 "$PONER" textos "${TEXTOS_MARCA[@]}"; then error '  XX  los textos han fallado'; errores=$((errores+1)); fi
 fi
 
 echo

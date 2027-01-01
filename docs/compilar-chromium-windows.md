@@ -302,6 +302,16 @@ powershell -ExecutionPolicy Bypass -File E:\CLAUDE\RUMBA\scripts\windows\aplicar
 powershell -ExecutionPolicy Bypass -File E:\CLAUDE\RUMBA\scripts\windows\compilar-chromium.ps1
 ```
 
+Después de un `git pull` basta con repetir las dos órdenes, aunque los parches hayan cambiado: no hace falta `-Revertir` antes. `aplicar-parches.ps1` compara cada archivo de `src\` con lo que dicen los parches de ahora y solo escribe los distintos (`scripts/desarrollo/poner_parches.py`), así que se recompila lo que ha cambiado y nada más. Los textos que quedan igual conservan su fecha.
+
+Si algún archivo de `src\` tiene cambios a mano que no están en ningún parche, avisa, dice cuáles son y no toca ninguno. Para ver qué haría sin escribir nada:
+
+```powershell
+E:\CLAUDE\RUMBA\depot_tools\python3.bat -X utf8 E:\CLAUDE\RUMBA\scripts\desarrollo\poner_parches.py parches --ver
+```
+
+Cambiar una cabecera muy incluida sigue recompilando muchos archivos.
+
 `aplicar-parches.ps1 -Revertir` deja `src\` como lo publicó Google.
 
 Pendiente: ajustes de privacidad (sin claves de API de Google, telemetría desactivada), configuración de distribución (`out\Release`) y firma del ejecutable.

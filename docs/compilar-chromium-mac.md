@@ -56,7 +56,7 @@ scripts/mac/descargar-chromium.sh     # la versión de CHROMIUM_VERSION, sin his
 scripts/mac/aplicar-parches.sh        # copia core/, aplica parches/, iconos y textos con la marca
 ```
 
-Hacen lo mismo que sus equivalentes de Windows, con las mismas opciones: `--trabajos 4` si Google responde con errores 429, y `--revertir` para retirar los parches.
+Hacen lo mismo que sus equivalentes de Windows, con las mismas opciones: `--trabajos 4` si Google responde con errores 429, y `--revertir` para retirar los parches. Tras un `git pull` se repite `aplicar-parches.sh` sin revertir antes: solo escribe los archivos que cambian.
 
 ## 5. Compilar
 

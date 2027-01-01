@@ -222,6 +222,8 @@ Pone el número de versión, compila, firma y notariza (`empaquetar.sh`), hace l
 .\scripts\windows\publicar.ps1 -Canal Beta -Revision 1 -Servidor rumba@actualizaciones.rumbabrowser.com
 ```
 
+Tras un `git pull` que cambie `parches/`, ejecuta antes `scripts\windows\aplicar-parches.ps1`, sin `-Revertir`: solo escribe lo que cambia y la compilación aprovecha lo anterior.
+
 1. Pone el número de versión (`-Revision`, de 0 a 99).
 2. Compila la versión de distribución (`compilar-chromium.ps1 -Distribucion`). Si solo cambia Rumba, tarda unos minutos; con un Chromium nuevo, horas.
 3. Crea los paquetes CRX de Rumba (`mini_installer.exe`) y del actualizador (`UpdaterSetup.exe`), firmados con la clave de Rumba.
