@@ -7,6 +7,18 @@
 namespace rumba::novedades {
 namespace {
 
+constexpr Punto kNuevo_160_0_8195_1921[] = {
+    {Solo::kTodos,
+     {u"Los favoritos no cambian",
+      u"Favorites stay put",
+      u"Os favoritos não mudam",
+      u"Les favoris ne bougent plus"},
+     {u"Si desde un favorito o un pin vas a otra página, se abre en una pestaña nueva, abajo. El favorito se queda siempre en la suya.",
+      u"When you go to another page from a favorite or a pin, it opens in a new tab below. The favorite always stays on its own page.",
+      u"Se fores para outra página a partir de um favorito ou de um pin, ela abre num separador novo, em baixo. O favorito fica sempre na sua.",
+      u"Si vous allez vers une autre page depuis un favori ou une épingle, elle s'ouvre dans un nouvel onglet, en dessous. Le favori garde toujours la sienne."}},
+};
+
 constexpr Punto kCorregido_160_0_8195_1920[] = {
     {Solo::kTodos,
      {u"",
@@ -384,6 +396,7 @@ constexpr Punto kCorregido_160_0_8195_1913[] = {
 
 // De la más nueva a la más vieja.
 constexpr Version kVersiones[] = {
+    {"160.0.8195.1921", kNuevo_160_0_8195_1921, {}},
     {"160.0.8195.1920", {}, kCorregido_160_0_8195_1920},
     {"160.0.8195.1919", {}, kCorregido_160_0_8195_1919},
     {"160.0.8195.1918", kNuevo_160_0_8195_1918, kCorregido_160_0_8195_1918},

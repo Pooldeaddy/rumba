@@ -21,13 +21,14 @@ index c0914fd561..c3d77db0cb 100644
  #define IDC_TOGGLE_MULTISELECT          34064
  #define IDC_OPEN_TAB_STRIP_CONTEXT_MENU 34065
 diff --git a/chrome/browser/chrome_content_browser_client.cc b/chrome/browser/chrome_content_browser_client.cc
-index 3e90c02af7..5810dfb418 100644
+index 3e90c02af7..fca12612f9 100644
 --- a/chrome/browser/chrome_content_browser_client.cc
 +++ b/chrome/browser/chrome_content_browser_client.cc
-@@ -4,6 +4,10 @@
+@@ -4,6 +4,11 @@
  
  #include "chrome/browser/chrome_content_browser_client.h"
  
++#include "rumba/carpetas/proteger_fijada.h"  // Rumba
 +#include "rumba/concentracion/freno.h"  // Rumba
 +#include "rumba/escudos/escudos.h"  // Rumba
 +#include "rumba/escudos/peligrosas.h"  // Rumba
@@ -35,7 +36,7 @@ index 3e90c02af7..5810dfb418 100644
  #include <algorithm>
  #include <iterator>
  #include <map>
-@@ -871,6 +875,7 @@ using web_app::ChromeContentBrowserClientIsolatedWebAppsPart;
+@@ -871,6 +876,7 @@ using web_app::ChromeContentBrowserClientIsolatedWebAppsPart;
  #endif
  
  #if BUILDFLAG(IS_WIN)
@@ -43,7 +44,7 @@ index 3e90c02af7..5810dfb418 100644
  namespace features {
  // When enabled, renderer processes loading a separate renderer DLL (either via
  // `SeparateRendererBinary` or Dynamic Patching) use dedicated Windows App
-@@ -2696,6 +2701,33 @@ bool ChromeContentBrowserClient::ShouldEmbeddedFramesTryToReuseExistingProcess(
+@@ -2696,6 +2702,33 @@ bool ChromeContentBrowserClient::ShouldEmbeddedFramesTryToReuseExistingProcess(
  
  namespace {
  
@@ -77,7 +78,7 @@ index 3e90c02af7..5810dfb418 100644
  class NTPUserData : public base::SupportsUserData::Data {
   public:
    NTPUserData() = default;
-@@ -4928,8 +4960,9 @@ void ChromeContentBrowserClient::OverrideWebPreferences(
+@@ -4928,8 +4961,9 @@ void ChromeContentBrowserClient::OverrideWebPreferences(
    web_prefs->enable_touchpad_overscroll_history_navigation = prefs->GetBoolean(
        prefs::kAccessibilityTouchpadOverscrollHistoryNavigation);
  #endif
@@ -89,7 +90,7 @@ index 3e90c02af7..5810dfb418 100644
  
  #if BUILDFLAG(IS_CHROMEOS)
    web_prefs->always_show_focus =
-@@ -5270,6 +5303,15 @@ bool ChromeContentBrowserClient::OverrideWebPreferencesAfterNavigation(
+@@ -5270,6 +5304,15 @@ bool ChromeContentBrowserClient::OverrideWebPreferencesAfterNavigation(
      return prefs_changed;
    }
  
@@ -105,10 +106,12 @@ index 3e90c02af7..5810dfb418 100644
    const auto old_in_forced_colors = web_prefs->in_forced_colors;
    const auto old_is_forced_colors_disabled =
        web_prefs->is_forced_colors_disabled;
-@@ -5911,6 +5953,12 @@ void ChromeContentBrowserClient::RemovePresentationObserver(
+@@ -5911,6 +5954,14 @@ void ChromeContentBrowserClient::RemovePresentationObserver(
  void ChromeContentBrowserClient::CreateThrottlesForNavigation(
      content::NavigationThrottleRegistry& registry) {
    CreateAndAddChromeThrottlesForNavigation(registry);
++  // Rumba: un favorito no cambia de página; lo demás, a otra pestaña.
++  rumba::carpetas::ProtegerFijadas(registry);
 +  // Rumba: la primera página espera a que los escudos estén listos.
 +  rumba::EsperarEscudos(registry);
 +  // Rumba: aviso de webs peligrosas (escudos).
@@ -118,7 +121,7 @@ index 3e90c02af7..5810dfb418 100644
  }
  
  void ChromeContentBrowserClient::CreateThrottlesForCommitWithoutUrlLoader(
-@@ -7866,6 +7914,14 @@ bool ChromeContentBrowserClient::HandleWebUI(
+@@ -7866,6 +7917,14 @@ bool ChromeContentBrowserClient::HandleWebUI(
      content::BrowserContext* browser_context) {
    CHECK(browser_context, base::NotFatalUntil::M163);
  
@@ -133,7 +136,7 @@ index 3e90c02af7..5810dfb418 100644
    // Rewrite chrome://omnibox to chrome://omnibox-internals, keeping the path,
    // query, and fragment. This must happen before the internal debug pages check
    // below. HandleWebUIReverse() makes the new URL the displayed one.
-@@ -8016,6 +8072,13 @@ bool ChromeContentBrowserClient::ShowPaymentHandlerWindow(
+@@ -8016,6 +8075,13 @@ bool ChromeContentBrowserClient::ShowPaymentHandlerWindow(
  bool ChromeContentBrowserClient::HandleWebUIReverse(
      GURL* url,
      content::BrowserContext* browser_context) {

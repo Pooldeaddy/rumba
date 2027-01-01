@@ -14,11 +14,41 @@ source_set("arbol") {
   public_deps = [ "//base" ]
 }
 
+# Qué cambia la página de una web fijada y qué no.
+source_set("quedarse") {
+  sources = [
+    "quedarse.cc",
+    "quedarse.h",
+  ]
+  public_deps = [ "//url" ]
+  deps = [ "//base" ]
+}
+
+# Lo que la cambiaría, a otra pestaña. Lo usa chrome/browser.
+source_set("proteger") {
+  sources = [
+    "proteger_fijada.cc",
+    "proteger_fijada.h",
+  ]
+  deps = [
+    ":datos",
+    ":quedarse",
+    "//base",
+    "//content/public/browser",
+    "//ui/base",
+    "//url",
+  ]
+}
+
 # autoninja -C out\Default rumba_carpetas_unittests
 test("rumba_carpetas_unittests") {
-  sources = [ "arbol_unittest.cc" ]
+  sources = [
+    "arbol_unittest.cc",
+    "quedarse_unittest.cc",
+  ]
   deps = [
     ":arbol",
+    ":quedarse",
     "//base",
     "//base/test:run_all_unittests",
     "//testing/gtest",

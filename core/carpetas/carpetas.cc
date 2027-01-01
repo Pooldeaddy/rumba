@@ -25,6 +25,7 @@
 #include "components/split_tabs/split_tab_id.h"
 #include "components/tabs/public/tab_group.h"
 #include "content/public/browser/invalidate_type.h"
+#include "content/public/browser/back_forward_cache.h"
 #include "content/public/browser/navigation_controller.h"
 #include "content/public/browser/web_contents.h"
 #include "ui/gfx/range/range.h"
@@ -142,6 +143,11 @@ bool Marcar(content::WebContents* contenido,
   if (EsFijada(contenido) == fijada && IdDe(contenido) == carpeta &&
       !sin_pagina) {
     return false;
+  }
+  if (fijada && !EsFijada(contenido)) {
+    // Las páginas guardadas para ir atrás se pondrían sin preguntar (ver
+    // proteger_fijada.h).
+    contenido->GetController().GetBackForwardCache().Flush();
   }
   PonerFijada(contenido, fijada);
   Asignar(contenido, carpeta);

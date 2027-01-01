@@ -43,7 +43,17 @@ Al abrir Rumba, los favoritos están apagados hasta que los pulsas. Los pines s�
 
 Si la web avisaría al cerrarse por tener algo sin guardar, no se apaga: solo se pasa a otra pestaña.
 
-Si has navegado a otra página dentro de un favorito, su menú tiene «Volver a su página» y «Cambiar su página por esta».
+### Un favorito no cambia de página
+
+Desde la 1921, un favorito (suelto o en una carpeta) y un pin **se quedan siempre en su página**. Lo que la cambiaría se abre en una pestaña nueva, con las del día:
+
+- un enlace a otra página, aunque sea de la misma web;
+- una dirección o una búsqueda escrita estando en él;
+- «atrás», si lo sacaría de su página.
+
+Se queda dentro lo que no es irse: recargar, las anclas de la misma página, las descargas y entrar en una cuenta (la web manda sola a identificarse, se envía el formulario y se vuelve). Por eso los formularios que se envían (POST) y lo que la web hace sin que nadie pulse nada no salen.
+
+**Lo que no cubre**: las webs que cambian lo que enseñan sin cargar otra página (YouTube, Gmail, WhatsApp). Para el navegador no es una navegación y no se puede parar sin romperlas. Si un favorito ha acabado así en otra dirección, su menú tiene «Volver a su página» y «Cambiar su página por esta», y al cerrarlo vuelve a la suya.
 
 ### No hay otra barra de favoritos
 
@@ -85,6 +95,7 @@ Los espacios ya usan los grupos de pestañas de Chromium, y un grupo no puede ll
 - **Pines**: cada casilla lleva un fondo blanco translúcido y un borde (`ColorCasillaFavorito()`), para que se distinga sobre cualquier color de ventana. Al llevar una pestaña hacia ellos, `TabDragHandler` enciende `ZonaFavoritos`, que se pinta detrás, y el reparto abre sitio para una casilla más.
 - **Sacar del lateral y volver**: al salir, la pestaña va en su propia ventana. Mientras dura el arrastre no se crea ningún espacio en ella (`SelectorEspacios::Asegurar()` espera). Antes se creaba «Personal», la pestaña volvía metida en su grupo y Chromium se cerraba al poner un grupo dentro de otro. Ahora `MoveTabsToIndexImpl()` tampoco mete nunca un grupo en otro.
 - **La única pestaña**: si se va la última pestaña de un espacio, el espacio se queda con una pestaña nueva, que desaparece si la otra vuelve (`RumbaKeepSpace()`). Si es la única de la ventana, la ventana no se mueve hasta salir del lateral.
+- **No cambiar de página**: `ProtegerFijadas()` mira cada navegación antes de que empiece. Las páginas guardadas para ir atrás y las preparadas de antemano se ponen sin pasar por ahí: las primeras se tiran al fijar la pestaña y las segundas no se preparan.
 - **Apagar**: se cambia el contenido de la pestaña por otro sin cargar que solo tiene su página, como hace Chromium al descartar una pestaña para ahorrar memoria.
 - **La copia de Chromium**: Chromium guarda por su cuenta una copia de cada grupo, y cada espacio es un grupo. Al arrancar empareja las pestañas con ella por la posición y navegaba cada una a la dirección de la copia. Con la copia desfasada, los favoritos conservaban el nombre y abrían la web del vecino (hasta la 1919). Ahora manda la ventana: `RumbaMandaLaVentana()`, en `tab_group_sync_delegate_desktop.cc`, pone la copia al día antes de conectarla, y `local_tab_group_listener.cc` ya no navega. La primera vez que se abre la 1920, `ReparaAlRecuperar()` devuelve cada favorito a su página.
 
@@ -94,6 +105,8 @@ Los espacios ya usan los grupos de pestañas de Chromium, y un grupo no puede ll
 | Qué sabe cada pestaña y cómo se guarda | `core/carpetas/datos_carpeta.cc` |
 | Fijar, crear, mover, deshacer, normalizar | `core/carpetas/carpetas.cc` |
 | Cerrar un favorito y volver a su página | `core/carpetas/cerrar_fijada.cc` |
+| Qué se queda en un favorito y qué sale | `core/carpetas/quedarse.cc`, con pruebas en `quedarse_unittest.cc` |
+| Pararlo y abrirlo en otra pestaña | `core/carpetas/proteger_fijada.cc`, enganchado en `chrome_content_browser_client.cc` (parche 0008) |
 | Submenú de la pestaña; menú del lateral | `core/carpetas/menu_carpetas.cc`; `menu_lateral.cc` |
 | Cabecera de carpeta; nombre del espacio y línea | `core/carpetas/cabecera_carpeta.cc`; `cabecera_espacio.cc` |
 | Casilla y cuadro para el nombre de una pestaña | `core/carpetas/casilla_nombre.cc` |
