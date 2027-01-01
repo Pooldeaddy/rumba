@@ -26,6 +26,15 @@ constexpr Punto kNuevo_160_0_8195_1922[] = {
       u"When you open Rumba, the sidebar folders start closed.",
       u"Ao abrir o Rumba, as pastas do painel lateral aparecem fechadas.",
       u"À l'ouverture de Rumba, les dossiers du panneau latéral sont fermés."}},
+    {Solo::kWindows,
+     {u"Ctrl+clic en más webs",
+      u"Ctrl+click on more sites",
+      u"Ctrl+clique em mais sites",
+      u"Ctrl+clic sur plus de sites"},
+     {u"Ctrl+clic abre el enlace en una pestaña nueva también en las webs que antes cambiaban de página.",
+      u"Ctrl+click opens the link in a new tab, even on sites that used to change the page instead.",
+      u"Ctrl+clique abre o link num separador novo, também nos sites que antes mudavam de página.",
+      u"Ctrl+clic ouvre le lien dans un nouvel onglet, même sur les sites qui changeaient de page."}},
 };
 
 constexpr Punto kCorregido_160_0_8195_1922[] = {

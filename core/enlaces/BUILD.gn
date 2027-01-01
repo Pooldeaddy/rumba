@@ -54,6 +54,20 @@ source_set("enlaces") {
   ]
 }
 
+# Ctrl+clic en las webs que se quedan el clic.
+source_set("ctrl_clic") {
+  sources = [
+    "ctrl_clic.cc",
+    "ctrl_clic.h",
+  ]
+  deps = [
+    "//base",
+    "//chrome/common:non_code_constants",
+    "//content/public/browser",
+    "//url",
+  ]
+}
+
 # Abrir un enlace que llega de otra aplicación.
 source_set("externos") {
   sources = [

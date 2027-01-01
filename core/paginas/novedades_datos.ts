@@ -51,6 +51,21 @@ export const VERSIONES: Version[] = [
           "pt": "Ao abrir o Rumba, as pastas do painel lateral aparecem fechadas.",
           "fr": "À l'ouverture de Rumba, les dossiers du panneau latéral sont fermés."
         }
+      },
+      {
+        "solo": "windows",
+        "titulo": {
+          "es": "Ctrl+clic en más webs",
+          "en": "Ctrl+click on more sites",
+          "pt": "Ctrl+clique em mais sites",
+          "fr": "Ctrl+clic sur plus de sites"
+        },
+        "texto": {
+          "es": "Ctrl+clic abre el enlace en una pestaña nueva también en las webs que antes cambiaban de página.",
+          "en": "Ctrl+click opens the link in a new tab, even on sites that used to change the page instead.",
+          "pt": "Ctrl+clique abre o link num separador novo, também nos sites que antes mudavam de página.",
+          "fr": "Ctrl+clic ouvre le lien dans un nouvel onglet, même sur les sites qui changeaient de page."
+        }
       }
     ],
     "corregido": [
