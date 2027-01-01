@@ -109,33 +109,55 @@ index 24a7e403af..a5594b9cbb 100644
        waiting_for_user_to_ack_crash_(last_session_exit_type_ ==
                                       ExitType::kCrashed) {
 diff --git a/chrome/browser/ui/navigator/BUILD.gn b/chrome/browser/ui/navigator/BUILD.gn
-index f94b043006..9ceb269b97 100644
+index f94b043006..3a5a806971 100644
 --- a/chrome/browser/ui/navigator/BUILD.gn
 +++ b/chrome/browser/ui/navigator/BUILD.gn
-@@ -99,6 +99,8 @@ source_set("impl") {
+@@ -99,6 +99,9 @@ source_set("impl") {
        "//chrome/browser/ui/tabs:features",
        "//chrome/browser/ui/tabs:tab_strip",
        "//chrome/browser/ui/waap:window_creation",
++      "//rumba/carpetas:ir",  # Rumba
 +      "//rumba/enlaces",  # Rumba
 +      "//rumba/sesiones:ventana",  # Rumba
        "//chrome/browser/ui/web_applications",
        "//chrome/browser/ui/web_applications:launch_utils",
        "//chrome/browser/ui/window_feature_controller",
 diff --git a/chrome/browser/ui/navigator/browser_navigator.cc b/chrome/browser/ui/navigator/browser_navigator.cc
-index a0b70b9569..5a1de835a4 100644
+index a0b70b9569..1a912af7c9 100644
 --- a/chrome/browser/ui/navigator/browser_navigator.cc
 +++ b/chrome/browser/ui/navigator/browser_navigator.cc
-@@ -4,6 +4,9 @@
+@@ -4,6 +4,10 @@
  
  #include "chrome/browser/ui/navigator/browser_navigator.h"
  
++#include "rumba/carpetas/ir_a_fijada.h"  // Rumba
 +#include "rumba/enlaces/enlaces.h"  // Rumba
 +#include "rumba/sesiones/sesiones_ventana.h"  // Rumba
 +
  #include <algorithm>
  #include <memory>
  #include <optional>
-@@ -1017,6 +1020,34 @@ base::WeakPtr<content::NavigationHandle> NavigateImpl(
+@@ -691,6 +695,19 @@ base::WeakPtr<content::NavigationHandle> NavigateImpl(
+   }
+   DCHECK(params->initiating_profile);
+ 
++  // Rumba: lo que se elige en la barra de direcciones, si es la página de un
++  // favorito, lleva a él (rumba/carpetas/ir_a_fijada.h).
++  if ((params->transition & ui::PAGE_TRANSITION_FROM_ADDRESS_BAR) &&
++      !params->contents_to_insert &&
++      (params->disposition == ui::mojom::WindowOpenDisposition::kCurrentTab ||
++       params->disposition ==
++           ui::mojom::WindowOpenDisposition::kNewForegroundTab ||
++       params->disposition ==
++           ui::mojom::WindowOpenDisposition::kSwitchToTab) &&
++      rumba::carpetas::IrAFijada(source_browser, params->url)) {
++    return nullptr;
++  }
++
+ #if BUILDFLAG(IS_CHROMEOS)
+   if (params->disposition != ui::mojom::WindowOpenDisposition::kNewPopup &&
+       params->disposition != ui::mojom::WindowOpenDisposition::kCurrentTab &&
+@@ -1017,6 +1034,34 @@ base::WeakPtr<content::NavigationHandle> NavigateImpl(
    // Some dispositions need coercion to base types.
    NormalizeDisposition(params);
  
@@ -170,7 +192,7 @@ index a0b70b9569..5a1de835a4 100644
    // If a new window has been created, it needs to be shown.
    if (params->window_action == NavigateParams::WindowAction::kNoAction &&
        source_browser != params->browser &&
-@@ -1091,6 +1122,13 @@ base::WeakPtr<content::NavigationHandle> NavigateImpl(
+@@ -1091,6 +1136,13 @@ base::WeakPtr<content::NavigationHandle> NavigateImpl(
          }
          contents_to_navigate_or_insert = tab_to_insert->GetContents();
  

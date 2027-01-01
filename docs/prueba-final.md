@@ -215,6 +215,12 @@ Las de IA necesitan una IA en este equipo (Ollama, preparado desde el asistente)
 
 28ap. **Un favorito no cambia de página** (desde la 1921): en una web de una carpeta, pulsa enlaces a otra web y a la misma, escribe una dirección y pulsa «atrás». Todo se abre abajo, en una pestaña nueva, y el favorito sigue en su página. Con uno que pida entrar en la cuenta, entra: se hace dentro del favorito. Repítelo con un pin.
 
+28aq. **Cerrar un favorito** (desde la 1922): abre YouTube desde un favorito y ciérralo con la ×. Se apaga y pasas a la última pestaña usada; sin ninguna abajo, a una nueva.
+28ar. **Ir a un favorito desde la barra**: escribe «youtube» en la barra de comandos y en la de direcciones teniéndolo en una carpeta cerrada. Vas al favorito y se ve debajo de la carpeta.
+28as. **Ventana nueva** (Ctrl+N): sale con los mismos espacios, carpetas y pines. Crea una carpeta, renombra un espacio y quita un favorito en una: pasa a la otra. Arrastra una pestaña fijada de una ventana a otra. Cierra y abre Rumba con las dos: no hay nada repetido, ni aquí ni en otro equipo sincronizado.
+28at. **Carpetas cerradas**: deja varias abiertas, cierra Rumba y ábrela: salen cerradas.
+28au. **Importar**: importa de Chrome y de Firefox con Rumba recién instalada. Dice cuánto ha venido, está en el panel lateral y no sale la barra de marcadores.
+
 ## 10. Desinstalar (opcional, al final)
 
 27. Desde «Aplicaciones instaladas» de Windows: se quita Rumba y el actualizador, sin dejar accesos directos.

@@ -15,7 +15,7 @@ Configuración → «Importar marcadores y configuración» (o «Importar desde 
 
 Chromium no sabe importar de otros navegadores basados en Chromium, así que lo hace Rumba (`core/importar_navegadores/`).
 
-- **Marcadores**: como en Arc, van **al lateral**: una carpeta cerrada «Importado de Google Chrome (Perfil)», con sus subcarpetas, en los favoritos del espacio que estés usando (ver [carpetas.md](carpetas.md)). Cada web es una pestaña sin cargar hasta que la abres. Lo que ya estaba fijado en el espacio no se repite, y los enlaces de las extensiones no pasan. Como cada una es una pestaña, pasan las primeras 600; el resto sigue en Marcadores. Además, se guardan también en Otros marcadores → «Importado de Google Chrome (Perfil)», con la misma estructura (para buscarlos y para la barra de comandos). Los de su barra de marcadores, directamente; «Otros marcadores» y los del móvil, en carpetas propias. Si se importa otra vez, no se repiten.
+- **Marcadores**: como en Arc, van **al lateral**: una carpeta «Importado de Google Chrome (Perfil)», abierta para que se vea (cerrada si tiene más de 30 cosas), con sus subcarpetas, en los favoritos del espacio que estés usando (ver [carpetas.md](carpetas.md)). Cada web es una pestaña sin cargar hasta que la abres. Lo que ya estaba fijado en el espacio no se repite, y los enlaces de las extensiones no pasan. Como cada una es una pestaña, pasan las primeras 600; el resto sigue en Marcadores. Además, se guardan también en Otros marcadores → «Importado de Google Chrome (Perfil)», con la misma estructura (para buscarlos y para la barra de comandos). Los de su barra de marcadores, directamente; «Otros marcadores» y los del móvil, en carpetas propias. Si se importa otra vez, no se repiten.
 - **Historial**: hasta 50 000 páginas, las más recientes. Se lee una copia del archivo, porque el navegador puede estar abierto.
 - **Extensiones**: las de la Chrome Web Store salen en la carpeta «Extensiones» de esos marcadores, con el enlace a la tienda para reinstalarlas con un clic.
 - **Contraseñas, cookies y tarjetas: no.** Están cifradas por el otro navegador, y Rumba no descifra datos de otros programas. Para las contraseñas: exportarlas a CSV desde ese navegador e importarlas en Configuración → Contraseñas.
@@ -33,7 +33,11 @@ Dónde busca cada navegador:
 
 Los perfiles y sus nombres salen de `Local State` (`profile.info_cache`); solo se listan los que tienen marcadores o historial.
 
-Lo que importa Chromium (Firefox y archivos HTML de marcadores) llega igual al lateral: al terminar, cada carpeta de marcadores nueva pasa a una carpeta del espacio.
+Lo que importa Chromium (Firefox y archivos HTML de marcadores) llega igual al lateral. `ProfileWriter::AddBookmarks()` lo deja siempre en una carpeta de «Otros marcadores», que al terminar pasa a una carpeta del espacio. Hasta la 1921, si la barra de marcadores de Chromium estaba vacía iba directo a ella, y se encendía.
+
+## El diálogo
+
+Mientras importa lo dice. Al terminar cuenta cuántos marcadores y páginas del historial han venido y en qué carpeta están; si no había nada nuevo, también. Si falla, sigue abierto, dice por qué y se puede repetir (`RumbaTerminar()`). Hasta la 1921 ofrecía encender la barra de marcadores y, si fallaba, se cerraba sin decir nada.
 
 ## Navegadores hechos sobre Firefox
 

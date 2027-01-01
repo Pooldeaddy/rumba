@@ -52,3 +52,15 @@ El selector solo aparece con el lateral desplegado. Con `--rumba-barra-clasica` 
 ## Cómo probarlo
 
 Arranca un perfil nuevo, abre unas pestañas y pulsa «+» abajo del lateral. Para una prueba con datos, carga una extensión desempaquetada que cree un grupo con `chrome.tabs.group()` y `chrome.tabGroups.update()`.
+
+## Varias ventanas
+
+Desde la 1922, todas las ventanas del perfil enseñan **los mismos espacios, favoritos, carpetas y pines** (`core/sincro/ventanas.{h,cc}`). Una ventana nueva sale ya con todo y en el espacio que estabas viendo. Lo que se cambia en una pasa a las demás en un momento. Las de incógnito van aparte.
+
+- **De cada ventana**: las pestañas del día, el espacio que se ve y qué carpetas están abiertas.
+- **Un espacio se quita de todas** solo con «Eliminar el espacio» (o si se quita en otro equipo). Si se cierra su última pestaña en una ventana y sigue en las demás, vuelve a salir.
+- **Si dos ventanas traían cosas distintas**, se suman: no se borra nada.
+- **Cómo se reconocen**: por el identificador de sincronización y, si no, por nombre y color. Después se compara cada ventana con cómo estaba la última vez que se miró.
+- **Carpetas**: la misma tiene otro identificador en cada ventana, con un «~» detrás (`IdComun`, `OtroId`), para poder estar abierta en una y cerrada en otra.
+- **Hacia fuera habla una sola**, la que lleva más tiempo abierta (`ventanas::Principal`): la sincronización y las copias de espacios cuentan cada uno una vez. Chromium guarda una copia de cada grupo; de las demás ventanas se quitan (`UnsaveGroup`) para que no se acumulen.
+- No se iguala nada mientras se arrastra, se recupera la sesión o se cierra una ventana.

@@ -315,6 +315,8 @@ bool TomarDeLaSesion(TabStripModel* modelo,
       Carpeta carpeta = conocida.espacio ? conocida : leida.carpeta;
       carpeta.antes = leida.carpeta.antes;
       carpeta.espacio = espacio;
+      // Al abrir Rumba o recuperar una ventana, todas cerradas.
+      carpeta.plegada = true;
       Guardar(leida.id, carpeta);
       cambios = true;
     }
@@ -498,6 +500,11 @@ void AnadirEn(TabStripModel* modelo,
                   .padre = padre,
                   .espacio = espacio});
       Poner(arbol, Nodo(Clave{.carpeta = id}), padre, std::nullopt);
+    } else if (!nueva.plegada && !nueva.hijos.empty()) {
+      // Ya estaba: se abre para que se vea lo que se le añade.
+      Carpeta carpeta = Buscar(id);
+      carpeta.plegada = false;
+      Guardar(id, carpeta);
     }
     AnadirEn(modelo, espacio, id, nueva.hijos);
   }
@@ -1093,7 +1100,7 @@ void RetratarEn(const TabStripModel* modelo,
     if (nodo.clave.es_carpeta()) {
       const Carpeta carpeta = Buscar(nodo.clave.carpeta);
       Copia rama;
-      rama.carpeta = nodo.clave.carpeta;
+      rama.carpeta = IdComun(nodo.clave.carpeta);
       rama.nombre = carpeta.nombre;
       rama.color = carpeta.color;
       RetratarEn(modelo, nodo.hijos, rama.hijos);
@@ -1135,6 +1142,41 @@ void Recorrer(const std::vector<Copia>& copia,
     }
     carpetas.emplace_back(&rama, padre);
     Recorrer(rama.hijos, rama.carpeta, webs, carpetas);
+  }
+}
+
+// La misma carpeta en otra ventana tiene otro identificador (IdComun).
+void PonerIdsDeAqui(const tab_groups::TabGroupId& espacio,
+                    std::vector<Copia>& copia,
+                    std::set<std::string>& usadas) {
+  for (Copia& rama : copia) {
+    if (rama.carpeta.empty()) {
+      continue;
+    }
+    const std::string comun = IdComun(rama.carpeta);
+    std::string id;
+    for (const CarpetaDelArbol& suya : DeEspacio(espacio)) {
+      if (IdComun(suya.id) == comun && !usadas.contains(suya.id)) {
+        id = suya.id;
+        break;
+      }
+    }
+    if (id.empty()) {
+      const Carpeta otra = Buscar(comun);
+      id = comun;
+      if (usadas.contains(comun) ||
+          (Existe(comun) && otra.espacio && otra.espacio != espacio)) {
+        // Es de otra ventana: aquí, otra igual, abierta o cerrada como allí. Si
+        // ya se ha cerrado, es como volver a abrir Rumba: cerrada.
+        Carpeta carpeta = otra;
+        carpeta.plegada = otra.plegada || !Vivo(otra.espacio);
+        id = OtroId(comun);
+        Guardar(id, carpeta);
+      }
+    }
+    usadas.insert(id);
+    rama.carpeta = id;
+    PonerIdsDeAqui(espacio, rama.hijos, usadas);
   }
 }
 
@@ -1207,12 +1249,17 @@ std::vector<Pagina> RetratarFavoritos(const TabStripModel* modelo) {
 
 void Igualar(TabStripModel* modelo,
              const tab_groups::TabGroupId& espacio,
-             const std::vector<Copia>& copia,
+             const std::vector<Copia>& la_copia,
              const CrearPestana& crear) {
   if (arrastre_en_curso || !EstaEn(modelo, espacio)) {
     return;
   }
   NormalizarEspacio(modelo, espacio);
+
+  // Con los identificadores que tienen las carpetas en esta ventana.
+  std::vector<Copia> copia = la_copia;
+  std::set<std::string> usadas;
+  PonerIdsDeAqui(espacio, copia, usadas);
 
   // Las webs fijadas que ya hay, por su dirección. Las páginas de Rumba
   // (Ajustes, la Biblioteca) no viajan: se quedan donde estén.

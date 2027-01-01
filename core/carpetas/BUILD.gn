@@ -40,6 +40,25 @@ source_set("proteger") {
   ]
 }
 
+# Ir a la que ya está en vez de abrir otra. Lo usa chrome/browser/ui/navigator.
+source_set("ir") {
+  sources = [
+    "ir_a_fijada.cc",
+    "ir_a_fijada.h",
+  ]
+  deps = [
+    ":datos",
+    ":quedarse",
+    "//base",
+    "//chrome/browser/ui/browser_window",
+    "//chrome/browser/ui/tabs:tab_enums",
+    "//chrome/browser/ui/tabs:tab_strip",
+    "//components/tabs:public",
+    "//content/public/browser",
+    "//url",
+  ]
+}
+
 # autoninja -C out\Default rumba_carpetas_unittests
 test("rumba_carpetas_unittests") {
   sources = [

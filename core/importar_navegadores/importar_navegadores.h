@@ -34,14 +34,23 @@ struct Fuente {
 // hilo de la interfaz.
 std::vector<Fuente> Detectar();
 
+// Lo que ha venido, para contarlo.
+struct Resultado {
+  bool bien = false;
+  // La carpeta del lateral y de «Otros marcadores». Vacía si no hay.
+  std::u16string carpeta;
+  int marcadores = 0;
+  int historial = 0;
+};
+
 // Importa `fuente` en `perfil`: marcadores (con enlaces para reinstalar sus
 // extensiones) e historial. Nunca contraseñas, cookies ni tarjetas. Llama a
-// `hecho` al terminar, con verdadero si se importó algo.
+// `hecho` al terminar.
 void Importar(Profile* perfil,
               const Fuente& fuente,
               bool marcadores,
               bool historial,
-              base::OnceCallback<void(bool)> hecho);
+              base::OnceCallback<void(const Resultado&)> hecho);
 
 }  // namespace rumba::importar_navegadores
 

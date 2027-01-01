@@ -65,5 +65,18 @@ TEST(QuedarseTest, EntrarEnLaCuenta) {
       SeQueda(De("https://entrar.example/", "https://entrar.example/ayuda")));
 }
 
+TEST(EsSuPagina, NoImportaComoSeEscriba) {
+  const GURL casa("https://www.youtube.com/");
+  EXPECT_TRUE(EsSuPagina(GURL("https://www.youtube.com/"), casa));
+  EXPECT_TRUE(EsSuPagina(GURL("http://youtube.com"), casa));
+  EXPECT_TRUE(EsSuPagina(GURL("https://youtube.com/#a"), casa));
+  EXPECT_FALSE(EsSuPagina(GURL("https://www.youtube.com/watch?v=1"), casa));
+  EXPECT_FALSE(EsSuPagina(GURL("https://music.youtube.com/"), casa));
+  EXPECT_FALSE(EsSuPagina(GURL("https://youtube.com:8080/"), casa));
+  EXPECT_TRUE(EsSuPagina(GURL("http://a.es/x/"), GURL("https://a.es/x")));
+  EXPECT_FALSE(EsSuPagina(GURL(), casa));
+  EXPECT_FALSE(EsSuPagina(casa, GURL()));
+}
+
 }  // namespace
 }  // namespace rumba::carpetas

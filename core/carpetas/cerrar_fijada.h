@@ -20,7 +20,15 @@ namespace rumba::carpetas {
 
 // Dice si lo ha hecho. Si no, hay que cerrar la pestaña de verdad: no está
 // fijada, ya estaba apagada, es media vista dividida o no tiene página.
+//
+// Si la web pide avisar al salir (beforeunload: YouTube, WhatsApp, los
+// editores), antes se le pregunta, como al cerrar cualquier pestaña, y se apaga
+// en cuanto dice que sí: ver ContestaAlCerrar().
 bool CerrarFijada(TabStripModel* modelo, tabs::TabHandle pestana);
+
+// Lo que ha contestado la web. Verdadero si se le había preguntado para
+// apagarla: entonces la pestaña no se cierra.
+bool ContestaAlCerrar(content::WebContents* contenido, bool sale);
 
 // Otra pestaña como `contenido`, con su sesión, sin cargar y solo con esa
 // página. Falta ponerla en la ventana y, después, darle el título.

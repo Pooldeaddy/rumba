@@ -5,8 +5,12 @@
 #include <utility>
 #include <vector>
 
+#include "base/functional/bind.h"
+#include "base/memory/weak_ptr.h"
+#include "base/task/single_thread_task_runner.h"
 #include "base/time/time.h"
 #include "chrome/browser/profiles/profile.h"
+#include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "chrome/browser/ui/tabs/tab_strip_model_delegate.h"
 #include "components/sessions/content/content_serialized_navigation_builder.h"
@@ -17,6 +21,7 @@
 #include "content/public/browser/navigation_entry.h"
 #include "content/public/browser/restore_type.h"
 #include "content/public/browser/web_contents.h"
+#include "content/public/browser/web_contents_user_data.h"
 #include "rumba/barra_lateral/barra_lateral.h"
 #include "rumba/carpetas/carpetas.h"
 #include "rumba/sesiones/sesiones.h"
@@ -44,8 +49,22 @@ Pagina PaginaA(content::WebContents* contenido) {
   return pagina;
 }
 
-// Pasa a la última que se ha usado del espacio (o favorito) que siga
-// encendida. Si no hay ninguna, a una pestaña nueva.
+// Se le ha preguntado a la web si se puede salir, para apagarla.
+class Preguntada : public content::WebContentsUserData<Preguntada> {
+ public:
+  ~Preguntada() override = default;
+
+ private:
+  friend content::WebContentsUserData<Preguntada>;
+  explicit Preguntada(content::WebContents* contenido)
+      : content::WebContentsUserData<Preguntada>(*contenido) {}
+  WEB_CONTENTS_USER_DATA_KEY_DECL();
+};
+WEB_CONTENTS_USER_DATA_KEY_IMPL(Preguntada);
+
+// Pasa a la última que se ha usado del espacio: una del día o un favorito que
+// siga encendido. Si no hay ninguna, a una pestaña nueva. Los pines no cuentan:
+// están siempre abiertos, y se acabaría en uno sin quererlo.
 void IrAOtra(TabStripModel* modelo, int indice) {
   const std::optional<tab_groups::TabGroupId> espacio =
       modelo->GetTabGroupForTab(indice) ? modelo->GetTabGroupForTab(indice)
@@ -54,9 +73,10 @@ void IrAOtra(TabStripModel* modelo, int indice) {
   base::Time usada;
   for (int i = 0; i < modelo->count(); ++i) {
     content::WebContents* const contenido = modelo->GetWebContentsAt(i);
-    if (i == indice || Apagada(contenido) ||
-        (!modelo->IsTabPinned(i) &&
-         modelo->GetTabGroupForTab(i) != espacio)) {
+    if (i == indice || modelo->IsTabPinned(i) ||
+        modelo->GetTabGroupForTab(i) != espacio ||
+        // Las del día pueden estar dormidas para ahorrar memoria: cuentan.
+        (EsFijada(contenido) && Apagada(contenido))) {
       continue;
     }
     if (mejor == TabStripModel::kNoTab ||
@@ -72,7 +92,63 @@ void IrAOtra(TabStripModel* modelo, int indice) {
   }
 }
 
+void Apagar(TabStripModel* modelo, int indice) {
+  content::WebContents* const contenido = modelo->GetWebContentsAt(indice);
+  Pagina pagina = PaginaA(contenido);
+  const bool en_su_pagina = contenido->GetVisibleURL() == pagina.url;
+  if (en_su_pagina) {
+    pagina.titulo = contenido->GetTitle();
+  }
+  GuardarPagina(contenido, pagina);
+  if (modelo->active_index() == indice) {
+    IrAOtra(modelo, indice);
+  }
+
+  // Otra en su sitio.
+  std::unique_ptr<content::WebContents> nuevo =
+      CrearApagada(modelo, contenido, pagina);
+  Copiar(contenido, nuevo.get());
+  contenido->AboutToBeDiscarded(nuevo.get());
+
+  content::WebContents* const puesta = nuevo.get();
+  std::unique_ptr<content::WebContents> vieja =
+      modelo->DiscardWebContents(contenido, std::move(nuevo));
+  vieja.reset();
+  // El título, ya en su sitio: así se entera el lateral.
+  puesta->UpdateTitleForEntry(puesta->GetController().GetLastCommittedEntry(),
+                              pagina.titulo);
+}
+
+// Ya ha dicho que sí. Puede haber cambiado de ventana, o no estar.
+void ApagarPreguntada(base::WeakPtr<content::WebContents> contenido) {
+  tabs::TabInterface* const pestana =
+      contenido ? tabs::TabInterface::MaybeGetFromContents(contenido.get())
+                : nullptr;
+  if (!pestana || !pestana->GetBrowserWindowInterface()) {
+    return;
+  }
+  TabStripModel* const modelo =
+      pestana->GetBrowserWindowInterface()->GetTabStripModel();
+  if (!modelo->closing_all() &&
+      SeApagaAlCerrar(modelo, pestana->GetHandle())) {
+    Apagar(modelo, modelo->GetIndexOfTab(pestana->GetHandle()));
+  }
+}
+
 }  // namespace
+
+bool ContestaAlCerrar(content::WebContents* contenido, bool sale) {
+  if (!Preguntada::FromWebContents(contenido)) {
+    return false;
+  }
+  contenido->RemoveUserData(Preguntada::UserDataKey());
+  if (sale) {
+    // Aún está avisando: se cambia cuando acabe.
+    base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
+        FROM_HERE, base::BindOnce(&ApagarPreguntada, contenido->GetWeakPtr()));
+  }
+  return true;
+}
 
 bool SeApagaAlCerrar(const TabStripModel* modelo, tabs::TabHandle pestana) {
   const int indice = modelo->GetIndexOfTab(pestana);
@@ -91,40 +167,14 @@ bool CerrarFijada(TabStripModel* modelo, tabs::TabHandle pestana) {
   }
   const int indice = modelo->GetIndexOfTab(pestana);
   content::WebContents* const contenido = modelo->GetWebContentsAt(indice);
-  Pagina pagina = PaginaA(contenido);
-  const bool activa = modelo->active_index() == indice;
   if (contenido->NeedToFireBeforeUnload()) {
-    // Puede tener algo sin guardar: no se apaga. Se deja de ver o, si no se
-    // estaba viendo, se enseña.
-    if (activa) {
-      IrAOtra(modelo, indice);
-    } else {
-      modelo->ActivateTabAt(indice);
+    if (!Preguntada::FromWebContents(contenido)) {
+      Preguntada::CreateForWebContents(contenido);
+      contenido->DispatchBeforeUnload(/*auto_cancel=*/false);
     }
     return true;
   }
-  const bool en_su_pagina = contenido->GetVisibleURL() == pagina.url;
-  if (en_su_pagina) {
-    pagina.titulo = contenido->GetTitle();
-  }
-  GuardarPagina(contenido, pagina);
-  if (activa) {
-    IrAOtra(modelo, indice);
-  }
-
-  // Otra en su sitio.
-  std::unique_ptr<content::WebContents> nuevo =
-      CrearApagada(modelo, contenido, pagina);
-  Copiar(contenido, nuevo.get());
-  contenido->AboutToBeDiscarded(nuevo.get());
-
-  content::WebContents* const puesta = nuevo.get();
-  std::unique_ptr<content::WebContents> vieja =
-      modelo->DiscardWebContents(contenido, std::move(nuevo));
-  vieja.reset();
-  // El título, ya en su sitio: así se entera el lateral.
-  puesta->UpdateTitleForEntry(puesta->GetController().GetLastCommittedEntry(),
-                              pagina.titulo);
+  Apagar(modelo, indice);
   return true;
 }
 

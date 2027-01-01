@@ -29,6 +29,7 @@
 #include "chrome/browser/ui/tabs/tab_strip_model.h"
 #include "rumba/importar_arc/importar_arc.h"
 #include "rumba/importar_arc/lector_arc.h"
+#include "rumba/sincro/ventanas.h"
 
 namespace rumba::importar_arc {
 namespace {
@@ -109,15 +110,11 @@ void CopiarEspacios(Profile* perfil, bool ya) {
           return true;
         }
         cerrando |= ventana->GetTabStripModel()->closing_all();
-        arc::Datos suyos = DatosDeVentana(ventana);
-        if (!datos) {
-          datos = std::move(suyos);
+        // Todas enseñan lo mismo (sincro/ventanas.h): basta con una.
+        if (ventana != ventanas::Principal(perfil)) {
           return true;
         }
-        std::ranges::move(suyos.espacios, std::back_inserter(datos->espacios));
-        if (datos->favoritos.empty()) {
-          datos->favoritos = std::move(suyos.favoritos);
-        }
+        datos = DatosDeVentana(ventana);
         return true;
       });
   if (!datos || cerrando) {

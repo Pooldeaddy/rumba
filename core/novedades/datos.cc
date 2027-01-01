@@ -7,6 +7,57 @@
 namespace rumba::novedades {
 namespace {
 
+constexpr Punto kNuevo_160_0_8195_1922[] = {
+    {Solo::kTodos,
+     {u"Todo en todas las ventanas",
+      u"Everything in every window",
+      u"Tudo em todas as janelas",
+      u"Tout dans toutes les fenêtres"},
+     {u"Una ventana nueva sale ya con tus espacios, favoritos, carpetas y pines. Lo que cambies en una pasa a las demás.",
+      u"A new window opens with your spaces, favorites, folders and pins. What you change in one carries over to the others.",
+      u"Uma janela nova abre já com os teus espaços, favoritos, pastas e pins. O que mudares numa passa para as outras.",
+      u"Une nouvelle fenêtre s'ouvre avec vos espaces, favoris, dossiers et épingles. Ce que vous changez dans l'une passe aux autres."}},
+    {Solo::kTodos,
+     {u"Carpetas cerradas al abrir",
+      u"Folders closed on start",
+      u"Pastas fechadas ao abrir",
+      u"Dossiers fermés au démarrage"},
+     {u"Al abrir Rumba, las carpetas del panel lateral salen cerradas.",
+      u"When you open Rumba, the sidebar folders start closed.",
+      u"Ao abrir o Rumba, as pastas do painel lateral aparecem fechadas.",
+      u"À l'ouverture de Rumba, les dossiers du panneau latéral sont fermés."}},
+};
+
+constexpr Punto kCorregido_160_0_8195_1922[] = {
+    {Solo::kTodos,
+     {u"",
+      u"",
+      u"",
+      u""},
+     {u"La × ya cierra favoritos como YouTube o WhatsApp. Si no queda nada abierto, sale una pestaña nueva.",
+      u"The × now closes favorites like YouTube or WhatsApp. If nothing else is open, you get a new tab.",
+      u"O × já fecha favoritos como o YouTube ou o WhatsApp. Se não ficar nada aberto, aparece um separador novo.",
+      u"La × ferme maintenant les favoris comme YouTube ou WhatsApp. S'il ne reste rien d'ouvert, un nouvel onglet apparaît."}},
+    {Solo::kTodos,
+     {u"",
+      u"",
+      u"",
+      u""},
+     {u"Si buscas una web que tienes en favoritos, vas a ella y se ve debajo de su carpeta.",
+      u"If you search for a site you have in favorites, you go to it and it shows under its folder.",
+      u"Se procurares um site que tens nos favoritos, vais para ele e vê-se debaixo da sua pasta.",
+      u"Si vous cherchez un site qui est dans vos favoris, vous y allez et il s'affiche sous son dossier."}},
+    {Solo::kTodos,
+     {u"",
+      u"",
+      u"",
+      u""},
+     {u"Ahora dice qué ha traído y dónde está. Los marcadores van siempre al panel lateral.",
+      u"It now tells you what came over and where it is. Bookmarks always go to the sidebar.",
+      u"Agora diz o que trouxe e onde está. Os marcadores vão sempre para o painel lateral.",
+      u"Rumba indique maintenant ce qui a été importé et où. Les favoris vont toujours dans le panneau latéral."}},
+};
+
 constexpr Punto kNuevo_160_0_8195_1921[] = {
     {Solo::kTodos,
      {u"Los favoritos no cambian",
@@ -396,6 +447,7 @@ constexpr Punto kCorregido_160_0_8195_1913[] = {
 
 // De la más nueva a la más vieja.
 constexpr Version kVersiones[] = {
+    {"160.0.8195.1922", kNuevo_160_0_8195_1922, kCorregido_160_0_8195_1922},
     {"160.0.8195.1921", kNuevo_160_0_8195_1921, {}},
     {"160.0.8195.1920", {}, kCorregido_160_0_8195_1920},
     {"160.0.8195.1919", {}, kCorregido_160_0_8195_1919},

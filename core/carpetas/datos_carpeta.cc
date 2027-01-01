@@ -204,6 +204,15 @@ void Guardar(const std::string& id, const Carpeta& carpeta) {
   datos.borradas.erase(id);
 }
 
+std::string IdComun(const std::string& id) {
+  return id.substr(0, id.find('~'));
+}
+
+std::string OtroId(const std::string& id) {
+  return IdComun(id) + "~" +
+         base::Uuid::GenerateRandomV4().AsLowercaseString().substr(0, 8);
+}
+
 std::string Nueva(const Carpeta& carpeta) {
   const std::string id = base::Uuid::GenerateRandomV4().AsLowercaseString();
   Guardar(id, carpeta);

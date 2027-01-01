@@ -27,6 +27,10 @@ struct Viaje {
 
 bool SeQueda(const Viaje& viaje);
 
+// ¿Es `url`, escrita o elegida en una barra, la página de la web fijada? No
+// cuentan el «www.», http o https, la barra del final ni el ancla.
+bool EsSuPagina(const GURL& url, const GURL& casa);
+
 }  // namespace rumba::carpetas
 
 #endif  // RUMBA_CARPETAS_QUEDARSE_H_

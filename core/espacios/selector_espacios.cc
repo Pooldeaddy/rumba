@@ -47,6 +47,7 @@
 #include "rumba/sincro/lateral.h"
 #include "rumba/sincro/pestanas.h"
 #include "rumba/sincro/servicio.h"
+#include "rumba/sincro/ventanas.h"
 #include "ui/accessibility/ax_enums.mojom.h"
 #include "ui/events/event.h"
 #include "ui/base/metadata/metadata_impl_macros.h"
@@ -409,6 +410,9 @@ void SelectorEspacios::Atender(const tab_groups::TabGroupId& grupo,
     case carpetas::Peticion::kIr:
       IrA(grupo);
       break;
+    case carpetas::Peticion::kQuitar:
+      ventanas::Quitar(browser_->GetProfile(), grupo);
+      break;
   }
 }
 
@@ -514,6 +518,22 @@ void SelectorEspacios::Asegurar() {
     return;
   }
 
+  // Una ventana nueva sale con los mismos espacios que las demás, o con los de
+  // la última que se cerró.
+  std::optional<tab_groups::TabGroupId> al_abrir;
+  if (!foco) {
+    if (!ventanas::PonerAlDia(browser_->GetProfile())) {
+      programado_ = true;
+      base::SingleThreadTaskRunner::GetCurrentDefault()->PostDelayedTask(
+          FROM_HERE,
+          base::BindOnce(&SelectorEspacios::Asegurar,
+                         weak_factory_.GetWeakPtr()),
+          base::Milliseconds(100));
+      return;
+    }
+    al_abrir = ventanas::EspacioAlAbrir(browser_->GetProfile(), modelo_);
+  }
+
   // Las pestañas que no son favoritos y no están en ningún espacio.
   std::vector<int> sueltas;
   for (int i = 0; i < modelo_->count(); ++i) {
@@ -529,6 +549,9 @@ void SelectorEspacios::Asegurar() {
       if (grupo && !modelo_->IsEphemeralTabGroup(*grupo)) {
         destino = grupo;
       }
+    }
+    if (!destino) {
+      destino = al_abrir;
     }
     if (!destino) {
       for (const tab_groups::TabGroupId& grupo : grupos->ListTabGroups()) {
@@ -558,6 +581,8 @@ void SelectorEspacios::Asegurar() {
   }
   sesiones::Sincronizar(modelo_);
   Reconstruir();
+  // Y lo que cambie aquí, en las demás.
+  ventanas::Programar(browser_->GetProfile());
 }
 
 void SelectorEspacios::Reconstruir() {

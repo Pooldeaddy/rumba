@@ -92,7 +92,7 @@ index f5de261917..fe7e289a63 100644
      "people_page/signout_dialog.css",
      "people_page/sync_account_control.css",
 diff --git a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
-index 8755288ddf..07b62428ad 100644
+index 8755288ddf..148f2ddb7a 100644
 --- a/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
 +++ b/chrome/browser/resources/settings/appearance_page/appearance_page.html.ts
 @@ -8,10 +8,30 @@ import type {SettingsAppearancePageElement} from './appearance_page.js';
@@ -210,7 +210,46 @@ index 8755288ddf..07b62428ad 100644
      <div class="hr"
          ?hidden="${!this.showHr_(
              this.pageVisibility_.setTheme, this.pageVisibility_.homeButton)}">
-@@ -301,6 +355,38 @@ export function getHtml(this: SettingsAppearancePageElement) {
+@@ -123,14 +177,15 @@ export function getHtml(this: SettingsAppearancePageElement) {
+             this.pageVisibility_.bookmarksBar)}">
+     </div>
+     ${!this.ntpSimplificationBookmarksBarEnabled_ ? html`
+-      <settings-toggle-button id="showBookmarksBar"
+-          ?hidden="${!this.pageVisibility_.bookmarksBar}"
++      <!-- Rumba: los favoritos son los del lateral; no hay otra barra. -->
++      <settings-toggle-button id="showBookmarksBar" hidden
+           pref-key="bookmark_bar.show_on_all_tabs"
+           label="$i18n{showBookmarksBar}">
+       </settings-toggle-button>
+     ` : ''}
+     ${this.ntpSimplificationBookmarksBarEnabled_ ? html`
+-      <div class="cr-row" ?hidden="${!this.pageVisibility_.bookmarksBar}">
++      <!-- Rumba: igual que arriba. -->
++      <div class="cr-row" hidden>
+         <div class="flex cr-padded-text" aria-hidden="true">
+           $i18n{bookmarksBar}
+         </div>
+@@ -213,15 +268,15 @@ export function getHtml(this: SettingsAppearancePageElement) {
+     `}
+ 
+ 
+-    <settings-toggle-button class="hr" id="showSavedTabGroups"
++    <!-- Rumba: estas dos también son de la barra de marcadores. -->
++    <settings-toggle-button class="hr" id="showSavedTabGroups" hidden
+         pref-key="bookmark_bar.show_tab_groups"
+-        label="$i18n{showTabGroupsInBookmarksBar}"
+-        ?hidden="${this.showOrganizerPanelEnabled_}">
++        label="$i18n{showTabGroupsInBookmarksBar}">
+     </settings-toggle-button>
+ 
+     <settings-toggle-button class="hr" id="autoPinNewTabGroups"
+         pref-key="auto_pin_new_tab_groups" label="$i18n{autoPinNewTabGroups}"
+-        ?hidden="${this.showOrganizerPanelEnabled_}">
++        hidden>
+     </settings-toggle-button>
+ 
+     ${this.showCtrlTabMru_ ? html`
+@@ -301,6 +356,38 @@ export function getHtml(this: SettingsAppearancePageElement) {
          label="$i18n{showWindowDecorations}" inverted>
      </settings-toggle-button>
  </if>
@@ -249,7 +288,7 @@ index 8755288ddf..07b62428ad 100644
      <div class="cr-row">
        <div class="flex cr-padded-text" aria-hidden="true">
          $i18n{fontSize}
-@@ -329,18 +415,11 @@ export function getHtml(this: SettingsAppearancePageElement) {
+@@ -329,18 +416,11 @@ export function getHtml(this: SettingsAppearancePageElement) {
        </select>
      </div>
  <if expr="is_macosx">
@@ -1055,7 +1094,7 @@ index 0a99f10090..fe878284fd 100644
  
  #include <algorithm>
  #include <vector>
-@@ -513,6 +515,13 @@ void BrowserFrameViewMac::OnPaint(gfx::Canvas* canvas) {
+@@ -513,6 +515,13 @@ FullscreenToolbarStyle GetUserPreferredToolbarStyle(bool always_show) {
      return;
    }
  
@@ -1130,7 +1169,7 @@ index bb9776e4a8..8249d2a524 100644
  #include "components/web_distiller/content/browser/distillable_page_utils.h"
  #include "components/web_distiller/core/url_utils.h"
  #include "components/web_modal/web_contents_modal_dialog_host.h"
-@@ -166,6 +172,16 @@ API_AVAILABLE(macos(26.0))
+@@ -166,6 +172,16 @@ - (NSView*)hitTest:(NSPoint)point {
  }
  @end
  
@@ -1147,7 +1186,7 @@ index bb9776e4a8..8249d2a524 100644
  @interface OpaqueFrameBackgroundView : NSView
  @end
  
-@@ -289,6 +305,10 @@ void BrowserNativeWidgetMac::GetWindowFrameTitlebarHeight(
+@@ -289,6 +305,10 @@ - (NSTouchBar*)makeTouchBar {
      if (!browser_view_->ShouldDrawTabStrip()) {
        *titlebar_height += kWebAppMenuMargin * 2;
      }
@@ -1158,7 +1197,7 @@ index bb9776e4a8..8249d2a524 100644
    } else {
      *override_titlebar_height = false;
      *titlebar_height = 0;
-@@ -365,6 +385,67 @@ void BrowserNativeWidgetMac::OnWindowFullscreenTransitionComplete() {
+@@ -365,6 +385,67 @@ - (NSTouchBar*)makeTouchBar {
    if (browser_view_) {
      browser_view_->FullscreenStateChanged();
    }
@@ -1226,7 +1265,7 @@ index bb9776e4a8..8249d2a524 100644
  }
  
  void BrowserNativeWidgetMac::OnWindowWillStartLiveResize() {
-@@ -414,6 +495,15 @@ void BrowserNativeWidgetMac::ValidateUserInterfaceItem(
+@@ -414,6 +495,15 @@ - (NSTouchBar*)makeTouchBar {
      remote_cocoa::mojom::ValidateUserInterfaceItemResult* result) {
    BrowserWindowInterface* const browser =
        browser_view_ ? browser_view_->browser() : nullptr;
@@ -1242,7 +1281,7 @@ index bb9776e4a8..8249d2a524 100644
    if (!browser || !chrome::SupportsCommand(browser, tag)) {
      result->enable = false;
      return;
-@@ -680,6 +770,26 @@ bool BrowserNativeWidgetMac::ExecuteCommand(
+@@ -680,6 +770,26 @@ - (NSTouchBar*)makeTouchBar {
      menu_controller->Cancel(views::MenuController::ExitType::kAll);
    }
  
@@ -1269,7 +1308,7 @@ index bb9776e4a8..8249d2a524 100644
    BrowserWindowInterface* browser = browser_view_->browser();
  
    if (command == IDC_TOGGLE_VERTICAL_TABS) {
-@@ -813,6 +923,7 @@ void BrowserNativeWidgetMac::OnWidgetInitDone() {
+@@ -813,6 +923,7 @@ - (NSTouchBar*)makeTouchBar {
        GetWidget()->RegisterPaintAsActiveChangedCallback(
            base::BindRepeating(&BrowserNativeWidgetMac::UpdateBackgroundColor,
                                base::Unretained(this)));
@@ -1277,7 +1316,7 @@ index bb9776e4a8..8249d2a524 100644
    // GlassFrameService is only available if glass frame is enabled.
    if (auto* const glass_frame_service = GlassFrameService::GetInstance()) {
      glass_eligibility_subscription_ =
-@@ -872,6 +983,7 @@ void BrowserNativeWidgetMac::EndInputContextDeferral() {
+@@ -872,6 +983,7 @@ - (NSTouchBar*)makeTouchBar {
  
  void BrowserNativeWidgetMac::OnWidgetThemeChanged(views::Widget* widget) {
    NativeWidgetMac::OnWidgetThemeChanged(widget);

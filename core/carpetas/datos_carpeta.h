@@ -86,6 +86,11 @@ void Copiar(const content::WebContents* de, content::WebContents* a);
 // Nombre y estado de una carpeta. Sin nombre si no se conoce.
 Carpeta Buscar(const std::string& id);
 bool Existe(const std::string& id);
+// Una carpeta tiene en cada ventana su identificador, para poder estar abierta
+// en una y cerrada en otra: el suyo y, en las demás, con un «~» y algo más.
+// Esto da el suyo, el que se compara y el que viaja a otros dispositivos.
+std::string IdComun(const std::string& id);
+std::string OtroId(const std::string& id);
 void Guardar(const std::string& id, const Carpeta& carpeta);
 // Una carpeta nueva, sin pestañas. Devuelve su identificador.
 std::string Nueva(const Carpeta& carpeta);
@@ -149,6 +154,8 @@ enum class Peticion {
   kLimpiar,
   kNuevoEspacio,
   kIr,
+  // Se va a cerrar a propósito: también en las demás ventanas.
+  kQuitar,
 };
 using AvisoPeticion =
     base::RepeatingCallback<void(const tab_groups::TabGroupId&, Peticion)>;

@@ -249,7 +249,8 @@ class Escritor {
 bool EscribirMarcadores(Profile* perfil,
                         const Fuente& fuente,
                         const Lectura& lectura,
-                        int64_t* carpeta) {
+                        int64_t* carpeta,
+                        Resultado& resultado) {
   bookmarks::BookmarkModel* modelo =
       BookmarkModelFactory::GetForBrowserContext(perfil);
   if (!modelo || !modelo->loaded()) {
@@ -307,7 +308,9 @@ bool EscribirMarcadores(Profile* perfil,
                    FROM_HERE);
   } else {
     *carpeta = raiz->id();
+    resultado.carpeta = titulo;
   }
+  resultado.marcadores = copiados;
   return copiados > 0 || lectura.marcadores.has_value();
 }
 
@@ -338,20 +341,25 @@ bool EscribirHistorial(Profile* perfil, const std::vector<arc::Pagina>& paginas)
 
 void Escribir(base::WeakPtr<Profile> perfil,
               Fuente fuente,
-              base::OnceCallback<void(bool)> hecho,
+              base::OnceCallback<void(const Resultado&)> hecho,
               Lectura lectura) {
   if (!perfil) {
-    std::move(hecho).Run(false);
+    std::move(hecho).Run(Resultado());
     return;
   }
   int64_t carpeta = -1;
-  bool algo = EscribirMarcadores(perfil.get(), fuente, lectura, &carpeta);
+  Resultado resultado;
+  resultado.bien =
+      EscribirMarcadores(perfil.get(), fuente, lectura, &carpeta, resultado);
   // Y al lateral, como carpeta del espacio, que es donde se ven.
   if (carpeta >= 0) {
     importar_arc::MarcadoresACarpetas(perfil.get(), carpeta);
   }
-  algo |= EscribirHistorial(perfil.get(), lectura.historial);
-  std::move(hecho).Run(algo);
+  if (EscribirHistorial(perfil.get(), lectura.historial)) {
+    resultado.bien = true;
+    resultado.historial = static_cast<int>(lectura.historial.size());
+  }
+  std::move(hecho).Run(resultado);
 }
 
 }  // namespace
@@ -391,12 +399,14 @@ void Importar(Profile* perfil,
               const Fuente& fuente,
               bool marcadores,
               bool historial,
-              base::OnceCallback<void(bool)> hecho) {
+              base::OnceCallback<void(const Resultado&)> hecho) {
   if (fuente.arc) {
     // Arc trae espacios y pestañas: lo hace la ventana del navegador
     // (selector de espacios), como desde la bienvenida.
     importar_arc::Pedir(perfil);
-    std::move(hecho).Run(true);
+    Resultado resultado;
+    resultado.bien = true;
+    std::move(hecho).Run(resultado);
     return;
   }
   base::ThreadPool::PostTaskAndReplyWithResult(

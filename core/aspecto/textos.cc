@@ -361,6 +361,9 @@ constexpr Texto kTextos[] = {
      u"Marcadores, historial y contraseñas; de Arc, también los "
      u"espacios.",
      u"Bookmarks, history and passwords; from Arc, spaces too."},
+    {"rumbaImportando",
+     u"Importando… Puede tardar un poco.",
+     u"Importing… This may take a moment."},
     {"rumbaContrasenasIntro",
      u"Rumba las rellena por ti.",
      u"Rumba fills them in for you."},

@@ -12,10 +12,16 @@
 #include <utility>
 #include <vector>
 
+#include "components/tab_groups/tab_group_id.h"
+#include "components/tab_groups/tab_group_visual_data.h"
+#include "components/tabs/public/tab_interface.h"
+#include "rumba/carpetas/carpetas.h"
 #include "rumba/sincro/almacen.h"
 #include "rumba/sincro/vigia.h"
 
+class BrowserWindowInterface;
 class Profile;
+class TabStripModel;
 
 namespace rumba::sincro::lateral {
 
@@ -53,6 +59,27 @@ bool EnBlanco(Profile* perfil);
 bool Aplicar(Profile* perfil,
              const std::vector<Registro>& registros,
              bool juntar);
+
+// --- También para igualar las ventanas entre sí (ventanas.h) ---
+
+// Las ventanas normales del perfil, la última usada la primera.
+std::vector<BrowserWindowInterface*> VentanasDe(Profile* perfil);
+
+base::ListValue AValor(const std::vector<carpetas::Copia>& copia);
+std::vector<carpetas::Copia> DeValor(const base::ListValue& lista);
+
+// Abre una pestaña sin cargarla, ya fijada en el espacio o, sin él, entre los
+// favoritos. Si el espacio no existe, lo crea.
+std::optional<tabs::TabHandle> AbrirPestana(
+    BrowserWindowInterface* ventana,
+    const carpetas::Pagina& pagina,
+    const std::optional<tab_groups::TabGroupId>& espacio);
+
+// Nombre y color de un espacio. Con `nuevo`, acaba de crearse.
+void PonerAspecto(TabStripModel* modelo,
+                  const tab_groups::TabGroupId& espacio,
+                  const tab_groups::TabGroupVisualData& aspecto,
+                  bool nuevo);
 
 }  // namespace rumba::sincro::lateral
 

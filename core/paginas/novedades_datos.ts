@@ -21,6 +21,66 @@ export interface Version {
 // De la más nueva a la más vieja.
 export const VERSIONES: Version[] = [
   {
+    "version": "160.0.8195.1922",
+    "fecha": "2027-01-01",
+    "nuevo": [
+      {
+        "titulo": {
+          "es": "Todo en todas las ventanas",
+          "en": "Everything in every window",
+          "pt": "Tudo em todas as janelas",
+          "fr": "Tout dans toutes les fenêtres"
+        },
+        "texto": {
+          "es": "Una ventana nueva sale ya con tus espacios, favoritos, carpetas y pines. Lo que cambies en una pasa a las demás.",
+          "en": "A new window opens with your spaces, favorites, folders and pins. What you change in one carries over to the others.",
+          "pt": "Uma janela nova abre já com os teus espaços, favoritos, pastas e pins. O que mudares numa passa para as outras.",
+          "fr": "Une nouvelle fenêtre s'ouvre avec vos espaces, favoris, dossiers et épingles. Ce que vous changez dans l'une passe aux autres."
+        }
+      },
+      {
+        "titulo": {
+          "es": "Carpetas cerradas al abrir",
+          "en": "Folders closed on start",
+          "pt": "Pastas fechadas ao abrir",
+          "fr": "Dossiers fermés au démarrage"
+        },
+        "texto": {
+          "es": "Al abrir Rumba, las carpetas del panel lateral salen cerradas.",
+          "en": "When you open Rumba, the sidebar folders start closed.",
+          "pt": "Ao abrir o Rumba, as pastas do painel lateral aparecem fechadas.",
+          "fr": "À l'ouverture de Rumba, les dossiers du panneau latéral sont fermés."
+        }
+      }
+    ],
+    "corregido": [
+      {
+        "texto": {
+          "es": "La × ya cierra favoritos como YouTube o WhatsApp. Si no queda nada abierto, sale una pestaña nueva.",
+          "en": "The × now closes favorites like YouTube or WhatsApp. If nothing else is open, you get a new tab.",
+          "pt": "O × já fecha favoritos como o YouTube ou o WhatsApp. Se não ficar nada aberto, aparece um separador novo.",
+          "fr": "La × ferme maintenant les favoris comme YouTube ou WhatsApp. S'il ne reste rien d'ouvert, un nouvel onglet apparaît."
+        }
+      },
+      {
+        "texto": {
+          "es": "Si buscas una web que tienes en favoritos, vas a ella y se ve debajo de su carpeta.",
+          "en": "If you search for a site you have in favorites, you go to it and it shows under its folder.",
+          "pt": "Se procurares um site que tens nos favoritos, vais para ele e vê-se debaixo da sua pasta.",
+          "fr": "Si vous cherchez un site qui est dans vos favoris, vous y allez et il s'affiche sous son dossier."
+        }
+      },
+      {
+        "texto": {
+          "es": "Ahora dice qué ha traído y dónde está. Los marcadores van siempre al panel lateral.",
+          "en": "It now tells you what came over and where it is. Bookmarks always go to the sidebar.",
+          "pt": "Agora diz o que trouxe e onde está. Os marcadores vão sempre para o painel lateral.",
+          "fr": "Rumba indique maintenant ce qui a été importé et où. Les favoris vont toujours dans le panneau latéral."
+        }
+      }
+    ]
+  },
+  {
     "version": "160.0.8195.1921",
     "fecha": "2026-12-31",
     "nuevo": [

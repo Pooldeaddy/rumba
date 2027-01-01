@@ -2926,5 +2926,53 @@
  "Mostrar el registro": {
   "pt": "Mostrar o registo",
   "fr": "Afficher le journal"
+ },
+ "Tus espacios de Arc están en el panel lateral.": {
+  "pt": "Os teus espaços do Arc estão no painel lateral.",
+  "fr": "Vos espaces d’Arc sont dans le panneau latéral."
+ },
+ "Tus espacios de Zen están en el panel lateral.": {
+  "pt": "Os teus espaços do Zen estão no painel lateral.",
+  "fr": "Vos espaces de Zen sont dans le panneau latéral."
+ },
+ "Páginas del historial: ": {
+  "pt": "Páginas do histórico: ",
+  "fr": "Pages de l’historique : "
+ },
+ "No se ha podido leer ese archivo.": {
+  "pt": "Não foi possível ler esse ficheiro.",
+  "fr": "Impossible de lire ce fichier."
+ },
+ "No se ha podido importar. Cierra del todo el otro navegador y vuelve a intentarlo: ": {
+  "pt": "Não foi possível importar. Fecha completamente o outro navegador e tenta de novo: ",
+  "fr": "Importation impossible. Quittez complètement l’autre navigateur et réessayez : "
+ },
+ "No había nada nuevo: ya lo tenías todo aquí.": {
+  "pt": "Não havia nada de novo: já tinhas tudo aqui.",
+  "fr": "Rien de nouveau : vous aviez déjà tout ici."
+ },
+ "Historial importado.": {
+  "pt": "Histórico importado.",
+  "fr": "Historique importé."
+ },
+ "Contraseñas importadas.": {
+  "pt": "Palavras-passe importadas.",
+  "fr": "Mots de passe importés."
+ },
+ "Marcadores: ": {
+  "pt": "Marcadores: ",
+  "fr": "Favoris : "
+ },
+ ". Están en el panel lateral, en la carpeta «": {
+  "pt": ". Estão no painel lateral, na pasta «",
+  "fr": ". Ils sont dans le panneau latéral, dans le dossier « "
+ },
+ "».": {
+  "pt": "».",
+  "fr": " »."
+ },
+ "Importando… Puede tardar un poco.": {
+  "pt": "A importar… Pode demorar um pouco.",
+  "fr": "Importation… Cela peut prendre un moment."
  }
 }

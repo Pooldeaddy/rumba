@@ -28,7 +28,7 @@ index 448c4bbef8..a9f803f4e2 100644
  #include "chrome/browser/ui/waap/window_creation.h"
  #include "chrome/browser/ui/webui/util/webui_util_desktop.h"
  #include "chrome/browser/web_applications/web_app_helpers.h"
-@@ -1359,6 +1362,17 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
+@@ -1359,6 +1362,17 @@ - (void)applicationDidFinishLaunching:(NSNotification*)notify {
                commandUpdater->UpdateCommandEnabled(IDC_OPEN_FILE, enabled);
              },
              _menuState.get()));
@@ -46,7 +46,7 @@ index 448c4bbef8..a9f803f4e2 100644
    }
  
    _handoffObserver = std::make_unique<HandoffObserver>(self);
-@@ -1754,6 +1768,12 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
+@@ -1754,6 +1768,12 @@ - (void)executeCommand:(id)sender withProfile:(Profile*)profile {
        // Create a new tab in an existing browser window (which we activate) if
        // possible.
        if (BrowserWindowInterface* browser = ActivateBrowser(profile)) {
@@ -59,7 +59,7 @@ index 448c4bbef8..a9f803f4e2 100644
          chrome::ExecuteCommand(browser, IDC_NEW_TAB);
          break;
        }
-@@ -2326,7 +2346,8 @@ class AppControllerProfileObserver : public ProfileAttributesStorage::Observer,
+@@ -2326,7 +2346,8 @@ - (void)setLastProfile:(Profile*)profile {
    _bookmarkMenuBridge = entry.get();
  
    // No need to |BuildMenu| here.  It is done lazily upon menu access.
@@ -339,6 +339,31 @@ index 0854667dd1..65513f8dc1 100644
  
  }  // namespace importer
  
+diff --git a/chrome/browser/importer/profile_writer.cc b/chrome/browser/importer/profile_writer.cc
+index a29027ec2b..dd3eda0568 100644
+--- a/chrome/browser/importer/profile_writer.cc
++++ b/chrome/browser/importer/profile_writer.cc
+@@ -134,7 +134,10 @@ void ProfileWriter::AddBookmarks(
+   const BookmarkNode* bookmark_bar = model->account_bookmark_bar_node()
+                                          ? model->account_bookmark_bar_node()
+                                          : model->bookmark_bar_node();
+-  bool import_to_top_level = bookmark_bar->children().empty();
++  // Rumba: nunca a la barra, que no se ve: a una carpeta de «Otros marcadores»,
++  // que después pasa al lateral (import_data_handler.cc).
++  bookmark_bar = model->other_node();
++  const bool import_to_top_level = false;
+ 
+   // Reorder bookmarks so that the toolbar entries come first.
+   std::vector<user_data_importer::ImportedBookmarkEntry> toolbar_bookmarks;
+@@ -187,7 +190,7 @@ void ProfileWriter::AddBookmarks(
+     //   path[0] > path[1] > ... > path[size() - 1]
+     for (auto folder_name = bookmark->path.begin();
+          folder_name != bookmark->path.end(); ++folder_name) {
+-      if (bookmark->in_toolbar && parent == bookmark_bar &&
++      if (bookmark->in_toolbar && parent == top_level_folder &&  // Rumba
+           folder_name == bookmark->path.begin()) {
+         // If we're importing directly to the bookmarks bar, skip over the
+         // folder named "Bookmarks Toolbar" (or any non-Firefox equivalent).
 diff --git a/chrome/browser/notifications/BUILD.gn b/chrome/browser/notifications/BUILD.gn
 index 7406a8e4bf..d07a139af8 100644
 --- a/chrome/browser/notifications/BUILD.gn
@@ -561,7 +586,7 @@ diff --git a/chrome/browser/renderer_host/chrome_render_widget_host_view_mac_del
 index 81f1af0aa8..81872e7ecf 100644
 --- a/chrome/browser/renderer_host/chrome_render_widget_host_view_mac_delegate.mm
 +++ b/chrome/browser/renderer_host/chrome_render_widget_host_view_mac_delegate.mm
-@@ -411,6 +411,14 @@
+@@ -411,6 +411,14 @@ - (AcceptMouseEvents)acceptsMouseEventsOption {
      }
    }
  
@@ -784,7 +809,7 @@ diff --git a/chrome/browser/ui/cocoa/accelerators_cocoa.mm b/chrome/browser/ui/c
 index f097095ce6..2c9ebcdd40 100644
 --- a/chrome/browser/ui/cocoa/accelerators_cocoa.mm
 +++ b/chrome/browser/ui/cocoa/accelerators_cocoa.mm
-@@ -114,6 +114,9 @@ const struct AcceleratorMapping {
+@@ -114,6 +114,9 @@
       ui::VKEY_I},
  #endif  // BUILDFLAG(GOOGLE_CHROME_BRANDING)
      {IDC_TAB_SEARCH, ui::EF_COMMAND_DOWN | ui::EF_SHIFT_DOWN, ui::VKEY_A},
@@ -839,7 +864,7 @@ index 5e507eb268..4e5e53bd09 100644
  
  namespace chrome {
  namespace {
-@@ -293,9 +295,24 @@ NSMenuItem* BuildViewMenu(NSApplication* nsapp,
+@@ -293,9 +295,24 @@
        Item(IDS_VIEW_MENU_MAC)
            .tag(IDC_VIEW_MENU)
            .submenu({
@@ -866,7 +891,7 @@ index 5e507eb268..4e5e53bd09 100644
                Item(IDS_TOGGLE_FULLSCREEN_TOOLBAR_MAC)
                    .command_id(IDC_TOGGLE_FULLSCREEN_TOOLBAR),
                Item(IDS_CONTEXT_MENU_SHOW_FULL_URLS)
-@@ -305,7 +322,8 @@ NSMenuItem* BuildViewMenu(NSApplication* nsapp,
+@@ -305,7 +322,8 @@
                 Item(IDS_AI_MODE_ENTRYPOINT_CONTEXT_MENU_SHOW)
                     .string_format_1(
                         l10n_util::GetStringUTF16(IDS_AI_MODE_ENTRYPOINT_LABEL))
@@ -876,7 +901,7 @@ index 5e507eb268..4e5e53bd09 100644
                Item(IDS_CONTEXT_MENU_SHOW_SEARCH_TOOLS)
                    .command_id(IDC_SHOW_SEARCH_TOOLS),
                 Item(IDS_SWITCH_TO_VERTICAL_TAB_MAC)
-@@ -423,19 +441,26 @@ NSMenuItem* BuildBookmarksMenu(NSApplication* nsapp,
+@@ -423,19 +441,26 @@
                                                : IDS_BOOKMARK_MANAGER_MAC;
    // clang-format off
    NSMenuItem* item =
@@ -909,7 +934,7 @@ index 5e507eb268..4e5e53bd09 100644
            })
            .Build();
    // clang-format on
-@@ -676,7 +701,9 @@ NSMenuItem* MenuItemBuilder::Build() const {
+@@ -676,7 +701,9 @@
    }
  
    NSString* title;
@@ -3424,7 +3449,7 @@ index cc092f707b..ffbfd43607 100644
  
  namespace updater {
  
-@@ -34,7 +34,8 @@ RegistrationRequest BrowserUpdaterClient::GetRegistrationRequest() {
+@@ -34,7 +34,8 @@
    req.version = version_info::GetVersionNumber();
    req.version_path = bundle.AppendASCII("Contents").AppendASCII("Info.plist");
    req.version_key = "KSVersion";

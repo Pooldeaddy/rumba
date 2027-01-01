@@ -32,15 +32,14 @@
 #include "components/tabs/public/tab_group.h"
 #include "rumba/carpetas/carpetas.h"
 #include "rumba/carpetas/datos_carpeta.h"
-#include "rumba/espacios/modelo_espacios.h"
 #include "rumba/sincro/extensiones.h"
 #include "rumba/sincro/marcadores.h"
+#include "rumba/sincro/ventanas.h"
 #include "ui/base/page_transition_types.h"
 #include "ui/gfx/range/range.h"
 #include "url/gurl.h"
 
 namespace rumba::sincro::lateral {
-namespace {
 
 using carpetas::Copia;
 using carpetas::Pagina;
@@ -58,6 +57,8 @@ std::vector<BrowserWindowInterface*> VentanasDe(Profile* perfil) {
       });
   return ventanas;
 }
+
+namespace {
 
 // El espacio con ese identificador y la ventana en la que está.
 std::optional<std::pair<BrowserWindowInterface*, tab_groups::TabGroupId>>
@@ -188,6 +189,16 @@ std::string Escribir(const base::Value& valor) {
 
 // --- Abrir lo que llega ---
 
+}  // namespace
+
+base::ListValue AValor(const std::vector<Copia>& copia) {
+  return CopiaAValor(copia);
+}
+
+std::vector<Copia> DeValor(const base::ListValue& lista) {
+  return CopiaDeValor(lista, /*de_aqui=*/true);
+}
+
 std::optional<tabs::TabHandle> AbrirPestana(
     BrowserWindowInterface* ventana,
     const Pagina& pagina,
@@ -235,6 +246,8 @@ std::optional<tabs::TabHandle> AbrirPestana(
   }
   return modelo->GetTabAtIndex(nuevo)->GetHandle();
 }
+
+namespace {
 
 // El servicio de grupos guardados de Chromium devuelve a veces a un grupo
 // recién creado su aspecto inicial, sin nombre. Durante unos segundos se le
@@ -287,6 +300,8 @@ class GuardaAspecto : public TabStripModelObserver {
   base::WeakPtrFactory<GuardaAspecto> weak_factory_{this};
 };
 
+}  // namespace
+
 void PonerAspecto(TabStripModel* modelo,
                   const tab_groups::TabGroupId& espacio,
                   const tab_groups::TabGroupVisualData& aspecto,
@@ -302,10 +317,14 @@ void PonerAspecto(TabStripModel* modelo,
   }
 }
 
+namespace {
+
 // Un espacio de aquí sin identificador de sincronización y con ese nombre.
 std::optional<std::pair<BrowserWindowInterface*, tab_groups::TabGroupId>>
 SinIdConNombre(Profile* perfil, const std::u16string& nombre) {
-  for (BrowserWindowInterface* ventana : VentanasDe(perfil)) {
+  // En las demás ventanas no lo tiene ninguno: son los mismos que en la
+  // principal.
+  if (BrowserWindowInterface* const ventana = ventanas::Principal(perfil)) {
     TabStripModel* const modelo = ventana->GetTabStripModel();
     for (const tab_groups::TabGroupId& espacio :
          modelo->group_model()->ListTabGroups()) {
@@ -405,6 +424,7 @@ void QuitarEspacio(Profile* perfil,
           continue;
         }
         if (suyo == modelo) {
+          ventanas::Quitar(perfil, espacio);
           Mudar(modelo, espacio, otro, /*fijadas=*/registro != nullptr);
         } else {
           // El de otra ventana se queda como está, sin contar como uno más.
@@ -434,6 +454,7 @@ void QuitarEspacio(Profile* perfil,
       }
     }
   }
+  ventanas::Quitar(perfil, espacio);
   modelo->CloseAllTabsInGroup(espacio);
 }
 
@@ -518,6 +539,10 @@ std::optional<Vista> Hacer(Profile* perfil, const Conocidos* conocidos) {
       carpetas::Arrastrando()) {
     return std::nullopt;
   }
+  // Todas enseñan lo mismo: se pone al día y habla la principal.
+  if (!rumba::ventanas::PonerAlDia(perfil)) {
+    return std::nullopt;
+  }
   std::vector<BrowserWindowInterface*> ventanas = VentanasDe(perfil);
   // Una ventana que se está cerrando pierde sus pestañas una a una.
   if (ventanas.empty() ||
@@ -526,6 +551,7 @@ std::optional<Vista> Hacer(Profile* perfil, const Conocidos* conocidos) {
       })) {
     return std::nullopt;
   }
+  ventanas = {rumba::ventanas::Principal(perfil)};
   Vista vista;
   for (BrowserWindowInterface* ventana : ventanas) {
     const int numero = ventana->GetSessionID().id();
@@ -537,11 +563,6 @@ std::optional<Vista> Hacer(Profile* perfil, const Conocidos* conocidos) {
     }
     vista.lateral.pines[numero] = std::move(pines);
   }
-  // Siempre en el mismo orden: si no, pasar de una ventana a otra cambiaría el
-  // de los espacios.
-  std::ranges::sort(ventanas, {}, [](BrowserWindowInterface* ventana) {
-    return ventana->GetSessionID().id();
-  });
   int orden = 0;
   for (BrowserWindowInterface* ventana : ventanas) {
     TabStripModel* const modelo = ventana->GetTabStripModel();
@@ -629,7 +650,8 @@ bool EnBlanco(Profile* perfil) {
 bool Aplicar(Profile* perfil,
              const std::vector<Registro>& registros,
              bool juntar) {
-  BrowserWindowInterface* const principal = espacios::UltimaVentana(perfil);
+  // Se pone en la principal; las demás se igualan con ella.
+  BrowserWindowInterface* const principal = ventanas::Principal(perfil);
   if (!principal || SessionRestore::IsRestoring(perfil) ||
       carpetas::Arrastrando()) {
     return false;
@@ -675,12 +697,6 @@ bool Aplicar(Profile* perfil,
       carpetas::IgualarFavoritos(
           principal->GetTabStripModel(), paginas,
           base::BindRepeating(&AbrirPestana, base::Unretained(principal)));
-      for (BrowserWindowInterface* ventana : VentanasDe(perfil)) {
-        if (ventana != principal) {
-          carpetas::IgualarNombresDeFavoritos(ventana->GetTabStripModel(),
-                                              paginas);
-        }
-      }
     }
   }
 
@@ -703,6 +719,7 @@ bool Aplicar(Profile* perfil,
       sitio += static_cast<int>(tabs.length());
     }
   }
+  ventanas::PonerAlDia(perfil);
   return true;
 }
 

@@ -27,7 +27,7 @@
   - Un espacio, una web o un pin solo cuentan como borrados si desaparecen de una ventana que **sigue abierta**. Cerrar una ventana, o que la sesión no se recupere, no borra nada.
   - Un espacio que acaba de aparecer se compara con lo guardado, y si le faltan webs **se le reponen** antes de mandar nada.
   - Si no queda a la vista ninguno de los espacios guardados, se reponen todos, con los pines.
-  - Los pines son de cada ventana: se manda el cambio que se ha hecho en una, no su lista entera.
+  - Las ventanas de un equipo enseñan todas lo mismo (desde la 1922, [espacios.md](espacios.md#varias-ventanas)): se mira solo la principal, y lo que llega se pone en ella y pasa a las demás.
   - Al unirse a una cadena se **suma** lo de los dos lados durante los primeros dos minutos: no se cierra ni se borra nada.
   - Los archivos del equipo (`file:`) que haya entre los favoritos no viajan, y lo que llega no los cierra.
   - Antes de aplicar lo que llega se guarda una [copia de los espacios](exportar-importar.md#copias-automáticas).

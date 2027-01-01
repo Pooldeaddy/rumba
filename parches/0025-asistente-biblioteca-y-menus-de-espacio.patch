@@ -1,28 +1,30 @@
 diff --git a/chrome/browser/ui/browser_web_contents_delegate/BUILD.gn b/chrome/browser/ui/browser_web_contents_delegate/BUILD.gn
-index 7dbf9fb2fd..214b190c67 100644
+index 7dbf9fb2fd..62eb414410 100644
 --- a/chrome/browser/ui/browser_web_contents_delegate/BUILD.gn
 +++ b/chrome/browser/ui/browser_web_contents_delegate/BUILD.gn
-@@ -44,6 +44,7 @@ if (!is_android) {
+@@ -44,6 +44,8 @@ if (!is_android) {
        "//components/page_load_metrics/browser",
        "//components/printing/browser",
        "//content/public/browser",
++      "//rumba/carpetas",  # Rumba
 +      "//rumba/enlaces",  # Rumba
        "//ui/base",
      ]
      if (use_aura) {
 diff --git a/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc b/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc
-index 5b0f5bb4ff..2fbb355009 100644
+index 5b0f5bb4ff..b00c6aab2d 100644
 --- a/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc
 +++ b/chrome/browser/ui/browser_web_contents_delegate/browser_web_contents_delegate.cc
-@@ -108,6 +108,7 @@
+@@ -108,6 +108,8 @@
  #include "third_party/blink/public/mojom/window_features/window_features.mojom.h"
  #include "ui/base/base_window.h"
  #include "ui/base/mojom/window_open_disposition.mojom.h"
++#include "rumba/carpetas/cerrar_fijada.h"  // Rumba
 +#include "rumba/enlaces/enlaces.h"  // Rumba
  #include "ui/base/page_transition_types.h"
  #include "url/origin.h"
  
-@@ -632,6 +633,22 @@ content::WebContents* BrowserWebContentsDelegate::OpenURLFromTab(
+@@ -632,6 +634,22 @@ content::WebContents* BrowserWebContentsDelegate::OpenURLFromTab(
        source && blocked_content::ConsiderForPopupBlocking(
                      popup_delegate->nav_params()->disposition);
  
@@ -45,7 +47,7 @@ index 5b0f5bb4ff..2fbb355009 100644
    chrome::ConfigureTabGroupForNavigation(popup_delegate->nav_params());
  
    base::WeakPtr<content::NavigationHandle> navigation_handle =
-@@ -641,6 +658,12 @@ content::WebContents* BrowserWebContentsDelegate::OpenURLFromTab(
+@@ -641,6 +659,12 @@ content::WebContents* BrowserWebContentsDelegate::OpenURLFromTab(
      std::move(navigation_handle_callback).Run(*navigation_handle);
    }
  
@@ -58,7 +60,7 @@ index 5b0f5bb4ff..2fbb355009 100644
    content::WebContents* navigated_or_inserted_contents =
        popup_delegate->nav_params()->navigated_or_inserted_contents;
  
-@@ -767,6 +790,27 @@ content::WebContents* BrowserWebContentsDelegate::AddNewContents(
+@@ -767,6 +791,27 @@ content::WebContents* BrowserWebContentsDelegate::AddNewContents(
      disposition = ui::mojom::WindowOpenDisposition::kNewForegroundTab;
    }
  
@@ -86,6 +88,22 @@ index 5b0f5bb4ff..2fbb355009 100644
    // At this point the |new_contents| is beyond the popup blocker, but we use
    // the same logic for determining if the popup tracker needs to be attached.
    if (source && blocked_content::ConsiderForPopupBlocking(disposition)) {
+@@ -942,6 +987,15 @@ void BrowserWebContentsDelegate::BeforeUnloadFired(
+     content::WebContents* web_contents,
+     bool proceed,
+     bool* proceed_to_fire_unload) {
++  // Rumba: una web fijada no se cierra, se apaga. Si se está cerrando la
++  // ventana, sigue su camino.
++  if (rumba::carpetas::ContestaAlCerrar(
++          web_contents,
++          proceed && !unload_controller_->is_attempting_to_close_browser()) &&
++      !unload_controller_->is_attempting_to_close_browser()) {
++    *proceed_to_fire_unload = false;
++    return;
++  }
+   unload_controller_->BeforeUnloadFired(web_contents, proceed,
+                                         proceed_to_fire_unload);
+ }
 diff --git a/chrome/browser/ui/browser_window/internal/browser_window_features.cc b/chrome/browser/ui/browser_window/internal/browser_window_features.cc
 index b6230cf12d..3b7475a5dd 100644
 --- a/chrome/browser/ui/browser_window/internal/browser_window_features.cc
@@ -3258,35 +3276,37 @@ index 3bd8c25ee8..f50a6c9536 100644
  
    virtual ~TabDragTarget() = default;
 diff --git a/chrome/browser/ui/views/tabs/groups/BUILD.gn b/chrome/browser/ui/views/tabs/groups/BUILD.gn
-index 84246339f5..81b90064af 100644
+index 84246339f5..0647496eec 100644
 --- a/chrome/browser/ui/views/tabs/groups/BUILD.gn
 +++ b/chrome/browser/ui/views/tabs/groups/BUILD.gn
-@@ -94,6 +94,9 @@ source_set("impl") {
+@@ -94,6 +94,10 @@ source_set("impl") {
      "//components/bookmarks/common",
      "//components/collaboration/public",
      "//components/image_fetcher/core",
 +    "//rumba/barra_lateral",  # Rumba
 +    "//rumba/biblioteca:abrir",  # Rumba
++    "//rumba/carpetas:datos",  # Rumba
 +    "//rumba/espacios:textos",  # Rumba
      "//components/prefs",
      "//components/signin/public/base",
      "//components/strings",
 diff --git a/chrome/browser/ui/views/tabs/groups/tab_group_editor_bubble_view.cc b/chrome/browser/ui/views/tabs/groups/tab_group_editor_bubble_view.cc
-index 587b4c1de0..22ecf51bed 100644
+index 587b4c1de0..fc17605f3a 100644
 --- a/chrome/browser/ui/views/tabs/groups/tab_group_editor_bubble_view.cc
 +++ b/chrome/browser/ui/views/tabs/groups/tab_group_editor_bubble_view.cc
-@@ -4,6 +4,10 @@
+@@ -4,6 +4,11 @@
  
  #include "chrome/browser/ui/views/tabs/groups/tab_group_editor_bubble_view.h"
  
 +#include "rumba/barra_lateral/barra_lateral.h"  // Rumba
 +#include "rumba/biblioteca/abrir.h"  // Rumba
++#include "rumba/carpetas/datos_carpeta.h"  // Rumba
 +#include "rumba/espacios/textos.h"  // Rumba
 +
  #include <memory>
  #include <optional>
  #include <string>
-@@ -450,6 +454,9 @@ void TabGroupEditorBubbleView::UpdateGroup() {
+@@ -450,6 +455,9 @@ void TabGroupEditorBubbleView::UpdateGroup() {
  }
  
  std::u16string TabGroupEditorBubbleView::GetTextForCloseButton() const {
@@ -3296,7 +3316,7 @@ index 587b4c1de0..22ecf51bed 100644
    tab_groups::TabGroupSyncService* tab_group_service =
        tab_groups::TabGroupSyncServiceFactory::GetForProfile(
            browser_->GetProfile());
-@@ -566,6 +573,40 @@ void TabGroupEditorBubbleView::RebuildMenuContents() {
+@@ -566,6 +574,40 @@ void TabGroupEditorBubbleView::RebuildMenuContents() {
    color_selector_ = AddChildView(BuildColorPicker());
    AddChildView(BuildSeparator());
  
@@ -3337,6 +3357,24 @@ index 587b4c1de0..22ecf51bed 100644
    if (!CanSaveGroups()) {
      simple_menu_items_.push_back(AddChildView(BuildNewTabInGroupButton()));
      if (base::FeatureList::IsEnabled(tabs::kTabGroupHome)) {
+@@ -1058,6 +1100,8 @@ void TabGroupEditorBubbleView::CloseGroupPressed() {
+   bool is_group_shared = IsGroupShared();
+   base::WeakPtr<views::Widget> widget = GetWidget()->GetWeakPtr();
+ 
++  // Rumba: también en las demás ventanas.
++  rumba::carpetas::Pedir(group_, rumba::carpetas::Peticion::kQuitar);
+   browser_->GetTabStripModel()->CloseAllTabsInGroup(group_);
+ 
+   if (is_group_shared) {
+@@ -1092,6 +1136,8 @@ void TabGroupEditorBubbleView::DeleteGroupPressed() {
+   base::WeakPtr<views::Widget> widget = GetWidget()->GetWeakPtr();
+ 
+   bool is_group_shared = saved_group->is_shared_tab_group();
++  // Rumba: también en las demás ventanas.
++  rumba::carpetas::Pedir(group_, rumba::carpetas::Peticion::kQuitar);
+   tab_groups::SavedTabGroupUtils::DeleteSavedGroup(browser_,
+                                                    saved_group->saved_guid());
+   if (is_group_shared) {
 diff --git a/chrome/browser/ui/views/tabs/groups/tab_group_editor_title_field.cc b/chrome/browser/ui/views/tabs/groups/tab_group_editor_title_field.cc
 index 4008d7a993..caf0fee32e 100644
 --- a/chrome/browser/ui/views/tabs/groups/tab_group_editor_title_field.cc

@@ -2,7 +2,6 @@
 
 #include <string_view>
 
-
 namespace rumba::carpetas {
 namespace {
 
@@ -41,6 +40,19 @@ bool SeQueda(const Viaje& viaje) {
   }
   // La han mandado a otra web a entrar en la cuenta, y vuelve a la suya.
   return MismaWeb(destino, viaje.casa) && !MismaWeb(viaje.ahora, viaje.casa);
+}
+
+bool EsSuPagina(const GURL& url, const GURL& casa) {
+  if (!url.SchemeIsHTTPOrHTTPS() || !casa.SchemeIsHTTPOrHTTPS()) {
+    return url.is_valid() && MismaPagina(url, casa);
+  }
+  const auto sin_barra = [](std::string_view ruta) {
+    return ruta.ends_with("/") ? ruta.substr(0, ruta.size() - 1) : ruta;
+  };
+  // El puerto de serie de cada uno es distinto: se compara el que lleven.
+  return MismaWeb(url, casa) && url.port() == casa.port() &&
+         sin_barra(url.path()) == sin_barra(casa.path()) &&
+         url.query() == casa.query();
 }
 
 }  // namespace rumba::carpetas

@@ -1,8 +1,13 @@
 diff --git a/chrome/browser/ui/webui/settings/import_data_handler.cc b/chrome/browser/ui/webui/settings/import_data_handler.cc
-index 9e8523ea45..b86511a84d 100644
+index 9e8523ea45..83cae92f85 100644
 --- a/chrome/browser/ui/webui/settings/import_data_handler.cc
 +++ b/chrome/browser/ui/webui/settings/import_data_handler.cc
-@@ -17,9 +17,14 @@
+@@ -13,13 +13,21 @@
+ #include "base/check_op.h"
+ #include "base/functional/bind.h"
+ #include "base/functional/callback_helpers.h"
++#include "base/i18n/number_formatting.h"  // Rumba
+ #include "base/logging.h"
  #include "base/strings/string_number_conversions.h"
  #include "base/strings/string_util.h"
  #include "base/strings/utf_string_conversions.h"
@@ -13,11 +18,42 @@ index 9e8523ea45..b86511a84d 100644
  #include "chrome/browser/browser_process.h"
 +#include "components/bookmarks/browser/bookmark_model.h"  // Rumba
 +#include "components/bookmarks/browser/bookmark_node.h"  // Rumba
++#include "components/bookmarks/browser/bookmark_utils.h"  // Rumba
++#include "rumba/idioma/idioma.h"  // Rumba
 +#include "rumba/importar_arc/aviso.h"  // Rumba
  #include "chrome/browser/importer/external_process_importer_host.h"
  #include "chrome/browser/importer/importer_list.h"
  #include "chrome/browser/importer/importer_uma.h"
-@@ -78,6 +83,8 @@ void ImportDataHandler::RegisterMessages() {
+@@ -41,6 +49,28 @@ namespace {
+ const char kImportStatusInProgress[] = "inProgress";
+ const char kImportStatusSucceeded[] = "succeeded";
+ const char kImportStatusFailed[] = "failed";
++
++// Rumba: los marcadores de una carpeta y de las que tiene dentro.
++int RumbaContar(const bookmarks::BookmarkNode* nodo) {
++  if (!nodo) {
++    return 0;
++  }
++  int cuantos = nodo->is_url() ? 1 : 0;
++  for (const auto& hijo : nodo->children()) {
++    cuantos += RumbaContar(hijo.get());
++  }
++  return cuantos;
++}
++
++std::u16string RumbaLineaMarcadores(int cuantos,
++                                    const std::u16string& carpeta) {
++  return rumba::idioma::Texto(u"Marcadores: ", u"Bookmarks: ") +
++         base::FormatNumber(cuantos) +
++         rumba::idioma::Texto(u". Están en el panel lateral, en la carpeta «",
++                              u". They’re in the sidebar, in the folder “") +
++         carpeta + rumba::idioma::Texto(u"».", u"”.");
++}
++
+ }  // namespace
+ 
+ ImportDataHandler::ImportDataHandler() : importer_host_(nullptr) {
+@@ -78,6 +108,8 @@ void ImportDataHandler::RegisterMessages() {
  void ImportDataHandler::OnJavascriptDisallowed() {
    // Cancels outstanding profile list detections.
    importer_list_.reset();
@@ -26,7 +62,13 @@ index 9e8523ea45..b86511a84d 100644
  
    // When the WebUI is unloading, we ignore all further updates from the host.
    // Because we're no longer listening to the `ImportEnded` callback, we must
-@@ -110,6 +117,23 @@ void ImportDataHandler::StartImport(
+@@ -106,10 +138,29 @@ void ImportDataHandler::StartImport(
+   FireWebUIListener("import-data-status-changed",
+                     base::Value(kImportStatusInProgress));
+   import_did_succeed_ = false;
++  rumba_navegador_ = source_profile.importer_name;  // Rumba
++  rumba_hechos_.clear();                            // Rumba
+ 
    importer_host_ = new ExternalProcessImporterHost();
    importer_host_->set_observer(this);
    Profile* profile = Profile::FromWebUI(web_ui());
@@ -50,7 +92,7 @@ index 9e8523ea45..b86511a84d 100644
    importer_host_->StartImportSettings(source_profile, profile, imported_items,
                                        new ProfileWriter(profile));
  
-@@ -127,13 +151,38 @@ void ImportDataHandler::HandleImportData(const base::ListValue& args) {
+@@ -127,13 +178,40 @@ void ImportDataHandler::HandleImportData(const base::ListValue& args) {
    const base::Value& types = list[1];
    CHECK(types.is_dict());
  
@@ -83,14 +125,16 @@ index 9e8523ea45..b86511a84d 100644
 +        rumba_fuentes_[browser_index], marcadores,
 +        historial,
 +        base::BindOnce(&ImportDataHandler::RumbaImportado,
-+                       rumba_weak_factory_.GetWeakPtr()));
++                       rumba_weak_factory_.GetWeakPtr(),
++                       rumba_fuentes_[browser_index].nombre,
++                       rumba_fuentes_[browser_index].arc));
 +    return;
 +  }
 +  browser_index -= rumba_total;
    uint16_t selected_items = user_data_importer::NONE;
    if (*type_dict.FindBool(prefs::kImportDialogAutofillFormData)) {
      selected_items |= user_data_importer::AUTOFILL_FORM_DATA;
-@@ -171,6 +220,19 @@ void ImportDataHandler::HandleInitializeImportDialog(
+@@ -171,6 +249,19 @@ void ImportDataHandler::HandleInitializeImportDialog(
    CHECK_EQ(1U, args.size());
    const std::string& callback_id = args[0].GetString();
  
@@ -110,23 +154,68 @@ index 9e8523ea45..b86511a84d 100644
    importer_list_ = std::make_unique<ImporterList>();
    importer_list_->DetectSourceProfiles(
        g_browser_process->GetApplicationLocale(),
-@@ -179,6 +241,15 @@ void ImportDataHandler::HandleInitializeImportDialog(
+@@ -179,6 +270,60 @@ void ImportDataHandler::HandleInitializeImportDialog(
                       base::Unretained(this), callback_id));
  }
  
-+void ImportDataHandler::RumbaImportado(bool bien) {
++void ImportDataHandler::RumbaImportado(
++    std::u16string navegador,
++    bool de_arc,
++    const rumba::importar_navegadores::Resultado& resultado) {
 +  if (!IsJavascriptAllowed()) {
 +    return;
 +  }
-+  FireWebUIListener("import-data-status-changed",
-+                    base::Value(bien ? kImportStatusSucceeded
-+                                     : kImportStatusFailed));
++  rumba_navegador_ = std::move(navegador);
++  std::vector<std::u16string> lineas;
++  if (de_arc) {
++    lineas.push_back(rumba::idioma::Texto(
++        u"Tus espacios de Arc están en el panel lateral.",
++        u"Your Arc spaces are in the sidebar."));
++  }
++  if (resultado.marcadores > 0) {
++    lineas.push_back(
++        RumbaLineaMarcadores(resultado.marcadores, resultado.carpeta));
++  }
++  if (resultado.historial > 0) {
++    lineas.push_back(
++        rumba::idioma::Texto(u"Páginas del historial: ", u"History pages: ") +
++        base::FormatNumber(resultado.historial));
++  }
++  RumbaTerminar(resultado.bien, std::move(lineas));
++}
++
++void ImportDataHandler::RumbaTerminar(bool bien,
++                                      std::vector<std::u16string> lineas) {
++  if (!bien) {
++    lineas = {rumba_navegador_.empty()
++                  ? rumba::idioma::Texto(
++                        u"No se ha podido leer ese archivo.",
++                        u"That file couldn’t be read.")
++                  : rumba::idioma::Texto(
++                        u"No se ha podido importar. Cierra del todo el otro "
++                        u"navegador y vuelve a intentarlo: ",
++                        u"Couldn’t import. Quit the other browser completely "
++                        u"and try again: ") +
++                        rumba_navegador_};
++  } else if (lineas.empty()) {
++    lineas.push_back(
++        rumba::idioma::Texto(u"No había nada nuevo: ya lo tenías todo aquí.",
++                             u"Nothing new: you already had it all here."));
++  }
++  base::ListValue detalle;
++  for (const std::u16string& linea : lineas) {
++    detalle.Append(linea);
++  }
++  FireWebUIListener(
++      "import-data-status-changed",
++      base::Value(bien ? kImportStatusSucceeded : kImportStatusFailed),
++      detalle);
 +}
 +
  void ImportDataHandler::HandleImportFromBookmarksFile(
      const base::ListValue& args) {
    CHECK_CURRENTLY_ON(BrowserThread::UI, base::NotFatalUntil::M162);
-@@ -211,6 +282,21 @@ void ImportDataHandler::SendBrowserProfileData(const std::string& callback_id) {
+@@ -211,6 +356,21 @@ void ImportDataHandler::SendBrowserProfileData(const std::string& callback_id) {
    importer_list_loaded_ = true;
  
    base::ListValue browser_profiles;
@@ -148,7 +237,7 @@ index 9e8523ea45..b86511a84d 100644
    for (size_t i = 0; i < importer_list_->count(); ++i) {
      const user_data_importer::SourceProfile& source_profile =
          importer_list_->GetSourceProfileAt(i);
-@@ -218,7 +304,7 @@ void ImportDataHandler::SendBrowserProfileData(const std::string& callback_id) {
+@@ -218,7 +378,7 @@ void ImportDataHandler::SendBrowserProfileData(const std::string& callback_id) {
  
      base::DictValue browser_profile;
      browser_profile.Set("name", source_profile.importer_name);
@@ -157,12 +246,24 @@ index 9e8523ea45..b86511a84d 100644
      browser_profile.Set("profileName", source_profile.profile);
      browser_profile.Set("history",
                          (browser_services & user_data_importer::HISTORY) != 0);
-@@ -261,6 +347,32 @@ void ImportDataHandler::ImportEnded() {
+@@ -253,6 +413,7 @@ void ImportDataHandler::ImportItemEnded(user_data_importer::ImportItem item) {
+ 
+   // TODO(csilv): show progress detail in the web view.
+   import_did_succeed_ = true;
++  rumba_hechos_.insert(item);  // Rumba
+ }
+ 
+ void ImportDataHandler::ImportEnded() {
+@@ -261,9 +422,49 @@ void ImportDataHandler::ImportEnded() {
    importer_host_->set_observer(nullptr);
    importer_host_ = nullptr;
  
+-  FireWebUIListener("import-data-status-changed",
+-                    base::Value(import_did_succeed_ ? kImportStatusSucceeded
+-                                                    : kImportStatusFailed));
 +  // Rumba: las carpetas que ha traído (Firefox, archivo de marcadores) pasan
 +  // también al lateral, como las de los demás navegadores.
++  std::vector<std::u16string> lineas;
 +  if (import_did_succeed_) {
 +    Profile* perfil = Profile::FromWebUI(web_ui());
 +    if (bookmarks::BookmarkModel* marcadores =
@@ -179,19 +280,35 @@ index 9e8523ea45..b86511a84d 100644
 +        }
 +      }
 +      for (int64_t id : nuevas) {
++        const bookmarks::BookmarkNode* const carpeta =
++            bookmarks::GetBookmarkNodeByID(marcadores, id);
++        if (const int cuantos = RumbaContar(carpeta)) {
++          lineas.push_back(RumbaLineaMarcadores(cuantos, carpeta->GetTitle()));
++        }
 +        rumba::importar_arc::MarcadoresACarpetas(perfil, id);
 +      }
 +    }
 +    if (!rumba_zen_.empty()) {
 +      rumba::importar_arc::ImportarZen(perfil, rumba_zen_);
++      lineas.push_back(rumba::idioma::Texto(
++          u"Tus espacios de Zen están en el panel lateral.",
++          u"Your Zen spaces are in the sidebar."));
++    }
++    if (rumba_hechos_.contains(user_data_importer::HISTORY)) {
++      lineas.push_back(
++          rumba::idioma::Texto(u"Historial importado.", u"History imported."));
++    }
++    if (rumba_hechos_.contains(user_data_importer::PASSWORDS)) {
++      lineas.push_back(rumba::idioma::Texto(u"Contraseñas importadas.",
++                                            u"Passwords imported."));
 +    }
 +  }
-+
-   FireWebUIListener("import-data-status-changed",
-                     base::Value(import_did_succeed_ ? kImportStatusSucceeded
-                                                     : kImportStatusFailed));
++  RumbaTerminar(import_did_succeed_, std::move(lineas));
+ }
+ 
+ void ImportDataHandler::FileSelected(const ui::SelectedFileInfo& file,
 diff --git a/chrome/browser/ui/webui/settings/import_data_handler.h b/chrome/browser/ui/webui/settings/import_data_handler.h
-index 89cd5efda8..ea91c08a33 100644
+index 89cd5efda8..829ed536cf 100644
 --- a/chrome/browser/ui/webui/settings/import_data_handler.h
 +++ b/chrome/browser/ui/webui/settings/import_data_handler.h
 @@ -8,11 +8,16 @@
@@ -211,7 +328,7 @@ index 89cd5efda8..ea91c08a33 100644
  #include "ui/shell_dialogs/select_file_dialog.h"
  
  class ExternalProcessImporterHost;
-@@ -55,6 +60,12 @@ class ImportDataHandler : public SettingsPageUIHandler,
+@@ -55,6 +60,17 @@ class ImportDataHandler : public SettingsPageUIHandler,
  
    void SendBrowserProfileData(const std::string& callback_id);
  
@@ -219,12 +336,17 @@ index 89cd5efda8..ea91c08a33 100644
 +  // detrás de los de Chromium.
 +  void RumbaDetectado(const std::string& callback_id,
 +                      std::vector<rumba::importar_navegadores::Fuente> fuentes);
-+  void RumbaImportado(bool bien);
++  void RumbaImportado(
++      std::u16string navegador,
++      bool de_arc,
++      const rumba::importar_navegadores::Resultado& resultado);
++  // Rumba: avisa a la página, con lo que ha venido o por qué no.
++  void RumbaTerminar(bool bien, std::vector<std::u16string> lineas);
 +
    // importer::ImporterProgressObserver:
    void ImportStarted() override;
    void ImportItemStarted(user_data_importer::ImportItem item) override;
-@@ -75,6 +86,14 @@ class ImportDataHandler : public SettingsPageUIHandler,
+@@ -75,6 +91,17 @@ class ImportDataHandler : public SettingsPageUIHandler,
    bool importer_list_loaded_{false};
  
    scoped_refptr<ui::SelectFileDialog> select_file_dialog_;
@@ -233,6 +355,9 @@ index 89cd5efda8..ea91c08a33 100644
 +  // Rumba: las carpetas de marcadores que ya había al empezar a importar; las
 +  // nuevas pasan al lateral al terminar.
 +  std::set<int64_t> rumba_marcadores_antes_;  // Rumba
++  // Rumba: de dónde se está importando y lo que ya ha terminado.
++  std::u16string rumba_navegador_;
++  std::set<user_data_importer::ImportItem> rumba_hechos_;
 +  // Rumba: el perfil de Zen que se está importando, para traer sus espacios.
 +  base::FilePath rumba_zen_;
 +  base::WeakPtrFactory<ImportDataHandler> rumba_weak_factory_{this};  // Rumba

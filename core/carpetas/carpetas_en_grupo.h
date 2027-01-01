@@ -157,6 +157,9 @@ class CarpetasEnGrupo : public TabStripModelObserver,
   // Crea y quita cabeceras para que haya una por carpeta.
   void Sincronizar();
   void ProgramarSincronizar();
+  // Con la lista desplazada, la carpeta cerrada en la que está la pestaña de
+  // delante se ve también, no solo la pestaña.
+  void EnsenarActiva();
   void Ordenar();
   void AbrirPlegada();
   void EditarNombre(const std::string& id);

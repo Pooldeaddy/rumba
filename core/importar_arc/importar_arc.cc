@@ -903,6 +903,8 @@ void MarcadoresEnCarpetas(Profile* perfil, int64_t id) {
   if (todo.hijos.empty()) {
     return;
   }
+  // Abierta, para que se vea lo que ha venido; cerrada si llenaría el lateral.
+  todo.plegada = todo.hijos.size() > 30;
   RellenarEspacio rellenar(ventana, *grupo);
   carpetas::Anadir(modelo, *grupo, rellenar.Fijadas({todo}));
 }

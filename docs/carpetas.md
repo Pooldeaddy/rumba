@@ -18,7 +18,9 @@ Como en Arc, cada espacio tiene en el lateral, de arriba abajo:
 - **Carpetas dentro de carpetas**: clic derecho en una carpeta → «Nueva carpeta dentro», o arrastra una sobre otra.
 - **Carpeta con las pestañas del día**: Ctrl+Mayús+D (⌘⇧D), o en el menú de Rumba → Pestañas.
 - **Meter y sacar**: arrastrando. Suelta una pestaña **encima** de una carpeta, aunque esté cerrada, y entra en ella; la carpeta se ilumina. También se puede soltar un enlace de una página. Al parar un momento sobre una carpeta cerrada, se abre. Justo debajo de una carpeta abierta, cuanto más bajes más afuera cae.
-- **Abrir y cerrar una carpeta**: clic en ella. La tapa de la carpeta se abre y se cierra con una animación, y la flecha gira con ella. Cerrada, enseña cuántas pestañas guarda; si la que estás viendo está dentro, sigue a la vista.
+- **Abrir y cerrar una carpeta**: clic en ella. La tapa de la carpeta se abre y se cierra con una animación, y la flecha gira con ella. Cerrada, enseña cuántas pestañas guarda; si la que estás viendo está dentro, sigue a la vista, justo debajo, y si la lista está desplazada se ve también la carpeta.
+- **Al abrir Rumba o recuperar una ventana, todas las carpetas salen cerradas** (desde la 1922), estuvieran como estuvieran.
+- **Ir a lo que ya está**: si en la barra de direcciones o en la de comandos pides la página de un favorito, se va a él en vez de abrir otra abajo, aunque esté apagado. Da igual el «www.», http o https y la barra del final (`EsSuPagina`).
 - **Color**: como en Arc, cada carpeta es de un color (por defecto, uno que le toca según la carpeta). Clic derecho → «Color» para elegir otro: azul, morado, rosa, rojo, naranja, amarillo, verde, turquesa o gris, o «El que le toca». Se guarda con la carpeta.
 - Las carpetas son algo más altas que una pestaña.
 - **Cambiar el nombre**: doble clic, F2 o clic derecho.
@@ -41,7 +43,9 @@ La ×, Ctrl+W o la rueda del ratón en un favorito o en un pin **no lo quitan**:
 
 Al abrir Rumba, los favoritos están apagados hasta que los pulsas. Los pines sí se cargan, para que avisen el correo y los mensajes.
 
-Si la web avisaría al cerrarse por tener algo sin guardar, no se apaga: solo se pasa a otra pestaña.
+Si la web pide avisar al salir (YouTube, WhatsApp, los editores), antes se le pregunta, como al cerrar cualquier pestaña: si no tiene nada pendiente, se apaga sin más; si lo tiene, sale el aviso y decides (`ContestaAlCerrar()`). Hasta la 1921 no se apagaba nunca: solo se pasaba a otra pestaña.
+
+Al cerrar la que se está viendo se pasa a la última usada del espacio: una del día o un favorito encendido. Si no hay ninguna, a una pestaña nueva. Los pines no cuentan.
 
 ### Un favorito no cambia de página
 
@@ -67,7 +71,7 @@ Los marcadores que ya hubiera no se borran: están en «Marcadores antiguos» (m
 - Las pestañas nuevas y los enlaces van siempre a las del día.
 - Una carpeta vacía se queda hasta que la elimines.
 - Con el lateral encogido a iconos, las carpetas siguen ahí: se ve su icono, y su nombre al pasar el ratón. Un clic las abre y enseña los iconos de sus webs, sobre un fondo del color de la carpeta. Para cambiarles el nombre hay que desplegar el lateral.
-- Los **marcadores importados** de otro navegador (Chrome, Edge, Brave, Vivaldi, Opera, Firefox o un archivo de marcadores) llegan también aquí, como en Arc: una carpeta cerrada «Importado de …», con sus subcarpetas, en el espacio que estés usando. Ver [importar-navegadores.md](importar-navegadores.md).
+- Los **marcadores importados** de otro navegador (Chrome, Edge, Brave, Vivaldi, Opera, Firefox o un archivo de marcadores) llegan también aquí, como en Arc: una carpeta «Importado de …», con sus subcarpetas, en el espacio que estés usando. Ver [importar-navegadores.md](importar-navegadores.md).
 - Todo vuelve al abrir Rumba y al recuperar una ventana cerrada. Se trae de Arc (ver [importar-arc.md](importar-arc.md)) y va en el archivo de espacios (ver [exportar-importar.md](exportar-importar.md)).
 
 ## Ordenar con IA
@@ -105,6 +109,7 @@ Los espacios ya usan los grupos de pestañas de Chromium, y un grupo no puede ll
 | Qué sabe cada pestaña y cómo se guarda | `core/carpetas/datos_carpeta.cc` |
 | Fijar, crear, mover, deshacer, normalizar | `core/carpetas/carpetas.cc` |
 | Cerrar un favorito y volver a su página | `core/carpetas/cerrar_fijada.cc` |
+| Ir a un favorito desde las barras | `core/carpetas/ir_a_fijada.cc`, llamado desde `browser_navigator.cc` y la barra de comandos |
 | Qué se queda en un favorito y qué sale | `core/carpetas/quedarse.cc`, con pruebas en `quedarse_unittest.cc` |
 | Pararlo y abrirlo en otra pestaña | `core/carpetas/proteger_fijada.cc`, enganchado en `chrome_content_browser_client.cc` (parche 0008) |
 | Submenú de la pestaña; menú del lateral | `core/carpetas/menu_carpetas.cc`; `menu_lateral.cc` |

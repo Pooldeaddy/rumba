@@ -219,7 +219,7 @@ SkColor CabeceraCarpeta::ColorDe(const std::string& id, int color) {
   if (color < 0 || color >= NumeroDeColores()) {
     // Siempre el mismo para la misma carpeta, sin el gris.
     unsigned suma = 0;
-    for (char c : id) {
+    for (char c : carpetas::IdComun(id)) {
       suma = suma * 31 + static_cast<unsigned char>(c);
     }
     color = static_cast<int>(suma % (std::size(kColores) - 1));

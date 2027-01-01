@@ -66,6 +66,7 @@
 #include "rumba/biblioteca/abrir.h"
 #include "rumba/captura/captura.h"
 #include "rumba/carpetas/carpetas.h"
+#include "rumba/carpetas/ir_a_fijada.h"
 #include "rumba/paneles/paneles.h"
 #include "rumba/atajos/atajos.h"
 #include "rumba/sincro/servicio.h"
@@ -1000,6 +1001,10 @@ class BarraComandos : public views::View,
   // Abre una sugerencia: si ya está abierta en una pestaña, va a ella; si no,
   // la abre en una pestaña nueva del espacio actual.
   void AbrirSugerencia(const AutocompleteMatch& coincidencia) {
+    if (carpetas::IrAFijada(browser_, coincidencia.destination_url)) {
+      GetWidget()->Close();
+      return;
+    }
     const bool pestana =
         coincidencia.type == omnibox::AutocompleteMatchType::kOpenTab ||
         coincidencia.has_tab_match.value_or(false);
@@ -1035,6 +1040,10 @@ class BarraComandos : public views::View,
                    metrics::OmniboxEventProto::INVALID_SPEC, &coincidencia,
                    nullptr);
     if (!coincidencia.destination_url.is_valid()) {
+      return;
+    }
+    if (carpetas::IrAFijada(browser_, coincidencia.destination_url)) {
+      GetWidget()->Close();
       return;
     }
     NavigateParams params(browser_, coincidencia.destination_url,

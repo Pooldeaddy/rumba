@@ -697,6 +697,59 @@ void CarpetasEnGrupo::OnTabStripModelChanged(
   } else if (seleccion.active_tab_changed() && !cabeceras_.empty()) {
     vista_->InvalidateLayout();
   }
+  if (seleccion.active_tab_changed() && !cabeceras_.empty()) {
+    base::SingleThreadTaskRunner::GetCurrentDefault()->PostTask(
+        FROM_HERE, base::BindOnce(&CarpetasEnGrupo::EnsenarActiva,
+                                  weak_factory_.GetWeakPtr()));
+  }
+}
+
+void CarpetasEnGrupo::EnsenarActiva() {
+  views::Widget* const ventana = vista_->GetWidget();
+  if (!modelo_ || !ventana) {
+    return;
+  }
+  ventana->LayoutRootViewIfNecessary();
+  // La pestaña de delante cuelga de una carpeta cerrada: la fila que va justo
+  // detrás de la suya.
+  const views::View* cabecera = nullptr;
+  const views::View* pestana = nullptr;
+  for (const auto& hijo : nodo_->children()) {
+    if (!EstaActiva(*hijo)) {
+      continue;
+    }
+    for (const views::ChildLayout& puesto : reparto_.Run().child_layouts) {
+      if (puesto.child_view == hijo->view() && puesto.visible) {
+        pestana = hijo->view();
+      }
+    }
+  }
+  if (!pestana) {
+    return;
+  }
+  for (const FilaVista& fila : Filas(/*desplegado=*/true, true)) {
+    if (!fila.visible) {
+      continue;
+    }
+    if (fila.vista == pestana) {
+      break;
+    }
+    cabecera = fila.fila &&
+                       fila.fila->tipo == carpetas::Fila::Tipo::kCarpeta &&
+                       fila.fila->plegada
+                   ? fila.vista.get()
+                   : nullptr;
+  }
+  if (!cabecera) {
+    return;
+  }
+  gfx::Rect zona;
+  for (const views::ChildLayout& puesto : reparto_.Run().child_layouts) {
+    if (puesto.child_view == cabecera || puesto.child_view == pestana) {
+      zona.Union(puesto.bounds);
+    }
+  }
+  vista_->ScrollRectToVisible(zona);
 }
 
 void CarpetasEnGrupo::OnTabGroupChanged(const TabGroupChange& cambio) {
