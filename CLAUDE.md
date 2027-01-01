@@ -30,7 +30,7 @@ python -X utf8 scripts/desarrollo/exportar_parches.py        # tras tocar chromi
 
 ## Probar
 
-Las herramientas están en `chromium/rumba-pruebas/` (solo en el equipo de Windows). Ventana de prueba, desde `chromium/src/out/Default`:
+Las herramientas están en `chromium/rumba-pruebas/` (fuera de git; a otro equipo con Windows se llevan como dice `docs/traspaso-windows.md`). Ventana de prueba, desde `chromium/src/out/Default`:
 
 ```bash
 ./chrome.exe --user-data-dir='E:\CLAUDE\RUMBA\chromium\src\out\Default\perfil-prueba' --no-first-run --remote-debugging-port=9333
