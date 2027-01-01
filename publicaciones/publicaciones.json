@@ -29,8 +29,8 @@
           },
           "mac-arm64": {
             "archivo": "rumba-160.0.8195.1922-mac-arm64.crx",
-            "sha256": "b7e99c428b2585e62ce59bcbe2913b398d6f1cf58563e6b008d4a8fe268eff96",
-            "tamano": 133549906,
+            "sha256": "7e80515d2fcf7a8d7adf6bd6b9c745b2dad27fd97f8e26789862caf202147810",
+            "tamano": 133528495,
             "version": "160.0.8195.1922",
             "ejecutar": "Rumba.dmg",
             "argumentos": "",
@@ -68,8 +68,8 @@
           },
           "mac-arm64": {
             "archivo": "actualizador-160.0.8195.1922-mac-arm64.crx",
-            "sha256": "e7ba4d1918d9137e6e6e5dc718b58d20961daafe84729978229a549719f8a033",
-            "tamano": 4760334,
+            "sha256": "3b01212e5e9ad78d13f97766f4639cee9610926697627b8a198df25bcd706f8e",
+            "tamano": 4760320,
             "version": "160.0.8195.1922",
             "ejecutar": "RumbaUpdater.app",
             "argumentos": "--update",
@@ -97,8 +97,8 @@
         "estable": {
           "mac-arm64": {
             "archivo": "rumba-160.0.8195.1922-mac-arm64.crx",
-            "sha256": "b7e99c428b2585e62ce59bcbe2913b398d6f1cf58563e6b008d4a8fe268eff96",
-            "tamano": 133549906,
+            "sha256": "7e80515d2fcf7a8d7adf6bd6b9c745b2dad27fd97f8e26789862caf202147810",
+            "tamano": 133528495,
             "version": "160.0.8195.1922",
             "ejecutar": "Rumba.dmg",
             "argumentos": "",
